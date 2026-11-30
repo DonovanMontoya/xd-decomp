@@ -660,10 +660,13 @@ Pokemon *SPokemonView::getPokemon() {
     return 0;
 }
 
+#pragma opt_propagation off
 Pokemon *SPokemonView::getPokemonWithPickupOverride() {
     if (pMenuReliveHall->cursor->isCatchPokemon()) {
+        long index = this - pMenuReliveHall->views;
         CMenuPokemonCursor *c = pMenuReliveHall->cursor;
-        if (this - pMenuReliveHall->views == c->index) {
+        const s32 selected = c->index;
+        if (selected == index) {
             if (c->pokemon.checkValid()) {
                 return &c->pokemon;
             }
@@ -672,6 +675,7 @@ Pokemon *SPokemonView::getPokemonWithPickupOverride() {
     }
     return getPokemon();
 }
+#pragma opt_propagation reset
 
 PocketVec<short> SPokemonView::getPosition() {
     return _circleDirToPosition(unk4);
