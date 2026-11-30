@@ -233,9 +233,10 @@ void menuPdaMemoXD::_menuClose(long id, bool sync) {
     menuCloseSync(id, sync);
 }
 
+#pragma opt_propagation off
 bool menuPdaMemoXD::TaskCloseCheck() {
-    s32 current = item;
     s32 id = 0;
+    s32 current = item;
     switch (current) {
     case 0:
         id = 0x7C;
@@ -256,6 +257,7 @@ bool menuPdaMemoXD::TaskCloseCheck() {
     }
     return winSeqCheckMove(m) == 0;
 }
+#pragma opt_propagation reset
 
 void menuPdaMemoXD::TaskClose(tagWINDOW_WORK *win, bool sync) {
     s32 i = item;
