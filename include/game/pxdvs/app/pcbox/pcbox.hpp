@@ -19,6 +19,8 @@ public:
     static s8 lastWatchBoxID;
     static PCBOX* getPointer();
     bool isPokemonFull();
+    void debugPokemonSetup();
+    void debugPokemonSetupFull();
 
     s8 getPokemonBoxNbEmptySlot(s8);
     s32 getPokemonBoxNbUsedSlot(s8);

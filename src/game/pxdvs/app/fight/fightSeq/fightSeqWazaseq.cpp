@@ -1799,82 +1799,99 @@ void WS_NOROI(void) {
 }
 }
 
-extern "C" void WS_IYASHINOSUZU(void) {
-    u16 waza;
-    Hero* healHero;
-    u32 i2;
-    Hero* hero;
-    FightOutPokemon* ally;
-    u32 i, j2;
-    FightPokemon* entry;
-    Pokemon* pokemon;
-    FIGHT_TRAINER* trainer;
+// Heal Bell and Aromatherapy cure the whole party of the user.  Soundproof
+// Pokemon do not hear the bell.
+extern "C" void WS_IYASHINOSUZU(void)
+{
+    u16 move;
+    FightOutPokemon *attacker;
+    FightOutPokemon *partner;
+    u32 trainerNum;
+    FightSide *side;
+    FightPokemon *fightPokemon;
+    u32 i;
     u32 j;
-    FightOutPokemon* attacker;
-    u32 trainerCount;
-    FightSide* side;
+    FIGHT_TRAINER *trainer;
+    Pokemon *pokemon;
+    Hero *hero;
+
     fightSeq_GetWazaSeq();
-    attacker = (FightOutPokemon*)fightTargetGetPtrAsNowFightType(0x11, 0);
-    waza = fightOutPokemon_GetUseWazaDataId(attacker);
-    ally = (FightOutPokemon*)fightTargetGetPtrAsNowFightType(0xe, attacker);
-    side = (FightSide*)fightTargetGetPtrAsNowFightType(2, attacker);
-    trainerCount = fightFloor_GetFightTypeTrainerNum(0);
-    if ((u16)waza == 0xd7) {
+    attacker = (FightOutPokemon *)fightTargetGetPtrAsNowFightType(0x11, 0);
+    move = fightOutPokemon_GetUseWazaDataId(attacker);
+    partner = (FightOutPokemon *)fightTargetGetPtrAsNowFightType(0xe, attacker);
+    side = (FightSide *)fightTargetGetPtrAsNowFightType(2, attacker);
+    trainerNum = fightFloor_GetFightTypeTrainerNum(0);
+    if (move == 0xd7) {
         ServerWork.flags[5] = 0;
         if (fightOutPokemonGetTokuseiDataId(attacker) != 0x2b) {
-            pokemonInitJoutai(fightOutPokemonGetPokemonPtr(attacker));
+            pokemon = fightOutPokemonGetPokemonPtr(attacker);
+            pokemonInitJoutai(pokemon);
             fightOutPokemonResetSeqStatus(attacker, 0);
             fightOutPokemonInitJoutaiDataId(attacker, 0x17);
             fightSeqCheckSetHensinBuffToMotoPokemon(attacker, 0x7c);
-        } else ServerWork.flags[5] |= 1;
-        if (ally && fightOutPokemonCheckValid(ally) == 1) {
-            fightFloor_SetAppointPokemonPtr(0, ally);
-            if (fightOutPokemonGetTokuseiDataId(ally) != 0x2b) {
-                pokemonInitJoutai(fightOutPokemonGetPokemonPtr(ally));
-                fightOutPokemonResetSeqStatus(ally, 0);
-                fightOutPokemonInitJoutaiDataId(ally, 0x17);
-                fightSeqCheckSetHensinBuffToMotoPokemon(ally, 0x7c);
-            } else ServerWork.flags[5] |= 2;
+        } else {
+            ServerWork.flags[5] |= 1;
         }
-        for (i = 0; i < trainerCount; ++i) {
-            trainer = fightSideGetValidFightTrainerPtr(side, (u16)i);
-            if (trainer) {
-                healHero = fightTrainer_GetHeroPtr(trainer);
-                for (j = 0; j < 6; ++j) {
-                    entry = fightTrainerCheckTemotiPokemonFightEntry(trainer, heroGetStatus(healHero, 3, (u16)j));
-                    if (entry && fightPokemonCheckValid(entry)) {
-                        pokemon = fightPokemonGetPokemonPtr(entry);
-                        if (pokemonGetTokuseiDataId(pokemon) != 0x2b) pokemonInitJoutai(pokemon);
+        if (partner != 0 && fightOutPokemonCheckValid(partner) == 1) {
+            fightFloor_SetAppointPokemonPtr(0, partner);
+            if (fightOutPokemonGetTokuseiDataId(partner) != 0x2b) {
+                pokemon = fightOutPokemonGetPokemonPtr(partner);
+                pokemonInitJoutai(pokemon);
+                fightOutPokemonResetSeqStatus(partner, 0);
+                fightOutPokemonInitJoutaiDataId(partner, 0x17);
+                fightSeqCheckSetHensinBuffToMotoPokemon(partner, 0x7c);
+            } else {
+                ServerWork.flags[5] |= 2;
+            }
+        }
+        for (i = 0; i < trainerNum; i++) {
+            trainer = fightSideGetValidFightTrainerPtr(side, i);
+            if (trainer != 0) {
+                hero = fightTrainer_GetHeroPtr(trainer);
+                for (j = 0; j < 6; j++) {
+                    fightPokemon = fightTrainerCheckTemotiPokemonFightEntry(
+                        trainer, heroGetStatus(hero, 3, j));
+                    if (fightPokemon != 0 && fightPokemonCheckValid(fightPokemon)) {
+                        pokemon = fightPokemonGetPokemonPtr(fightPokemon);
+                        if (pokemonGetTokuseiDataId(pokemon) != 0x2b) {
+                            pokemonInitJoutai(pokemon);
+                        }
                     }
                 }
             }
         }
     } else {
         ServerWork.flags[5] = 4;
-        pokemonInitJoutai(fightOutPokemonGetPokemonPtr(attacker));
+        pokemon = fightOutPokemonGetPokemonPtr(attacker);
+        pokemonInitJoutai(pokemon);
         fightOutPokemonInitJoutaiDataId(attacker, 0x17);
         fightSeqCheckSetHensinBuffToMotoPokemon(attacker, 0x7c);
-        if (ally && fightOutPokemonCheckValid(ally) == 1) {
-            fightFloor_SetAppointPokemonPtr(0, ally);
-            pokemonInitJoutai(fightOutPokemonGetPokemonPtr(ally));
-            fightOutPokemonResetSeqStatus(ally, 0);
-            fightOutPokemonInitJoutaiDataId(ally, 0x17);
-            fightSeqCheckSetHensinBuffToMotoPokemon(ally, 0x7c);
+        if (partner != 0 && fightOutPokemonCheckValid(partner) == 1) {
+            fightFloor_SetAppointPokemonPtr(0, partner);
+            pokemon = fightOutPokemonGetPokemonPtr(partner);
+            pokemonInitJoutai(pokemon);
+            fightOutPokemonResetSeqStatus(partner, 0);
+            fightOutPokemonInitJoutaiDataId(partner, 0x17);
+            fightSeqCheckSetHensinBuffToMotoPokemon(partner, 0x7c);
         }
-        for (i2 = 0; i2 < trainerCount; ++i2) {
-            trainer = fightSideGetValidFightTrainerPtr(side, (u16)i2);
-            if (trainer) {
+        for (i = 0; i < trainerNum; i++) {
+            trainer = fightSideGetValidFightTrainerPtr(side, i);
+            if (trainer != 0) {
                 hero = fightTrainer_GetHeroPtr(trainer);
-                for (j2 = 0; j2 < 6; ++j2) {
-                    entry = fightTrainerCheckTemotiPokemonFightEntry(trainer, heroGetStatus(hero, 3, (u16)j2));
-                    if (entry && fightPokemonCheckValid(entry))
-                        pokemonInitJoutai(fightPokemonGetPokemonPtr(entry));
+                for (j = 0; j < 6; j++) {
+                    fightPokemon = fightTrainerCheckTemotiPokemonFightEntry(
+                        trainer, heroGetStatus(hero, 3, j));
+                    if (fightPokemon != 0 && fightPokemonCheckValid(fightPokemon)) {
+                        pokemon = fightPokemonGetPokemonPtr(fightPokemon);
+                        pokemonInitJoutai(pokemon);
+                    }
                 }
             }
         }
     }
     fightSeq_NextWazaSeq(1);
 }
+
 
 extern "C" {
 void WS_URAMI(void) {
