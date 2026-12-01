@@ -15,7 +15,9 @@ The fade controller uses the fade-type accessor and deferred compilation order f
 and the standalone frame-buffer presentation in `GSgfxVideoSetXFBReady`. Its
 walk-surface search also supplies the float distance calculations in `_peopleAdjustPositionSub`. The resource-table search and
 initialization in `CAnt::initByPokemon` use the same source, as do the sample
-coordinate loads and FIFO writes in `GSgfx_GCWriteCopyFilter`.
+coordinate loads and FIFO writes in `GSgfx_GCWriteCopyFilter`. Battle Bingo’s
+message renderer uses the panel-grid accessor and shared numeric message value
+from that checkpoint.
 
 The XD source also incorporates code from the Colosseum project. The MIT notice
 below is retained for those portions and for the two adapted particle renderer

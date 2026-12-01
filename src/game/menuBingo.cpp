@@ -67,6 +67,13 @@ public:
     void dispPkmPanel(u32 n, tagWINDOW_WORK* w, tagSPRITE_WORK* sp);
     bool isChgBingoLine(s32 n);
     int getF12e() const { return f12e; }
+    int gridAt(s32 index) {
+        int grid = -1;
+        if (panel[index].state != 0) {
+            grid = reinterpret_cast<bingo_bios*>(this)->getGridGrid(sheet, panel[index].idx);
+        }
+        return grid;
+    }
     bool lineDone(int line);
     bool noPanelFlagged();
     u32 countLines();
@@ -637,7 +644,7 @@ static inline void setBingoNicknameMessage(tagSPRITE_WORK* sp, u32 msg, u16* nic
 }
 
 s32 menuBingoMessageDraw(tagWINDOW_WORK* w, tagSPRITE_WORK* sp) {
-    enum TsE { TsE0 };
+    s32 messageValue;
     s16 b;
     u32 msg = gBingo.f13c;
     switch (sp->id) {
@@ -665,10 +672,10 @@ s32 menuBingoMessageDraw(tagWINDOW_WORK* w, tagSPRITE_WORK* sp) {
             break;
         }
         case 0xDAEE: {
-            int ep = gBingo.epoint;
-            if (ep < 0) break;
+            messageValue = gBingo.epoint;
+            if (messageValue < 0) break;
             msgctrlSetValue(0x37, (u32)GSmsgGetGSchar(msg));
-            msgctrlSetValue(0x2F, ep);
+            msgctrlSetValue(0x2F, messageValue);
             sp->msgID = 0x4276;
             break;
         }
@@ -690,27 +697,22 @@ s32 menuBingoMessageDraw(tagWINDOW_WORK* w, tagSPRITE_WORK* sp) {
             break;
         }
         case 0xDAEA: {
-            BingoPanel* panels = gBingo.panel;
-            if (panels[gBingo.f134].state == 0) break;
-            int m = -1;
-            int g = m;
-            if (panels[gBingo.f134].state != 0) {
-                g = BIOS->getGridGrid(gBingo.sheet, panels[gBingo.f134].idx);
-            }
-            switch (g) {
+            if (gBingo.panel[gBingo.f134].state == 0) break;
+            messageValue = -1;
+            switch (gBingo.gridAt(gBingo.f134)) {
             case 1:
-                m = 0xDAED;
+                messageValue = 0xDAED;
                 break;
             case 2:
-                m = 0xDAEB;
+                messageValue = 0xDAEB;
                 break;
             case 3:
-                m = 0xDAEC;
+                messageValue = 0xDAEC;
                 break;
             }
-            if (m < 0) break;
+            if (messageValue < 0) break;
             msgctrlSetValue(0x37, (u32)GSmsgGetGSchar(msg));
-            msgctrlSetValue(0x4D, (u32)GSmsgGetGSchar(m));
+            msgctrlSetValue(0x4D, (u32)GSmsgGetGSchar(messageValue));
             sp->msgID = 0x4276;
             break;
         }
