@@ -1055,8 +1055,8 @@ config.libs = [
             Object(MatchingFor("GXXE01"), "game/pxdvs/GSAPI/GScolsys/GScolsys2Hit.cpp"),
             Object(MatchingFor("GXXE01"), "game/pxdvs/GSAPI/GScolsys/GScolsys2Util.cpp"),
             Object(MatchingFor("GXXE01"), "game/pxdvs/GSAPI/GScolsys/GScolsys2Human.cpp"),
-            Object(NonMatching, "game/pxdvs/GSAPI/GScolsys/GScolsys2Thru.cpp"),
-            Object(NonMatching, "game/pxdvs/GSAPI/GScolsys/GScolsys2Check.cpp"),
+            Object(MatchingFor("GXXE01"), "game/pxdvs/GSAPI/GScolsys/GScolsys2Thru.cpp"),
+            Object(MatchingFor("GXXE01"), "game/pxdvs/GSAPI/GScolsys/GScolsys2Check.cpp"),
             Object(MatchingFor("GXXE01"), "game/pxdvs/GSAPI/GScolsys/GScolsys2Sun.cpp"),
 
             # GSparticle

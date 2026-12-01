@@ -33,45 +33,58 @@ static bool getMdlEventList(GSvec *start, GSvec *end, GSvec *direction, CCD_CHEC
     }
     return count != 0;
 }
-static inline void copyEvent(CCDCheckEvent* output, const CCDCheckEvent* entry) {
-    for (s32 i = 0; i < 3; i++) {
-        output->vertices[i] = entry->vertices[i];
-    }
-    output->normal = entry->normal;
-    output->eventID = entry->eventID;
-}
-
-static s32 getEventList(GSvec* start, GSvec* end, CCDCheckEvent* events) {
+static s32 getEventList(GSvec* start, GSvec* end, CCDCheckEvent* out)
+{
+    CCDCheckFile* collisionFile;
+    CCDCheckObject* objectCursor;
+    CCD_CHECKMDL_HEAD* head;
+    s32 eventIndex;
+    s32 duplicateIndex;
     u32 objectIndex;
-    s32 count = 0;
-    CCDCheckEvent temporary[4];
-    GSmtx matrix, rotation;
+    u8 objectEventCount;
+    s32 eventCount;
+
+    eventCount = 0;
+    CCDCheckEvent objectEvents[4];
+    GSmtx objectMatrix;
+    GSmtx rotationMatrix;
     Vec direction;
-    u8 enabled;
-    CCDCheckFile* head = GScolsys2GetCCDFileHead();
-    PSVECSubtract((Vec*)end, (Vec*)start, &direction);
-    CCDCheckObject* object = head->objects;
-    for (objectIndex = 0; objectIndex < head->count && count < 4; objectIndex++, object++) {
+
+    collisionFile = GScolsys2GetCCDFileHead();
+    PSVECSubtract((const Vec *)end, (const Vec *)start, &direction);
+    objectCursor = collisionFile->objects;
+    for (objectIndex = 0; objectIndex < collisionFile->count && eventCount < 4; objectIndex++, objectCursor++) {
+        u8 enabled;
+
         GScolsys2GetObjEnable(objectIndex, &enabled);
-        if (!enabled) continue;
-        CCD_CHECKMDL_HEAD* model = object->checks;
-        if (!model) continue;
-        GScolsys2GetObjMatrix(matrix.m, objectIndex);
-        GScolsys2GetObjRotMatrix(rotation.m, objectIndex);
-        u8 found = getMdlEventList(start, end, (GSvec*)&direction, model, &matrix, &rotation, temporary);
-        CCDCheckEvent* entry = temporary;
-        for (s32 j = 0; j < found && count < 4; entry++, j++) {
-            CCDCheckEvent* existing = events;
-            s32 k;
-            for (k = 0; k < count; existing++, k++) {
-                if (existing->eventID == entry->eventID) break;
+        if (enabled == 0) {
+            continue;
+        }
+        head = objectCursor->checks;
+        if (head == 0) {
+            continue;
+        }
+        GScolsys2GetObjMatrix(objectMatrix.m, objectIndex);
+        GScolsys2GetObjRotMatrix(rotationMatrix.m, objectIndex);
+        objectEventCount = getMdlEventList(start, end, (GSvec *)&direction, head, &objectMatrix, &rotationMatrix, objectEvents);
+        for (eventIndex = 0; eventIndex < objectEventCount && eventCount < 4; eventIndex++) {
+            for (duplicateIndex = 0; duplicateIndex < eventCount; duplicateIndex++) {
+                if (out[duplicateIndex].eventID == objectEvents[eventIndex].eventID) {
+                    break;
+                }
             }
-            if (k >= count) {
-                copyEvent(&events[count++], entry);
+            if (duplicateIndex < eventCount) {
+                continue;
             }
+            s32 outputIndex = eventCount++;
+            for (s32 point = 0; point < 3; point++) {
+                out[outputIndex].vertices[point] = objectEvents[eventIndex].vertices[point];
+            }
+            out[outputIndex].normal = objectEvents[eventIndex].normal;
+            out[outputIndex].eventID = objectEvents[eventIndex].eventID;
         }
     }
-    return count;
+    return eventCount;
 }
 extern "C" s32 GScolsys2CheckGetEventID(GSvec *start,GSvec *end,CCDCheckEvent *events) {
     if (!GScolsys2GetCCDFileHead()) return 0;
