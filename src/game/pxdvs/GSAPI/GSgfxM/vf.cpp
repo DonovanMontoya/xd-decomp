@@ -122,207 +122,310 @@ static u32 _vfAllocIndex;
 VFLayer *GSgfxLayerGetLayerList();
 void ResetVertexFormat__10GSgfxLayerFP7GSgfxVF(VFLayer *, GSgfxVF *);
 
-static inline VFDescriptor *findDescriptor(GSgfxVF *format, s32 attribute) {
-    s32 value;
-    for (VFDescriptor *p = format->descriptors; (value = p->attribute) != 255; ++p)
-        if (value == attribute) return p;
-    return 0;
-}
-static inline VFAttribute *findFormat(GSgfxVF *format, s32 attribute) {
-    s32 value;
-    for (VFAttribute *p = format->formats; (value = p->attribute) != 255; ++p)
-        if (value == attribute) return p;
-    return 0;
-}
-static inline VFArray *findArray(GSgfxVF *format, s32 attribute) {
-    s32 value;
-    for (VFArray *p = format->arrays; (value = p->attribute) != 255; ++p)
-        if (value == attribute) return p;
-    return 0;
-}
-static inline u32 elementIndex(s32 attribute) {
-    u32 index = 0;
-    s32 value;
-    for (const GXAttr *p = _vfElemTable; (value = *p) != 255; ++p, ++index)
-        if (attribute == value) return index;
-    return 0;
-}
-static inline void recountDescriptorTypes(GSgfxVF *format) {
-    for (u8 i = 0; i < 27; ++i) {
-        if (format->descriptors[i].attribute == 255) break;
-        s32 type = format->descriptors[i].type;
-        if (type == 2 || type == 3) { format->flags |= 8; break; }
+enum {
+    VF_FORMAT_DIRTY = 2,
+    VF_DESCRIPTOR_DIRTY = 4,
+    VF_INVALIDATE_VERTEX_CACHE = 8,
+    VF_ARRAY_FLUSH = 1
+};
+
+static inline VFAttribute *findFormat(GSgfxVF *vf, GXAttr attr)
+{
+    VFAttribute *fmt;
+    for (fmt = vf->formats; fmt->attribute != GX_VA_NULL; fmt++) {
+        if (fmt->attribute == attr) {
+            return fmt;
+        }
     }
-    format->flags |= 6;
-}
-static inline void recountElements(GSgfxVF *format) {
-    format->colors = 0;
-    format->textures = 0;
-    format->flags &= ~8;
-    for (u8 i = 0; i < 2; ++i) {
-        if (!findFormat(format, i + 11)) break;
-        ++format->colors;
-    }
-    for (u8 i = 0; i < 8; ++i) {
-        if (!findFormat(format, i + 13)) break;
-        ++format->textures;
-    }
-    recountDescriptorTypes(format);
+    return 0;
 }
 
-static inline VFAttribute *findRecountFormat(GSgfxVF *format, const s32& attribute) {
-    s32 value;
-    for (VFAttribute *p = format->formats; (value = p->attribute) != 255; ++p)
-        if (value == attribute) return p;
+static inline VFDescriptor *findDescriptor(GSgfxVF *vf, GXAttr attr)
+{
+    VFDescriptor *desc;
+    for (desc = vf->descriptors; desc->attribute != GX_VA_NULL; desc++) {
+        if (desc->attribute == attr) {
+            return desc;
+        }
+    }
     return 0;
 }
-static inline void recountRemovedElements(GSgfxVF *format) {
-    format->colors = 0;
-    format->textures = 0;
-    format->flags &= ~8;
-    u8 i;
-    for (i = 0; i < 2; ++i) {
-        if (!findRecountFormat(format, i + 11)) break;
-        ++format->colors;
+
+static inline VFArray *findArray(GSgfxVF *vf, GXAttr attr)
+{
+    VFArray *array;
+    for (array = vf->arrays; array->attribute != GX_VA_NULL; array++) {
+        if (array->attribute == attr) {
+            return array;
+        }
     }
-    for (i = 0; i < 8; ++i) {
-        if (!findRecountFormat(format, i + 13)) break;
-        ++format->textures;
-    }
-    recountDescriptorTypes(format);
+    return 0;
 }
+
+static inline u32 elementIndex(GXAttr attr)
+{
+    u32 index;
+    for (index = 0; _vfElemTable[index] != GX_VA_NULL; index++) {
+        if (attr == _vfElemTable[index]) {
+            return index;
+        }
+    }
+    return 0;
+}
+
+static inline void recountElements(GSgfxVF *vf)
+{
+    u8 i;
+    u8 j;
+
+    vf->colors = 0;
+    vf->textures = 0;
+    vf->flags &= ~VF_INVALIDATE_VERTEX_CACHE;
+
+    for (i = 0; i < 2; i++) {
+        if (findFormat(vf, (GXAttr)(GX_VA_CLR0 + i)) == 0) {
+            break;
+        }
+        vf->colors++;
+    }
+    for (i = 0; i < 8; i++) {
+        if (findFormat(vf, (GXAttr)(GX_VA_TEX0 + i)) == 0) {
+            break;
+        }
+        vf->textures++;
+    }
+    for (j = 0; j < GX_VA_MAX_ATTR + 1; j++) {
+        if (vf->descriptors[j].attribute == GX_VA_NULL) {
+            break;
+        }
+        if (vf->descriptors[j].type == GX_INDEX8 || vf->descriptors[j].type == GX_INDEX16) {
+            vf->flags |= VF_INVALIDATE_VERTEX_CACHE;
+            break;
+        }
+    }
+    vf->flags |= VF_FORMAT_DIRTY | VF_DESCRIPTOR_DIRTY;
+}
+
 u8 GSgfxVFGetTextureCount(GSgfxVF *format) { return format->textures; }
 u8 GSgfxVFGetColorCount(GSgfxVF *format) { return format->colors; }
-void GSgfxVFSetArray(GSgfxVF *format, s32 attribute, s32 type, void *data, u8 stride, u32 size) {
-    if (data != 0 || size == 0xffffffff || (data != 0 && size != 0)) {
-        findDescriptor(format, attribute)->type = type;
-        VFArray *array = findArray(format, attribute);
-        if (!array) {
-            u32 index = elementIndex(attribute);
-            const GXAttr *element = _vfElemTable + index;
-            VFArray *end;
-            VFArray *insert;
-            while (index != 0) {
-                GXAttr previous = *--element;
-                --index;
-                VFArray *found = findArray(format, previous);
-                if (found) { insert = found + 1; goto insertionFound; }
-            }
-            insert = 0;
-        insertionFound:
-            if (!insert) insert = format->arrays;
-            end = insert;
-            while (end->attribute != 255) ++end;
-            for (; end >= insert; --end) {
-                end[1].attribute = end->attribute;
-                end[1].data = end->data;
-                end[1].stride = end->stride;
-            }
-            array = insert;
-        }
-        array->flags = 0;
-        array->attribute = attribute;
-        array->data = data;
-        array->stride = stride;
-        array->size = size;
-        if (((u32)array->data & 0xc0000000) == 0x80000000) array->flags |= 1;
-        format->flags |= 12;
-    }
-}
-static inline void removeDescriptor(GSgfxVF *format, s32 attribute, u8 &changed) {
-    VFDescriptor *descriptor = findDescriptor(format, attribute);
-    if (descriptor) {
-        VFDescriptor *next = descriptor + 1;
-        while (descriptor->attribute != 255) {
-            descriptor->attribute = next->attribute;
-            descriptor->type = next->type;
-            ++next; ++descriptor;
-        }
-        changed = 1;
-    }
-}
-static inline void removeFormat(GSgfxVF *format, s32 attribute, u8 &changed) {
-    VFAttribute *entry = findFormat(format, attribute);
-    if (entry) {
-        VFAttribute *next = entry + 1;
-        while (entry->attribute != 255) {
-            entry->attribute = next->attribute;
-            entry->count = next->count;
-            entry->component = next->component;
-            entry->fraction = next->fraction;
-            ++next; ++entry;
-        }
-        changed = 1;
-    }
-}
-void GSgfxVFRemoveElement(GSgfxVF *format, s32 attribute) {
-    VFArray *nextArray;
-    u8 changed = 0;
-    removeDescriptor(format, attribute, changed);
-    if (attribute >= 9 || attribute < 0) {
-        removeFormat(format, attribute, changed);
-        VFArray *array = findArray(format, attribute);
-        if (array) {
-            nextArray = array + 1;
-            while (array->attribute != 255) {
-                array->attribute = nextArray->attribute;
-                array->data = nextArray->data;
-                array->stride = nextArray->stride;
-                ++nextArray; ++array;
-            }
-            changed = 1;
-        }
-    }
-    if (changed == 1) recountRemovedElements(format);
-}
-void GSgfxVFSetElement(GSgfxVF *format, s32 attribute, s32 count, s32 component, u8 fraction) {
-    GSgfxVFRemoveElement(format, attribute);
-    u32 index = elementIndex(attribute);
-    const GXAttr *element = _vfElemTable + index;
-    VFDescriptor *insert = 0;
+static inline VFArray *findArrayInsertion(GSgfxVF *vf, GXAttr attr)
+{
+    u32 index = elementIndex(attr);
+    VFArray *prev;
     while (index != 0) {
-        s32 previous = *--element;
-        --index;
-        VFDescriptor *found = findDescriptor(format, previous);
-        if (found) { insert = found + 1; break; }
-    }
-    if (!insert) insert = format->descriptors;
-    VFDescriptor *end = insert;
-    while (end->attribute != 255) ++end;
-    for (; end >= insert; --end) {
-        end[1].attribute = end->attribute;
-        end[1].type = end->type;
-    }
-    insert->attribute = attribute;
-    insert->type = 1;
-    if (attribute >= 9 || attribute < 0) {
-        u32 index = elementIndex(attribute);
-        const GXAttr *element = _vfElemTable + index;
-        VFAttribute *insert = 0;
-        while (index != 0) {
-            s32 previous = *--element;
-            --index;
-            VFAttribute *found = findFormat(format, previous);
-            if (found) { insert = found + 1; break; }
+        index--;
+        prev = findArray(vf, _vfElemTable[index]);
+        if (prev != 0) {
+            return prev + 1;
         }
-        if (!insert) insert = format->formats;
-        VFAttribute *end = insert;
-        while (end->attribute != 255) ++end;
-        for (; end >= insert; --end) {
-            end[1].attribute = end->attribute;
-            end[1].count = end->count;
-            end[1].component = end->component;
-            end[1].fraction = end->fraction;
-        }
-        insert->attribute = attribute;
-        insert->count = count;
-        insert->component = component;
-        insert->fraction = fraction;
     }
-    recountElements(format);
+    return 0;
 }
+
+static inline VFArray *insertArray(GSgfxVF *vf, GXAttr attr)
+{
+    VFArray *insert = findArrayInsertion(vf, attr);
+    VFArray *last;
+
+    if (insert == 0) {
+        insert = vf->arrays;
+    }
+    for (last = insert; last->attribute != GX_VA_NULL; last++) {
+    }
+    for (; last >= insert; last--) {
+        last[1].attribute = last[0].attribute;
+        last[1].data = last[0].data;
+        last[1].stride = last[0].stride;
+    }
+    return insert;
+}
+
+void GSgfxVFSetArray(GSgfxVF *vf, s32 attribute, u32 type, void *base, u32 stride, s32 arrayBytes)
+{
+    GXAttr attr = (GXAttr)attribute;
+    u32 size = (u32)arrayBytes;
+    VFArray *array;
+
+    if (base == 0 && size != (u32)-1) {
+        if (base == 0) {
+            return;
+        }
+        if (size == 0) {
+            return;
+        }
+    }
+
+    findDescriptor(vf, attr)->type = (GXAttrType)type;
+
+    array = findArray(vf, attr);
+    if (array == 0) {
+        array = insertArray(vf, attr);
+    }
+
+    array->flags = 0;
+    array->attribute = attr;
+    array->data = base;
+    array->stride = stride;
+    array->size = size;
+    if (((u32)array->data & 0xC0000000) == 0x80000000) {
+        array->flags |= VF_ARRAY_FLUSH;
+    }
+    vf->flags |= VF_DESCRIPTOR_DIRTY | VF_INVALIDATE_VERTEX_CACHE;
+}
+
+static inline void removeDescriptor(VFDescriptor *desc)
+{
+    VFDescriptor *next = desc + 1;
+    while (desc->attribute != GX_VA_NULL) {
+        *desc++ = *next++;
+    }
+}
+
+static inline void removeFormat(VFAttribute *fmt)
+{
+    VFAttribute *next = fmt + 1;
+    while (fmt->attribute != GX_VA_NULL) {
+        fmt->attribute = next->attribute;
+        fmt->count = next->count;
+        fmt->component = next->component;
+        fmt->fraction = next->fraction;
+        next++;
+        fmt++;
+    }
+}
+
+static inline void removeArray(VFArray *array)
+{
+    VFArray *next = array + 1;
+    while (array->attribute != GX_VA_NULL) {
+        array->attribute = next->attribute;
+        array->data = next->data;
+        array->stride = next->stride;
+        next++;
+        array++;
+    }
+}
+
+void GSgfxVFRemoveElement(GSgfxVF *vf, GXAttr attr)
+{
+    u8 removed = FALSE;
+    VFDescriptor *desc;
+    VFAttribute *fmt;
+    VFArray *array;
+
+    desc = findDescriptor(vf, attr);
+    if (desc != 0) {
+        removeDescriptor(desc);
+        removed = TRUE;
+    }
+
+    if (attr >= GX_VA_POS || attr < GX_VA_PNMTXIDX) {
+        fmt = findFormat(vf, attr);
+        if (fmt != 0) {
+            removeFormat(fmt);
+            removed = TRUE;
+        }
+
+        array = findArray(vf, attr);
+        if (array != 0) {
+            removeArray(array);
+            removed = TRUE;
+        }
+    }
+
+    if (removed == TRUE) {
+        recountElements(vf);
+    }
+}
+
+static inline VFDescriptor *findDescriptorInsertion(GSgfxVF *vf, GXAttr attr)
+{
+    u32 index = elementIndex(attr);
+    VFDescriptor *prev;
+    while (index != 0) {
+        index--;
+        prev = findDescriptor(vf, _vfElemTable[index]);
+        if (prev != 0) {
+            return prev + 1;
+        }
+    }
+    return 0;
+}
+
+static inline VFAttribute *findFormatInsertion(GSgfxVF *vf, GXAttr attr)
+{
+    u32 index = elementIndex(attr);
+    VFAttribute *prev;
+    while (index != 0) {
+        index--;
+        prev = findFormat(vf, _vfElemTable[index]);
+        if (prev != 0) {
+            return prev + 1;
+        }
+    }
+    return 0;
+}
+
+static inline VFDescriptor *insertDescriptor(GSgfxVF *vf, GXAttr attr)
+{
+    VFDescriptor *insert = findDescriptorInsertion(vf, attr);
+    VFDescriptor *last;
+
+    if (insert == 0) {
+        insert = vf->descriptors;
+    }
+    for (last = insert; last->attribute != GX_VA_NULL; last++) {
+    }
+    for (; last >= insert; last--) {
+        last[1] = last[0];
+    }
+    return insert;
+}
+
+static inline VFAttribute *insertFormat(GSgfxVF *vf, GXAttr attr)
+{
+    VFAttribute *insert = findFormatInsertion(vf, attr);
+    VFAttribute *last;
+
+    if (insert == 0) {
+        insert = vf->formats;
+    }
+    for (last = insert; last->attribute != GX_VA_NULL; last++) {
+    }
+    for (; last >= insert; last--) {
+        last[1].attribute = last[0].attribute;
+        last[1].count = last[0].count;
+        last[1].component = last[0].component;
+        last[1].fraction = last[0].fraction;
+    }
+    return insert;
+}
+
+void GSgfxVFSetElement(GSgfxVF *vf, s32 attribute, s32 cnt, s32 compType, u8 shift)
+{
+    GXAttr attr = (GXAttr)attribute;
+    VFDescriptor *desc;
+    VFAttribute *fmt;
+
+    GSgfxVFRemoveElement(vf, attr);
+
+    desc = insertDescriptor(vf, attr);
+    desc->attribute = attr;
+    desc->type = GX_DIRECT;
+
+    if (attr >= GX_VA_POS || attr < GX_VA_PNMTXIDX) {
+        fmt = insertFormat(vf, attr);
+        fmt->attribute = attr;
+        fmt->count = (GXCompCnt)cnt;
+        fmt->component = compType;
+        fmt->fraction = shift;
+    }
+
+    recountElements(vf);
+}
+
 u8 GSgfxVFHasElement(GSgfxVF *format, s32 attribute) {
-    if (findDescriptor(format, attribute)) return 1;
+    if (findDescriptor(format, (GXAttr)attribute)) return 1;
     return 0;
 }
 void GSgfxVFFree(GSgfxVF *format) {

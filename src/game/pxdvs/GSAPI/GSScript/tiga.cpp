@@ -132,9 +132,14 @@ void Tiga::makeStateData(GSBinWriteStream* stream) {
 }
 
 bool Tiga::restoreStateData(void* data, unsigned long size) {
+    struct {
+        s32 handle;
+        int count;
+        int saved;
+    } restored;
+    int i, j;
     GSBinReadStream stream(data, size);
     TigaCurrentScope scope(this);
-    int i;
     if (size == 0) {
         return false;
     }
@@ -169,17 +174,17 @@ bool Tiga::restoreStateData(void* data, unsigned long size) {
         stream.readU8();
         if (arrays[i]->isDynamic == 0) {
             stream.readU32();
-            for (int j = 0; j < arrays[i]->count; j++) {
+            for (j = 0; j < arrays[i]->count; j++) {
                 arrays[i]->get(j)->restoreStateData(&stream);
             }
         }
     }
-    s32 count = 8;
-    s32 saved = stream.readU32();
-    if (saved < 8) {
-        count = saved;
+    restored.count = 8;
+    restored.saved = stream.readU32();
+    if (restored.saved < restored.count) {
+        restored.count = restored.saved;
     }
-    for (i = 0; i < count; i++) {
+    for (i = 0; i < restored.count; i++) {
         threads[i]->initTiga();
         threads[i]->restoreStateData(&stream);
         if (threads[i]->state != 0) {
@@ -190,12 +195,12 @@ bool Tiga::restoreStateData(void* data, unsigned long size) {
             }
         }
     }
-    for (i = 0; i < count; i++) {
+    for (i = 0; i < restored.count; i++) {
         if (threads[i]->state != 0) {
-            s32 handle = threads[i]->handle;
+            restored.handle = threads[i]->handle;
             void* thread = floorCreateThreadLocal(1, 0x2000, 1, _executeScriptThread);
             GSthreadSetName(thread, "GSscript thread");
-            GSthreadSetArgs(thread, 2, this, handle);
+            GSthreadSetArgs(thread, 2, this, restored.handle);
             threads[i]->thread = thread;
         }
     }
