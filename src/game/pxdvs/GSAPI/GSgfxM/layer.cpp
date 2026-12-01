@@ -197,16 +197,26 @@ static inline void updateLayerFifo(void* fifo) {
     GSgfxRenderWaitExit__FP19GSgfxRenderWaitData(&wait);
 }
 
-static inline void disableLayerPassRedirect(void* layer,s32 pass) {
-    if (layerField<void*>(layer,0x1818+pass*0xbc)) {
-        if (layerField<u8>(layer,0x18ac+pass*0xbc)) {
-            LayerNode* targetLayer=GSgfxLayerFindByID(layerField<s32>(layer,0x18b0+pass*0xbc));
-            u8* target=reinterpret_cast<u8*>(targetLayer)+0x1818+layerField<s32>(layer,0x18b4+pass*0xbc)*0xbc;
-            void** link=layerField<s32>(layer,0x18b8+pass*0xbc)==1 ? &layerField<void*>(target,0xa4) : &layerField<void*>(target,0xa8);
-            layerField<u8>(layer,0x18ac+pass*0xbc)=0; layerField<s32>(layer,0x18b0+pass*0xbc)=-1;
-            layerField<s32>(layer,0x18b4+pass*0xbc)=2; layerField<s32>(layer,0x18b8+pass*0xbc)=0; *link=0;
-        }
-    }
+static inline void findLayerByID(s32 id, LayerNode*& result) {
+    // Redirects and the public lookup accept -1 or a registered layer ID.
+    if (id == -1)
+        result = 0;
+    else if (id < 16)
+        result = _layerIDTable[id];
+}
+
+static inline void clearLayerPassRedirect(BlendRecord* source) {
+    LayerNode* destination;
+    findLayerByID(layerField<s32>(source, 0x98), destination);
+    GraphicsLayerState* layer = reinterpret_cast<GraphicsLayerState*>(destination);
+    BlendRecord* target = &layer->blendRecords[layerField<s32>(source, 0x9c)];
+    void** link = layerField<s32>(source, 0xa0) == 1
+        ? &layerField<void*>(target, 0xa4) : &layerField<void*>(target, 0xa8);
+    layerField<u8>(source, 0x94) = 0;
+    layerField<s32>(source, 0x98) = -1;
+    layerField<s32>(source, 0x9c) = 2;
+    layerField<s32>(source, 0xa0) = 0;
+    *link = 0;
 }
 
 extern "C" {
@@ -269,26 +279,40 @@ GSgfxLayer::GSgfxLayer(GSgfxLayerID layerID, char* layerName, u32 opaqueSize, u3
 }
 
 GSgfxLayer::~GSgfxLayer() {
-    LayerNode* layer=reinterpret_cast<LayerNode*>(this);
+    GraphicsLayerState* state = reinterpret_cast<GraphicsLayerState*>(this);
     GSgfxRenderWaitForDrawComplete__Fv();
-    disableLayerPassRedirect(layer,0);
-    disableLayerPassRedirect(layer,1);
-    SetLayerType__10GSgfxLayerF14GSgfxLayerType(layer,0);
-    SetTextureCopy__10GSgfxLayerFP9GStexturebPUc(layer,0,0,0);
-    if (_layerBottom==layer) _layerBottom=layer->next;
-    else {
-        LayerNode* p=_layerBottom;
-        while (p && p->next!=layer) p=p->next;
-        p->next=layer->next;
+    if (state->blendRecords[0].buffer && layerField<u8>(&state->blendRecords[0], 0x94))
+        clearLayerPassRedirect(&state->blendRecords[0]);
+    if (state->blendRecords[1].buffer && layerField<u8>(&state->blendRecords[1], 0x94))
+        clearLayerPassRedirect(&state->blendRecords[1]);
+    SetLayerType__10GSgfxLayerF14GSgfxLayerType(this, 0);
+    SetTextureCopy__10GSgfxLayerFP9GStexturebPUc(this, 0, false, 0);
+    if (_layerBottom == this) {
+        _layerBottom = next;
+    } else {
+        LayerNode* previous = _layerBottom;
+        while (previous && previous->next != this)
+            previous = previous->next;
+        previous->next = next;
     }
-    void* fifo=gsgfx_layer_activeFifo;
-    if (fifo && (fifo==reinterpret_cast<u8*>(layer)+0x1818 || fifo==reinterpret_cast<u8*>(layer)+0x18d4)) {
-        updateLayerFifo(fifo); GXSetCPUFifo(sdk(GSgfxGPUGetImmediateFifo__Fv())); gsgfx_layer_activeFifo=0;
+    BlendRecord* fifo = static_cast<BlendRecord*>(gsgfx_layer_activeFifo);
+    if (fifo && (fifo == &state->blendRecords[0] || fifo == &state->blendRecords[1])) {
+        updateLayerFifo(fifo);
+        GXSetCPUFifo(sdk(GSgfxGPUGetImmediateFifo__Fv()));
+        gsgfx_layer_activeFifo = 0;
     }
-    if (_layerStateLastHWState==reinterpret_cast<u8*>(layer)+0x30) _layerStateLastHWState=0;
-    delete layerField<GSgfxMatrixStack*>(layer,0x19a0); _layerIDTable[layer->id]=0;
-    if (layerField<void*>(layer,0x1818)) { GSmemFree(layerField<void*>(layer,0x1818)); layerField<void*>(layer,0x1818)=0; }
-    if (layerField<void*>(layer,0x18d4)) { GSmemFree(layerField<void*>(layer,0x18d4)); layerField<void*>(layer,0x18d4)=0; }
+    if (_layerStateLastHWState == reinterpret_cast<u8*>(this) + 0x30)
+        _layerStateLastHWState = 0;
+    delete state->matrixStack;
+    _layerIDTable[id] = 0;
+    if (state->blendRecords[0].buffer) {
+        GSmemFree(state->blendRecords[0].buffer);
+        state->blendRecords[0].buffer = 0;
+    }
+    if (state->blendRecords[1].buffer) {
+        GSmemFree(state->blendRecords[1].buffer);
+        state->blendRecords[1].buffer = 0;
+    }
 }
 
 extern "C" {
@@ -546,9 +570,9 @@ s32 GSgfxLayerFindByName_C(char* name) {
 }
 
 LayerNode* GSgfxLayerFindByID(s32 id) {
-    if (id==-1) return 0;
-    if (id<16) return _layerIDTable[id];
-    // The original only defines a result for -1 and registered layer IDs.
+    LayerNode* result;
+    findLayerByID(id, result);
+    return result;
 }
 
 void GSgfxLayerSetActive(s32 id) { if (id<16) gsgfxState->layer=_layerIDTable[id]; }

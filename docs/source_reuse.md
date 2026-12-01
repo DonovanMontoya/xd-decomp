@@ -22,6 +22,7 @@ and active-FIFO statistics update. The PDA memo list uses its cursor movement
 and two-field window position assignment. The battle attack message uses its move,
 opponent tracking, and effect-wait logic. The fainting sequence, Sketch, Mimic, and
 attack-action setup use the same checkpoint’s signed move-slot handling.
+The graphics layer destructor uses its pass redirect lookup and FIFO release order.
 
 The shared cancellation and release loop and the inverse fade calculation in
 `ant.cpp`, and the field menu’s animated alpha calculation, were adapted from
