@@ -43,7 +43,9 @@ Line-font rendering follows its per-glyph color snapshot and FIFO write order.
 Particle billboards use its vector and quaternion transforms, corner emission,
 and spline-based color modulation. PC-box debug setup follows its storage
 initialization and slot iteration. Heal Bell and Aromatherapy follow its
-party-wide status recovery and Soundproof checks.
+party-wide status recovery and Soundproof checks. Frame submission uses its
+FIFO entry ordering and draw waits. Sprite setup uses its layer ID and camera
+vector construction.
 
 The XD source also incorporates code from the Colosseum project. The MIT notice
 below is retained for those portions and for the two adapted particle renderer

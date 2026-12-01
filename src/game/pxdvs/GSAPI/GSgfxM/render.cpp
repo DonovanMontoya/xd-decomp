@@ -1,5 +1,5 @@
 #include "graphics_round1.h"
-static u8 _renderXFBCommandBuf[0x60] ATTRIBUTE_ALIGN(32); static GSgfx_GCFifoObj _renderXFBCommandFifo; static RenderEntry _renderFifoList[64];
+static u8 _renderXFBCommandBuf[0x60] ATTRIBUTE_ALIGN(32); static GSgfx_GCFifoObj _renderXFBCommandFifo; static volatile RenderEntry _renderFifoList[64];
 static void *_renderPrepareFrameStart,*_renderPrepareFrameEnd; static void *_renderLastXFBPtr; static u32 _renderPauseCount; static u16 _renderXFBCopyToken;
 extern "C" {
 extern Mtx mtxIdent; extern void *gsgfx_layer_activeFifo; extern u8 gsgfx_layer_inPrimitive;
@@ -9,147 +9,66 @@ struct LayerNode;
 LayerNode* GSgfxLayerPrerender__Fv(); void GSgfxCaptureRenderFrameNumber__FP10GSgfxLayer(void*); void GSgfxBackFBDoFrame__FP10GSgfxLayer(void*); void GSgfxLayerRenderStats__FP10GSgfxLayer(void*);
 void GSgfxLayerBuildRenderList__Fv(); void GSgfxLayerPrepareNextFrame__Fv(); void GSgfxLayerUpdateActiveFifoStats__Fv();
 static void _renderResetGX__Fv(); static void _renderBreakpointCallback__Fv(); static void _renderCopyEFB__FPv(void*); static void _renderDrawDoneCallback__Fv();
-inline void waitComplete(s32& startVsync) {
-    u32 perf = GSgfxPerfbarCPUEntry(0xffff00);
-    startVsync = GSgfxVideoGetVsyncCount();
-    while (gsgfxState->xfb) {
-        OSYieldThread();
-        if (GSgfxGPUIsIdle__Fv() != 1) {
-            s32 now = GSgfxVideoGetVsyncCount();
-            u32 limit = GSgfxVideoGetVsyncRate() * 3;
-            s32 elapsed = now - startVsync;
-            if (elapsed < 0) {
-                startVsync = now;
-            } else if ((u32)elapsed > limit) {
-                gsgfx_layer_inPrimitive = 0;
-                GSgfxVideoSetOneShotPostCallback__FPFPv_v(0);
-                GXAbortFrame();
-                GSgfxTokenAbortFrame__Fv();
-                void* xfb = gsgfxState->xfb;
-                if (xfb && xfb != (void*)0xfefefefe) {
-                    GSgfxVideoSetXFBReady__FPv(xfb);
-                }
-                gsgfxState->copyState = 0;
-                gsgfxState->xfb = 0;
-                GSgfxLayerInvalidateAll__Fv();
-                _renderResetGX__Fv();
-            }
-        }
+#pragma push
+#pragma defer_codegen on
+void GSgfxRenderAbortFrame__Fv(void) {
+    void *temp_r3;
+
+    gsgfx_layer_inPrimitive = 0;
+    GSgfxVideoSetOneShotPostCallback__FPFPv_v(0);
+    GXAbortFrame();
+    GSgfxTokenAbortFrame__Fv();
+    temp_r3 = gsgfxState->xfb;
+    if ((temp_r3 != 0) && (temp_r3 != (void*)0xfefefefe)) {
+        GSgfxVideoSetXFBReady__FPv((void*)temp_r3);
     }
-    GSgfxPerfbarCPUEntry(perf);
+    gsgfxState->copyState = 0;
+    gsgfxState->xfb = 0;
+    GSgfxLayerInvalidateAll__Fv();
+    _renderResetGX__Fv();
 }
 
-void GSgfxRender(void) {
-    void *sp8;
-    s32 startVsync;
-    RenderEntry *temp_r28_4;
-    f32 var_f31;
-    s32 temp_r28;
-    LayerNode* layer;
-    s32 temp_r28_3;
-    s32 temp_r29_2;
-    s32 temp_r30;
-    s32 temp_r3;
-    s32 temp_r3_3;
-    s32 var_r29;
-    s32 var_r30;
+void GSgfxRenderWaitInit__FP19GSgfxRenderWaitData(GSgfxRenderWaitData *arg0) {
+    arg0->perf = GSgfxPerfbarCPUEntry(0xFFFF00);
+    arg0->vsync = GSgfxVideoGetVsyncCount();
+}
 
-    u32 temp_r0;
-    u32 temp_r0_2;
-    void *temp_r29;
+void GSgfxRenderWaitTick__FP19GSgfxRenderWaitData(GSgfxRenderWaitData *arg0) {
+    s32 temp_r0;
+    s32 temp_r31;
+    u32 temp_r3;
     void *temp_r3_2;
-    void *temp_r3_4;
 
-
-    var_f31 = GSgfxVideoGetLastRenderTime();
-    GSgfxRenderModuleDoPreUpdate__Ff(var_f31);
-    u8 xfbCount;
-    switch ((s32) gsgfx_gpu_mode) {                 /* irregular */
-    case 1:
-        GSgfxTokenMark_Sub__Fv();
-        GSgfxPerfbarCPUEnd__Fv();
-        GSgfxPerfbarGPUEnd__Fv();
-        GSgfxPerfbarRender__FP10GSgfxLayer(gsgfxState->layer);
-        xfbCount = GSgfxVideoGetXFBCount();
-        if (xfbCount > 1) {
-            waitComplete(startVsync);
+    OSYieldThread();
+    if (GSgfxGPUIsIdle__Fv() != 1) {
+        temp_r31 = GSgfxVideoGetVsyncCount();
+        temp_r3 = GSgfxVideoGetVsyncRate() * 3;
+        temp_r0 = temp_r31 - arg0->vsync;
+        if (temp_r0 < 0) {
+            arg0->vsync = temp_r31;
+            return;
         }
-        GSgfxResetUpdate__Fv();
-        GSgfxSSUpdate__Fv();
-        GSgfxCaptureUpdate__FPv(_renderLastXFBPtr);
-        temp_r29 = GSgfxVideoCopyEFBToXFB__Fv();
-        if (GSgfxVideoGetXFBCount() > 1U) {
-            gsgfxState->xfb = (void*)temp_r29;
-            GXSetDrawDone();
+        if ((u32) temp_r0 > temp_r3) {
+            GSgfxRenderAbortFrame__Fv();
         }
-        GSgfxPerfbarCPUStart__Fv();
-        GSgfxPerfbarGPUStart__Fv();
-        GSgfxLayerInvalidateAll__Fv();
-        break;
-    case 2:
-        layer = GSgfxLayerPrerender__Fv();
-        GSgfxCaptureRenderFrameNumber__FP10GSgfxLayer(layer);
-        GSgfxBackFBDoFrame__FP10GSgfxLayer(layer);
-        GSgfxPerfbarCPUEnd__Fv();
-        GSgfxPerfbarRender__FP10GSgfxLayer(layer);
-        GSgfxLayerRenderStats__FP10GSgfxLayer(layer);
-        xfbCount = GSgfxVideoGetXFBCount();
-        if (xfbCount > 1) {
-            waitComplete(startVsync);
-        }
-        _renderXFBCopyToken = GSgfxTokenMark_Sub__Fv();
-        GSgfxResetUpdate__Fv();
-        GSgfxSSUpdate__Fv();
-        GSgfxCaptureUpdate__FPv(_renderLastXFBPtr);
-        gsgfxState->xfb = (void*)0xFEFEFEFE;
-        _renderFifoList[0].fifo = GSgfxGPUGetImmediateFifo__Fv();
-        _renderFifoList[0].start = _renderPrepareFrameStart;
-        _renderFifoList[0].end = _renderPrepareFrameEnd;
-        _renderFifoList[0].color = 0x808080;
-        _renderFifoList[1].fifo = 0;
-        gsgfxState->list = &_renderFifoList[1];
-        GSgfxLayerBuildRenderList__Fv();
-        GSgfxPerfbarGPUStart__Fv();
-        gsgfxState->list = _renderFifoList;
-        temp_r28_4 = gsgfxState->list;
-        GSgfxPerfbarGPUEntry__FUl(temp_r28_4->color);
-        GSgfxGPUProcessBlock__FP15GSgfx_GCFifoObjPvPv(temp_r28_4->fifo, temp_r28_4->start, temp_r28_4->end);
-        GSgfxPerfbarCPUStart__Fv();
-        break;
-    }
-    GSgfx_GCFifoObj *var_r31;
-    if ((s32) gsgfx_gpu_mode == 2) {
-        GSgfxLayerPrepareNextFrame__Fv();
-        GSgfxLayerUpdateActiveFifoStats__Fv();
-        var_r31 = GSgfxGPUGetImmediateFifo__Fv();
-        GXSetCPUFifo(sdk(var_r31));
-        GXGetFifoPtrs(sdk(var_r31), &sp8, &_renderPrepareFrameStart);
-    }
-    GSgfxVideoSetupNextFrame__Fv();
-    if ((s32) gsgfx_gpu_mode == 2) {
-        GXSaveCPUFifo(sdk(var_r31));
-        GXGetFifoPtrs(sdk(var_r31), &sp8, &_renderPrepareFrameEnd);
-        GXSetCPUFifo((GXFifoObj*)((u8*)gsgfx_layer_activeFifo+8));
-    }
-    GSgfxTokenMarkFrame__Fv();
-    if ((u32) _renderPauseCount != 0U) {
-        var_f31 = 0.0f;
-    }
-    GSgfxRenderModuleDoPostUpdate__Ff(var_f31);
-}
-
-u8 GSgfxRenderIsPaused(void) {
-    return _renderPauseCount != 0U;
-}
-
-void GSgfxRenderUnpause(void) {
-    if ((u32) _renderPauseCount != 0U) {
-        _renderPauseCount -= 1;
     }
 }
 
-void GSgfxRenderPause(void) {
-    _renderPauseCount += 1;
+void GSgfxRenderWaitExit__FP19GSgfxRenderWaitData(GSgfxRenderWaitData *arg0) {
+    GSgfxPerfbarCPUEntry(arg0->perf);
+}
+
+void GSgfxRenderWaitForDrawComplete__Fv() {
+    GSgfxRenderWaitData wait;
+    GSgfxRenderWaitInit__FP19GSgfxRenderWaitData(&wait);
+    while (gsgfxState->xfb) {
+        GSgfxRenderWaitTick__FP19GSgfxRenderWaitData(&wait);
+    }
+    GSgfxRenderWaitExit__FP19GSgfxRenderWaitData(&wait);
+}
+
+void GSgfxRenderAddToFifoList__FP15GSgfx_GCFifoObjPvPvUlPFPv_vPv(GSgfx_GCFifoObj *fifo,void *start,void *end,u32 color,void(*cb)(void*),void *arg) {
+    if(start!=end) { fifo->complete=0; gsgfxState->list->fifo=fifo; gsgfxState->list->start=start; gsgfxState->list->end=end; gsgfxState->list->color=color; gsgfxState->list->callback=cb; gsgfxState->list->arg=arg; ++gsgfxState->list; gsgfxState->list->fifo=0; }
 }
 
 void GSgfxRenderSetupFirstFrame__Fv(void) {
@@ -173,72 +92,85 @@ void GSgfxRenderSetupFirstFrame__Fv(void) {
     GSgfxTokenMarkFrame__Fv();
 }
 
-void GSgfxRenderAddToFifoList__FP15GSgfx_GCFifoObjPvPvUlPFPv_vPv(GSgfx_GCFifoObj *fifo,void *start,void *end,u32 color,void(*cb)(void*),void *arg) {
-    if(start!=end) { fifo->complete=0; gsgfxState->list->fifo=fifo; gsgfxState->list->start=start; gsgfxState->list->end=end; gsgfxState->list->color=color; gsgfxState->list->callback=cb; gsgfxState->list->arg=arg; ++gsgfxState->list; gsgfxState->list->fifo=0; }
+void GSgfxRenderPause(void) {
+    _renderPauseCount += 1;
 }
 
-void GSgfxRenderWaitForDrawComplete__Fv() {
-    GSgfxRenderWaitData wait;
-    waitComplete(wait.vsync);
-}
-
-void GSgfxRenderWaitExit__FP19GSgfxRenderWaitData(GSgfxRenderWaitData *arg0) {
-    GSgfxPerfbarCPUEntry(arg0->perf);
-}
-
-void GSgfxRenderWaitTick__FP19GSgfxRenderWaitData(GSgfxRenderWaitData *arg0) {
-    s32 temp_r0;
-    s32 temp_r31;
-    u32 temp_r3;
-    void *temp_r3_2;
-
-    OSYieldThread();
-    if (GSgfxGPUIsIdle__Fv() != 1) {
-        temp_r31 = GSgfxVideoGetVsyncCount();
-        temp_r3 = GSgfxVideoGetVsyncRate() * 3;
-        temp_r0 = temp_r31 - arg0->vsync;
-        if (temp_r0 < 0) {
-            arg0->vsync = temp_r31;
-            return;
-        }
-        if ((u32) temp_r0 > temp_r3) {
-            gsgfx_layer_inPrimitive = 0;
-            GSgfxVideoSetOneShotPostCallback__FPFPv_v(0);
-            GXAbortFrame();
-            GSgfxTokenAbortFrame__Fv();
-            temp_r3_2 = gsgfxState->xfb;
-            if ((temp_r3_2 != 0) && (temp_r3_2 != (void*)0xfefefefe)) {
-                GSgfxVideoSetXFBReady__FPv((void*)temp_r3_2);
-            }
-            gsgfxState->copyState = 0;
-            gsgfxState->xfb = 0;
-            GSgfxLayerInvalidateAll__Fv();
-            _renderResetGX__Fv();
-        }
+void GSgfxRenderUnpause(void) {
+    if ((u32) _renderPauseCount != 0U) {
+        _renderPauseCount -= 1;
     }
 }
 
-void GSgfxRenderWaitInit__FP19GSgfxRenderWaitData(GSgfxRenderWaitData *arg0) {
-    arg0->perf = GSgfxPerfbarCPUEntry(0xFFFF00);
-    arg0->vsync = GSgfxVideoGetVsyncCount();
+u8 GSgfxRenderIsPaused(void) {
+    return _renderPauseCount != 0U;
 }
 
-void GSgfxRenderAbortFrame__Fv(void) {
-    void *temp_r3;
+void GSgfxRender(void)
+{
+    f32 delta = GSgfxVideoGetLastRenderTime();
+    GSgfxRenderModuleDoPreUpdate__Ff(delta);
 
-    gsgfx_layer_inPrimitive = 0;
-    GSgfxVideoSetOneShotPostCallback__FPFPv_v(0);
-    GXAbortFrame();
-    GSgfxTokenAbortFrame__Fv();
-    temp_r3 = gsgfxState->xfb;
-    if ((temp_r3 != 0) && (temp_r3 != (void*)0xfefefefe)) {
-        GSgfxVideoSetXFBReady__FPv((void*)temp_r3);
+    switch (gsgfx_gpu_mode) {
+    case 1: {
+        GSgfxTokenMark_Sub__Fv();
+        GSgfxPerfbarCPUEnd__Fv();
+        GSgfxPerfbarGPUEnd__Fv();
+        GSgfxPerfbarRender__FP10GSgfxLayer(gsgfxState->layer);
+        if (GSgfxVideoGetXFBCount() > 1)
+            GSgfxRenderWaitForDrawComplete__Fv();
+        GSgfxResetUpdate__Fv();
+        GSgfxSSUpdate__Fv();
+        GSgfxCaptureUpdate__FPv(_renderLastXFBPtr);
+        void *xfb = GSgfxVideoCopyEFBToXFB__Fv();
+        if (GSgfxVideoGetXFBCount() > 1) {
+            gsgfxState->xfb = xfb;
+            GXSetDrawDone();
+        }
+        GSgfxPerfbarCPUStart__Fv();
+        GSgfxPerfbarGPUStart__Fv();
+        GSgfxLayerInvalidateAll__Fv();
+        break;
     }
-    gsgfxState->copyState = 0;
-    gsgfxState->xfb = 0;
-    GSgfxLayerInvalidateAll__Fv();
-    _renderResetGX__Fv();
+    case 2: {
+        LayerNode *layer = GSgfxLayerPrerender__Fv();
+        GSgfxCaptureRenderFrameNumber__FP10GSgfxLayer(layer);
+        GSgfxBackFBDoFrame__FP10GSgfxLayer(layer);
+        GSgfxPerfbarCPUEnd__Fv();
+        GSgfxPerfbarRender__FP10GSgfxLayer(layer);
+        GSgfxLayerRenderStats__FP10GSgfxLayer(layer);
+        if (GSgfxVideoGetXFBCount() > 1)
+            GSgfxRenderWaitForDrawComplete__Fv();
+        _renderXFBCopyToken = GSgfxTokenMark_Sub__Fv();
+        GSgfxResetUpdate__Fv();
+        GSgfxSSUpdate__Fv();
+        GSgfxCaptureUpdate__FPv(_renderLastXFBPtr);
+        gsgfxState->xfb = (void*)0xfefefefe;
+        _renderFifoList[0].fifo = GSgfxGPUGetImmediateFifo__Fv();
+        _renderFifoList[0].start = _renderPrepareFrameStart;
+        _renderFifoList[0].end = _renderPrepareFrameEnd;
+        _renderFifoList[0].color = 0x808080;
+        _renderFifoList[1].fifo = 0;
+        gsgfxState->list = (RenderEntry *)&_renderFifoList[1];
+        GSgfxLayerBuildRenderList__Fv();
+        GSgfxPerfbarGPUStart__Fv();
+        gsgfxState->list = (RenderEntry *)_renderFifoList;
+        RenderEntry *entry = gsgfxState->list;
+        GSgfxPerfbarGPUEntry__FUl(entry->color);
+        GSgfxGPUProcessBlock__FP15GSgfx_GCFifoObjPvPv(entry->fifo, entry->start, entry->end);
+        GSgfxPerfbarCPUStart__Fv();
+        break;
+    }
+    }
+
+    GSgfxRenderSetupFirstFrame__Fv();
+
+    if (_renderPauseCount)
+        delta = 0.0f;
+    GSgfxRenderModuleDoPostUpdate__Ff(delta);
 }
+
+#pragma pop
 
 void GSgfxRenderInit__Fv(void) {
     gsgfxState->xfb = 0;
