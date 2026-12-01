@@ -36,7 +36,8 @@ fixed and moving meshes. Particle strips use the same checkpoint’s display-lis
 index generation, texture coordinates, and per-node render data updates. The
 normal menu window uses its sprite layout, and the light editor uses its
 component editing and layer-based text rendering. Trainer switch selection
-uses its candidate scoring, move checks, and argument and return types.
+uses its candidate scoring, move checks, and argument and return types. Shape
+animation uses its transform-channel interpolation and ordered matrix operations.
 
 The XD source also incorporates code from the Colosseum project. The MIT notice
 below is retained for those portions and for the two adapted particle renderer

@@ -1122,7 +1122,7 @@ config.libs = [
             Object(NonMatching, "game/pxdvs/GSAPI/GSprim/text.cpp"),
 
             # GSshape
-            Object(NonMatching, "game/pxdvs/GSAPI/GSshape/shapeAnim.cpp", extra_cflags=["-inline deferred,auto", "-str reuse,nopool,readonly"]),
+            Object(MatchingFor("GXXE01"), "game/pxdvs/GSAPI/GSshape/shapeAnim.cpp", extra_cflags=["-inline deferred,auto", "-str reuse,nopool,readonly"]),
             Object(NonMatching, "game/pxdvs/GSAPI/GSshape/shapeObject.cpp", extra_cflags=[
                 "-inline deferred,auto", "-str reuse,nopool,readonly",
                 '-pragma "opt_unroll_instr_count 127"',  # SetVertexColorAlpha processes eight vertices per iteration.
