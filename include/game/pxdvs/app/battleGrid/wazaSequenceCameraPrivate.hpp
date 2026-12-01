@@ -21,18 +21,15 @@ struct wazaSequenceCameraParams {
 
 // Per-waza camera timing record (the 0xd0-byte entries of ModelSequence::records).
 struct TemplateExpFileHeader {
-    s32 index;          // 0x00
-    s32 reserved;       // 0x04
-    union {
-        u32 flags;      // 0x08
-        f32 time[1];    // 0x08 + index * 4
-    };
+    s32 phaseCount;
+    u32 reserved;
+    u32 flags;
+    f32 times[16];
 };
 
 // One camera keyframe description inside a pattern.
 struct CameraPatternEntry {
-    f32 chance[3];      // 0x00
-    f32 reserved0C;     // 0x0c
+    f32 chance[4];      // 0x00
     u8 kind;            // 0x10
     u8 durationMode;    // 0x11
     u8 startMask;       // 0x12

@@ -381,174 +381,177 @@ f32 _wazaSequenceCameraSelectDuration(u8 mode, f32 *chance, f32 length) {
     return result;
 }
 
-void _wazaSequenceCameraGetFOVRange(wazaSequenceCameraParams *params, f32 *minFov, f32 *maxFov, f32 distance) {
-    f32 extent = 0.75f * params->width;
-    if (params->depth > extent) extent = params->depth;
-    f32 half = (f32)atan2(0.6f * extent, distance);
-    *minFov = 57.29578f * (2.0f * half);
-    f32 half2 = (f32)atan2(1.8f * extent, distance);
-    *maxFov = 57.29578f * (2.0f * half2);
-    if (*minFov < 15.0f) *minFov = 15.0f;
-    if (*maxFov < 15.0f) *maxFov = 15.0f;
-    if (*minFov > 85.0f) *minFov = 85.0f;
-    if (*maxFov > 85.0f) *maxFov = 85.0f;
+enum {
+    WAZA_CAMERA_CLOSE = 0x80,
+    WAZA_CAMERA_MEDIUM = 0x100,
+    WAZA_CAMERA_WIDE = 0x200
+};
+enum {
+    WAZA_CAMERA_FOV_NONE = 0,
+    WAZA_CAMERA_FOV_HOLD = 1,
+    WAZA_CAMERA_FOV_HOLD_ANY = 2,
+    WAZA_CAMERA_FOV_ZOOM_IN = 3,
+    WAZA_CAMERA_FOV_ZOOM_OUT = 4
+};
+enum {
+    WAZA_CAMERA_FOV_NARROW = 0x1,
+    WAZA_CAMERA_FOV_MIDDLE = 0x2,
+    WAZA_CAMERA_FOV_WIDE = 0x4
+};
+enum {
+    WAZA_CAMERA_ZOOM_START = 1,
+    WAZA_CAMERA_ZOOM_END = 2
+};
+enum WazaCameraPosition {
+    WAZA_POSITION_DOLLY,
+    WAZA_POSITION_SWEEP,
+    WAZA_POSITION_ORBIT,
+    WAZA_POSITION_HOLD,
+    WAZA_POSITION_OVERVIEW,
+    WAZA_POSITION_MODEL_SIDE
+};
+enum TemplateExpFlags {
+    TEMPLATE_EXP_LOCK_TARGET_HEIGHT = 0x10,
+    TEMPLATE_EXP_CAMERA_PART_OVERRIDE = 0x20
+};
+enum CameraModelMotionType {
+    MODEL_MOTION_DEFENSE_FIRST = 8,
+    MODEL_MOTION_DEFENSE_SECOND = 9
+};
+
+static inline void selectFOVRatio(u8 mask, f32* minimum, f32* maximum)
+{
+    bool narrow = false;
+    bool middle = false;
+    if ((mask & WAZA_CAMERA_FOV_NARROW) == WAZA_CAMERA_FOV_NARROW) {
+        *minimum = 0.0f;
+        *maximum = 0.2f;
+        narrow = true;
+    }
+    if ((mask & WAZA_CAMERA_FOV_MIDDLE) == WAZA_CAMERA_FOV_MIDDLE) {
+        if (!narrow)
+            *minimum = 0.35f;
+        *maximum = 0.6f;
+        middle = true;
+    }
+    if ((mask & WAZA_CAMERA_FOV_WIDE) == WAZA_CAMERA_FOV_WIDE) {
+        if (!middle)
+            *minimum = 0.75f;
+        *maximum = 1.0f;
+    }
 }
 
-void _wazaSequenceCameraDoFOV(ModelSequence *sequence, wazaSequenceCameraParams *params, int flags, f32 speed) {
-    s32 index = sequence->wazaIndex;
-    TemplateExpFileHeader *record = (TemplateExpFileHeader *)&sequence->records[index];
-    s32 count = record->index;
-    f32 low = 0.0f;
-    f32 high = 1.0f;
-    f32 fovMin;
-    f32 fovMax;
-    _wazaSequenceCameraGetFOVRange(params, &fovMin, &fovMax, params->fovDistance[0]);
+static inline void getFOVRange(wazaSequenceCameraParams* params, f32* minimum,
+                        f32* maximum, f32 distance)
+{
+    f32 size = 0.75f * params->width;
+    if (params->depth > size)
+        size = params->depth;
+    f32 angle = atan2(0.6f * size, distance);
+    *minimum = angle * 2.0f * (f32)(180.0 / 3.141592653589793);
+    angle = atan2(1.8f * size, distance);
+    *maximum = angle * 2.0f * (f32)(180.0 / 3.141592653589793);
+    if (*minimum < 15.0f) *minimum = 15.0f;
+    if (*maximum < 15.0f) *maximum = 15.0f;
+    if (*minimum > 85.0f) *minimum = 85.0f;
+    if (*maximum > 85.0f) *maximum = 85.0f;
+}
+
+void _wazaSequenceCameraGetFOVRange(wazaSequenceCameraParams* params,
+                                          f32* minimum, f32* maximum,
+                                          f32 distance)
+{
+    getFOVRange(params, minimum, maximum, distance);
+}
+
+void _wazaSequenceCameraDoFOV(ModelSequence* model, wazaSequenceCameraParams* params,
+                             int flags, f32 duration)
+{
+    int motionType = model->wazaIndex;
+    TemplateExpFileHeader* tmpl = (TemplateExpFileHeader*)&model->records[motionType];
+    int phaseCount = tmpl->phaseCount;
+    f32 ratio, endMinimum, phaseStart, phaseEnd, minimumRatio, maximumRatio, currentFOV;
+    f32 minimumFOV, maximumFOV;
+    minimumRatio = 0.0f;
+    maximumRatio = 1.0f;
+    getFOVRange(params, &minimumFOV, &maximumFOV, params->fovDistance[0]);
     switch (params->motion) {
-    case 0:
-    case 4:
-    case 5: {
-        u8 mask;
-        if (flags & 0x80) {
-            mask = 1;
-        } else if (flags & 0x200) {
-            mask = 4;
-        } else {
-            mask = 2;
-        }
-        u8 seenLow;
-        u8 seenMid;
-        seenLow = 0;
-        seenMid = seenLow;
-        if ((mask & 1) == 1) {
-            low = 0.0f;
-            seenLow = 1;
-            high = 0.2f;
-        }
-        if ((mask & 2) == 2) {
-            if (seenLow == 0) low = 0.35f;
-            high = 0.6f;
-            seenMid = 1;
-        }
-        if ((mask & 4) == 4) {
-            if (seenMid == 0) low = 0.75f;
-            high = 1.0f;
-        }
-        f32 fov = ((high - low) * HSD_Randf() + low) * (fovMax - fovMin) + fovMin;
-        gFOVlist[1].endFov = fov;
-        gFOVlist[1].startFov = fov;
-        gFOVlist[0].endFov = fov;
-        gFOVlist[0].startFov = fov;
-        gCurrentFOV = fov;
-        f32 time = record->time[1] * speed;
-        gFOVlist[1].endTime = time;
-        gFOVlist[1].startTime = time;
-        gFOVlist[0].endTime = time;
-        gFOVlist[0].startTime = time;
-        gCurrentFOVTime = time;
+    case WAZA_POSITION_DOLLY:
+    case WAZA_POSITION_OVERVIEW:
+    case WAZA_POSITION_MODEL_SIDE: {
+        int mask;
+        if (flags & WAZA_CAMERA_CLOSE) mask = WAZA_CAMERA_FOV_NARROW;
+        else if (flags & WAZA_CAMERA_WIDE) mask = WAZA_CAMERA_FOV_WIDE;
+        else mask = WAZA_CAMERA_FOV_MIDDLE;
+        selectFOVRatio(mask, &minimumRatio, &maximumRatio);
+        ratio = minimumRatio + (maximumRatio - minimumRatio) * HSD_Randf();
+        f32 fov = minimumFOV + ratio * (maximumFOV - minimumFOV);
+        gCurrentFOV = gFOVlist[0].startFov = gFOVlist[0].endFov = gFOVlist[1].startFov = gFOVlist[1].endFov = fov;
+        gCurrentFOVTime = gFOVlist[0].startTime = gFOVlist[0].endTime = gFOVlist[1].startTime = gFOVlist[1].endTime = tmpl->times[0] * duration;
         cameraSetFov(fov);
-        return;
-    }
-    default:
         break;
     }
-    CameraPattern *pattern = wazaSequenceCameraGetPattern(index != 8 && index != 9, flags);
-    CameraPatternEntry *entry = pattern->entry;
-    u8 mask = entry->startMask;
-    u8 seenLow;
-    u8 seenMid;
-    seenLow = 0;
-    seenMid = seenLow;
-    if ((mask & 1) == 1) {
-        low = 0.0f;
-        seenLow = 1;
-        high = 0.2f;
-    }
-    if ((mask & 2) == 2) {
-        if (seenLow == 0) low = 0.35f;
-        high = 0.6f;
-        seenMid = 1;
-    }
-    if ((mask & 4) == 4) {
-        if (seenMid == 0) low = 0.75f;
-        high = 1.0f;
-    }
-    f32 fov = ((high - low) * HSD_Randf() + low) * (fovMax - fovMin) + fovMin;
-    gFOVlist[1].endFov = fov;
-    gFOVlist[1].startFov = fov;
-    gFOVlist[0].endFov = fov;
-    gFOVlist[0].startFov = fov;
-    gCurrentFOV = fov;
-    f32 time = record->time[1] * speed;
-    gFOVlist[1].endTime = time;
-    gFOVlist[1].startTime = time;
-    gFOVlist[0].endTime = time;
-    gFOVlist[0].startTime = time;
-    gCurrentFOVTime = time;
-    cameraSetFov(fov);
-    if (count > 2) {
-        f32 previousFov = fov;
-        f32 startTime = record->time[1];
-        CameraFovKey *key = gFOVlist;
-        wazaSequenceCameraParams *stage = params;
-        for (s32 i = 0; i < 2; i++) {
-            f32 begin = startTime;
-            startTime = record->time[2];
-            if (begin == startTime) {
-                f32 time = begin * speed;
-                key->startTime = time;
-                key->endTime = time;
-                key->startFov = previousFov;
-                key->endFov = previousFov;
-            } else if ((s32)entry->kind >= 3 && (s32)entry->kind < 5) {
-                f32 step = _wazaSequenceCameraSelectDuration(entry->durationMode, entry->chance, startTime - begin);
-                f32 nextMin;
-                f32 nextMax;
-                _wazaSequenceCameraGetFOVRange(params, &nextMin, &nextMax, stage->fovDistance[1]);
-                u8 nextMask = entry->endMask;
-                u8 nextSeenLow;
-                u8 nextSeenMid;
-                nextSeenLow = 0;
-                nextSeenMid = nextSeenLow;
-                if ((nextMask & 1) == 1) {
-                    low = 0.0f;
-                    nextSeenLow = 1;
-                    high = 0.2f;
-                }
-                if ((nextMask & 2) == 2) {
-                    if (nextSeenLow == 0) low = 0.35f;
-                    high = 0.6f;
-                    nextSeenMid = 1;
-                }
-                if ((nextMask & 4) == 4) {
-                    if (nextSeenMid == 0) low = 0.75f;
-                    high = 1.0f;
-                }
-                f32 nextFov = ((high - low) * HSD_Randf() + low) * (nextMax - nextMin) + nextMin;
-                f32 from;
-                f32 to;
-                if (entry->order == 2) {
-                    to = startTime;
-                    from = startTime - step;
+    default: {
+        bool attack = motionType != MODEL_MOTION_DEFENSE_FIRST && motionType != MODEL_MOTION_DEFENSE_SECOND;
+        CameraPattern* pattern = wazaSequenceCameraGetPattern(attack, flags);
+        CameraPatternEntry* shot = pattern->entry;
+        selectFOVRatio(shot->startMask, &minimumRatio, &maximumRatio);
+        ratio = minimumRatio + (maximumRatio - minimumRatio) * HSD_Randf();
+        f32 fov = minimumFOV + ratio * (maximumFOV - minimumFOV);
+        gCurrentFOV = gFOVlist[0].startFov = gFOVlist[0].endFov = gFOVlist[1].startFov = gFOVlist[1].endFov = fov;
+        gCurrentFOVTime = gFOVlist[0].startTime = gFOVlist[0].endTime = gFOVlist[1].startTime = gFOVlist[1].endTime = tmpl->times[0] * duration;
+        cameraSetFov(fov);
+        if (phaseCount > 2) {
+            currentFOV = fov;
+            phaseEnd = tmpl->times[0];
+            for (int i = 0; i < 2; ++i, ++shot) {
+                phaseStart = phaseEnd;
+                phaseEnd = tmpl->times[i + 1];
+                if (phaseStart == phaseEnd) {
+                    gFOVlist[i].startTime = phaseStart * duration;
+                    gFOVlist[i].endTime = phaseStart * duration;
+                    gFOVlist[i].startFov = currentFOV;
+                    gFOVlist[i].endFov = currentFOV;
                 } else {
-                    from = begin;
-                    to = begin + step;
+                    switch (shot->kind) {
+                    case WAZA_CAMERA_FOV_ZOOM_IN:
+                    case WAZA_CAMERA_FOV_ZOOM_OUT: {
+                        f32 zoomDuration = _wazaSequenceCameraSelectDuration(shot->durationMode, shot->chance, phaseEnd - phaseStart);
+                        f32 endMaximum;
+                        getFOVRange(params, &endMinimum, &endMaximum, params->fovDistance[i + 1]);
+                        selectFOVRatio(shot->endMask, &minimumRatio, &maximumRatio);
+                        ratio = minimumRatio + (maximumRatio - minimumRatio) * HSD_Randf();
+                        f32 zoomStart, zoomEnd;
+                        f32 endFOV = endMinimum + ratio * (endMaximum - endMinimum);
+                        if (shot->order == WAZA_CAMERA_ZOOM_END) {
+                            zoomEnd = phaseEnd;
+                            zoomStart = phaseEnd - zoomDuration;
+                        } else {
+                            zoomStart = phaseStart;
+                            zoomEnd = phaseStart + zoomDuration;
+                        }
+                        gFOVlist[i].startTime = zoomStart * duration;
+                        gFOVlist[i].endTime = zoomEnd * duration;
+                        gFOVlist[i].startFov = currentFOV;
+                        gFOVlist[i].endFov = endFOV;
+                        currentFOV = endFOV;
+                        break;
+                    }
+                    case WAZA_CAMERA_FOV_NONE:
+                    case WAZA_CAMERA_FOV_HOLD:
+                    case WAZA_CAMERA_FOV_HOLD_ANY:
+                    default:
+                        gFOVlist[i].startTime = phaseStart * duration;
+                        gFOVlist[i].endTime = phaseEnd * duration;
+                        gFOVlist[i].startFov = currentFOV;
+                        gFOVlist[i].endFov = currentFOV;
+                        break;
+                    }
                 }
-                key->startTime = from * speed;
-                key->endTime = to * speed;
-                key->startFov = previousFov;
-                previousFov = nextFov;
-                key->endFov = nextFov;
-            } else {
-                key->startTime = begin * speed;
-                key->endTime = startTime * speed;
-                key->startFov = previousFov;
-                key->endFov = previousFov;
             }
-            key++;
-            stage = (wazaSequenceCameraParams *)((u8 *)stage + 4);
-            entry++;
-            record = (TemplateExpFileHeader *)((u8 *)record + 4);
         }
+        break;
+    }
     }
 }
 
@@ -591,7 +594,7 @@ void _wazaSequenceCameraDoDollyPosition(TemplateExpFileHeader *record, wazaSeque
     f32 zoomOutChance;
     zoomOutChance = 0.5f;
     zoomInChance = 0.75f;
-    duration = record->time[record->index];
+    duration = record->times[record->phaseCount - 1];
     duration *= speed;
     if (HSD_Randf() <= 0.7f) {
         zoomOutChance = 0.3f;
@@ -676,157 +679,154 @@ void _wazaSequenceCameraDoDollyPosition(TemplateExpFileHeader *record, wazaSeque
     params->fovDistance[2] = hsdSqrt(distanceNear * distanceNear + heightSquared);
 }
 
-void _wazaSequenceCameraDoPosition(ModelSequence *sequence, wazaSequenceCameraParams *params, f32 speed, bool flip) {
-    TemplateExpFileHeader *record = (TemplateExpFileHeader *)&sequence->records[sequence->wazaIndex];
-    cameraLockYTarget((record->flags >> 4) & 1);
+void _wazaSequenceCameraDoPosition(ModelSequence* model, wazaSequenceCameraParams* params, f32 durationScale, bool reverse)
+{
+    TemplateExpFileHeader* tmpl = (TemplateExpFileHeader*)&model->records[model->wazaIndex];
+    u8 lockTargetHeight;
+    if (tmpl->flags & TEMPLATE_EXP_LOCK_TARGET_HEIGHT) {
+        lockTargetHeight = 1;
+    } else {
+        lockTargetHeight = 0;
+    }
+    cameraLockYTarget(lockTargetHeight);
     switch (params->motion) {
-    case 0:
-        _wazaSequenceCameraDoDollyPosition(record, params, speed, flip);
+    case WAZA_POSITION_DOLLY:
+        _wazaSequenceCameraDoDollyPosition(tmpl, params, durationScale, reverse);
         break;
-    case 1: {
-        f32 distance;
-        f32 height;
-        f32 side;
-        f32 duration;
-        duration = record->time[record->index];
-        duration *= speed;
-        side = 10.0f * HSD_Randf() + 25.0f;
-        height = 9.0f * HSD_Randf() + 1.0f;
-        distance = 30.0f * HSD_Randf() + 20.0f;
+    case WAZA_POSITION_SWEEP: {
+        f32 distance, height, travel, duration, squaredDistance;
+        duration = tmpl->times[tmpl->phaseCount - 1];
+        duration *= durationScale;
+        travel = 25.0f + 10.0f * HSD_Randf();
+        height = 1.0f + 9.0f * HSD_Randf();
+        distance = 20.0f + 30.0f * HSD_Randf();
         cameraSetDistance(distance);
         cameraSetHeight(height);
         cameraSetRotY(0.0f);
         cameraUpdate();
         GSvec position;
         cameraGetPosition(&position);
-        if (flip) {
-            position.param1 += 10.0f;
-        } else {
-            position.param1 -= 10.0f;
-        }
+        if (reverse) position.param1 += 10.0f;
+        else position.param1 -= 10.0f;
         cameraSetPosition(&position);
-        if (flip) {
-            position.param1 = position.param1 + side;
-        } else {
-            position.param1 = position.param1 - side;
-        }
+        if (reverse) position.param1 += travel;
+        else position.param1 -= travel;
         cameraMovePosition(7, &position, duration);
-        cameraMovePositionAcc(duration * (0.1f / (f32)GSgfxVideoGetVsyncRate()));
-        f32 planar = side * side + height * height;
-        params->fovDistance[0] = hsdSqrt(planar);
-        params->fovDistance[2] = hsdSqrt(distance * distance + planar);
+        cameraMovePositionAcc(duration * (0.1f / GSgfxVideoGetVsyncRate()));
+        squaredDistance = travel * travel + height * height;
+        params->fovDistance[0] = hsdSqrt(squaredDistance);
+        params->fovDistance[2] = hsdSqrt(distance * distance + squaredDistance);
         params->fovDistance[1] = 0.5f * (params->fovDistance[0] + params->fovDistance[2]);
         break;
     }
-    case 2: {
-        f32 duration;
-        f32 distance;
-        f32 height;
-        f32 rotationEnd;
-        f32 rotationStart;
-        duration = record->time[record->index];
-        duration *= speed;
-        { f32 rnd = HSD_Randf(); f32 lo = params->distanceMin; f32 diff = params->distanceMax - lo; distance = diff * rnd + lo; }
-        { f32 rnd = HSD_Randf(); f32 lo = params->heightMin; f32 diff = params->heightMax - lo; height = diff * rnd + lo; }
-        if (flip) {
-            { f32 rnd = HSD_Randf(); f32 a = params->rotationA; f32 diff = params->rotationB - a; rotationStart = (params->baseRotation - a) - diff * rnd; }
-            { f32 rnd = HSD_Randf(); f32 a = params->rotationA; f32 diff = params->rotationB - a; rotationEnd = (params->baseRotation - a) - diff * rnd; }
+    case WAZA_POSITION_ORBIT: {
+        f32 duration, distance, height, endYaw, startYaw, random;
+        duration = tmpl->times[tmpl->phaseCount - 1];
+        duration *= durationScale;
+        random = HSD_Randf();
+        f32 distanceRange = params->distanceMax - params->distanceMin;
+        distance = distanceRange * random + params->distanceMin;
+        random = HSD_Randf();
+        f32 heightRange = params->heightMax - params->heightMin;
+        height = heightRange * random + params->heightMin;
+        if (reverse) {
+            random = HSD_Randf();
+            f32 startYawRange = params->rotationB - params->rotationA;
+            startYaw = (params->baseRotation - params->rotationA) - startYawRange * random;
+            random = HSD_Randf();
+            f32 endYawRange = params->rotationB - params->rotationA;
+            endYaw = (params->baseRotation - params->rotationA) - endYawRange * random;
         } else {
-            { f32 rnd = HSD_Randf(); f32 a = params->rotationA; f32 diff = params->rotationB - a; rotationStart = diff * rnd + (params->baseRotation + a); }
-            { f32 rnd = HSD_Randf(); f32 a = params->rotationA; f32 diff = params->rotationB - a; rotationEnd = diff * rnd + (params->baseRotation + a); }
+            random = HSD_Randf();
+            f32 startYawRange = params->rotationB - params->rotationA;
+            startYaw = startYawRange * random + (params->baseRotation + params->rotationA);
+            random = HSD_Randf();
+            f32 endYawRange = params->rotationB - params->rotationA;
+            endYaw = endYawRange * random + (params->baseRotation + params->rotationA);
         }
-        if (rotationStart > rotationEnd) {
-            f32 swap = rotationStart;
-            rotationStart = rotationEnd;
-            rotationEnd = swap;
+        if (startYaw > endYaw) {
+            f32 savedYaw = startYaw;
+            startYaw = endYaw;
+            endYaw = savedYaw;
         }
         cameraSetDistance(1.25f * distance);
         cameraSetHeight(height);
-        cameraSetRotY(rotationStart);
+        cameraSetRotY(startYaw);
         cameraUpdate();
-        cameraMoveRotationXYZ(7, 0.0f, rotationEnd, 0.0f, duration);
-        cameraMoveRotationAcc(duration * (0.1f / (f32)GSgfxVideoGetVsyncRate()));
-        f32 reach = hsdSqrt(distance * distance + height * height);
-        params->fovDistance[2] = reach;
-        params->fovDistance[1] = reach;
-        params->fovDistance[0] = reach;
+        cameraMoveRotationXYZ(7, 0.0f, endYaw, 0.0f, duration);
+        cameraMoveRotationAcc(duration * (0.1f / GSgfxVideoGetVsyncRate()));
+        params->fovDistance[0] = params->fovDistance[1] = params->fovDistance[2] = hsdSqrt(distance * distance + height * height);
         break;
     }
-    case 3: {
-        f32 duration = record->time[record->index];
-        duration *= speed;
-        f32 distance;
-        { f32 rnd = HSD_Randf(); f32 lo = params->distanceMin; f32 diff = params->distanceMax - lo; distance = diff * rnd + lo; }
-        f32 height;
-        { f32 rnd = HSD_Randf(); f32 lo = params->heightMin; f32 diff = params->heightMax - lo; height = diff * rnd + lo; }
-        f32 rotation;
-        if (flip) {
-            { f32 rnd = HSD_Randf(); f32 a = params->rotationA; f32 diff = params->rotationB - a; rotation = (params->baseRotation - a) - diff * rnd; }
+    case WAZA_POSITION_HOLD: {
+        f32 yaw, duration, distance, height, random;
+        duration = tmpl->times[tmpl->phaseCount - 1];
+        duration *= durationScale;
+        random = HSD_Randf();
+        f32 distanceRange = params->distanceMax - params->distanceMin;
+        distance = distanceRange * random + params->distanceMin;
+        random = HSD_Randf();
+        f32 heightRange = params->heightMax - params->heightMin;
+        height = heightRange * random + params->heightMin;
+        if (reverse) {
+            random = HSD_Randf();
+            f32 yawRange = params->rotationB - params->rotationA;
+            yaw = (params->baseRotation - params->rotationA) - yawRange * random;
         } else {
-            { f32 rnd = HSD_Randf(); f32 a = params->rotationA; f32 diff = params->rotationB - a; rotation = diff * rnd + (params->baseRotation + a); }
+            random = HSD_Randf();
+            f32 yawRange = params->rotationB - params->rotationA;
+            yaw = yawRange * random + (params->baseRotation + params->rotationA);
         }
         cameraSetDistance(1.25f * distance);
         cameraSetHeight(height);
-        cameraSetRotY(rotation);
+        cameraSetRotY(yaw);
         cameraUpdate();
         GSvec position;
         cameraGetPosition(&position);
         cameraMovePosition(7, &position, duration);
-        f32 reach = hsdSqrt(distance * distance + height * height);
-        params->fovDistance[2] = reach;
-        params->fovDistance[1] = reach;
-        params->fovDistance[0] = reach;
+        params->fovDistance[0] = params->fovDistance[1] = params->fovDistance[2] = hsdSqrt(distance * distance + height * height);
         break;
     }
-    case 4: {
-        f32 duration = record->time[record->index];
-        f32 rotation;
-        if (flip) {
-            rotation = params->baseRotation - 0.47123894f;
-        } else {
-            rotation = 0.47123894f + params->baseRotation;
-        }
+    case WAZA_POSITION_OVERVIEW: {
+        f32 yaw, duration;
+        duration = tmpl->times[tmpl->phaseCount - 1];
+        if (reverse) yaw = params->baseRotation - 3.1415927f * 0.15f;
+        else yaw = 3.1415927f * 0.15f + params->baseRotation;
         cameraSetDistance(110.0f);
         cameraSetHeight(25.0f);
-        cameraSetRotY(rotation);
+        cameraSetRotY(yaw);
         cameraUpdate();
         GSvec position;
         cameraGetPosition(&position);
         cameraMovePosition(7, &position, duration);
-        f64 value = 12725.0;
-        f64 guess = __frsqrte(value);
-        guess = 0.5 * guess * (3.0 - guess * guess * value);
-        guess = 0.5 * guess * (3.0 - guess * guess * value);
-        guess = 0.5 * guess * (3.0 - guess * guess * value);
-        f32 reach = (f32)(value * guess);
-        params->fovDistance[2] = reach;
-        params->fovDistance[1] = reach;
-        params->fovDistance[0] = reach;
+        params->fovDistance[0] = params->fovDistance[1] = params->fovDistance[2] = hsdSqrt(110.0f * 110.0f + 25.0f * 25.0f);
         break;
     }
-    case 5: {
-        f32 duration = record->time[record->index];
-        duration *= speed;
-        f32 distance = 50.0f * cameraSizeScale(sequence->modelSize);
-        f32 height;
-        { f32 rnd = HSD_Randf(); f32 lo = params->heightMin; f32 diff = params->heightMax - lo; height = diff * rnd + lo; }
-        f32 rotation;
-        if (flip) {
-            rotation = params->baseRotation - 0.7853982f;
-        } else {
-            rotation = 0.7853982f + params->baseRotation;
+    case WAZA_POSITION_MODEL_SIDE: {
+        f32 yaw, distance, duration, height, random, size;
+        duration = tmpl->times[tmpl->phaseCount - 1];
+        duration *= durationScale;
+        switch (model->modelSize) {
+        case -2: case -1: size = 0.875f; break;
+        case 1: size = 1.4f; break;
+        case 2: size = 1.8f; break;
+        case 3: size = 3.0f; break;
+        default: size = 1.0f; break;
         }
+        distance = 50.0f * size;
+        random = HSD_Randf();
+        f32 heightRange = params->heightMax - params->heightMin;
+        height = heightRange * random + params->heightMin;
+        if (reverse) yaw = params->baseRotation - 0.017453292f * 45.0f;
+        else yaw = 0.017453292f * 45.0f + params->baseRotation;
         cameraSetDistance(1.25f * distance);
         cameraSetHeight(height);
-        cameraSetRotY(rotation);
+        cameraSetRotY(yaw);
         cameraUpdate();
         GSvec position;
         cameraGetPosition(&position);
         cameraMovePosition(7, &position, duration);
-        f32 reach = hsdSqrt(distance * distance + height * height);
-        params->fovDistance[2] = reach;
-        params->fovDistance[1] = reach;
-        params->fovDistance[0] = reach;
+        params->fovDistance[0] = params->fovDistance[1] = params->fovDistance[2] = hsdSqrt(distance * distance + height * height);
         break;
     }
     }
