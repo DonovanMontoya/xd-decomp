@@ -173,24 +173,23 @@ static void _menuFieldDrawItemSub(tagWINDOW_WORK *arg0,tagSPRITE_WORK *arg1,long
     arg1->color.value = (s32) (barcolor | (u8) (s32) _menuFiledAlpha[arg2]);
 }
 
-static void _animAlpha(long arg0) {
-    f32 temp_f1;
-    f32 temp_f31;
-    f32 var_f1;
+static void _animAlpha(long index) {
+    f32 timer;
+    f32 range;
+    f32 alpha;
 
-    temp_f1 = _fieldMenuTimer + ((3.1415927f * (2.0f * menuGetLastTime())) / _cursorSec);
-    _fieldMenuTimer = temp_f1;
-    if (temp_f1 >= 6.2831855f) {
-        _fieldMenuTimer = temp_f1 - 6.2831855f;
+    timer = _fieldMenuTimer + ((3.1415927f * (2.0f * menuGetLastTime())) / _cursorSec);
+    _fieldMenuTimer = timer;
+    if (timer >= 6.2831855f) {
+        _fieldMenuTimer = timer - 6.2831855f;
     }
-    temp_f31 = _max_alpha - _min_alpha;
-    f32 wave=(1.0f+(f32)sin(_fieldMenuTimer))/2.0f;
-    f32 scaled=temp_f31*wave;
-    var_f1=scaled+_min_alpha;
-    if (var_f1 > 255.0f) {
-        var_f1 = 255.0f;
+    range = _max_alpha - _min_alpha;
+    const f32 weight = (1.0f + (f32)sin(_fieldMenuTimer)) / 2.0f;
+    alpha = static_cast<f32>(range * weight) + _min_alpha;
+    if (alpha > 255.0f) {
+        alpha = 255.0f;
     }
-    _menuFiledAlpha[arg0] = var_f1;
+    _menuFiledAlpha[index] = alpha;
 }
 
 extern "C" s32 menuFieldMainCtrl(tagWINDOW_WORK *arg0) {
