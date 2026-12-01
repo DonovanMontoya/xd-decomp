@@ -40,7 +40,8 @@ uses its candidate scoring, move checks, and argument and return types. Shape
 animation uses its transform-channel interpolation and ordered matrix operations.
 The battle camera uses its position modes, phase times, and field-of-view ranges.
 Line-font rendering follows its per-glyph color snapshot and FIFO write order.
-Particle billboards use its vector and quaternion transforms, corner emission,
+Particle emitter initialization and render-container setup follow its child resource traversal,
+buffer sizing, and display-list accounting. Particle billboards use its vector and quaternion transforms, corner emission,
 and spline-based color modulation. PC-box debug setup follows its storage
 initialization and slot iteration. Heal Bell and Aromatherapy follow its
 party-wide status recovery and Soundproof checks. Frame submission uses its

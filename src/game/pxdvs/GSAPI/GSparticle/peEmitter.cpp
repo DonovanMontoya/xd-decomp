@@ -550,56 +550,51 @@ void peEmitterNode::Stop(_peEmitter*) {
 }
 
 void peEmitterNode::Init(_peEmitter* definition) {
-    peContainer* container;
-    peContainer* last;
     void* data;
-    u16 maximum;
-    _particleData* resource;
     emitter = definition;
-    maximum = definition->flags2;
-    for (resource = definition->resources; resource; resource = resource->next) {
+    u16 maximum = definition->flags2;
+    for (_particleData* resource = definition->resources; resource; resource = resource->next) {
         data = resource->data;
-        if (data) {
-            container = 0;
-            switch (resource->kind) {
-            case 0: {
-                _peEmitter* child = static_cast<_peEmitter*>(data);
-                if (child->resources) container = new peEmitterContainer(this, child, maximum);
-                break;
+        if (!data) continue;
+        peContainer* container = 0;
+        switch (resource->kind) {
+        case 0: {
+            _peEmitter* child = resource->emitter;
+            if (child->resources) container = new peEmitterContainer(this, child, maximum);
+            break;
+        }
+        case 1:
+            if (static_cast<_peParticle*>(data)->textureId) {
+                container = new peParticleContainer(this, static_cast<_peParticle*>(data), maximum);
             }
-            case 1:
-                if (static_cast<_peParticle*>(data)->textureId) {
-                    container = new peParticleContainer(this, static_cast<_peParticle*>(data), maximum);
-                }
-                break;
-            case 6:
-                if (static_cast<_peParticleStrip*>(data)->textureId) {
-                    container = new peParticleStripContainer(this, static_cast<_peParticleStrip*>(data), maximum);
-                }
-                break;
-            case 3:
-                if (static_cast<_peDistortion*>(data)->textureId) {
-                    container = new peDistortionContainer(this, static_cast<_peDistortion*>(data), maximum);
-                }
-                break;
-            case 2:
-                if (static_cast<_peModel*>(data)->resource.id) {
-                    container = new peModelContainer(this, static_cast<_peModel*>(data), maximum);
-                }
-                break;
-            case 4:
-                if (static_cast<_peShape*>(data)->textureId) {
-                    container = new peShapeContainer(this, static_cast<_peShape*>(data), maximum);
-                }
-                break;
+            break;
+        case 6:
+            if (static_cast<_peParticleStrip*>(data)->textureId) {
+                container = new peParticleStripContainer(this, static_cast<_peParticleStrip*>(data), maximum);
             }
-            if (container) {
-                if (!containers) containers = container;
-                else {
-                    last = containers;
-                    while (last->next) last = last->next;
-                    last->next = container;
-                }
+            break;
+        case 3:
+            if (static_cast<_peDistortion*>(data)->textureId) {
+                container = new peDistortionContainer(this, static_cast<_peDistortion*>(data), maximum);
+            }
+            break;
+        case 2:
+            if (static_cast<_peModel*>(data)->resource.id) {
+                container = new peModelContainer(this, static_cast<_peModel*>(data), maximum);
+            }
+            break;
+        case 4:
+            if (static_cast<_peShape*>(data)->textureId) {
+                container = new peShapeContainer(this, static_cast<_peShape*>(data), maximum);
+            }
+            break;
+        }
+        if (container) {
+            if (!containers) containers = container;
+            else {
+                peContainer* last = containers;
+                while (last->next) last = last->next;
+                last->next = container;
             }
         }
     }

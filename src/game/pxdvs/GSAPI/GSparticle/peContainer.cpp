@@ -60,24 +60,22 @@ void peContainer::MoveNode(peNode* node,peNode* after) {
 peRenderContainer::peRenderContainer(peEmitterNode* e, u32 nodeSize, u16 max, GSgfxVF* vf, GSgfxPrimType prim,
                                      u8 vertsPerNode, u8 bytesPerVert, bool dbl)
     : peContainer(e, nodeSize, max) {
-    u32 aligned;
-    u32 total = max * bytesPerVert;
     swapped = 0;
     swapIndex = 0;
     renderBytes = 0;
-    memset(&displayLists[0], 0, 0x10);
-    memset(&displayLists[1], 0, 0x10);
+    u32 total = max * bytesPerVert;
+    memset(&displayLists[0], 0, sizeof(GSgfxDL));
+    memset(&displayLists[1], 0, sizeof(GSgfxDL));
     renderData[0] = 0;
     renderData[1] = 0;
     tokens[0] = 0;
     tokens[1] = 0;
-    aligned = (total + 31) & ~31;
+    u32 aligned = (total + 31) & ~31;
     u8* mem = (u8*)GSmemAllocAlignClr(dbl ? aligned * 2 : aligned, 0x20);
     if (!mem) {
         return;
     }
-    u32 verts = max * vertsPerNode;
-    GSgfxDLCreate(&displayLists[0], prim, vf, verts);
+    GSgfxDLCreate(&displayLists[0], prim, vf, max * vertsPerNode);
     if ((displayLists[0].flags & 1) != 1) {
         if (mem) {
             GSmemFree(mem);
@@ -85,30 +83,28 @@ peRenderContainer::peRenderContainer(peEmitterNode* e, u32 nodeSize, u16 max, GS
         return;
     }
     if (dbl) {
-        GSgfxDLCreate(&displayLists[1], prim, vf, verts);
+        GSgfxDLCreate(&displayLists[1], prim, vf, max * vertsPerNode);
     }
     u32 sz = GSmemGetSize(mem);
-    u32 display0=displayLists[0].size,display1=displayLists[1].size;
-    u32 oldDisplay=g_particle_debug_stats.displayList,oldData=g_particle_debug_stats.renderData,oldTotal=g_particle_debug_stats.total;
-    g_particle_debug_stats.displayList=display0+(display1+oldDisplay);
-    g_particle_debug_stats.renderData=oldData+sz;
-    g_particle_debug_stats.total=sz+(display0+display1+oldTotal);
+    g_particle_debug_stats.displayList += displayLists[0].size + displayLists[1].size;
+    g_particle_debug_stats.renderData += sz;
+    g_particle_debug_stats.total += sz + displayLists[0].size + displayLists[1].size;
     if ((displayLists[1].flags & 1) == 1) {
-        DCFlushRange(mem, aligned * 2);
-        u8* p = mem + 0x40000000;
-        renderData[0] = p;
-        renderData[1] = p + aligned;
+        DCFlushRange(mem, ((total + 31) & ~31) * 2);
+        mem += 0x40000000;
+        renderData[0] = mem;
+        renderData[1] = mem + aligned;
     } else {
         DCFlushRange(mem, total);
         renderData[0] = mem + 0x40000000;
     }
     renderBytes = total;
-    char* colors0 = displayLists[0].VertexData(0);
-    memset(colors0, 0xff, max * (vertsPerNode * (u16)((displayLists[0].flags & 1) ? displayLists[0].stride : 0)));
+    char* indices = displayLists[0].VertexData(0);
+    memset(indices, 0xff, max * (vertsPerNode * (u16)((displayLists[0].flags & 1) ? displayLists[0].stride : 0)));
     displayLists[0].flags |= 2;
     if ((displayLists[1].flags & 1) == 1) {
-        char* colors1 = displayLists[1].VertexData(0);
-        memset(colors1, 0xff, max * (vertsPerNode * (u16)((displayLists[1].flags & 1) ? displayLists[1].stride : 0)));
+        indices = displayLists[1].VertexData(0);
+        memset(indices, 0xff, max * (vertsPerNode * (u16)((displayLists[1].flags & 1) ? displayLists[1].stride : 0)));
         displayLists[1].flags |= 2;
     }
 }
