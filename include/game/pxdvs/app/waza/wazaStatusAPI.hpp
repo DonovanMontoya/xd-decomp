@@ -86,7 +86,7 @@ void fightWaza_SetCritical(FightWazaRecord* data, u8 value);
 void fightWaza_SetTargetDataId(FightWazaRecord* data, u16 value);
 void fightWaza_SetUseWazaDataId(FightWazaRecord* data, u16 value);
 void fightWaza_SetMotoWazaDataId(FightWazaRecord* data, u16 value);
-void fightWaza_SetWazaBanme(FightWazaRecord* data, u8 value);
+void fightWaza_SetWazaBanme(FightWazaRecord* data, s8 value);
 u8 fightWaza_GetAutoMakeFlag(FightWazaRecord* data);
 u8 fightWaza_GetKaisuu(FightWazaRecord* data);
 u16 fightWaza_GetZokusei(FightWazaRecord* data);

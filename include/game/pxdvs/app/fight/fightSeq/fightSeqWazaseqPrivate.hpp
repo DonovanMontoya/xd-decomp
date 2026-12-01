@@ -209,7 +209,7 @@ void pokemonSetStatus(void*,u32,u16,u16,u32);
 u32 pokemonTokuseiDataBiosGetName(void *);
 void * pokemonTokuseiDataBiosGetPtr(u16);
 u8 pokemonWazaCheckValid(void*, u16);
-void pokemonWazaCreate(void*, s8, u16);
+void pokemonWazaCreate(void*, u16, u16);
 u32 pokemon_GetCatchTrainerRnd(void*);
 u32 pokemon_GetFriend(void*);
 u16 pokemon_GetHp(void*);

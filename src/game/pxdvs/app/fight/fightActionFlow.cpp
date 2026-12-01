@@ -1189,7 +1189,7 @@ extern "C" s32 fightActionFlowFightOutPokemonOutWaza(void *actor) {
     u8 type;
     void *attacker;
     void *pk;
-    s32 banme;
+    s8 banme;
     void *def;
 
     type = fightFloor_GetFightType(0);

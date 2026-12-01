@@ -13,25 +13,25 @@ void fightOutPokemonInitJoutaiKeep(FightOutPokemon*);
 void fightOutPokemonInitJoutaiDataId(FightOutPokemon*, u16);
 u32 fightOutPokemonGetSoubiItemSoubiDataId(FightOutPokemon*);
 u32 figthOutPokemonGetSoubiItemBuff(FightOutPokemon*);
-u32 wazaDB_GetIryoku(u32);
-s32 wazaDB_GetPri(u32);
+u32 wazaDB_GetIryoku(u16);
+s8 wazaDB_GetPri(u16);
 u32 pokemon_GetPokemonWazaPp(Pokemon*, u16);
 u8 pokemonWazaCheckValid(Pokemon*, u16);
-u8 fightFloorCheckHuuinWazaFightOutPokemon(void*, FightOutPokemon*, u32);
+u8 fightFloorCheckHuuinWazaFightOutPokemon(void*, FightOutPokemon*, u16);
 u8 fightOutPokemonCheckCanOutOkWazaBanme(FightOutPokemon*, u16, u8, u16*);
 u8 fightOutPokemonGetOutOkWazaBanmeAry(FightOutPokemon*, s16*);
 u8 fightOutPokemonCheckWaruagaki(FightOutPokemon*);
 u8 fightOutPokemonCheckFightActionWazaSelect(FightOutPokemon*, u8);
 u8 fightOutPokemonCheckFightActionSelect(FightOutPokemon*, u8);
-FightTarget* fightSeqSelectDefensePokemonPtr(FightOutPokemon*, u32, u8,
+FightTarget* fightSeqSelectDefensePokemonPtr(FightOutPokemon*, u16, u8,
     FightTarget* (*)(FightOutPokemon*, u16, u16), u32, u32, s32);
 u16 fightTargetGetTragetPtrToRelativeHostSideFightTargetId(void*, u16);
 FightTarget* fightTargetGetRelativeHostSideFightTargetIdToTragetPtr(u32, u16);
 extern FightActionData fight_action_data_waza;
 FightActionBuff* fightOutPokemonCreateFightActionAttackWaza(FightOutPokemon*, u32, u32, u32,
-    FightActionData*, u32, u16, s32, u8);
+    FightActionData*, u32, u16, s8, u8);
 u8 fightWazaCheckValid(FightWaza*);
-u32 fightWaza_GetUseWazaDataId(FightWaza*);
+u16 fightWaza_GetUseWazaDataId(FightWaza*);
 u32 fightWaza_GetTargetDataId(FightWaza*);
 u32 heroGetStatus(Hero*, u32, u32);
 u32 pokemon_GetNimbleness(Pokemon*);

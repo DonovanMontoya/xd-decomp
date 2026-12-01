@@ -17,7 +17,7 @@ struct FightJoutai {
 typedef char FightJoutaiSize[sizeof(FightJoutai) == 0x10 ? 1 : -1];
 
 struct FightWaza {
-    u8 wazaBanme;
+    s8 wazaBanme;
     u16 motoWazaDataId;
     u16 useWazaDataId;
     u16 targetDataId;
@@ -47,6 +47,6 @@ typedef char FightWazaRecord_kaisuuOffset[offsetof(FightWaza, kaisuu) == 0xa8 ? 
 typedef char FightWazaRecord_autoMakeFlagOffset[offsetof(FightWaza, autoMakeFlag) == 0xa9 ? 1 : -1];
 
 extern "C" void fightWazaBiosCopy(FightWaza* dst, const FightWaza* src);
-extern "C" s32 fightWaza_GetWazaBanme(FightWaza* data);
+extern "C" s8 fightWaza_GetWazaBanme(FightWaza* data);
 
 #endif

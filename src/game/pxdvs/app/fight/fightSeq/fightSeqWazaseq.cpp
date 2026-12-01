@@ -2126,7 +2126,7 @@ u8 fightSeqTameWazaCheck(u16 wazaId) {
 
 extern "C" {
 void WS_SKETCH(void) {
-    s32 banme;
+    s8 slot;
     u8* seq;
     FightOutPokemon* attacker;
     FightWaza* waza;
@@ -2135,7 +2135,6 @@ void WS_SKETCH(void) {
     Pokemon* motoPokemon;
     Pokemon* curPokemon;
     u16 sketchId;
-    s32 slot;
 
     seq = fightSeq_GetWazaSeq();
     attacker = (FightOutPokemon*)fightTargetGetPtrAsNowFightType(0x11, 0);
@@ -2154,11 +2153,9 @@ jump:
     if (pokemonSearchWazaDataId(motoPokemon, sketchId) >= 0) {
         goto jump;
     }
-    banme = fightWaza_GetWazaBanme(waza);
-    if ((s8)banme < 0) {
+    if ((slot = fightWaza_GetWazaBanme(waza)) < 0) {
         goto jump;
     }
-    slot = (s8)banme;
     pokemonWazaCreate(motoPokemon, slot, sketchId);
     if (fightOutPokemonIsUseHensinBuff(attacker) == 1) {
         pokemonWazaCreate(curPokemon, slot, sketchId);
@@ -2507,13 +2504,12 @@ u8 fightSeqCheckYubiwohuruWazaDataId(u16 wazaId) {
 
 extern "C" {
 void WS_MONOMANE(void) {
-    s8 slot;
     Pokemon* pokemon;
     u32 pp;
     u32 buff;
     FightWaza* waza;
     u8* seq;
-    s32 banme;
+    s8 slot;
     FightOutPokemon* attacker;
     u16 lastWaza;
 
@@ -2534,8 +2530,7 @@ jump:
     if (pokemonSearchWazaDataId(fightOutPokemonGetPokemonPtr(attacker), lastWaza) >= 0) {
         goto jump;
     }
-    banme = fightWaza_GetWazaBanme(waza);
-    if ((s8)banme < 0) {
+    if ((slot = fightWaza_GetWazaBanme(waza)) < 0) {
         goto jump;
     }
     if (fightOutPokemonIsUseHensinBuff(attacker) == 0 && fightOutPokemonUseHensinBuff(attacker) == 0) {
@@ -2545,7 +2540,6 @@ jump:
         fightOutPokemonWriteJoutaiDataId(attacker, 0x31, 0);
     }
     pokemon = fightOutPokemonGetPokemonPtr(attacker);
-    slot = (s8)banme;
     pokemonWazaCreate(pokemon, slot, lastWaza);
     pp = wazaDB_GetPp(lastWaza);
     if ((u8)pp > 5) {
@@ -2554,7 +2548,7 @@ jump:
     pokemon_SetPokemonWazaPp(pokemon, slot, pp);
     fightMsgctrlSetValue(0xd, (u32)GSmsgGetGSchar(wazaDB_GetName(lastWaza)));
     buff = fightOutPokemonGetBuffJoutaiDataId(attacker, 0x31);
-    buff |= 1 << (s8)banme;
+    buff |= 1 << slot;
     fightOutPokemonSetBuffJoutaiDataId(attacker, 0x31, buff);
     fightSeq_NextWazaSeq(5);
 }
