@@ -40,6 +40,8 @@ uses its candidate scoring, move checks, and argument and return types. Shape
 animation uses its transform-channel interpolation and ordered matrix operations.
 The battle move details and Move Tutor menus use its move record access, stat display,
 and sprite and message drawing signatures. The battle camera uses its position modes, phase times, and field-of-view ranges.
+Projected model shadows follow its caster traversal and bounding-volume calculation.
+Ground shadows use its vertex, color, and texture coordinate writes.
 Line-font rendering follows its per-glyph color snapshot and FIFO write order.
 Particle emitter initialization and render-container setup follow its child resource traversal,
 buffer sizing, and display-list accounting. Particle banks use its file-offset checks
