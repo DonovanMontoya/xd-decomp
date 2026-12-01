@@ -38,7 +38,8 @@ normal menu window uses its sprite layout, and the light editor uses its
 component editing and layer-based text rendering. Trainer switch selection
 uses its candidate scoring, move checks, and argument and return types. Shape
 animation uses its transform-channel interpolation and ordered matrix operations.
-The battle camera uses its position modes, phase times, and field-of-view ranges.
+The battle move details and Move Tutor menus use its move record access, stat display,
+and sprite and message drawing signatures. The battle camera uses its position modes, phase times, and field-of-view ranges.
 Line-font rendering follows its per-glyph color snapshot and FIFO write order.
 Particle emitter initialization and render-container setup follow its child resource traversal,
 buffer sizing, and display-list accounting. Particle banks use its file-offset checks
