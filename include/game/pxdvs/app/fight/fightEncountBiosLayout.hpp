@@ -38,7 +38,7 @@ typedef char FightLayoutAssert_fightoutPokemonId[(offsetof(FightDeckRecord,fight
 extern "C" {
 FightEncountRecord *fightEncountDataBiosGetPtr(u16 encounterID);
 u32 fightEncountDataBiosGetFightTrainerDataId(FightEncountRecord *encounter, u8 side);
-u8 fightEncountDataBiosGetFightKind(FightEncountRecord*);
+u32 fightEncountDataBiosGetFightKind(FightEncountRecord*);
 u8 fightEncountDataBiosGetZenmetuFlag(FightEncountRecord*);
 u16 fightEncountDataBiosGetDiskId(FightEncountRecord*);
 u16 fightEncountDataBiosGetFightFloorDataId(FightEncountRecord*);

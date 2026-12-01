@@ -15,7 +15,6 @@ static u8 myBackFB(GStexture*, u32, void*);
 extern "C" {
 void GSthreadSwitch(); void GSsndPlayNow(s32); void fadeEffectHookFunction_Doku_Init(); void fadeEffectInit(); GStexture* menuOffScreenGetPtr(); u8 menuOffScreenIsDoing();  s32 GSmemGetCurrentHeap(); s32 GSmemSetAllocMethodHeap(s32,s32);
 s32 GSgfxBeginBackFBCapture(GStexture*, BackFBCaptureCallback, void*);
-s32 fadeSetEX(u16,void(*)(),u8,f32,f32);
 
 u8 GSgfxVideoGetVsyncRate();
 u32 timeGetLastFrameTime();
@@ -279,11 +278,11 @@ extern "C" void fadeSetToBlackInIfBlack(f32 time) {
     }
 }
 
-extern "C" s32 fadeSetEX(u16 arg0, void (*arg1)(), u8 arg2, f32 farg0, f32 farg1) {
+extern "C" s32 fadeSetEX(u16 mode, f32 duration, f32 effectTime, void (*effect)(), u8 useSnapshot) {
     s32 temp_r31;
 
-    temp_r31 = fadeSetFunction__FPFv_vbUsf(arg1, arg2, arg0, farg1);
-    fadeSet(arg0, farg0);
+    temp_r31 = fadeSetFunction__FPFv_vbUsf(effect, useSnapshot, mode, effectTime);
+    fadeSet(mode, duration);
     return temp_r31;
 }
 
@@ -304,7 +303,7 @@ extern "C" s32 fadeGetType(void) {
 
 extern "C" void fadeEffectDokuStart(void) {
     if (_fadeWork.unk0 == 0) {
-        fadeSetEX(9U, fadeEffectHookFunction_Doku_Init, 0U, 1.0f, 0.5f);
+        fadeSetEX(9U, 1.0f, 0.5f, fadeEffectHookFunction_Doku_Init, 0U);
         GSsndPlayNow(0x18);
     }
 }

@@ -29,7 +29,8 @@ The same checkpoint supplied the GX tile conversion loops in both directions
 and the segment and highlight geometry in the Relive Meter. The PDA memo list
 uses its row, name, and type icon drawing logic. Vertex format insertion and
 attribute recounting, and the script thread restoration loop, also follow
-that checkpoint.
+that checkpoint. The battle encounter transition uses its encounter-kind
+return width and its argument order for the extended fade.
 
 The XD source also incorporates code from the Colosseum project. The MIT notice
 below is retained for those portions and for the two adapted particle renderer
