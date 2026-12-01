@@ -54,6 +54,7 @@ The Purify Chamber uses its compatibility calculation, visitor lookup, and tempo
 The lens-flare renderer uses its occlusion samples, element transforms, and glare quads.
 Movie streaming uses its block request and audio ring-buffer helpers.
 The Pokémon change menu uses its item-selection drawing logic, move IDs, and cursor animation.
+The battle-status health gauge uses its bounded percentage helper for both HP thresholds.
 The performance display uses its CPU and GPU timing records and packed-color extraction.
 Line-font rendering follows its per-glyph color snapshot and FIFO write order.
 Particle emitter initialization and render-container setup follow its child resource traversal,

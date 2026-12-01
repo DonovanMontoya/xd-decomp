@@ -17,6 +17,17 @@ static s32 menuFightDrawDarkPanel(tagWINDOW_WORK *w,tagSPRITE_WORK *s,Pokemon *p
 
 #include <dolphin/gx.h>
 
+#pragma push
+#pragma auto_inline on
+static f32 statusPercentageOf(f32 full, f32 percent)
+{
+    if (percent < 0.0f) return 0.0f;
+    if (percent > 100.0f) return full;
+    return percent * full / 100.0f;
+}
+
+#pragma pop
+
 #pragma force_active on
 struct GSgfxVF;
 struct GSgfxLayer {
@@ -161,7 +172,15 @@ drawLevel:
             if(tween->frames)hpf=((f32)tween->timer/(f32)tween->frames)*(f32)(status->hp-tween->hp)+(f32)tween->hp;else hpf=status->hp;
             maxf=status->maxHp;
             if(tween->frames){
-                if(tween->hp<=0)oldColor=0;else if((f32)tween->hp<=20.0f*maxf/100.0f)oldColor=0x80000000;else if((f32)tween->hp<=50.0f*maxf/100.0f)oldColor=0x64640000;else oldColor=0x00800000;
+                if (tween->hp <= 0) {
+                    oldColor = 0;
+                } else if ((f32)tween->hp <= statusPercentageOf(maxf, 20.0f)) {
+                    oldColor = 0x80000000;
+                } else if ((f32)tween->hp <= statusPercentageOf(maxf, 50.0f)) {
+                    oldColor = 0x64640000;
+                } else {
+                    oldColor = 0x00800000;
+                }
                 oldColor|=w->alpha;
                 oldWidth=((maxf-1.0f)+(f32)(tween->hp*s->width))/maxf;
                 layer->primitive=0x98;layer->setRenderStateAndSelect(GSgfxVFBuildTemp(0,3,0,0,1,5,0,0,0));layer->beginSurface(4);
@@ -170,7 +189,15 @@ drawLevel:
                 fifoPosition2s16(0,s->height);fifoColor1u32(oldColor);
                 fifoPosition2s16(oldWidth,s->height);fifoColor1u32(oldColor);layer->endSurface();
             }
-            if(hpf<=0.0f)sprite=0;else if(hpf<=20.0f*maxf/100.0f)sprite=0xA0;else if(hpf<=50.0f*maxf/100.0f)sprite=0x9F;else sprite=0x90;
+            if (hpf <= 0.0f) {
+                sprite = 0;
+            } else if (hpf <= statusPercentageOf(maxf, 20.0f)) {
+                sprite = 0xA0;
+            } else if (hpf <= statusPercentageOf(maxf, 50.0f)) {
+                sprite = 0x9F;
+            } else {
+                sprite = 0x90;
+            }
             width=(hpf*(f32)s->width+(maxf-1.0f))/maxf;
             if(sprite)windowDrawSprite2(0,0,width,s->height,color,w,sprite,0,winSpriteGetLayerID(w,s));
         }break;
