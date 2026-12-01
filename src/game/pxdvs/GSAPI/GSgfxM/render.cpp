@@ -9,22 +9,39 @@ struct LayerNode;
 LayerNode* GSgfxLayerPrerender__Fv(); void GSgfxCaptureRenderFrameNumber__FP10GSgfxLayer(void*); void GSgfxBackFBDoFrame__FP10GSgfxLayer(void*); void GSgfxLayerRenderStats__FP10GSgfxLayer(void*);
 void GSgfxLayerBuildRenderList__Fv(); void GSgfxLayerPrepareNextFrame__Fv(); void GSgfxLayerUpdateActiveFifoStats__Fv();
 static void _renderResetGX__Fv(); static void _renderBreakpointCallback__Fv(); static void _renderCopyEFB__FPv(void*); static void _renderDrawDoneCallback__Fv();
-inline void waitComplete() {
-    s32 then; u32 perf=GSgfxPerfbarCPUEntry(0xffff00); then=GSgfxVideoGetVsyncCount();
-    while(gsgfxState->xfb) {
-        OSYieldThread(); if(GSgfxGPUIsIdle__Fv()!=1) {
-            s32 now=GSgfxVideoGetVsyncCount();u32 limit=GSgfxVideoGetVsyncRate()*3; s32 elapsed=now-then;
-            if(elapsed<0) then=now;else if((u32)elapsed>limit) {
-                gsgfx_layer_inPrimitive=0;GSgfxVideoSetOneShotPostCallback__FPFPv_v(0);GXAbortFrame();GSgfxTokenAbortFrame__Fv();
-                void *xfb=gsgfxState->xfb;if(xfb && xfb!=(void*)0xfefefefe) GSgfxVideoSetXFBReady__FPv(xfb);
-                gsgfxState->copyState=0;gsgfxState->xfb=0;GSgfxLayerInvalidateAll__Fv();_renderResetGX__Fv();
+inline void waitComplete(s32& startVsync) {
+    u32 perf = GSgfxPerfbarCPUEntry(0xffff00);
+    startVsync = GSgfxVideoGetVsyncCount();
+    while (gsgfxState->xfb) {
+        OSYieldThread();
+        if (GSgfxGPUIsIdle__Fv() != 1) {
+            s32 now = GSgfxVideoGetVsyncCount();
+            u32 limit = GSgfxVideoGetVsyncRate() * 3;
+            s32 elapsed = now - startVsync;
+            if (elapsed < 0) {
+                startVsync = now;
+            } else if ((u32)elapsed > limit) {
+                gsgfx_layer_inPrimitive = 0;
+                GSgfxVideoSetOneShotPostCallback__FPFPv_v(0);
+                GXAbortFrame();
+                GSgfxTokenAbortFrame__Fv();
+                void* xfb = gsgfxState->xfb;
+                if (xfb && xfb != (void*)0xfefefefe) {
+                    GSgfxVideoSetXFBReady__FPv(xfb);
+                }
+                gsgfxState->copyState = 0;
+                gsgfxState->xfb = 0;
+                GSgfxLayerInvalidateAll__Fv();
+                _renderResetGX__Fv();
             }
         }
     }
     GSgfxPerfbarCPUEntry(perf);
 }
+
 void GSgfxRender(void) {
     void *sp8;
+    s32 startVsync;
     RenderEntry *temp_r28_4;
     f32 var_f31;
     s32 temp_r28;
@@ -46,13 +63,17 @@ void GSgfxRender(void) {
 
     var_f31 = GSgfxVideoGetLastRenderTime();
     GSgfxRenderModuleDoPreUpdate__Ff(var_f31);
+    u8 xfbCount;
     switch ((s32) gsgfx_gpu_mode) {                 /* irregular */
     case 1:
         GSgfxTokenMark_Sub__Fv();
         GSgfxPerfbarCPUEnd__Fv();
         GSgfxPerfbarGPUEnd__Fv();
         GSgfxPerfbarRender__FP10GSgfxLayer(gsgfxState->layer);
-        if(GSgfxVideoGetXFBCount()>1) waitComplete();
+        xfbCount = GSgfxVideoGetXFBCount();
+        if (xfbCount > 1) {
+            waitComplete(startVsync);
+        }
         GSgfxResetUpdate__Fv();
         GSgfxSSUpdate__Fv();
         GSgfxCaptureUpdate__FPv(_renderLastXFBPtr);
@@ -72,7 +93,10 @@ void GSgfxRender(void) {
         GSgfxPerfbarCPUEnd__Fv();
         GSgfxPerfbarRender__FP10GSgfxLayer(layer);
         GSgfxLayerRenderStats__FP10GSgfxLayer(layer);
-        if(GSgfxVideoGetXFBCount()>1) waitComplete();
+        xfbCount = GSgfxVideoGetXFBCount();
+        if (xfbCount > 1) {
+            waitComplete(startVsync);
+        }
         _renderXFBCopyToken = GSgfxTokenMark_Sub__Fv();
         GSgfxResetUpdate__Fv();
         GSgfxSSUpdate__Fv();
@@ -153,7 +177,10 @@ void GSgfxRenderAddToFifoList__FP15GSgfx_GCFifoObjPvPvUlPFPv_vPv(GSgfx_GCFifoObj
     if(start!=end) { fifo->complete=0; gsgfxState->list->fifo=fifo; gsgfxState->list->start=start; gsgfxState->list->end=end; gsgfxState->list->color=color; gsgfxState->list->callback=cb; gsgfxState->list->arg=arg; ++gsgfxState->list; gsgfxState->list->fifo=0; }
 }
 
-void GSgfxRenderWaitForDrawComplete__Fv() { waitComplete(); }
+void GSgfxRenderWaitForDrawComplete__Fv() {
+    GSgfxRenderWaitData wait;
+    waitComplete(wait.vsync);
+}
 
 void GSgfxRenderWaitExit__FP19GSgfxRenderWaitData(GSgfxRenderWaitData *arg0) {
     GSgfxPerfbarCPUEntry(arg0->perf);
