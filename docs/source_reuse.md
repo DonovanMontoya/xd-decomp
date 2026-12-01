@@ -12,7 +12,8 @@ project’s configured compiler and checked against the retail object.
 
 The fade controller uses the fade-type accessor and deferred compilation order from
 [Pokémon XD Decomp at b577ade](https://github.com/imyourhuckleberryponcho/Pokemon-XD-Decomp/blob/b577ade49051e72a61263095946a1a91c9e6410d/src/game/pxdvs/app/fade/fade.cpp) (CC0). The same checkpoint supplied the movie quad FIFO writes in `THPGXYuv2RgbDraw`
-and the standalone frame-buffer presentation in `GSgfxVideoSetXFBReady`.
+and the standalone frame-buffer presentation in `GSgfxVideoSetXFBReady`. Its
+walk-surface search also supplies the float distance calculations in `_peopleAdjustPositionSub`.
 
 The XD source also incorporates code from the Colosseum project. The MIT notice
 below is retained for those portions and for the two adapted particle renderer
