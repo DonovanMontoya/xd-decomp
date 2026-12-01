@@ -3,6 +3,7 @@
 
 #include <game/pxdvs/app/flashmenu/flashShape.hpp>
 
+struct FlashTag;
 struct _PLACEOBJECT2;
 struct _DEFINETEXT;
 struct _DEFINEFONT2;
@@ -22,6 +23,7 @@ struct FlashHeader {
     u32 relocated;
     u16 layerCount;
     u16 itemCount;
+    u8 reserved1C[0x14];
 };
 
 struct FlashItem {
@@ -113,6 +115,15 @@ public:
     void ParseDefineFont2Sub(_DEFINEFONT2 *);
     void ParaseTextRecord(_DEFINETEXT *);
     void BlendShapeRecord(_SHAPERECORD *, _SHAPERECORD *, _SHAPERECORD *, f32);
+
+private:
+    void ResetSpriteDisplay(u32 sprite, u32 depth);
+    void ResetDisplays();
+    void ResetPlacements();
+    void AdvanceFrame();
+    void ResetPlayback();
+    void ParseMovie(FlashTag* tag);
+    void SetSpriteFrameCount(u32 sprite, u16 count) { layers[sprite].reserved0 = count; }
 };
 
 #endif

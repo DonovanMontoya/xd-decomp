@@ -214,148 +214,248 @@ FlashMenu::FlashMenu() {
     field20 = 0;
 }
 
-void FlashMenu::Draw(tagWINDOW_WORK *win, tagSPRITE_WORK *sprite) {
-    u32 frame;
-    u32 rate;
-    if (memory != 0) {
-        s32 layerId = winSpriteGetLayerID(win, sprite);
-        GSgfxLayerSetActive(layerId);
-        GSgfxLayerFindByID(layerId);
-        DrawSub((GSgfxLayerID)layerId, win, sprite);
-        frame = playFrame;
-        if (paused == 0) {
-            rate = GSgfxVideoGetVsyncRate();
-            u32 delta = timeGetLastFrameTime();
-            if (delta >= 10) {
-                delta = 1;
-            }
-            if (delta == 0) {
-                fps = rate;
+inline void FlashMenu::ResetSpriteDisplay(u32 sprite, u32 depth)
+{
+    FlashLayer* spriteState = &layers[sprite];
+    spriteState->items[depth].frame = 0;
+    spriteState->items[depth].depth = 0.0f;
+    spriteState->items[depth].field30 = 0;
+    spriteState->items[depth].placement = 0;
+    spriteState->items[depth].flag = 0;
+    flcalcUnitMatrix2(&spriteState->items[depth].matrix);
+    flcalcUnitCxform(&spriteState->items[depth].cxform);
+}
+
+inline void FlashMenu::ResetDisplays()
+{
+    s32 i;
+    FlashItem* display = items;
+    FlashHeader* movieInfo = header;
+    s32 j;
+    for (i = 0; i < movieInfo->itemCount; i++) {
+        display->field30 = 0;
+        display->placement = 0;
+        display->frame = 0;
+        display->depth = 0.0f;
+        flcalcUnitCxform(&display->cxform);
+        flcalcUnitMatrix2(&display->matrix);
+        ++display;
+    }
+
+    for (i = 0; i < movieInfo->layerCount; i++) {
+        for (j = 0; j < movieInfo->itemCount; j++)
+            ResetSpriteDisplay(i, j);
+    }
+}
+
+inline void FlashMenu::ResetPlacements()
+{
+    s32 i;
+    FlashItem* display = items;
+    FlashHeader* movieInfo = header;
+    for (i = 0; i < movieInfo->itemCount; i++) {
+        display->depth = 0.0f;
+        display->field30 = 0;
+        display->placement = 0;
+        flcalcUnitCxform(&display->cxform);
+        ++display;
+    }
+}
+
+inline void FlashMenu::AdvanceFrame()
+{
+    u32 frame = playFrame;
+    if (!paused) {
+        u32 rate = GSgfxVideoGetVsyncRate();
+        u32 elapsed = timeGetLastFrameTime();
+        if (elapsed >= 10)
+            elapsed = 1;
+        if (elapsed == 0)
+            fps = rate;
+        else
+            fps = rate / (f32)elapsed;
+        frame += elapsed;
+        if (frame > endFrame) {
+            if (loop) {
+                frame = loopFrame;
+                ResetPlacements();
             } else {
-                fps = (f32)rate / (f32)delta;
+                frame = endFrame;
             }
-            frame += delta;
-            if (frame > endFrame) {
-                if (loop != 0) {
-                    frame = loopFrame;
-                    FlashItem *item = items;
-                    FlashHeader *hdr = header;
-                    for (s32 i = 0; i < hdr->itemCount; i++, item++) {
-                        item->depth = 0.0f;
-                        item->field30 = 0;
-                        item->placement = 0;
-                        flcalcUnitCxform(&item->cxform);
-                    }
-                } else {
-                    frame = endFrame;
-                }
-            }
-            playFrame = frame;
         }
+        playFrame = frame;
+    }
+}
+
+void FlashMenu::Draw(tagWINDOW_WORK* window, tagSPRITE_WORK* sprite)
+{
+    if (memory) {
+        GSgfxLayerID layer = (GSgfxLayerID)winSpriteGetLayerID(window, sprite);
+        GSgfxLayerSetActive(layer);
+        GSgfxLayerFindByID(layer);
+        DrawSub(layer, window, sprite);
+        AdvanceFrame();
         GSgfxLayerSetActive(7);
     }
 }
 
-void FlashMenu::Update() {
-    if (memory != 0) {
-        FlashItem *item = items;
-        s32 i = 0;
-        FlashHeader *hdr = header;
-        for (; i < hdr->itemCount; ++item, ++i) {
-            item->field30 = 0;
-            item->placement = 0;
-            item->frame = 0;
-            item->depth = 0.0f;
-            flcalcUnitCxform(&item->cxform);
-            flcalcUnitMatrix2(&item->matrix);
+void FlashMenu::Update()
+{
+    FlashTag* tag;
+
+    if (!memory)
+        return;
+
+    ResetDisplays();
+
+    GSprimSetup2DRender(0);
+    GSprimSetBlendMode(1);
+
+    u32 frame = playFrame;
+    if (header->frameCount > frame) {
+        pos = start;
+        frameStart = frame;
+        tag = (FlashTag*)((u8*)header + pos);
+        field14 = 0;
+        while (true) {
+            if (ParseTag(tag->type, tag->size, false, false, false))
+                break;
+            tag = (FlashTag*)((u8*)header + pos);
         }
-        for (s32 l = 0; l < hdr->layerCount; ++l) {
-            for (s32 j = 0; j < hdr->itemCount; ++j) {
-                FlashLayer* layer = &layers[l];
-                layer->items[j].frame = 0;
-                layer->items[j].depth = 0.0f;
-                layer->items[j].field30 = 0;
-                layer->items[j].placement = 0;
-                layer->items[j].flag = 0;
-                flcalcUnitMatrix2(&layer->items[j].matrix);
-                flcalcUnitCxform(&layer->items[j].cxform);
-            }
+    }
+    field20 = 0;
+}
+
+static inline const char* GetTagName(u32 type)
+{
+    const FlashTagName* entry = _fltagnametable;
+    for (;;) {
+        if (entry->id == (s32)type) {
+            break;
         }
-        GSprimSetup2DRender(0);
-        GSprimSetBlendMode(1);
-        u32 target = playFrame;
-        if (header->frameCount > target) {
-            pos = start;
-            frameStart = target;
-            field14 = 0;
-            FlashTag* tag = (FlashTag*)((u8*)header + pos);
-            for (;;) {
-                if (ParseTag(tag->type, tag->size, false, false, false)) {
-                    break;
-                }
-                tag = (FlashTag*)((u8*)header + pos);
-            }
+        if (entry->id < 0) {
+            break;
         }
-        field20 = 0;
+        ++entry;
+    }
+    return entry->name;
+}
+
+inline void FlashMenu::ResetPlayback()
+{
+    FlashHeader* movieInfo = header;
+    u16 sprite;
+    u16 depth;
+
+    playFrame = 0;
+    fps = 0.0f;
+
+    for (depth = 0; depth < movieInfo->itemCount; depth++)
+        for (sprite = 0; sprite < movieInfo->layerCount; sprite++)
+            items[depth].layerFrames[sprite] = 0;
+}
+
+inline void FlashMenu::ParseMovie(FlashTag* tag)
+{
+    s32 i;
+    field14 = 0;
+    frameStart = 0;
+    field1E = 1;
+
+    for (i = 0; i < 30; i++) {
+        textures[i].id = 0;
+        textures[i].texture = 0;
+    }
+
+    InitDataPointer();
+    ResetPlayback();
+
+    while (true) {
+        u32 tagID = tag->type;
+        u32 tagLength = tag->size;
+
+        GetTagName(tagID);
+        if (ParseTag(tagID, tagLength, true, false, true))
+            break;
+        tag = (FlashTag*)((u8*)header + pos);
     }
 }
 
-u32 FlashMenu::Init(void* data,unsigned long parameter) {
-    GSgfxLayer* layer=(GSgfxLayer*)GSgfxLayerFindByID(7);
-    field34=parameter;
+u32 FlashMenu::Init(void* resource, u32 parameter)
+{
+    s32 spriteCount;
+    FlashHeader* movieInfo = (FlashHeader*)resource;
+    FlashHeader* data;
+    s32 depthCount;
+    GSgfxLayer* layer;
+    u16 layerCount;
+    s32 i;
+    s32 j;
+    u16 itemCount;
+    s32 frame;
+
+    layer = (GSgfxLayer*)GSgfxLayerFindByID(7);
+    field34 = parameter;
     GSprimSetup2DRender(layer);
     GSprimSetBlendMode(1);
-    memory=(FlashDataPointer*)GSmemAlloc(0x640);
-    FlashHeader* input=(FlashHeader*)data;
-    u16 layerCount;
-    if(input->layerCount==0) {layerCount=40;input->layerCount=40;}else layerCount=input->layerCount;
-    u16 itemCount;
-    if(input->itemCount==0) {itemCount=40;input->itemCount=40;}else itemCount=input->itemCount;
-    layers=(FlashLayer*)GSmemAlloc((layerCount*8+31)&~31);
-    for(s32 i=0;i<layerCount;i++) {
-        layers[i].items=0;
-        layers[i].items=new FlashItem[itemCount];
-        for(s32 j=0;j<itemCount;j++) {
-            layers[i].items[j].layerFrames=0;
-            layers[i].items[j].layerFrames=new u16[layerCount];
+
+    memory = (FlashDataPointer*)GSmemAlloc(sizeof(FlashDataPointer) * 200);
+
+    if (movieInfo->layerCount == 0) {
+        movieInfo->layerCount = 40;
+        layerCount = 40;
+    } else {
+        layerCount = movieInfo->layerCount;
+    }
+
+    if (movieInfo->itemCount == 0) {
+        movieInfo->itemCount = 40;
+        itemCount = 40;
+    } else {
+        itemCount = movieInfo->itemCount;
+    }
+
+    spriteCount = layerCount;
+    layers = (FlashLayer*)GSmemAlloc((spriteCount * sizeof(FlashLayer) + 31) & ~31);
+    for (i = 0; i < layerCount; i++) {
+        layers[i].items = 0;
+        layers[i].items = new FlashItem[itemCount];
+        for (j = 0; j < itemCount; j++) {
+            layers[i].items[j].layerFrames = 0;
+            layers[i].items[j].layerFrames = new u16[layerCount];
         }
     }
-    items=(FlashItem*)GSmemAlloc(((itemCount<<6)+31)&~31);
-    for(s32 i=0;i<itemCount;i++) {items[i].layerFrames=0;items[i].layerFrames=new u16[layerCount];}
-    labels=0;
-    pos=0x30;
-    frameStart=0;
-    field1E=0;
-    for(s32 i=0;i<layerCount;i++) layers[i].reserved0=0;
-    start=pos;
-    header=input;
-    FlashHeader* original=header;
-    field14=0;
-    FlashTag* tag=(FlashTag*)((u8*)original+pos);
-    frameStart=0;
-    field1E=1;
-    for(s32 i=0;i<30;i++) {textures[i].id=0;textures[i].texture=0;}
-    InitDataPointer();
-    FlashHeader* hdr=header;
-    playFrame=0;
-    fps=0.0f;
-    for(u16 item=0;item<hdr->itemCount;item++) {
-        for(u16 layer=0;layer<hdr->layerCount;layer++) items[item].layerFrames[layer]=0;
+
+    depthCount = itemCount;
+    items = (FlashItem*)GSmemAlloc((depthCount * sizeof(FlashItem) + 31) & ~31);
+    for (j = 0; j < itemCount; j++) {
+        items[j].layerFrames = 0;
+        items[j].layerFrames = new u16[layerCount];
     }
-    for(;;) {
-        const FlashTagName* name=_fltagnametable;
-        while(name->id!=(s32)tag->type && name->id>=0) ++name;
-        if(ParseTag(tag->type,tag->size,true,false,true)) break;
-        tag=(FlashTag*)((u8*)header+pos);
-    }
-    if(field1E!=0 && original->relocated==0) original->relocated=(u32)header;
-    u32 frameCount = frameStart;
-    loopFrame=0;
-    endFrame=frameCount-1;
-    loop=0;
-    paused=0;
-    totalFrames=frameCount;
-    return frameCount;
+
+    labels = 0;
+    pos = sizeof(FlashHeader);
+    frameStart = 0;
+    field1E = 0;
+
+    for (i = 0; i < spriteCount; i++)
+        SetSpriteFrameCount(i, 0);
+
+    start = pos;
+    header = movieInfo;
+    data = header;
+    ParseMovie((FlashTag*)((u8*)data + pos));
+
+    if (field1E && data->relocated == 0)
+        data->relocated = (u32)header;
+
+    frame = frameStart;
+    loopFrame = 0;
+    endFrame = frame - 1;
+    loop = 0;
+    paused = 0;
+    totalFrames = frame;
+    return frame;
 }
 
 void FlashMenu::Release() {
@@ -393,36 +493,33 @@ void FlashMenu::Release() {
     } while (label != 0);
 }
 
-void FlashMenu::InitDataPointer() {
-    FlashDataPointer* entry = memory;
-    FlashItem* item = items;
-    FlashHeader& movie = *header;
+void FlashMenu::InitDataPointer()
+{
+    FlashDataPointer* definition = memory;
+    FlashItem* display = items;
+    FlashHeader* movieInfo = header;
     s32 i;
-    for (i = 0; i < 200; ++i) {
-        entry->type = 0;
-        entry->data = 0;
-        ++entry;
+
+    for (i = 0; i < 200; i++) {
+        definition->type = 0;
+        definition->data = 0;
+        ++definition;
     }
-    for (i = 0; i < movie.itemCount; ++item, ++i) {
-        item->field30 = 0;
-        item->placement = 0;
-        item->frame = 0;
-        item->depth = 0.0f;
-        item->flag = 0;
-        flcalcUnitCxform(&item->cxform);
-        flcalcUnitMatrix2(&item->matrix);
+
+    for (i = 0; i < movieInfo->itemCount; i++) {
+        display->field30 = 0;
+        display->placement = 0;
+        display->frame = 0;
+        display->depth = 0.0f;
+        display->flag = 0;
+        flcalcUnitCxform(&display->cxform);
+        flcalcUnitMatrix2(&display->matrix);
+        ++display;
     }
-    for (s32 layerIndex = 0; layerIndex < movie.layerCount; ++layerIndex) {
-        for (i = 0; i < movie.itemCount; ++i) {
-            FlashLayer* layer = &layers[layerIndex];
-            layer->items[i].frame = 0;
-            layer->items[i].depth = 0.0f;
-            layer->items[i].field30 = 0;
-            layer->items[i].placement = 0;
-            layer->items[i].flag = 0;
-            flcalcUnitMatrix2(&layer->items[i].matrix);
-            flcalcUnitCxform(&layer->items[i].cxform);
-        }
+
+    for (s32 sprite = 0; sprite < movieInfo->layerCount; sprite++) {
+        for (s32 depth = 0; depth < movieInfo->itemCount; depth++)
+            ResetSpriteDisplay(sprite, depth);
     }
 }
 
