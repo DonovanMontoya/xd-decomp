@@ -3892,62 +3892,62 @@ void fightSeqPpdecMonomane(FightOutPokemon *arg0, u8 arg1, s32 arg2) {
     }
 }
 
+#pragma push
+#pragma optimize_for_size on
 void WS_ATTACK_MESSAGE(void) {
-    FightOutPokemon *temp_r3;
-    u8 temp_r30;
-    FIGHT_TRAINER* firstOpponent;
-    FIGHT_TRAINER* secondOpponent;
-    s16 var_r27;
-    u16 temp_r27;
-    void *temp_r26;
-    WazaSequence *temp_r26_2;
-    FIGHT_TRAINER* attackerTrainer;
-
-    temp_r30 = fightFloor_GetFightType(NULL);
+    FightOutPokemon* attacker;
+    u32 fightType = fightFloor_GetFightType(0) & 0xff;
     fightSeq_GetWazaSeq();
     if (!(ServerStatusFlag & 0x600)) {
-        temp_r3 = fightTargetGetPtrAsNowFightType(0x11U, NULL);
-        attackerTrainer = fightFloorGetFightOutPokemonPtrToFightTrainerPtr(NULL, temp_r3);
-        firstOpponent = static_cast<FIGHT_TRAINER*>(fightTargetGetPtr(9U, attackerTrainer, (u8)fightFloor_GetFightType(NULL)));
-        secondOpponent = static_cast<FIGHT_TRAINER*>(fightTargetGetPtr(0xAU, attackerTrainer, (u8)fightFloor_GetFightType(NULL)));
-        fightOutPokemonGetNicknamePtr(temp_r3);
-        temp_r27 = fightOutPokemon_GetUseWazaDataId(temp_r3);
-        temp_r26 = fightOutPokemon_GetSequencePtr(temp_r3);
-        fightOutPokemon_GetFightPokemonPtr(temp_r3);
-        fightSeqFightOutPokemonEffect(0x9EU, temp_r3, 0U, 1U);
-        fightMenuFightOutPokemonOpenStatusMenu(temp_r3, temp_r30, 1U);
-        fightMenuFightOutPokemonCloseStatusMenuAnotherMine(0, temp_r3, temp_r30, 0U, 1U);
-        if (fightMenuWazaOutMsg(temp_r3, temp_r27) == 1) {
-            msgFrame = 0x50;
+        attacker = fightTargetGetPtrAsNowFightType(0x11, 0);
+        FIGHT_TRAINER* trainer = fightFloorGetFightOutPokemonPtrToFightTrainerPtr(0, attacker);
+        FIGHT_TRAINER* firstOpponent = (FIGHT_TRAINER*)fightTargetGetPtr(9, trainer, (u8)fightFloor_GetFightType(0));
+        FIGHT_TRAINER* secondOpponent = (FIGHT_TRAINER*)fightTargetGetPtr(0xA, trainer, (u8)fightFloor_GetFightType(0));
+        u16 move;
+        void* sequence;
+        fightOutPokemonGetNicknamePtr(attacker);
+        move = fightOutPokemon_GetUseWazaDataId(attacker);
+        sequence = fightOutPokemon_GetSequencePtr(attacker);
+        fightOutPokemon_GetFightPokemonPtr(attacker);
+        fightSeqFightOutPokemonEffect(0x9E, attacker, 0, 1);
+        fightMenuFightOutPokemonOpenStatusMenu(attacker, fightType, 1);
+        fightMenuFightOutPokemonCloseStatusMenuAnotherMine(0, attacker, fightType, 0, 1);
+        if (fightMenuWazaOutMsg(attacker, move) == 1) {
             ServerWork.flags[7] = 2;
+            msgFrame = 0x50;
         }
-        if ((firstOpponent != NULL) && (fightTrainerAiDB_GetParamStoreFlag(fightTrainerDB_GetAiDataId(fightTrainer_GetFightTrainerDataId(firstOpponent))) == 1)) {
-            fightAi_AddStoreWaza(temp_r3, firstOpponent, temp_r27);
-            fightAi_DereteExpectWaza(temp_r3, firstOpponent, temp_r27);
+        if (firstOpponent) {
+            if (fightTrainerAiDB_GetParamStoreFlag(fightTrainerDB_GetAiDataId(fightTrainer_GetFightTrainerDataId(firstOpponent))) == 1) {
+                fightAi_AddStoreWaza(attacker, firstOpponent, move);
+                fightAi_DereteExpectWaza(attacker, firstOpponent, move);
+            }
         }
-        if ((secondOpponent != NULL) && (fightTrainerAiDB_GetParamStoreFlag(fightTrainerDB_GetAiDataId(fightTrainer_GetFightTrainerDataId(secondOpponent))) == 1)) {
-            fightAi_AddStoreWaza(temp_r3, firstOpponent, temp_r27);
-            fightAi_DereteExpectWaza(temp_r3, firstOpponent, temp_r27);
+        if (secondOpponent) {
+            if (fightTrainerAiDB_GetParamStoreFlag(fightTrainerDB_GetAiDataId(fightTrainer_GetFightTrainerDataId(secondOpponent))) == 1) {
+                fightAi_AddStoreWaza(attacker, firstOpponent, move);
+                fightAi_DereteExpectWaza(attacker, firstOpponent, move);
+            }
         }
-        if (temp_r26 != NULL) {
-            temp_r26_2 = Sequence_GetWaza(temp_r26, 0x9EU, 4U);
-            var_r27 = 0x120;
-            while (WazaSequence_IsActive(temp_r26_2) != 0) {
+        if (sequence) {
+            WazaSequence* effect = (WazaSequence*)Sequence_GetWaza(sequence, 0x9E, 4);
+            s16 timeout = 0x120;
+            while (WazaSequence_IsActive(effect)) {
                 GSthreadSwitch();
-                if (var_r27-- <= 0) {
+                if (timeout-- <= 0) {
                     GSprint(dbgMenuGetLayerID(), 0x1E, 0x1E, 0xA000FF, "Attack Msg Eff Play");
-                    var_r27 = 0;
+                    timeout = 0;
                 }
             }
-            WazaSequence_Free(temp_r26_2);
+            WazaSequence_Free(effect);
         } else {
             fightSeq_CallWazaSeq(WAZA_Wait);
         }
-        fightMenuFightOutPokemonCloseStatusMenu(temp_r3, temp_r30, 0U);
+        fightMenuFightOutPokemonCloseStatusMenu(attacker, fightType, 0);
         ServerStatusFlag |= 0x400;
     }
-    fightSeq_NextWazaSeq(1U);
+    fightSeq_NextWazaSeq(1);
 }
+#pragma pop
 
 void WS_ATTACK_MESSAGE2(void) {
     FightOutPokemon *temp_r3;
