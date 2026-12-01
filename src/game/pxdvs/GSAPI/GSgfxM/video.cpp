@@ -99,18 +99,34 @@ void GSgfxVideoSetupNextFrame__Fv() {
     if(_videoState.mode.aa==1) GSgfx_GCWritePixelFmt(2,0);else GSgfx_GCWritePixelFmt(_videoState.pixelFormat,0);
     _videoState.field=VIGetNextField(); GSgfxVideoResetViewport__Fb(false); GSgfx_GCFlushState();
 }
-inline u8 ready(void *ptr) {
-    BOOL intr=OSDisableInterrupts(); VideoBuffer *b;
-    if(_videoState.count==1) b=_videoState.displayed;
-    else {
-        b=findPointer(ptr); if(!b) { OSRestoreInterrupts(intr); return 0; }
-        if(_videoState.count==3) { VideoBuffer *old=findState(2); if(old) old->state=3; }
-        s64 now=OSGetTime(); float delta=(float)(now-_videoState.lastTime); float elapsed=delta/(float)(((*(u32*)0x800000f8)>>2)/_videoState.rate); _videoState.lastTime=now; _videoState.elapsed=elapsed;
+static inline void replaceQueuedFrame() {
+    if (_videoState.count == 3) {
+        VideoBuffer* previous = findState(2);
+        if (previous) previous->state = 3;
     }
-    b->state=2; OSRestoreInterrupts(intr); return 1;
+    s64 now = OSGetTime();
+    _videoState.elapsed = (f32)(now - _videoState.lastTime) /
+        (f32)(OS_TIMER_CLOCK / _videoState.rate);
+    _videoState.lastTime = now;
+}
+static inline void readyForRetrace() {
+    VideoBuffer* buffer;
+    BOOL interrupts = OSDisableInterrupts();
+    if (_videoState.count == 1) {
+        buffer = _videoState.displayed;
+    } else {
+        buffer = findPointer(0);
+        if (!buffer) {
+            OSRestoreInterrupts(interrupts);
+            return;
+        }
+        replaceQueuedFrame();
+    }
+    buffer->state = 2;
+    OSRestoreInterrupts(interrupts);
 }
 void *GSgfxVideoCopyEFBToXFB__Fv() {
-    if(_videoState.count==1) { ready(0); VIWaitForRetrace();return 0; }
+    if(_videoState.count==1) { readyForRetrace(); VIWaitForRetrace();return 0; }
     VideoBuffer *b=freeBuffer(true); b->state=4; void *ptr=b->ptr; GCCopyDisplayInfo p;copyParams(p); GSgfx_GCWriteCopyFilter(_videoState.mode.aa,_videoState.mode.samples,1,_videoState.mode.filter); GSgfx_GCWriteCopyDisp(&p,ptr,1,1,1); return b->ptr;
 }
 void GSgfxVideoGetEFBSize(u16 *width,u16 *height) { if(width) *width=_videoState.mode.width; if(height) *height=_videoState.mode.height; }
@@ -118,8 +134,24 @@ float GSgfxVideoGetLastRealRenderTime() { return _videoState.lastElapsed; }
 float GSgfxVideoGetLastRenderTime() { if(GSgfxRenderIsPaused()==1) return 0; if(_videoState.lockActive==1) return _videoState.lastElapsed; return (float)(u32)(_videoState.lockRate+1); }
 s32 GSgfxVideoGetVsyncCount() { return _videoState.vsync; }
 u8 GSgfxVideoGetVsyncRate() { return _videoState.rate; }
-u8 GSgfxVideoSetXFBReady__FPv(void *ptr) { return ready(ptr); }
 #pragma opt_common_subs off
+u8 GSgfxVideoSetXFBReady__FPv(void* pointer) {
+    VideoBuffer* buffer;
+    BOOL interrupts = OSDisableInterrupts();
+    if (_videoState.count == 1) {
+        buffer = _videoState.displayed;
+    } else {
+        buffer = findPointer(pointer);
+        if (!buffer) {
+            OSRestoreInterrupts(interrupts);
+            return 0;
+        }
+        replaceQueuedFrame();
+    }
+    buffer->state = 2;
+    OSRestoreInterrupts(interrupts);
+    return 1;
+}
 void* GSgfxVideoFindFreeXFB__Fb(bool wait) {
     VideoBuffer* buffer = freeBuffer(wait);
     return buffer == 0 ? 0 : buffer->ptr;
