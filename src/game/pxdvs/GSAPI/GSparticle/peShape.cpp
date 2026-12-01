@@ -37,7 +37,8 @@ void peShapeNode::Start(peEmitterNode* emitter,_peShape* shape,_EmitParams* para
 #include <dolphin/os/OSFastCast.h>
 static inline f32 shapeSpline(PeSpline* spline,f32 progress) {
     if(!spline || !(spline->flags&3))return 1.0f;
-    f32 difference=spline->time-progress;if(difference<0.0f)difference=-difference;
+    f32 difference = spline->time - progress;
+    difference = difference < 0.0f ? -difference : difference;
     if(difference<=0.00001f)return spline->value;
     return peSplineGetValue(spline,progress);
 }
@@ -110,7 +111,7 @@ bool peShapeNode::Update(peEmitterNode* emitter,_peShape* shape,f32 delta) {
     angles.y=baseScale.y*shapeSpline(shape->scaleSpline[1],progress);
     angles.z=baseScale.z*shapeSpline(shape->scaleSpline[2],progress);
     shapeUpdateColor(&color, emitter, shape, progress);
-    if(flips&1)flipped.x=-localRotation.x;else flipped.x=localRotation.x;
+    flipped.x = flips & 1 ? -localRotation.x : localRotation.x;
     if(flips&2)flipped.y=-localRotation.y;else flipped.y=localRotation.y;
     if(flips&4)flipped.z=-localRotation.z;else flipped.z=localRotation.z;
     flipped.w=localRotation.w;

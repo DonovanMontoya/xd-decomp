@@ -392,20 +392,16 @@ void HSD_JObjAnimAll(HSD_JObj*);
 void _modelGetEndFrame(HSD_AObj*, f32*);
 extern GSvec zeroVector, zAxisVector;
 }
-static inline u32 bankRelocate(u32 value,const char* base) {
-    u8 offset=0;
-    if(value!=0 && value<0x80000000)offset=1;
-    if(offset)value+=(u32)base;
-    return value;
+static inline bool bankIsFileOffset(const void* pointer) {
+    return pointer && (u32)pointer < 0x80000000;
 }
+
 template <class T>
 static inline void bankRelocatePointer(T*& pointer, const char* base) {
-    pointer = (T*)bankRelocate((u32)pointer, base);
+    pointer = bankIsFileOffset(pointer) ? (T*)((u32)pointer + (u32)base) : pointer;
 }
-// Keep field addresses local to each conversion, as in the original code.
-#pragma opt_common_subs off
+
 bool _peConvertFileData(_gpdHeader* header,_gpdResourceItem* items,_particleData* records,const char* base) {
-    HSD_Archive archive;
     if(header->magic!=0x01f056da || header->version!=0x30002)return false;
     if(header->references)return true;
     u32 resourceCount=header->resourceCount;
@@ -422,6 +418,7 @@ bool _peConvertFileData(_gpdHeader* header,_gpdResourceItem* items,_particleData
             break;
         }
         case 1: {
+            HSD_Archive archive;
             HSD_ArchiveParse(&archive, (u8*)item->payload.data,
                              (item->sizeInBlocks << 5) - (item->flags & 0x17));
             _HSD_SceneDesc* scene = static_cast<_HSD_SceneDesc*>(
@@ -435,11 +432,9 @@ bool _peConvertFileData(_gpdHeader* header,_gpdResourceItem* items,_particleData
                 ParticleTextureFrame* frame = item->payload.animation->frames;
                 u32 count = item->payload.animation->count;
                 for(u32 i=0;i<count;++i,++frame) {
-                    u32 value = frame->address;
-                    u8 relative=0;
-                    if(value && value<0x80000000)relative=1;
-                    if(relative)value+=(u32)item->payload.data;
-                    frame->address = value;
+                    frame->texture = bankIsFileOffset(frame->texture)
+                        ? (GStexture*)((u32)frame->texture + (u32)item->payload.data)
+                        : frame->texture;
                     frame->texture = GStextureLoad(frame->serialized);
                 }
                 item->flags|=0x40;
@@ -448,9 +443,8 @@ bool _peConvertFileData(_gpdHeader* header,_gpdResourceItem* items,_particleData
         case 3: {
             u16 index=shapeGenerateIndex()+1;
             if(index) {
-                s32 shape=index-1;
-                if(shapeLoad(shape,item->payload.data)) {
-                    u32 size=shapeGetUsedMemorySize(shape);
+                if(shapeLoad(index - 1, item->payload.data)) {
+                    u32 size=shapeGetUsedMemorySize(index - 1);
                     g_particle_debug_stats.primitiveMemory+=size;g_particle_debug_stats.total+=size;
                     item->flags|=0x40;
                 } else index=0;
@@ -496,9 +490,9 @@ bool _peConvertFileData(_gpdHeader* header,_gpdResourceItem* items,_particleData
         }
         case 1: {
             _peParticle* particle = static_cast<_peParticle*>(definition);
-            u32 remaining = header->resourceCount;
+            resourceCount = header->resourceCount;
             _gpdResourceItem* resource = items;
-            while (remaining) {
+            while (resourceCount) {
                 if (particle->textureId == resource->id) {
                     if (resource->kind == 2) {
                         particle->flags |= 0x100000;
@@ -511,9 +505,9 @@ bool _peConvertFileData(_gpdHeader* header,_gpdResourceItem* items,_particleData
                     }
                 }
                 ++resource;
-                --remaining;
+                --resourceCount;
             }
-            if (remaining == 0) particle->texture = 0;
+            if (resourceCount == 0) particle->texture = 0;
             bankRelocatePointer(particle->angleSpline, base);
             bankRelocatePointer(particle->widthSpline, base);
             bankRelocatePointer(particle->heightSpline, base);
@@ -537,9 +531,9 @@ bool _peConvertFileData(_gpdHeader* header,_gpdResourceItem* items,_particleData
         }
         case 6: {
             _peParticleStrip* strip = static_cast<_peParticleStrip*>(definition);
-            u32 remaining = header->resourceCount;
+            resourceCount = header->resourceCount;
             _gpdResourceItem* resource = items;
-            while (remaining) {
+            while (resourceCount) {
                 if (strip->textureId == resource->id) {
                     if (resource->kind == 2) {
                         strip->flags |= 0x400;
@@ -553,9 +547,9 @@ bool _peConvertFileData(_gpdHeader* header,_gpdResourceItem* items,_particleData
                     }
                 }
                 ++resource;
-                --remaining;
+                --resourceCount;
             }
-            if (remaining == 0) strip->texture = 0;
+            if (resourceCount == 0) strip->texture = 0;
             bankRelocatePointer(strip->colorSpline, base);
             bankRelocatePointer(strip->secondColorSpline, base);
             if (!strip->secondColorSpline) strip->flags &= ~0x40000;
@@ -564,17 +558,17 @@ bool _peConvertFileData(_gpdHeader* header,_gpdResourceItem* items,_particleData
         }
         case 3: {
             _peDistortion* distortion = static_cast<_peDistortion*>(definition);
-            u32 remaining = header->resourceCount;
+            resourceCount = header->resourceCount;
             _gpdResourceItem* resource = items;
-            while (remaining) {
+            while (resourceCount) {
                 if (distortion->textureId == resource->id) {
                     distortion->texture = (resource->flags & 0x40) == 0x40 ? resource->payload.texture : 0;
                     break;
                 }
                 ++resource;
-                --remaining;
+                --resourceCount;
             }
-            if (remaining == 0) distortion->texture = 0;
+            if (resourceCount == 0) distortion->texture = 0;
             bankRelocatePointer(distortion->angleSpline, base);
             bankRelocatePointer(distortion->widthSpline, base);
             bankRelocatePointer(distortion->heightSpline, base);
@@ -583,9 +577,9 @@ bool _peConvertFileData(_gpdHeader* header,_gpdResourceItem* items,_particleData
         }
         case 2: {
             _peModel* modelRecord = static_cast<_peModel*>(definition);
-            u32 remaining = header->resourceCount;
+            resourceCount = header->resourceCount;
             _gpdResourceItem* resource = items;
-            while (remaining) {
+            while (resourceCount) {
                 if (modelRecord->resource.id == resource->id) {
                     if ((modelRecord->flags & 0x40) && resource->kind == 3) {
                         modelRecord->resource.primitive = (resource->flags & 0x40) == 0x40 ? (u32)resource->payload.data : 0;
@@ -629,9 +623,9 @@ bool _peConvertFileData(_gpdHeader* header,_gpdResourceItem* items,_particleData
                     break;
                 }
                 ++resource;
-                --remaining;
+                --resourceCount;
             }
-            if (remaining == 0) modelRecord->resource.id = 0;
+            if (resourceCount == 0) modelRecord->resource.id = 0;
             bankRelocatePointer(modelRecord->rotationSpline[0], base);
             bankRelocatePointer(modelRecord->rotationSpline[1], base);
             bankRelocatePointer(modelRecord->rotationSpline[2], base);
@@ -642,17 +636,17 @@ bool _peConvertFileData(_gpdHeader* header,_gpdResourceItem* items,_particleData
         }
         case 4: {
             _peShape* shape = static_cast<_peShape*>(definition);
-            u32 remaining = header->resourceCount;
+            resourceCount = header->resourceCount;
             _gpdResourceItem* resource = items;
-            while (remaining) {
+            while (resourceCount) {
                 if (shape->textureId == resource->id) {
                     shape->texture = (resource->flags & 0x40) == 0x40 ? resource->payload.texture : 0;
                     break;
                 }
                 ++resource;
-                --remaining;
+                --resourceCount;
             }
-            if (remaining == 0) shape->texture = 0;
+            if (resourceCount == 0) shape->texture = 0;
             bankRelocatePointer(shape->colorSpline, base);
             bankRelocatePointer(shape->alphaSpline, base);
             bankRelocatePointer(shape->rotationSpline[0], base);
@@ -690,5 +684,3 @@ bool _peConvertFileData(_gpdHeader* header,_gpdResourceItem* items,_particleData
     }
     return true;
 }
-
-#pragma opt_common_subs reset
