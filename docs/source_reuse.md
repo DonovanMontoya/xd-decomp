@@ -23,6 +23,9 @@ and two-field window position assignment. The battle attack message uses its mov
 opponent tracking, and effect-wait logic. The fainting sequence, Sketch, Mimic, and
 attack-action setup use the same checkpoint’s signed move-slot handling.
 The graphics layer destructor uses its pass redirect lookup and FIFO release order.
+Particle polygon rendering uses its trail geometry and form traversal with the local
+particle types and GQR6 coordinate conversion. The US symbol map identifies the
+six retained float arrays by address and extent.
 
 The shared cancellation and release loop and the inverse fade calculation in
 `ant.cpp`, and the field menu’s animated alpha calculation, were adapted from
@@ -50,6 +53,7 @@ Flash menu initialization, placement resets, and frame advancement use its playb
 The Purify Chamber uses its compatibility calculation, visitor lookup, and tempo checks.
 The lens-flare renderer uses its occlusion samples, element transforms, and glare quads.
 Movie streaming uses its block request and audio ring-buffer helpers.
+The Pokémon change menu uses its item-selection drawing logic, move IDs, and cursor animation.
 The performance display uses its CPU and GPU timing records and packed-color extraction.
 Line-font rendering follows its per-glyph color snapshot and FIFO write order.
 Particle emitter initialization and render-container setup follow its child resource traversal,
