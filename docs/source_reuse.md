@@ -25,7 +25,8 @@ attack-action setup use the same checkpoint’s signed move-slot handling.
 The graphics layer destructor uses its pass redirect lookup and FIFO release order.
 Particle polygon rendering uses its trail geometry and form traversal with the local
 particle types and GQR6 coordinate conversion. The US symbol map identifies the
-six retained float arrays by address and extent.
+six retained float arrays by address and extent. The audio stream callback uses the
+same checkpoint’s fade calculation, stereo buffer updates, and MusyX callback signature.
 
 The shared cancellation and release loop and the inverse fade calculation in
 `ant.cpp`, and the field menu’s animated alpha calculation, were adapted from

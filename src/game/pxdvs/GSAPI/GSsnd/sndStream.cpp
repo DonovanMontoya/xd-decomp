@@ -21,7 +21,7 @@ static void _sndStreamARAMUpdate(GSsndStream*, GSsndStreamBufferState*);
 
 extern GSsndDescriptor* snd_data;
 void sndStreamDeactivate(u32);
-void sndStreamMixParameterVolume(u32, s32, u8, u8);
+void sndStreamMixParameterVolume(u32, u8, u8, u8);
 
 static u32 _sndStreamNibble_GetHeaderPos(u32);
 u32 _sndStreamNibble_HeaderOFF2ON(u32);
@@ -33,7 +33,7 @@ void _sndStreamPrepareGetData(GSsndStream* stream) {
     BOOL interrupts = OSDisableInterrupts();
     GSsndStream* first;
     if (stream->first) first = stream->first; else first = stream;
-    if (!(&first->buffers[stream->channel].ready)[stream->initialized])
+    if (!first->buffers[stream->channel].halfReady[stream->initialized])
         _sndStreamPrepareGetData_Exec(stream, first, stream->initialized);
     OSRestoreInterrupts(interrupts);
 }
@@ -134,8 +134,8 @@ static void _sndStreamPrepareGetDataCallback_Exec(GSsndStream* stream, GSsndStre
     memcpy(destination, source, length);
     selected->readOffset += length;
     if (selected->readOffset >= 0x8000) {
-        selected->readOffset = 0; (&state->ready)[bufferHalf] = 1;
-    } else (&state->ready)[bufferHalf] = 0;
+        selected->readOffset = 0; state->halfReady[bufferHalf] = 1;
+    } else state->halfReady[bufferHalf] = 0;
 }
 
 static u32 _sndStreamNibble_GetHeaderPos(u32 nibbles) { f64 value = nibbles; value *= 0.5; return (u32)value & ~7U; }
@@ -144,61 +144,92 @@ u32 _sndStreamNibble_HeaderOFF2ON(u32 samples) { f64 value = samples; value *= 8
 
 u32 _sndStreamNibble_HeaderON2OFF(u32 nibbles) { f64 value = nibbles; value *= 0.875; return (u32)value; }
 
-u32 _sndStreamCallback(u32 firstOffset, u32 firstLength, u32 secondOffset, u32 secondLength, GSsndStream* stream) {
-    GSsndStream *first, *second;
-    if (stream->first) { first = stream->first; second = stream; }
-    else { first = stream; second = stream->second; }
-    if (!firstOffset && !secondOffset && !firstLength && !secondLength) {
-        OSReport("--- Drop Stream Voice!! ---\n");
-        first->inUse = 13; second->inUse = 13; return 0;
+u32 _sndStreamCallback(void* buffer1, u32 length1, void* buffer2, u32 length2, u32 user) {
+    GSsndStream* stream = (GSsndStream*)user;
+    GSsndStream* master;
+    GSsndStream* other;
+    f32 fadeVolume;
+
+    if (stream->first != NULL) {
+        master = stream->first;
+        other = stream;
+    } else {
+        master = stream;
+        other = stream->second;
     }
-    u8 target = stream->targetVolume;
-    if (stream->currentVolume != target) {
-        u16 time = stream->fadeTime;
-        if (!time) { stream->currentVolume = target; _sndStreamFadePostProcess(stream); }
-        else {
-            u8 previous = stream->previousVolume;
-            u8 step = stream->fadeStep;
-            f32 targetFloat = target;
-            stream->fadeStep = step + 1;
-            f32 delta = ((targetFloat - (f32)previous) / (f32)time) * (f32)(step * 20);
-            f32 volume = (f32)previous + delta;
-            if (delta > 0.0f && volume >= targetFloat) { volume = targetFloat; _sndStreamFadePostProcess(stream); }
-            else if (delta < 0.0f && volume <= targetFloat) { volume = targetFloat; _sndStreamFadePostProcess(stream); }
-            stream->currentVolume = (s32)volume;
+    if (buffer1 == NULL && buffer2 == NULL && length1 == 0 && length2 == 0) {
+        OSReport("--- Drop Stream Voice!! ---\n");
+        master->inUse = 0xD;
+        other->inUse = 0xD;
+        return 0;
+    }
+    if (stream->currentVolume != stream->targetVolume) {
+        if (stream->fadeTime == 0) {
+            stream->currentVolume = stream->targetVolume;
+            _sndStreamFadePostProcess(stream);
+        } else {
+            f32 target;
+            f32 step;
+            fadeVolume = stream->previousVolume;
+            target = stream->targetVolume;
+            step = (target - fadeVolume) / stream->fadeTime;
+            step *= (stream->fadeStep * 20);
+            stream->fadeStep++;
+            fadeVolume += step;
+            if (step > 0.0f && fadeVolume >= target) {
+                fadeVolume = target;
+                _sndStreamFadePostProcess(stream);
+            } else if (step < 0.0f && fadeVolume <= target) {
+                fadeVolume = target;
+                _sndStreamFadePostProcess(stream);
+            }
+            stream->currentVolume = fadeVolume;
         }
     }
-    if (stream->paused == 1 || stream->stopped == 1) sndStreamMixParameterVolume(stream->voice, 0, 0, 0);
-    else {
-        f32 scale = (f32)snd_data[stream->soundID].reserved01 * 0.0078125f;
-        f32 volume = (f32)stream->currentVolume * scale;
-        sndStreamMixParameterVolume(stream->voice, (s32)volume, 0, 0);
+    if (stream->paused == 1 || stream->stopped == 1) {
+        sndStreamMixParameterVolume(stream->voice, 0, 0, 0);
+    } else {
+        f32 streamVolume = stream->currentVolume;
+        f32 soundVolume = snd_data[stream->soundID].volume;
+        soundVolume /= 128.0f;
+        streamVolume *= soundVolume;
+        sndStreamMixParameterVolume(stream->voice, streamVolume, 0, 0);
     }
-    if (stream->inUse != 9) return 0;
-    if (!first->header.loop && (&first->buffers[0].ready)[first->initialized] == 1 &&
-        (&first->buffers[1].ready)[second->initialized] == 1 &&
-        firstLength + secondLength + stream->writeOffset >= first->header.sampleCount) {
-        sndStreamDeactivate(first->voice); first->inUse = 10;
-        sndStreamDeactivate(second->voice); second->inUse = 10; return 0;
+    if (stream->inUse != 9) {
+        return 0;
     }
-    if (firstLength + secondLength < (stream->sampleCount >> 1)) return 0;
-    if ((&first->buffers[0].ready)[first->initialized] == 1 && (&first->buffers[1].ready)[second->initialized] == 1) {
-        void* buffer;
-        if (first->initialized) buffer = (u8*)first->buffer + (first->bufferSize >> 1); else buffer = first->buffer;
-        DCFlushRange(buffer, first->bufferSize >> 1);
-        _sndStreamARAMUpdate(first, &first->buffers[first->channel]);
-        (&first->header.reserved32)[first->channel] = 1;
-        first->writeOffset += stream->sampleCount >> 1;
-        if (first->header.loop == 1 && first->writeOffset >= first->header.loopEndSamples) first->writeOffset = first->header.loopStartSamples;
-        if (second->initialized) buffer = (u8*)second->buffer + (second->bufferSize >> 1); else buffer = second->buffer;
-        DCFlushRange(buffer, second->bufferSize >> 1);
-        _sndStreamARAMUpdate(second, &first->buffers[second->channel]);
-        (&first->header.reserved32)[second->channel] = 1;
-        second->writeOffset += stream->sampleCount >> 1;
-        if (first->header.loop == 1 && second->writeOffset >= first->header.loopEndSamples) second->writeOffset = first->header.loopStartSamples;
+    if (master->header.loop == 0 && master->buffers[0].halfReady[master->initialized] == 1 &&
+        master->buffers[1].halfReady[other->initialized] == 1 &&
+        length1 + length2 + stream->writeOffset >= master->header.sampleCount) {
+        sndStreamDeactivate(master->voice);
+        master->inUse = 0xA;
+        sndStreamDeactivate(other->voice);
+        other->inUse = 0xA;
+        return 0;
     }
-    if ((&first->header.reserved32)[stream->channel] == 1) {
-        (&first->header.reserved32)[stream->channel] = 0; return stream->sampleCount >> 1;
+    if (length1 + length2 < stream->sampleCount / 2) {
+        return 0;
+    }
+    if (master->buffers[0].halfReady[master->initialized] == 1 &&
+        master->buffers[1].halfReady[other->initialized] == 1) {
+        DCFlushRange(master->initialized ? (u8*)master->buffer + master->bufferSize / 2 : master->buffer, master->bufferSize / 2);
+        _sndStreamARAMUpdate(master, &master->buffers[master->channel]);
+        master->header.channelUpdated[master->channel] = 1;
+        master->writeOffset += stream->sampleCount / 2;
+        if (master->header.loop == 1 && master->writeOffset >= master->header.loopEndSamples) {
+            master->writeOffset = master->header.loopStartSamples;
+        }
+        DCFlushRange(other->initialized ? (u8*)other->buffer + other->bufferSize / 2 : other->buffer, other->bufferSize / 2);
+        _sndStreamARAMUpdate(other, &master->buffers[other->channel]);
+        master->header.channelUpdated[other->channel] = 1;
+        other->writeOffset += stream->sampleCount / 2;
+        if (master->header.loop == 1 && other->writeOffset >= master->header.loopEndSamples) {
+            other->writeOffset = master->header.loopStartSamples;
+        }
+    }
+    if (master->header.channelUpdated[stream->channel] == 1) {
+        master->header.channelUpdated[stream->channel] = 0;
+        return stream->sampleCount / 2;
     }
     return 0;
 }
@@ -218,7 +249,7 @@ s32 _sndStreamGetData(GSsndStream* stream, void (*callback)(u8, u8, GSsndStream*
     BOOL interrupts = OSDisableInterrupts();
     GSsndStream* first;
     if (stream->first) first = stream->first; else first = stream;
-    if (!(&first->buffers[stream->channel].ready)[stream->initialized]) {
+    if (!first->buffers[stream->channel].halfReady[stream->initialized]) {
         OSRestoreInterrupts(interrupts); return 0;
     }
     void* buffer;
@@ -278,7 +309,7 @@ static void _sndStreamARAMUpdate(GSsndStream* stream, GSsndStreamBufferState* st
     u32 offset;
     if (stream->initialized) offset = stream->sampleCount >> 1; else offset = 0;
     sndStreamARAMUpdate(stream->voice, offset, stream->sampleCount >> 1, 0, 0);
-    (&state->ready)[stream->initialized] = 0;
+    state->halfReady[stream->initialized] = 0;
     stream->initialized ^= 1;
 }
 

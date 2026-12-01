@@ -2,16 +2,17 @@
 #define GSSND_HPP
 #include <dolphin/mtx.h>
 struct GSsndWork { u8 inUse, volume, pan, surround, volumeDepth, savedVolume[3]; u32 voice; u32 context, options; };
-struct GSsndDescriptor { u8 parameters, reserved01; union { u8 flags; struct { u8 environment : 1, streaming : 1, effect : 1, reserved : 1, opened : 1, paused : 1, reservedLow : 2; } bits; }; u8 reserved03; u16 effect, file; GSsndWork* work; };
+struct GSsndDescriptor { u8 parameters, volume; union { u8 flags; struct { u8 environment : 1, streaming : 1, effect : 1, reserved : 1, opened : 1, paused : 1, reservedLow : 2; } bits; }; u8 reserved03; u16 effect, file; GSsndWork* work; };
 struct GSsndEmitter { u8 inUse, volume, pan, reserved03; u32 identifier; f32 distance, attenuation; Vec position, velocity; u32 emitterStorage[20]; };
 struct GSsndListener { u8 inUse, volume, reserved02[2]; f32 distance, attenuation, scale; Vec position, velocity, direction, up; u32 listenerStorage[36]; };
-struct GSsndStreamFileHeader { u32 reserved[7]; s32 loop; u32 loopStart, loopEnd, nibbleCount, reserved2C; u8 reserved30, reserved31, reserved32, reserved33; u32 loopStartSamples, loopEndSamples, sampleCount; };
-struct GSsndStreamBufferState { u8 reserved[46]; u8 ready, consumed; u32 readOffset, writeOffset, length; s32 state; };
+struct GSsndStreamFileHeader { u32 reserved[7]; s32 loop; u32 loopStart, loopEnd, nibbleCount, reserved2C; u8 reserved30, reserved31, channelUpdated[2]; u32 loopStartSamples, loopEndSamples, sampleCount; };
+struct GSsndStreamBufferState { u8 reserved[46]; u8 halfReady[2]; u32 readOffset, writeOffset, length; s32 state; };
 struct GSsndStream { GSsndStream *first, *second; s32 inUse; u32 voice; void* buffer; u32 bufferSize, sampleCount, readOffset, writeOffset, pendingBytes; u32 identifier; u32 resource, soundID; u16 fadeTime; u8 fadeAction, currentVolume, targetVolume, fadeStep, previousVolume, channel, active, paused, stopped, initialized; GSsndStreamFileHeader header; GSsndStreamBufferState buffers[2]; };
 typedef char GSsndEmitterSizeCheck[sizeof(GSsndEmitter) == 0x78 ? 1 : -1];
 typedef char GSsndListenerSizeCheck[sizeof(GSsndListener) == 0xd0 ? 1 : -1];
 typedef char GSsndStreamSizeCheck[sizeof(GSsndStream) == 0x100 ? 1 : -1];
 extern "C" {
+u32 _sndStreamCallback(void* buffer1, u32 length1, void* buffer2, u32 length2, u32 user);
 void GSsndUpdateSettingsReverbHI(u32);
 void GSsndSetVolume(u32, u16, u32, u32);
 void GSsndQuit();

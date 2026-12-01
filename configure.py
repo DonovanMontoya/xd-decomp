@@ -1077,7 +1077,7 @@ config.libs = [
 
             # GSsnd
             Object(MatchingFor("GXXE01"), "game/pxdvs/GSAPI/GSsnd/GSsnd.cpp", extra_cflags=["-str reuse,nopool,readonly"]),
-            Object(NonMatching, "game/pxdvs/GSAPI/GSsnd/sndStream.cpp"),
+            Object(MatchingFor("GXXE01"), "game/pxdvs/GSAPI/GSsnd/sndStream.cpp"),
 
             Object(MatchingFor("GXXE01"), "game/pxdvs/GSAPI/GSdvd/GSdvd.cpp", extra_cflags=["-str reuse,nopool,readonly"]),
             Object(MatchingFor("GXXE01"), "game/pxdvs/GSAPI/GSfilter/GSfilter.cpp"),
