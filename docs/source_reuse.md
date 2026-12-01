@@ -49,6 +49,7 @@ Layer render-state setup uses its per-pass light, texture, vertex format, and ma
 Flash menu initialization, placement resets, and frame advancement use its playback helpers.
 The Purify Chamber uses its compatibility calculation, visitor lookup, and tempo checks.
 The lens-flare renderer uses its occlusion samples, element transforms, and glare quads.
+Movie streaming uses its block request and audio ring-buffer helpers.
 The performance display uses its CPU and GPU timing records and packed-color extraction.
 Line-font rendering follows its per-glyph color snapshot and FIFO write order.
 Particle emitter initialization and render-container setup follow its child resource traversal,
@@ -316,14 +317,6 @@ preserve which product rounds before each fused operation; reassociation can
 change the stored clipping coordinates. Finite differential execution of the
 complete retail and candidate instruction streams agrees on all ordered writes
 in 206 cases. The function remains partially matching, with no exact-byte gain.
-
-`StreamUpdateCallback` in `src/game/pxdvs/GSAPI/GSmovie/movieStream.cpp` reuses
-the existing `_fillStreamChannel` helper, also used by the exact initial-fill
-routine. The same XD checkpoint independently supports this fill boundary.
-The callback recovers retail's instruction count, relocation sites, and ordered
-ring updates. Bounded execution of the retail and candidate instruction words
-agrees in 260 cases. Register assignments still differ, so the callback remains
-partially matching and contributes no new exact bytes.
 
 The TEV expression optimizer's `SimplifyByMerge` and its merge checks were
 adapted from `src/game/maximum/GSAPI/baselib/texpopt.cpp` at XD commit
