@@ -25,6 +25,9 @@ The shared cancellation and release loop and the inverse fade calculation in
 `ant.cpp`, and the field menu’s animated alpha calculation, were adapted from
 [Decomp-Robot/pokemon-xd at d807ac5](https://github.com/Decomp-Robot/pokemon-xd/tree/d807ac5de9102a1e6786a88948050b6784cb16d1) (CC0).
 
+The same checkpoint supplied the GX tile conversion loops in both directions
+and the segment and highlight geometry in the Relive Meter.
+
 The XD source also incorporates code from the Colosseum project. The MIT notice
 below is retained for those portions and for the two adapted particle renderer
 functions. It does not change the license of the rest of this repository.

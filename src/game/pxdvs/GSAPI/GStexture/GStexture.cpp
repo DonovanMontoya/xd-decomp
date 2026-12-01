@@ -31,73 +31,82 @@ static inline s32 textureGetGXformat(const GStexture* texture, u8 direct) {
     default: return -1;
     }
 }
-static inline void textureCopyRow(const u16*& source, u16*& destination) {
-    for (s32 i = 0; i < 4; ++i) {
-        *destination++ = *source++;
-    }
-}
 
 extern "C" {
-void GStextureConvertToHW(GStexture* texture) {
-    s32 format = texture->format;
-    if (format != 0x44 && format != 0x90) return;
-    if ((texture->width & 2) || (texture->height & 2)) return;
+/* Rearrange a linear 16-bit image into the GX 4x4 tiled layout, in place. */
+void GStextureConvertToHW(GStexture* tex)
+{
+    u16* image;
+    u16* src;
+    u16* dst;
+    s32 x;
+    s32 y;
+    s32 row;
+    s32 col;
 
-    s32 y = 0;
-    ++texture->lockCount;
-    u8* image = (u8*)texture->images[0];
-    while (y < texture->height) {
-        u16* out = _texXformBuf;
-        s32 x = 0;
-        s32 byteOffset = 0;
-        u16 width;
-        while ((width = texture->width), x < width) {
-            x += 4;
-            const u16* row = (const u16*)(image + y * width * 2 + byteOffset);
-            byteOffset += 8;
-            textureCopyRow(row, out);
-            row = (const u16*)((const u8*)row + texture->width * 2 - 8);
-            textureCopyRow(row, out);
-            row = (const u16*)((const u8*)row + texture->width * 2 - 8);
-            textureCopyRow(row, out);
-            row = (const u16*)((const u8*)row + texture->width * 2 - 8);
-            textureCopyRow(row, out);
-        }
-        memcpy(image + y * width * 2, _texXformBuf, width * 8);
-        y += 4;
+    if (tex->format != 0x44 && tex->format != 0x90) {
+        return;
     }
-    DCStoreRange(texture->images[0], texture->imageSize);
+    if ((tex->width & 2) || (tex->height & 2)) {
+        return;
+    }
+
+    tex->lockCount++;
+    image = (u16*)tex->images[0];
+    for (y = 0; y < tex->height; y += 4) {
+        dst = _texXformBuf;
+        for (x = 0; x < tex->width; x += 4) {
+            src = &image[y * tex->width] + x;
+            for (row = 0; row < 4; row++) {
+                for (col = 0; col < 4; col++) {
+                    *dst++ = *src++;
+                }
+                src = src + tex->width - 4;
+            }
+        }
+        memcpy(&image[y * tex->width], _texXformBuf, tex->width * 4 * sizeof(u16));
+    }
+    DCStoreRange(tex->images[0], tex->imageSize);
     GXInvalidateTexAll();
-    --texture->lockCount;
+    tex->lockCount--;
 }
 
-void GStextureConvertFromHW(GStexture* texture) {
-    if (texture->format != 0x44 && texture->format != 0x90) return;
-    if ((texture->width & 2) || (texture->height & 2)) return;
+/* Rearrange a GX 4x4 tiled 16-bit image back into linear rows, in place. */
+void GStextureConvertFromHW(GStexture* tex)
+{
+    u16* image;
+    u16* src;
+    u16* dst;
+    s32 x;
+    s32 y;
+    s32 row;
+    s32 col;
 
-    ++texture->lockCount;
-    u8* image = (u8*)texture->images[0];
-    for (s32 y = 0; y < texture->height; y += 4) {
-        u16* out = _texXformBuf;
-        u16* tile = (u16*)(image + y * texture->width * 2);
-        for (s32 x = 0; x < texture->width; x += 4) {
-            u16* row = out;
-            const u16* input = tile;
-            out += 4;
-            textureCopyRow(input, row);
-            row = (u16*)((u8*)row + texture->width * 2 - 8);
-            textureCopyRow(input, row);
-            row = (u16*)((u8*)row + texture->width * 2 - 8);
-            textureCopyRow(input, row);
-            row = (u16*)((u8*)row + texture->width * 2 - 8);
-            textureCopyRow(input, row);
-            tile += 16;
-        }
-        memcpy(image + y * texture->width * 2, _texXformBuf, texture->width * 8);
+    if (tex->format != 0x44 && tex->format != 0x90) {
+        return;
     }
-    DCStoreRange(texture->images[0], texture->imageSize);
+    if ((tex->width & 2) || (tex->height & 2)) {
+        return;
+    }
+
+    tex->lockCount++;
+    image = (u16*)tex->images[0];
+    for (y = 0; y < tex->height; y += 4) {
+        src = &image[y * tex->width];
+        for (x = 0; x < tex->width; x += 4) {
+            dst = &_texXformBuf[x];
+            for (row = 0; row < 4; row++) {
+                for (col = 0; col < 4; col++) {
+                    *dst++ = *src++;
+                }
+                dst = dst + tex->width - 4;
+            }
+        }
+        memcpy(&image[y * tex->width], _texXformBuf, tex->width * 4 * sizeof(u16));
+    }
+    DCStoreRange(tex->images[0], tex->imageSize);
     GXInvalidateTexAll();
-    --texture->lockCount;
+    tex->lockCount--;
 }
 
 s32 GStextureGetGXformat(const GStexture* texture, u8 direct) {
