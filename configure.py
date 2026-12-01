@@ -1106,7 +1106,7 @@ config.libs = [
                    source="game/pxdvs/GSAPI/GSmovie/THPAudio.c",
                    mw_version="GC/1.2.5n", cflags=cflags_thp),
 
-            Object(NonMatching, "game/pxdvs/GSAPI/GSlensFlare/GSlensFlare.cpp"),
+            Object(MatchingFor("GXXE01"), "game/pxdvs/GSAPI/GSlensFlare/GSlensFlare.cpp"),
 
             # GSScript
             Object(NonMatching, "game/pxdvs/GSAPI/GSScript/tiga.cpp", extra_cflags=["-str reuse,nopool,readonly"]),
