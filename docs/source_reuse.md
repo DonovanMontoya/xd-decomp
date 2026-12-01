@@ -50,6 +50,7 @@ Projected model shadows follow its caster traversal and bounding-volume calculat
 Ground shadows use its vertex, color, and texture coordinate writes.
 Layer render-state setup uses its per-pass light, texture, vertex format, and matrix state.
 Flash menu initialization, placement resets, and frame advancement use its playback helpers.
+Flash matrix and curve calculations use its shared zero and one constants, and integer interpolation uses its blend helper.
 The Purify Chamber uses its compatibility calculation, visitor lookup, and tempo checks.
 The lens-flare renderer uses its occlusion samples, element transforms, and glare quads.
 Movie streaming uses its block request and audio ring-buffer helpers.
