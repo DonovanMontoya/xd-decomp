@@ -1109,7 +1109,9 @@ config.libs = [
             Object(MatchingFor("GXXE01"), "game/pxdvs/GSAPI/GSlensFlare/GSlensFlare.cpp"),
 
             # GSScript
-            Object(NonMatching, "game/pxdvs/GSAPI/GSScript/tiga.cpp", extra_cflags=["-str reuse,nopool,readonly"]),
+            # Debug symbols keep header-defined virtual methods in their own text section.
+            Object(MatchingFor("GXXE01"), "game/pxdvs/GSAPI/GSScript/tiga.cpp",
+                   extra_cflags=["-str reuse,nopool,readonly", "-sym on"]),
             Object(MatchingFor("GXXE01"), "game/pxdvs/GSAPI/GSScript/tvariant.cpp", extra_cflags=["-str reuse,nopool,readonly"]),
             Object(MatchingFor("GXXE01"), "game/pxdvs/GSAPI/GSScript/chank.cpp"),
             Object(MatchingFor("GXXE01"), "game/pxdvs/GSAPI/GSScript/defobj.cpp", extra_cflags=["-str reuse,nopool,readonly"]),
