@@ -657,7 +657,7 @@ void ListCursor__11pdaMemoListFP14tagWINDOW_WORKP14tagSPRITE_WORK(MemoWork *arg0
     s32 temp_r3;
     MemoWork *temp_r3_2;
 
-    temp_r31 = arg1->selected;
+    temp_r31 = arg1->cursor.selected;
     temp_r3 = GetMenuItemNumber__11pdaMemoListFP14tagSPRITE_WORK(arg0, arg2);
     temp_r3_2 = (MemoWork *)((u8 *)arg0 + temp_r3 * sizeof(f32));
     arg2->alpha = temp_r3_2->alpha[0];
@@ -789,35 +789,35 @@ void Button__11pdaMemoListFP14tagWINDOW_WORK(MemoWork *arg0, MemoWindow *arg1) {
     }
 }
 
-void Cursor__11pdaMemoListFP14tagWINDOW_WORK(MemoWork *arg0, MemoWindow *arg1) {
-    MemoCursor cursor, copy;
-    s32 before, visible, count;
-    u16 repeat;
-    s16 selected;
-    s32 last;
-    s32 tf, ts;
+#pragma cplusplus on
+extern "C" void Cursor__11pdaMemoListFP14tagWINDOW_WORK(MemoWork *work, MemoWindow *window) {
     windowGetKeyInfo();
-    cursor.packed = _getCursor__11pdaMemoListFv(arg0);
-    cursor.pos.first = arg1->first;
-    cursor.pos.selected = arg1->selected;
-    count = (u16)memoDataGetCount(0);
+    s32 before;
+    int count;
+    MemoCursor cursor;
+    cursor.packed = _getCursor__11pdaMemoListFv(work);
+    cursor.pos.first = window->cursor.first;
+    cursor.pos.selected = window->cursor.selected;
+    int visible;
+    count = memoDataGetCount(0);
     visible = 8;
     if (count < 8)
         visible = count;
-    ts = cursor.pos.selected;
-    tf = cursor.pos.first;
-    before = ts + tf;
-    repeat = windowGetKeyRepeat();
+    s32 first;
+    s32 selected = cursor.pos.selected;
+    first = cursor.pos.first;
+    before = selected + first;
+    u16 repeat = windowGetKeyRepeat();
     if (repeat & 1) {
         if (before != 0)
             GSsndPlayNow(0x450);
         cursor.pos.selected--;
     } else if (repeat & 2) {
-        if (count - 1 != before)
+        if (count - 1 != first + selected)
             GSsndPlayNow(0x450);
         cursor.pos.selected++;
     } else if (repeat & 8) {
-        if (count - 1 != before)
+        if (count - 1 != first + selected)
             GSsndPlayNow(0x453);
         cursor.pos.selected += visible;
     } else if (repeat & 4) {
@@ -825,30 +825,31 @@ void Cursor__11pdaMemoListFP14tagWINDOW_WORK(MemoWork *arg0, MemoWindow *arg1) {
             GSsndPlayNow(0x453);
         cursor.pos.selected -= visible;
     }
-    selected = cursor.pos.selected;
-    if (selected < 0) {
+    if (cursor.pos.selected < 0) {
+        cursor.pos.first += cursor.pos.selected;
         cursor.pos.selected = 0;
-        cursor.pos.first += selected;
         if (cursor.pos.first < 0) {
             cursor.pos.first = 0;
             cursor.pos.selected = 0;
         }
-    } else if (selected >= visible) {
-        last = visible - 1;
-        cursor.pos.first += selected - last;
+    } else if (cursor.pos.selected >= visible) {
+        s32 last = visible;
+        last -= 1;
+        cursor.pos.first += cursor.pos.selected - last;
         cursor.pos.selected = last;
         if (cursor.pos.first + cursor.pos.selected >= count) {
             cursor.pos.selected = last;
             cursor.pos.first = count - visible;
         }
     }
+    MemoCursor copy;
     copy.packed = cursor.packed;
-    _setCursor__11pdaMemoListF6CURSOR(arg0, &copy);
-    arg1->first = cursor.pos.first;
-    arg1->selected = cursor.pos.selected;
-    if (before != cursor.pos.first + cursor.pos.selected)
-        LoadPokemon__11pdaMemoListFl(arg0, cursor.pos.first + cursor.pos.selected);
+    _setCursor__11pdaMemoListF6CURSOR(work, &copy);
+    window->cursor = cursor.pos;
+    if (before != cursor.pos.selected + cursor.pos.first)
+        LoadPokemon__11pdaMemoListFl(work, cursor.pos.selected + cursor.pos.first);
 }
+#pragma cplusplus reset
 
 void Ctrl__11pdaMemoListFP14tagWINDOW_WORK(MemoWork *arg0, MemoWindow *arg1) {
     f32 angle[3];

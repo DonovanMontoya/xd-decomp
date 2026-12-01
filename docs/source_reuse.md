@@ -18,7 +18,8 @@ initialization in `CAnt::initByPokemon` use the same source, as do the sample
 coordinate loads and FIFO writes in `GSgfx_GCWriteCopyFilter`. Battle Bingo’s
 message renderer uses the panel-grid accessor and shared numeric message value
 from that checkpoint. The graphics layer’s prerender pass uses its FIFO flush
-and active-FIFO statistics update.
+and active-FIFO statistics update. The PDA memo list uses its cursor movement
+and two-field window position assignment.
 
 The XD source also incorporates code from the Colosseum project. The MIT notice
 below is retained for those portions and for the two adapted particle renderer
