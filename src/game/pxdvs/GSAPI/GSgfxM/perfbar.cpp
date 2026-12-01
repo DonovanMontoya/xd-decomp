@@ -3,11 +3,26 @@
 #include <dolphin/gx.h>
 #include <game/pxdvs/GSAPI/GSgfxM/resetPrivate.hpp>
 
-static u8 _perfLastFrame[0x2228];
-static u8 _perfCurFrame[0x2228];
+template <int Count>
+struct GSgfxPerfTimes {
+    s64 start;
+    f32 total;
+    u32 count;
+    f32 time[Count];
+    u32 color[Count];
+};
+
+struct GSgfxPerfFrame {
+    GSgfxPerfTimes<1024> cpu;
+    GSgfxPerfTimes<64> gpu;
+    f32 renderTime;
+};
+
+static GSgfxPerfFrame _perfLastFrame;
+static GSgfxPerfFrame _perfCurFrame;
 static f32 _perfPERFMtx[4][4];
 static s32 _perfRenderMode = 1;
-static s32 _perfBkgnd = 0x202020C0;
+static GXColor _perfBkgnd = { 0x20, 0x20, 0x20, 0xC0 };
 static u8 _perfFrameCount;
 static f32 _perfPixelSkip;
 static f32 _perfPeakCPU;
@@ -24,9 +39,9 @@ static s16 _perfDListToken;
 extern "C" inline GXColor GSgfxPerfColorToGSgfxCol(u32 packed)
 {
     static GXColor c;
-    c.b = (u8)packed;
-    c.g = (u8)(packed >> 8);
-    c.r = (u8)(packed >> 16);
+    c.b = packed & 0xff;
+    c.g = (packed >> 8) & 0xff;
+    c.r = (packed >> 16) & 0xff;
     c.a = 255;
     return c;
 }
@@ -38,14 +53,14 @@ void GSprimSetLineWidth(f32);
 void GSprimSetTextSize(f32, f32);
 void GSprimSetTextWidth(f32);
 void GSmtx44Ortho(f32 *, f32, f32, f32, f32, f32, f32);
-void GSprimDraw2DQuadWH(f32, f32, f32, f32, const GXColor *);
-void GSprimDraw2DHLine(f32, f32, f32, const GXColor *);
-void GSprimDraw2DVLine(f32, f32, f32, const GXColor *);
+void GSprimDraw2DQuadWH(GXColor, f32, f32, f32, f32);
+void GSprimDraw2DHLine(GXColor, f32, f32, f32);
+void GSprimDraw2DVLine(GXColor, f32, f32, f32);
 void GSprimWriteStr(f32, f32, const char *, ...);
 s32 GSgfxVideoGetLockFrameRate(void);
 f32 GSgfxVideoGetLastRenderTime(void);
 u8 GSgfxVideoGetVsyncRate(void);
-extern s32 __float_epsilon[];
+extern const f32 __float_epsilon[];
 void GSgfxGPUGetBPTick__FPlPl(s32 *, s32 *);
 void FlushState__10GSgfxLayerFv(GSgfxLayer *);
 void InvalidateState__10GSgfxLayerFv(GSgfxLayer *);
@@ -53,22 +68,6 @@ s16 tokenMark__10GSgfxLayerFv(GSgfxLayer *);
 void PERFPreDraw(void);
 void PERFPostDraw(void);
 void GXCallDisplayList(void *, u32);
-}
-
-// Snapshot colors before calling the pointer-based primitive API.
-static inline void DrawPerfQuadWH(f32 x, f32 y, f32 w, f32 h, GXColor color)
-{
-    GSprimDraw2DQuadWH(x, y, w, h, &color);
-}
-
-static inline void DrawPerfHLine(f32 x0, f32 x1, f32 y, GXColor color)
-{
-    GSprimDraw2DHLine(x0, x1, y, &color);
-}
-
-static inline void DrawPerfVLine(f32 x, f32 y0, f32 y1, GXColor color)
-{
-    GSprimDraw2DVLine(x, y0, y1, &color);
 }
 
 extern "C" {
@@ -99,28 +98,43 @@ void GSgfxPerfbarGPUStart__Fv(void);
 
 void GSgfxPerfbarRender__FP10GSgfxLayer(GSgfxLayer *layer)
 {
-    if (_perfRenderMode == 0) return;
-    s64 startTime = OSGetTime();
-    u32 *last = (u32 *)_perfLastFrame;
-    f32 cpu = *(f32 *)(_perfLastFrame + 8) + *(f32 *)(_perfLastFrame + 0x2220);
-    *(f32 *)(_perfLastFrame + 8) = cpu;
-    if (cpu > _perfPeakCPU || _perfPeakCPUTimer-- < 0) {
-        _perfPeakCPU = cpu;
+    OSTime start;
+    f32 projection[16];
+    f32 x;
+    f32 nextX;
+    f32 maxTime;
+    f32 prev;
+    f32 cur;
+    u32 i;
+    int line;
+    u32 color;
+    GXColor c;
+    long gpTick;
+    long bpTick;
+
+    if (_perfRenderMode == 0) {
+        return;
+    }
+
+    start = OSGetTime();
+
+    _perfLastFrame.cpu.total += _perfLastFrame.renderTime;
+    if (_perfLastFrame.cpu.total > _perfPeakCPU || _perfPeakCPUTimer-- < 0) {
+        _perfPeakCPU = _perfLastFrame.cpu.total;
         _perfPeakCPUTimer = 60;
     }
-    {
-        f32 gpu = *(f32 *)(_perfLastFrame + 0x2018);
-        if (gpu > _perfPeakGPU || _perfPeakGPUTimer-- < 0) {
-            _perfPeakGPU = gpu;
-            _perfPeakGPUTimer = 60;
-        }
+    if (_perfLastFrame.gpu.total > _perfPeakGPU || _perfPeakGPUTimer-- < 0) {
+        _perfPeakGPU = _perfLastFrame.gpu.total;
+        _perfPeakGPUTimer = 60;
     }
+
     if (_perfUpdateCount-- < 0) {
-        f64 updateTime = GSgfxVideoGetLastRenderTime();
-        _perfUpdateTime = updateTime;
-        if ((f32)updateTime > *(f32 *)__float_epsilon) {
-            _perfUpdateFPS = 0.1f + (f32)GSgfxVideoGetVsyncRate() / _perfUpdateTime;
-            if (_perfUpdateFPS > 60.0f) _perfUpdateFPS = 60.0f;
+        _perfUpdateTime = GSgfxVideoGetLastRenderTime();
+        if (_perfUpdateTime > __float_epsilon[0]) {
+            _perfUpdateFPS = 0.1f + GSgfxVideoGetVsyncRate() / _perfUpdateTime;
+            if (_perfUpdateFPS > 60.0f) {
+                _perfUpdateFPS = 60.0f;
+            }
         } else {
             _perfUpdateFPS = 0.0f;
         }
@@ -132,6 +146,7 @@ void GSgfxPerfbarRender__FP10GSgfxLayer(GSgfxLayer *layer)
     GSprimSetLineWidth(1.0f);
     GSprimSetTextSize(10.0f, 10.0f);
     GSprimSetTextWidth(1.0f);
+
     layer->unk1644 = 1;
     layer->unk1648 = 4;
     layer->unk164C = 5;
@@ -140,7 +155,6 @@ void GSgfxPerfbarRender__FP10GSgfxLayer(GSgfxLayer *layer)
     layer->unk16A8 |= 0x40;
     layer->unk17C4 |= 1;
     layer->unk1760 |= 0x40;
-    f32 projection[16];
     GSmtx44Ortho(projection, 0.0f, 480.0f, 0.0f, 640.0f, 0.0f, -30000.0f);
     layer->unkD54 = 1;
     layer->unkD58 = projection[0];
@@ -201,154 +215,160 @@ void GSgfxPerfbarRender__FP10GSgfxLayer(GSgfxLayer *layer)
     layer->unk16A8 |= 2;
     layer->unk1770 |= 4;
     layer->unk1760 |= 2;
-    GXColor background = *(GXColor *)&_perfBkgnd;
-    DrawPerfQuadWH(10.0f, 420.0f, 620.0f, 40.0f, background);
+    GSprimDraw2DQuadWH(_perfBkgnd, 10.0f, 420.0f, 620.0f, 40.0f);
 
-    f32 x = 20.0f;
-    for (s32 i = 0; i < _perfFrameCount; ++i) {
-        u32 rgb;
-        if ((u32)i < (u32)(GSgfxVideoGetLockFrameRate() + 1)) rgb = 0x00FF00;
-        else if (i >= 3) rgb = 0xFF0000;
-        else rgb = 0xFFFF00;
-        GXColor temp = GSgfxPerfColorToGSgfxCol(rgb);
-        GXColor color;
-        color.r = temp.r;
-        color.g = temp.g;
-        color.b = temp.b;
-        color.a = temp.a;
-        f32 nextX = x + _perfPixelSkip;
-        DrawPerfHLine(x, nextX, 455.0f, color);
-        DrawPerfVLine(x, 450.0f, 455.0f, color);
-        DrawPerfVLine(nextX, 450.0f, 455.0f, color);
+    x = 20.0f;
+    for (line = 0; line < _perfFrameCount; line++) {
+        if (line < (u32)(GSgfxVideoGetLockFrameRate() + 1)) {
+            color = 0x00ff00;
+        } else if (line >= 3) {
+            color = 0xff0000;
+        } else {
+            color = 0xffff00;
+        }
+        c = GSgfxPerfColorToGSgfxCol(color);
+        nextX = x + _perfPixelSkip;
+        GSprimDraw2DHLine(c, x, nextX, 455.0f);
+        GSprimDraw2DVLine(c, x, 450.0f, 455.0f);
+        GSprimDraw2DVLine(c, nextX, 450.0f, 455.0f);
         x = nextX;
     }
 
-    f32 peak = *(f32 *)(_perfLastFrame + 8);
-    if (*(f32 *)(_perfLastFrame + 0x2018) > peak) peak = *(f32 *)(_perfLastFrame + 0x2018);
-    DrawPerfQuadWH(20.0f, 446.0f, _perfPixelSkip * (f32)(s32)(0.9999f + peak), 5.0f, GSgfxPerfColorToGSgfxCol(0x008080));
-    DrawPerfQuadWH(20.0f, 446.0f, _perfPixelSkip * *(f32 *)(_perfLastFrame + 0x2018), 5.0f, GSgfxPerfColorToGSgfxCol(0x00FFFF));
+    maxTime = _perfLastFrame.cpu.total;
+    if (_perfLastFrame.gpu.total > maxTime) {
+        maxTime = _perfLastFrame.gpu.total;
+    }
+    GSprimDraw2DQuadWH(GSgfxPerfColorToGSgfxCol(0x008080), 20.0f, 446.0f,
+                       _perfPixelSkip * (int)(0.9999f + maxTime), 5.0f);
 
-    f32 prior = _perfPixelSkip * *(f32 *)(_perfLastFrame + 0x2020);
-    for (u32 i = 1; i < last[0x201C / 4]; ++i) {
-        f32 at = _perfPixelSkip * *(f32 *)(_perfLastFrame + 0x2020 + i * 4);
-        if ((s32)(at - prior) >= 1) {
-            u32 color = *(u32 *)(_perfLastFrame + 0x211C + i * 4);
-            DrawPerfQuadWH(20.0f + prior, 446.0f, at - prior, 5.0f, GSgfxPerfColorToGSgfxCol(color));
+    GSprimDraw2DQuadWH(GSgfxPerfColorToGSgfxCol(0x00ffff), 20.0f, 446.0f,
+                       _perfPixelSkip * _perfLastFrame.gpu.total, 5.0f);
+    prev = _perfPixelSkip * _perfLastFrame.gpu.time[0];
+    for (i = 1; i < _perfLastFrame.gpu.count; i++) {
+        cur = _perfPixelSkip * _perfLastFrame.gpu.time[i];
+        if ((int)(cur - prev) >= 1) {
+            GSprimDraw2DQuadWH(GSgfxPerfColorToGSgfxCol(_perfLastFrame.gpu.color[i - 1]),
+                               20.0f + prev, 446.0f, cur - prev, 5.0f);
         }
-        prior = at;
-        if (at > 640.0f) break;
+        prev = cur;
+        if (cur > 640.0f) {
+            break;
+        }
     }
 
-    DrawPerfQuadWH(20.0f, 440.0f, _perfPixelSkip * *(f32 *)(_perfLastFrame + 8), 5.0f, GSgfxPerfColorToGSgfxCol(0xFFFFFF));
-    prior = _perfPixelSkip * *(f32 *)(_perfLastFrame + 16);
-    for (u32 i = 1; i < last[3]; ++i) {
-        f32 at = _perfPixelSkip * *(f32 *)(_perfLastFrame + 16 + i * 4);
-        if ((s32)(at - prior) >= 1) {
-            u32 color = *(u32 *)(_perfLastFrame + 0x100C + i * 4);
-            DrawPerfQuadWH(20.0f + prior, 440.0f, at - prior, 5.0f, GSgfxPerfColorToGSgfxCol(color));
+    GSprimDraw2DQuadWH(GSgfxPerfColorToGSgfxCol(0xffffff), 20.0f, 440.0f,
+                       _perfPixelSkip * _perfLastFrame.cpu.total, 5.0f);
+    prev = _perfPixelSkip * _perfLastFrame.cpu.time[0];
+    for (i = 1; i < _perfLastFrame.cpu.count; i++) {
+        cur = _perfPixelSkip * _perfLastFrame.cpu.time[i];
+        if ((int)(cur - prev) >= 1) {
+            GSprimDraw2DQuadWH(GSgfxPerfColorToGSgfxCol(_perfLastFrame.cpu.color[i - 1]),
+                               20.0f + prev, 440.0f, cur - prev, 5.0f);
         }
-        prior = at;
-        if (at > 640.0f) break;
+        prev = cur;
+        if (cur > 640.0f) {
+            break;
+        }
     }
 
-    s32 bp, cp;
-    GSgfxGPUGetBPTick__FPlPl(&bp, &cp);
-    if (bp == -1 && cp == -1) {
+    GSgfxGPUGetBPTick__FPlPl(&gpTick, &bpTick);
+    if (gpTick == -1 && bpTick == -1) {
         GSprimWriteStr(30.0f, 425.0f,
-            "|00ff00CUR: |ffffff%2.3f |00ffff%2.3f  |00ff00PK: |ffffff%2.3f |00ffff%2.3f  |00ff00VUPD: |ffffff%1.3f  |ffff00%2.1f FPS",
-            *(f32 *)(_perfLastFrame + 8), *(f32 *)(_perfLastFrame + 0x2018), _perfPeakCPU, _perfPeakGPU, _perfUpdateTime, _perfUpdateFPS);
+                       "|00ff00CUR: |ffffff%2.3f |00ffff%2.3f  |00ff00PK: |ffffff%2.3f |00ffff%2.3f  |00ff00VUPD: |ffffff%1.3f  |ffff00%2.1f FPS",
+                       _perfLastFrame.cpu.total, _perfLastFrame.gpu.total, _perfPeakCPU, _perfPeakGPU,
+                       _perfUpdateTime, _perfUpdateFPS);
     } else {
-        u32 ticks = *(volatile u32 *)0x800000F8 / 4 / 125000;
-        GSprimWriteStr(30.0f, 425.0f, "|ffffff%d    |ffff00%d", (u32)(bp * 8) / ticks, (u32)(cp * 8) / ticks);
+        GSprimWriteStr(30.0f, 425.0f, "|ffffff%d    |ffff00%d",
+                       OSTicksToMicroseconds(gpTick), OSTicksToMicroseconds(bpTick));
     }
+
     if (_perfRenderMode == 2 && _perfDListSize != 0) {
         FlushState__10GSgfxLayerFv(layer);
         PERFPreDraw();
         GXSetProjection(_perfPERFMtx, GX_ORTHOGRAPHIC);
-        GXCallDisplayList((void *)_perfDisplayList, _perfDListSize);
+        GXCallDisplayList((void*)_perfDisplayList, _perfDListSize);
         PERFPostDraw();
         InvalidateState__10GSgfxLayerFv(layer);
         _perfDListToken = tokenMark__10GSgfxLayerFv(layer);
     }
-    s64 endTime = OSGetTime();
-    f32 drawTime = __cvt_sll_flt(endTime - startTime) / (f32)(*(volatile u32 *)0x800000F8 / 4 / 60);
-    *(f32 *)(_perfCurFrame + 0x2220) = drawTime;
-    *(f32 *)(_perfLastFrame + 0x2220) = drawTime;
+
+    _perfCurFrame.renderTime = (f32)(OSGetTime() - start) / (OS_TIMER_CLOCK / 60);
+    _perfLastFrame.renderTime = _perfCurFrame.renderTime;
 }
 
 s32 GSgfxPerfbarGPUEntry__FUl(u32 color)
 {
-    u32 index = *(u32 *)(_perfCurFrame + 0x201C);
+    u32 index = _perfCurFrame.gpu.count;
     if (index >= 0x40) return 0;
     u32 previous;
-    if (*(u32 *)(_perfCurFrame + 0xC) == 0) previous = 0xFFFF;
-    else previous = *(u32 *)(_perfCurFrame + 0x211C + index * 4);
+    if (_perfCurFrame.cpu.count == 0) previous = 0xFFFF;
+    else previous = _perfCurFrame.gpu.color[index - 1];
     s64 now = OSGetTime();
-    f32 elapsed = __cvt_sll_flt(now - *(s64 *)(_perfCurFrame + 0x2010));
-    ((f32 *)(_perfCurFrame + 0x2020))[*(u32 *)(_perfCurFrame + 0x201C)] =
+    f32 elapsed = __cvt_sll_flt(now - _perfCurFrame.gpu.start);
+    _perfCurFrame.gpu.time[_perfCurFrame.gpu.count] =
         elapsed /
         (f32)(*(volatile u32 *)0x800000F8 / 4 / 60);
-    *(u32 *)(_perfCurFrame + 0x2120 + *(u32 *)(_perfCurFrame + 0x201C) * 4) = color;
-    *(u32 *)(_perfCurFrame + 0x201C) += 1;
+    _perfCurFrame.gpu.color[_perfCurFrame.gpu.count] = color;
+    _perfCurFrame.gpu.count += 1;
     return previous;
 }
 
 s32 GSgfxPerfbarCPUEntry(s32 color)
 {
-    u32 index = *(u32 *)(_perfCurFrame + 0xC);
+    u32 index = _perfCurFrame.cpu.count;
     if (index >= 0x400) return 0;
     u32 previous;
-    if (*(u32 *)(_perfCurFrame + 0xC) == 0) previous = 0xFFFFFF;
-    else previous = *(u32 *)(_perfCurFrame + 0x100C + index * 4);
+    if (_perfCurFrame.cpu.count == 0) previous = 0xFFFFFF;
+    else previous = _perfCurFrame.cpu.color[index - 1];
     s64 now = OSGetTime();
-    f32 elapsed = __cvt_sll_flt(now - *(s64 *)_perfCurFrame);
-    ((f32 *)(_perfCurFrame + 0x10))[*(u32 *)(_perfCurFrame + 0xC)] =
+    f32 elapsed = __cvt_sll_flt(now - _perfCurFrame.cpu.start);
+    _perfCurFrame.cpu.time[_perfCurFrame.cpu.count] =
         elapsed /
         (f32)(*(volatile u32 *)0x800000F8 / 4 / 60);
-    *(u32 *)(_perfCurFrame + 0x1010 + *(u32 *)(_perfCurFrame + 0xC) * 4) = color;
-    *(u32 *)(_perfCurFrame + 0xC) += 1;
+    _perfCurFrame.cpu.color[_perfCurFrame.cpu.count] = color;
+    _perfCurFrame.cpu.count += 1;
     return previous;
 }
 
 void GSgfxPerfbarGPUEnd__Fv(void)
 {
-    if (*(u32 *)(_perfCurFrame + 0x201C) < 0x40) {
+    if (_perfCurFrame.gpu.count < 0x40) {
         s64 now = OSGetTime();
-        f32 elapsed = __cvt_sll_flt(now - *(s64 *)(_perfCurFrame + 0x2010));
-        ((f32 *)(_perfCurFrame + 0x2020))[*(u32 *)(_perfCurFrame + 0x201C)] =
+        f32 elapsed = __cvt_sll_flt(now - _perfCurFrame.gpu.start);
+        _perfCurFrame.gpu.time[_perfCurFrame.gpu.count] =
             elapsed / (f32)(*(volatile u32 *)0x800000F8 / 4 / 60);
-        *(u32 *)(_perfCurFrame + 0x2120 + *(u32 *)(_perfCurFrame + 0x201C) * 4) = 0;
-        *(u32 *)(_perfCurFrame + 0x201C) += 1;
+        _perfCurFrame.gpu.color[_perfCurFrame.gpu.count] = 0;
+        _perfCurFrame.gpu.count += 1;
     }
     s64 now = OSGetTime();
-    f32 elapsed = __cvt_sll_flt(now - *(s64 *)(_perfCurFrame + 0x2010));
-    *(f32 *)(_perfCurFrame + 0x2018) = elapsed / (f32)(*(volatile u32 *)0x800000F8 / 4 / 60);
-    memcpy(_perfLastFrame + 0x2010, _perfCurFrame + 0x2010, 0x210);
-    memset(_perfCurFrame + 0x2010, 0, 0x210);
+    f32 elapsed = __cvt_sll_flt(now - _perfCurFrame.gpu.start);
+    _perfCurFrame.gpu.total = elapsed / (f32)(*(volatile u32 *)0x800000F8 / 4 / 60);
+    memcpy(&_perfLastFrame.gpu, &_perfCurFrame.gpu, sizeof(_perfCurFrame.gpu));
+    memset(&_perfCurFrame.gpu, 0, sizeof(_perfCurFrame.gpu));
 }
 
 void GSgfxPerfbarGPUStart__Fv(void)
 {
     s64 time = OSGetTime();
-    *(s64 *)(_perfCurFrame + 0x2010) = time;
-    *(u32 *)(_perfCurFrame + 0x201C) = 0;
+    _perfCurFrame.gpu.start = time;
+    _perfCurFrame.gpu.count = 0;
 }
 
 void GSgfxPerfbarCPUEnd__Fv(void)
 {
-    if (*(u32 *)(_perfCurFrame + 0xC) < 0x400) {
+    if (_perfCurFrame.cpu.count < 0x400) {
         s64 now = OSGetTime();
-        f32 elapsed = __cvt_sll_flt(now - *(s64 *)_perfCurFrame);
-        ((f32 *)(_perfCurFrame + 0x10))[*(u32 *)(_perfCurFrame + 0xC)] =
+        f32 elapsed = __cvt_sll_flt(now - _perfCurFrame.cpu.start);
+        _perfCurFrame.cpu.time[_perfCurFrame.cpu.count] =
             elapsed / (f32)(*(volatile u32 *)0x800000F8 / 4 / 60);
-        *(u32 *)(_perfCurFrame + 0x1010 + *(u32 *)(_perfCurFrame + 0xC) * 4) = 0;
-        *(u32 *)(_perfCurFrame + 0xC) += 1;
+        _perfCurFrame.cpu.color[_perfCurFrame.cpu.count] = 0;
+        _perfCurFrame.cpu.count += 1;
     }
     s64 now = OSGetTime();
-    f32 elapsed = __cvt_sll_flt(now - *(s64 *)_perfCurFrame);
-    *(f32 *)(_perfCurFrame + 8) = elapsed / (f32)(*(volatile u32 *)0x800000F8 / 4 / 60);
-    memcpy(_perfLastFrame, _perfCurFrame, 0x2010);
-    memset(_perfCurFrame, 0, 0x2010);
+    f32 elapsed = __cvt_sll_flt(now - _perfCurFrame.cpu.start);
+    _perfCurFrame.cpu.total = elapsed / (f32)(*(volatile u32 *)0x800000F8 / 4 / 60);
+    memcpy(&_perfLastFrame.cpu, &_perfCurFrame.cpu, sizeof(_perfCurFrame.cpu));
+    memset(&_perfCurFrame.cpu, 0, sizeof(_perfCurFrame.cpu));
     _perfDListSize = 0;
     if (_perfFullStarted == 1) {
         PERFEndFrame();
@@ -372,8 +392,8 @@ void GSgfxPerfbarCPUEnd__Fv(void)
 void GSgfxPerfbarCPUStart__Fv(void)
 {
     s64 time = OSGetTime();
-    *(s64 *)_perfCurFrame = time;
-    *(u32 *)(_perfCurFrame + 0xC) = 0;
+    _perfCurFrame.cpu.start = time;
+    _perfCurFrame.cpu.count = 0;
     if (_perfRenderMode == 2) {
         PERFStartFrame();
         PERFStartAutoSampling(1.0f);
@@ -396,8 +416,8 @@ void GSgfxPerfbarInit__FUc(u8 frameCount)
     _perfFrameCount = frameCount;
     if (_perfFrameCount == 0) _perfFrameCount = 1;
     _perfPixelSkip = 600.0f / _perfFrameCount;
-    memset(_perfLastFrame, 0, sizeof(_perfLastFrame));
-    memset(_perfCurFrame, 0, sizeof(_perfCurFrame));
+    memset(&_perfLastFrame, 0, sizeof(_perfLastFrame));
+    memset(&_perfCurFrame, 0, sizeof(_perfCurFrame));
     _perfPeakCPU = 0.0f;
     _perfPeakCPUTimer = 0;
     _perfPeakGPUTimer = 0;
@@ -419,8 +439,8 @@ void GSgfxPerfbarInit__FUc(u8 frameCount)
     _perfFullStarted = 0;
     _perfDListToken = 0;
     s64 time = OSGetTime();
-    *(s64 *)_perfCurFrame = time;
-    *(u32 *)(_perfCurFrame + 0xC) = 0;
+    _perfCurFrame.cpu.start = time;
+    _perfCurFrame.cpu.count = 0;
     if (_perfRenderMode == 2) {
         PERFStartFrame();
         PERFStartAutoSampling(1.0f);
