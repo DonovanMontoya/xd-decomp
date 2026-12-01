@@ -21,6 +21,10 @@ from that checkpoint. The graphics layer’s prerender pass uses its FIFO flush
 and active-FIFO statistics update. The PDA memo list uses its cursor movement
 and two-field window position assignment.
 
+The shared cancellation and release loop and the inverse fade calculation in
+`ant.cpp`, and the field menu’s animated alpha calculation, were adapted from
+[Decomp-Robot/pokemon-xd at d807ac5](https://github.com/Decomp-Robot/pokemon-xd/tree/d807ac5de9102a1e6786a88948050b6784cb16d1) (CC0).
+
 The XD source also incorporates code from the Colosseum project. The MIT notice
 below is retained for those portions and for the two adapted particle renderer
 functions. It does not change the license of the rest of this repository.

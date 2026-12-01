@@ -937,7 +937,7 @@ config.libs = [
             Object(MatchingFor("GXXE01"), "game/menuPdaMemoXD.cpp", extra_cflags=["-inline noauto,deferred", "-opt nopeephole"]),
             Object(NonMatching, "game/menuPdaMemoListXD.cpp", extra_cflags=["-inline noauto", "-lang c", "-opt nopeephole", "-use_lmw_stmw on"]),
             Object(NonMatching, "game/menuPcBoxPokemon.cpp", extra_cflags=["-inline noauto,deferred", "-opt nopeephole"]),
-            Object(NonMatching, "game/menuField.cpp", extra_cflags=["-inline noauto", "-opt nopeephole"]),
+            Object(MatchingFor("GXXE01"), "game/menuField.cpp", extra_cflags=["-inline noauto", "-opt nopeephole"]),
             Object(NonMatching, "game/menuScript.cpp", extra_cflags=["-inline noauto,deferred", "-opt nopeephole"]),
             Object(NonMatching, "game/menuReliveMeter.cpp", extra_cflags=["-inline noauto", "-opt nopeephole"]),
             Object(NonMatching, "game/menuShop.cpp", extra_cflags=["-inline noauto", "-lang c", "-opt nopeephole", "-use_lmw_stmw on"]),
@@ -1438,7 +1438,7 @@ config.libs = [
             Object(MatchingFor("GXXE01"), "game/pxdvs/app/deck/deckDataVirtualBios.cpp"),
 
             Object(NonMatching, "game/pxdvs/app/reliveHall/reliveHall.cpp", extra_cflags=["-inline auto,deferred"]),
-            Object(NonMatching, "game/pxdvs/app/ant/ant.cpp"),
+            Object(MatchingFor("GXXE01"), "game/pxdvs/app/ant/ant.cpp"),
             Object(MatchingFor("GXXE01"), "game/pxdvs/app/mball/mballBios.cpp"),
 
             # ribbon
