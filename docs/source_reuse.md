@@ -26,7 +26,8 @@ The shared cancellation and release loop and the inverse fade calculation in
 [Decomp-Robot/pokemon-xd at d807ac5](https://github.com/Decomp-Robot/pokemon-xd/tree/d807ac5de9102a1e6786a88948050b6784cb16d1) (CC0).
 
 The same checkpoint supplied the GX tile conversion loops in both directions
-and the segment and highlight geometry in the Relive Meter.
+and the segment and highlight geometry in the Relive Meter. The PDA memo list
+uses its row, name, and type icon drawing logic.
 
 The XD source also incorporates code from the Colosseum project. The MIT notice
 below is retained for those portions and for the two adapted particle renderer
