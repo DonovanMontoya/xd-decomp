@@ -30,31 +30,31 @@ struct AnnonBody {
     u32 rare;
 };
 
-static inline s32 pokeDanceIndex(u32 id) {
-    s32 idx;
-    u32 i;
+static inline s32 pokeDanceFind(u32 id) {
+    s32 i;
     for (i = 0; i < 0xF0; i++) {
         u32 cur = _pokeDance.entries[i].id;
         if (cur == 0) {
             break;
         }
         if (cur == id) {
-            idx = i;
-            goto found;
+            return i;
         }
     }
-    idx = -1;
-found:
+    return -1;
+}
+
+static inline s32 pokeDanceIndex(u32 id) {
+    s32 idx = pokeDanceFind(id);
     if (idx == -1) {
-        for (i = 0; i < 0xF0; i++) {
-            if (_pokeDance.entries[i].id == 0) {
+        for (idx = 0; idx < 0xF0; idx++) {
+            if (_pokeDance.entries[idx].id == 0) {
                 break;
             }
         }
-        PokeDanceEntry *e = &_pokeDance.entries[i];
+        PokeDanceEntry *e = &_pokeDance.entries[idx];
         memset(e, 0, sizeof(PokeDanceEntry));
         e->id = id;
-        idx = i;
     }
     return idx;
 }
@@ -364,31 +364,21 @@ void CAnt::init() {
 }
 
 void CAnt::initByPokemon(Pokemon *pk) {
-    u16 dataId;
-    s32 k;
-    u32 body;
-    bool rare;
     init();
     if (pk->checkValid()) {
-        dataId = pk->getPokemonDataId();
+        u16 dataId = pk->getPokemonDataId();
         if (dataId == 0xC9) {
             AnnonBody tbl[28] = { ANT_ANNON_TABLE };
-            k = pokemonGetAnnonKatati(pokemonGetStatus(pk, 0, 0x6F, 0));
-            if (pokemonCheckRare(pk)) {
-                body = tbl[(u8)k].rare;
-            } else {
-                body = tbl[(u8)k].normal;
-            }
-            unk0 = body;
+            s32 form = pokemonGetAnnonKatati(pokemonGetStatus(pk, 0, 0x6F, 0));
+            unk0 = pokemonCheckRare(pk) ? tbl[(u8)form].rare : tbl[(u8)form].normal;
         } else if (dataId == 0xF9 && pk->isDarkPokemon()) {
             unk0 = 0x20083200;
         } else {
-            rare = pk->isRare();
+            bool rare = pk->isRare();
             unk0 = pokemonDB_GetPokebodyId(dataId, rare);
         }
-        body = unk0;
-        if (body != 0 && unk4 == 0) {
-            unk4 = (u32)pokeDanceUse(body);
+        if (unk0 != 0 && unk4 == 0) {
+            unk4 = (u32)pokeDanceUse(unk0);
         }
     }
 }
