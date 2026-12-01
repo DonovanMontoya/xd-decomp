@@ -943,7 +943,7 @@ config.libs = [
             Object(NonMatching, "game/menuShop.cpp", extra_cflags=["-inline noauto", "-lang c", "-opt nopeephole", "-use_lmw_stmw on"]),
             Object(MatchingFor("GXXE01"), "game/menuPocketCologne.cpp", extra_cflags=["-inline noauto", "-opt nopeephole"]),
             Object(MatchingFor("GXXE01"), "game/menuItemPda.cpp"),
-            Object(NonMatching, "game/menuSub.cpp", extra_cflags=["-opt nopeephole", "-inline noauto"]),
+            Object(MatchingFor("GXXE01"), "game/menuSub.cpp", extra_cflags=["-opt nopeephole", "-inline noauto"]),
             Object(MatchingFor("GXXE01"), "game/menuPdaMemoWaveXD.cpp", extra_cflags=["-inline noauto", "-opt nopeephole"]),
             Object(MatchingFor("GXXE01"), "game/menuInterrupt.cpp", extra_cflags=["-inline noauto", "-opt nopeephole"]),
             Object(MatchingFor("GXXE01"), "game/menuPcBoxNew.cpp", extra_cflags=["-inline noauto", "-opt nopeephole"]),
@@ -1446,7 +1446,7 @@ config.libs = [
             Object(MatchingFor("GXXE01"), "game/pxdvs/app/ribbon/exribbon.cpp", cflags=cflags_xd_app_fight),
 
             # light
-            Object(NonMatching, "game/pxdvs/app/light/lightEditor.cpp", extra_cflags=["-inline on,noauto", "-str reuse,nopool,readonly"]),
+            Object(MatchingFor("GXXE01"), "game/pxdvs/app/light/lightEditor.cpp", extra_cflags=["-inline on,noauto", "-str reuse,nopool,readonly"]),
             Object(MatchingFor("GXXE01"), "game/pxdvs/app/light/light.cpp", extra_cflags=["-inline off", "-str reuse,nopool,readonly"]),
 
             Object(MatchingFor("GXXE01"), "game/pxdvs/app/esaba/esaba.cpp"),

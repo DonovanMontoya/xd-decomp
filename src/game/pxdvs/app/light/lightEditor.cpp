@@ -69,6 +69,37 @@ public:
     void writePrintf(const char*, ...);
 };
 
+#pragma push
+#pragma auto_inline on
+static void editVectorComponent(LightVec *pos, s8 item)
+{
+    f32 step = 0.1f;
+    f32 *value = 0;
+    switch (item) {
+    case 0:
+        value = &pos->x;
+        break;
+    case 1:
+        value = &pos->y;
+        break;
+    case 2:
+        value = &pos->z;
+        break;
+    }
+    if (value != 0) {
+        if (GSinputButtonsPressed(1) & 0x40) {
+            step = 1.0f;
+        }
+        if (GSinputButtonsRepeat(1) & 0x400) {
+            *value -= step;
+        }
+        if (GSinputButtonsRepeat(1) & 0x800) {
+            *value += step;
+        }
+    }
+}
+
+#pragma pop
 void LightEditor::editDirection(GSlight* light) {
     f32 lx;
     f32 a1;
@@ -145,7 +176,6 @@ void LightEditor::editDirection(GSlight* light) {
 void LightEditor::editPosition(GSlight* light) {
     f32 dt = GSgfxVideoGetLastRenderTime();
     f32 scale = 64.0f;
-    f32 step;
     void* cam = GScameraGetActiveCamera();
     LightVec pos;
     LightVec sum;
@@ -194,24 +224,7 @@ void LightEditor::editPosition(GSlight* light) {
     PSVECAdd(&sum, &mvF, &sum);
     PSVECAdd(&pos, &sum, &pos);
     if (mUnk1 == 2) {
-        f32* p = 0;
-        step = 0.1f;
-        switch (mUnk2) {
-        case 0: p = &pos.x; break;
-        case 1: p = &pos.y; break;
-        case 2: p = &pos.z; break;
-        }
-        if (p != 0) {
-            if (GSinputButtonsPressed(1) & 0x40) {
-                step = 1.0f;
-            }
-            if (GSinputButtonsRepeat(1) & 0x400) {
-                *p -= step;
-            }
-            if (GSinputButtonsRepeat(1) & 0x800) {
-                *p += step;
-            }
-        }
+        editVectorComponent(&pos, mUnk2);
     }
     if (GSinputButtonsRepeat(1) & 0x10) {
         mUnk3 = !mUnk3;
@@ -301,6 +314,15 @@ void LightEditor::editCommand() {
 
 #pragma opt_common_subs reset
 #pragma opt_loop_invariants reset
+#pragma push
+#pragma auto_inline on
+void LightEditor::dispCommand(GSgfxLayerID layer, long y) {
+    if (layer != GSGFX_LAYER_INVALID) {
+        GSprint(layer, 20, y, mUnk0 < 0 ? -0x7f01 : -1, "save");
+    }
+}
+
+#pragma pop
 void LightEditor::dispLightModel(GSlight* light, bool selected) {
     LightVec pos;
     LightVec dir;
@@ -423,61 +445,76 @@ void LightEditor::dispLightModel(GSlight* light, bool selected) {
     }
 }
 
-void LightEditor::dispInfo(GSlight* light, long x, long y, bool selected) {
-    bool isShadow;
-    s32 l2;
-    bool hasVec = false;
-    s32 color;
+static inline bool isShadowLight(GSlight* light) {
+    return (GSlight*)GSresGetResourceAllGroup(floorDataBiosGetShadowLightID(floorDataBiosGetCurrentPtr())) == light;
+}
 
-    LightVec pos;
-    LightVec tgt;
-    LightColor col;
-    const char* name;
+void LightEditor::dispInfo(GSlight *light, long x, long y, bool selected)
+{
+    u32 textColor;
+    const char *typeName;
+    LightColor color;
+    u32 shadowColor;
+    LightVec position;
+    LightVec target;
+    bool hasPosition = false;
+    bool isShadow = isShadowLight(light);
+    long layer = dbgMenuGetLayerID();
+    u32 selectColor;
 
-    isShadow = (GSlight*)GSresGetResourceAllGroup(floorDataBiosGetShadowLightID(floorDataBiosGetCurrentPtr())) == light;
+    if (layer == GSGFX_LAYER_INVALID) {
+        return;
+    }
+    selectColor = selected ? 0xFFFF80FF : 0xFFFFFFFF;
+    GSlightGetActive(light);
+    GSlightGetPosition(light, &position);
+    GSlightGetTarget(light, &target);
+    GSlightGetColor(light, &color);
+    GSlightCanAnimate(light);
+    switch (GSlightGetType(light)) {
+    case 0:
+        typeName = "Amb";
+        break;
+    case 1:
+        typeName = "Dir";
+        hasPosition = true;
+        break;
+    case 2:
+        typeName = "Pnt";
+        hasPosition = true;
+        break;
+    case 3:
+        typeName = "Spt";
+        hasPosition = true;
+        break;
+    default:
+        typeName = "???";
+        break;
+    }
 
-    const s32 layer = dbgMenuGetLayerID();
-    if (layer != -1) {
-        color = selected ? -0x7f01 : -1;
-        GSlightGetActive(light);
-        GSlightGetPosition(light, &pos);
-        GSlightGetTarget(light, &tgt);
-        GSlightGetColor(light, &col);
-        GSlightCanAnimate(light);
-        switch (GSlightGetType(light)) {
-        case 0: name = "Amb"; break;
-        case 1: name = "Dir"; hasVec = true; break;
-        case 2: name = "Pnt"; hasVec = true; break;
-        case 3: name = "Spt"; hasVec = true; break;
-        default: name = "???"; break;
-        }
-        l2 = layer;
-        GSprint(layer, x, y, mUnk1 == 0 ? color : -1, "%s:", name);
-        bool on = false;
-        if (mUnk2 == 0 && mUnk1 == 1) { on = true; }
-        GSprint(layer, x + 0x34, y, on ? color : -1, "(%02x,", col.r);
-        on = false;
-        if (mUnk2 == 1 && mUnk1 == 1) { on = true; }
-        GSprint(l2, x + 0x5b, y, on ? color : -1, "%02x,", col.g);
-        on = false;
-        if (mUnk2 == 2 && mUnk1 == 1) { on = true; }
-        s32 lastColor = on ? color : -1;
-        GSprint(l2, x + 0x7a, y, lastColor, "%02x)", col.b);
-        if (hasVec) {
-            on = false;
-            if (mUnk2 == 0 && mUnk1 == 2) { on = true; }
-            GSprint(l2, x + 0xb6, y, on ? color : -1, "(%.2f,", pos.x);
-            on = false;
-            if (mUnk2 == 1 && mUnk1 == 2) { on = true; }
-            GSprint(l2, x + 0xf7, y, on ? color : -1, " %.2f,", pos.y);
-            on = false;
-            if (mUnk2 == 2 && mUnk1 == 2) { on = true; }
-            lastColor = on ? color : -1;
-            GSprint(l2, x + 0x130, y, lastColor, " %.2f)", pos.z);
-        }
-        if (isShadow) {
-            GSprint(l2, x + 0x17e, y, lastColor, "(shadow)");
-        }
+    textColor = 0xFFFFFFFF;
+    if (mUnk1 == 0) {
+        textColor = selectColor;
+    }
+    GSprint((GSgfxLayerID)layer, x, y, textColor, "%s:", typeName);
+    textColor = (mUnk2 == 0 && mUnk1 == 1) ? selectColor : 0xFFFFFFFF;
+    GSprint((GSgfxLayerID)layer, x + 52, y, textColor, "(%02x,", color.r);
+    textColor = (mUnk2 == 1 && mUnk1 == 1) ? selectColor : 0xFFFFFFFF;
+    GSprint((GSgfxLayerID)layer, x + 91, y, textColor, "%02x,", color.g);
+    textColor = (mUnk2 == 2 && mUnk1 == 1) ? selectColor : 0xFFFFFFFF;
+    shadowColor = textColor;
+    GSprint((GSgfxLayerID)layer, x + 122, y, textColor, "%02x)", color.b);
+    if (hasPosition) {
+        textColor = (mUnk2 == 0 && mUnk1 == 2) ? selectColor : 0xFFFFFFFF;
+        GSprint((GSgfxLayerID)layer, x + 182, y, textColor, "(%.2f,", position.x);
+        textColor = (mUnk2 == 1 && mUnk1 == 2) ? selectColor : 0xFFFFFFFF;
+        GSprint((GSgfxLayerID)layer, x + 247, y, textColor, " %.2f,", position.y);
+        textColor = (mUnk2 == 2 && mUnk1 == 2) ? selectColor : 0xFFFFFFFF;
+        shadowColor = textColor;
+        GSprint((GSgfxLayerID)layer, x + 304, y, textColor, " %.2f)", position.z);
+    }
+    if (isShadow) {
+        GSprint((GSgfxLayerID)layer, x + 382, y, shadowColor, "(shadow)");
     }
 }
 
@@ -606,9 +643,7 @@ void LightEditor::editUpdate() {
         dispInfo(lightGetLight(indices[0]), 20, y, mUnk0 == indices[0]);
         y += 13;
     }
-    if (rep != -1) {
-        GSprint(rep, 20, y, mUnk0 < 0 ? -0x7f01 : -1, "save");
-    }
+    dispCommand((GSgfxLayerID)rep, y);
     s32 layer2 = dbgMenuGetLayerID();
     if (layer2 != -1) {
         if ((u8)cameraGetType() == 6) {

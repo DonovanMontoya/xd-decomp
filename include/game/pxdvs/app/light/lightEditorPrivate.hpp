@@ -68,6 +68,8 @@ public:
     void endSurface();
 };
 
+enum GSgfxLayerID { GSGFX_LAYER_INVALID = -1, GSGFX_LAYER_AUTO = 255 };
+
 class LightEditor {
 public:
     s8 mUnk0;
@@ -83,6 +85,7 @@ public:
     void editPosition(GSlight*);
     void editType(GSlight*);
     void editCommand();
+    void dispCommand(GSgfxLayerID layer, long y);
     void dispLightModel(GSlight*, bool);
     void dispInfo(GSlight*, long, long, bool);
     void editUpdate();

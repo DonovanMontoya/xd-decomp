@@ -33,7 +33,9 @@ that checkpoint. The battle encounter transition uses its encounter-kind
 return width and its argument order for the extended fade. The collision
 event lists use its duplicate checks and face, edge, and vertex tests for
 fixed and moving meshes. Particle strips use the same checkpoint’s display-list
-index generation, texture coordinates, and per-node render data updates.
+index generation, texture coordinates, and per-node render data updates. The
+normal menu window uses its sprite layout, and the light editor uses its
+component editing and layer-based text rendering.
 
 The XD source also incorporates code from the Colosseum project. The MIT notice
 below is retained for those portions and for the two adapted particle renderer
