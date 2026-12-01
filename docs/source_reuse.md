@@ -42,6 +42,7 @@ The battle move details and Move Tutor menus use its move record access, stat di
 and sprite and message drawing signatures. The battle camera uses its position modes, phase times, and field-of-view ranges.
 Projected model shadows follow its caster traversal and bounding-volume calculation.
 Ground shadows use its vertex, color, and texture coordinate writes.
+Layer render-state setup uses its per-pass light, texture, vertex format, and matrix state.
 The performance display uses its CPU and GPU timing records and packed-color extraction.
 Line-font rendering follows its per-glyph color snapshot and FIFO write order.
 Particle emitter initialization and render-container setup follow its child resource traversal,

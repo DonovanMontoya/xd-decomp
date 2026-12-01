@@ -1,10 +1,12 @@
 #include "layer_private.h"
+#include <game/pxdvs/GSAPI/GSgfxM/vfPrivate.hpp>
 #include <dolphin/os/OSFastCast.h>
 #include <game/pxdvs/GSAPI/GSgfxM/layerStatePrivate.hpp>
+struct LayerPassView;
 extern "C" {
 u8 GSgfxRenderModuleIsRendering__Fv();
 u8 GSgfxVFGetColorCount(void*); u8 GSgfxVFGetTextureCount(void*); u8 GSgfxVFHasElement(void*,s32);
-void SetupRenderState__10GSgfxLayerFv(void*); void SetupGPUState__10GSgfxLayerFv(void*);
+void SetupRenderState__10GSgfxLayerFv(LayerPassView*); void SetupGPUState__10GSgfxLayerFv(void*);
 void GSgfxLayerUpdateActiveFifoStats__Fv();
 void setRenderState__10GSgfxLayerFP7GSgfxVF(void*,void*);
 void setRenderState__10GSgfxLayerFbUcb(void*,u8,u8,u8);
@@ -16,7 +18,7 @@ void tunitFunc__10GSgfxLayerFUc14GSgfxTunitFunc(void*,u8,u32);
 void cunitChannelGen__10GSgfxLayerFUc15GSgfxCunitAlpha13GSgfxCunitSrc13GSgfxCunitSrcUlPP10GSgfxLight14GSgfxLightType16GSgfxDiffuseFunc(void*,u8,s32,s32,s32,u32,void**,s32,s32);
 void FlushState__10GSgfxLayerFv(void *arg0) {
     SetupFifo__10GSgfxLayerFv(arg0);
-    SetupRenderState__10GSgfxLayerFv(arg0);
+    SetupRenderState__10GSgfxLayerFv(static_cast<LayerPassView*>(arg0));
     GSgfxLayerUpdateActiveFifoStats__Fv();
 }
 
@@ -285,41 +287,99 @@ void LoadHWState__10GSgfxLayerFv(void* layer) {
     }
 }
 }
-struct LayerArray { u16 flags; u8 stride,padding; s32 attribute; void* data; u32 size; };
-ABI_SIZE(LayerArray,0x10);
+ABI_SIZE(VFArray, 0x10);
 struct LayerMatrixIndex { u8 reserved:2, index:6; };
 ABI_SIZE(LayerMatrixIndex,1);
-static void loadLayerMatrix(void* layer,u8* dirty) {
-    GSgfxMatrixStack* stack=layerField<GSgfxMatrixStack*>(layer,0x19a0);
-    GSgfxMatrixStack::Entry* entry=stack->current;
-    if ((entry->flags&1) || entry!=layerField<GSgfxMatrixStack::Entry*>(dirty,0x8c)) {
+struct LayerRenderLights { u8 textureCount; u8 reserved01[0x123]; u8 count; void* lights[8]; };
+struct LayerRenderPass {
+    u32 flags;
+    u8 reserved04[0x10];
+    u32 lightFlags;
+    u8 reserved18[0x50];
+    GSgfxVF* formats[8];
+    GSgfxVF* descriptor;
+    GSgfxMatrixStack::Entry* matrix;
+    u8 fixedMatrix;
+    u32 textureState;
+    u8* textures[8];
+};
+ABI_OFF(LayerRenderLights,lights,0x128);
+ABI_OFF(LayerRenderPass, textures, 0x98);
+ABI_SIZE(LayerRenderPass, 0xb8);
+struct LayerPassView {
+    LayerNode* next;
+    u32 flags;
+    u8 reserved08[0x28];
+    u8 savedHardware[0xc40];
+    LayerRenderLights render;
+    u8 reservedAfterLights[0x16a8 - 0xc70 - sizeof(LayerRenderLights)];
+    LayerRenderPass passes[2];
+    u8 reserved1818[0x1994 - 0x1818];
+    s32 currentPass;
+    u32 primitive;
+    GSgfxVF* vertexFormat;
+    GSgfxMatrixStack* matrixStack;
+};
+ABI_OFF(LayerPassView, passes, 0x16a8);
+ABI_OFF(LayerPassView, matrixStack, 0x19a0);
+static inline void loadLayerMatrix(LayerPassView* layer) {
+    GSgfxMatrixStack::Entry* entry=layer->matrixStack->current;
+    LayerRenderPass& pass = layer->passes[layer->currentPass];
+    if ((entry->flags&1) || entry!=pass.matrix) {
         GXLoadPosMtxImm(entry->matrix,0x1b);
-        stack=layerField<GSgfxMatrixStack*>(layer,0x19a0);
-        if (stack->current->flags&1) {
-            PSMTXInvXpose(stack->current->matrix,stack->current->inverse);
+        GSgfxMatrixStack* stack=layer->matrixStack;
+        entry=stack->current;
+        if (entry->flags&1) {
+            PSMTXInvXpose(entry->matrix,entry->inverse);
             stack->current->flags&=~1;
         }
         GXLoadNrmMtxImm(stack->current->inverse,0x1b);
-        layerField<GSgfxMatrixStack::Entry*>(dirty,0x8c)=layerField<GSgfxMatrixStack*>(layer,0x19a0)->current;
+        pass.matrix=layer->matrixStack->current;
     }
-    if (layerField<u8>(dirty,0x90)==0) {
+    if (pass.fixedMatrix==0) {
         layerField<LayerMatrixIndex>(gsgfxState,0x1f3).index=0x1b;
-        gsgfxState->dirty|=0x40; layerField<u8>(dirty,0x90)=1;
+        gsgfxState->dirty|=0x40; pass.fixedMatrix=1;
     }
 }
-struct LayerRenderLights { u8 reserved[0x128]; void* lights[8]; };
-struct LayerRenderTextures { u8 reserved[0x98]; u8* textures[8]; };
-ABI_OFF(LayerRenderLights,lights,0x128);
-ABI_OFF(LayerRenderTextures,textures,0x98);
 union LayerBPCommand { u32 value; struct { u32 address:8, payload:24; } fields; };
 ABI_SIZE(LayerBPCommand,4);
-extern "C" void SetupRenderState__10GSgfxLayerFv(void* layer) {
-    LoadHWState__10GSgfxLayerFv(layer);
-    u32& flags=layerField<u32>(layer,4);
-    if (flags&0x80000000) { GSgfx_GCInvalidateState(); flags&=~0x80000000; }
-    if (flags&0x20000000) { gsgfxState->dirty|=0x10; flags&=~0x20000000; }
-    if (flags&0x08000000) { *(volatile u8*)0xcc008000=0x48; flags&=~0x08000000; }
-    if (flags&0x10000000) {
+static inline void loadPassLights(LayerPassView* layer) {
+    LayerRenderLights& state = layer->render;
+    LayerRenderPass& pass = layer->passes[layer->currentPass];
+    if ((pass.flags&4) && (pass.lightFlags&0x10)) {
+        const u8 count = state.count;
+        for (u8 i=0;i<count;i++) Load__10GSgfxLightFUc(state.lights[i],i);
+        pass.lightFlags&=~0x10;
+    }
+}
+
+static inline void loadPassTextures(LayerPassView* layer) {
+    LayerRenderPass& pass = layer->passes[layer->currentPass];
+    if (pass.textureState && layer->render.textureCount) {
+        u8* tex;
+        for (int i=0;i<8;i++) if (pass.textureState&(1U << i)) {
+            tex=pass.textures[i];
+            if (!layerField<u16>(tex,0) || !layerField<u16>(tex,2)) ++_foo;
+            if (layerField<void*>(tex,0x48)) {
+                GXInitTexObjTlut(reinterpret_cast<GXTexObj*>(tex+0x54),i);
+                GSgfx_GCWriteLoadTlut(tex+0x74,i);
+            }
+            GSgfx_GCWriteLoadTexObj(tex+0x54,i); layerField<u8>(tex,7)=0;
+        }
+        pass.textureState=0;
+    }
+}
+
+extern "C" void SetupRenderState__10GSgfxLayerFv(LayerPassView* layer) {
+    if (_layerStateLastHWState != layer->savedHardware) {
+        if (_layerStateLastHWState) memcpy(_layerStateLastHWState, gsgfxState, sizeof(layer->savedHardware));
+        memcpy(gsgfxState, layer->savedHardware, sizeof(layer->savedHardware));
+        _layerStateLastHWState = layer->savedHardware;
+    }
+    if (layer->flags &0x80000000) { GSgfx_GCInvalidateState(); layer->flags &=~0x80000000; }
+    if (layer->flags &0x20000000) { gsgfxState->dirty|=0x10; layer->flags &=~0x20000000; }
+    if (layer->flags &0x08000000) { *(volatile u8*)0xcc008000=0x48; layer->flags &=~0x08000000; }
+    if (layer->flags &0x10000000) {
         LayerBPCommand invalidate;
         LayerBPCommand indirect;
         indirect.value=0;
@@ -331,63 +391,43 @@ extern "C" void SetupRenderState__10GSgfxLayerFv(void* layer) {
         *(volatile u8*)0xcc008000=0x61; *(volatile u32*)0xcc008000=invalidate.value;
         invalidate.fields.payload=0x1100;
         *(volatile u8*)0xcc008000=0x61; *(volatile u32*)0xcc008000=invalidate.value;
-        gsgfxState->dirty|=0x800; flags&=~0x10000000;
+        gsgfxState->dirty|=0x800; layer->flags &=~0x10000000;
     }
-    if (flags&0x40000000) {
+    if (layer->flags &0x40000000) {
         LayerBPCommand invalidate;
         invalidate.fields.address=0x63;
         invalidate.fields.payload=0;
         *(volatile u8*)0xcc008000=0x61; *(volatile u32*)0xcc008000=invalidate.value;
-        flags&=~0x40000000;
+        layer->flags &=~0x40000000;
     }
-    u8* state=static_cast<u8*>(layer)+0xc70;
-    u8* dirty=static_cast<u8*>(layer)+layerField<s32>(layer,0x1994)*0xb8+0x16a8;
-    if ((layerField<u32>(dirty,0)&4) && (layerField<u32>(dirty,0x14)&0x10)) {
-        u8 count=layerField<u8>(state,0x124);
-        for (u8 i=0;i<count;i++) Load__10GSgfxLightFUc(reinterpret_cast<LayerRenderLights*>(state)->lights[i],i);
-        layerField<u32>(dirty,0x14)&=~0x10;
-    }
+    loadPassLights(layer);
     SetupGPUState__10GSgfxLayerFv(layer);
-    dirty=static_cast<u8*>(layer)+layerField<s32>(layer,0x1994)*0xb8+0x16a8;
-    if (layerField<u32>(dirty,0x94) && layerField<u8>(layer,0xc70)) {
-        for (s32 i=0;i<8;i++) if (layerField<u32>(dirty,0x94)&(1<<i)) {
-            u8* tex=reinterpret_cast<LayerRenderTextures*>(dirty)->textures[i];
-            if (!layerField<u16>(tex,0) || !layerField<u16>(tex,2)) ++_foo;
-            if (layerField<void*>(tex,0x48)) {
-                GXInitTexObjTlut(reinterpret_cast<GXTexObj*>(tex+0x54),i);
-                GSgfx_GCWriteLoadTlut(tex+0x74,i);
-            }
-            GSgfx_GCWriteLoadTexObj(tex+0x54,i); layerField<u8>(tex,7)=0;
-        }
-        layerField<u32>(dirty,0x94)=0;
-    }
-    u8* format=layerField<u8*>(layer,0x199c);
+    loadPassTextures(layer);
+    GSgfxVF* format = layer->vertexFormat;
     if (format) {
-        dirty=static_cast<u8*>(layer)+layerField<s32>(layer,0x1994)*0xb8+0x16a8;
-        if (layerField<void*>(dirty,0x88)!=format || (layerField<u16>(format,0)&4)) {
-            GSgfx_GCWriteVtxDesc(format+0x1b8);
-            for (LayerArray* a=reinterpret_cast<LayerArray*>(format+0x290);a->attribute!=255;a++)
+        LayerRenderPass& pass = layer->passes[layer->currentPass];
+        if (pass.descriptor!=format || (format->flags&4)) {
+            GSgfx_GCWriteVtxDesc(format->descriptors);
+            for (VFArray* a = format->arrays;a->attribute!=255;a++)
                 GSgfx_GCWriteArray(a->attribute,a->data,a->stride);
-            layerField<void*>(dirty,0x88)=format;
+            pass.descriptor=format;
         }
-        if (layerField<void*>(dirty,0x68+layerField<u32>(format,4)*4)!=format || (layerField<u16>(format,0)&2)) {
-            GSgfx_GCWriteVtxAttrFmt(layerField<GXVtxFmt>(format, 4), reinterpret_cast<LayerVertexFormat*>(format)->attributes);
-            layerField<void*>(dirty,0x68+layerField<u32>(format,4)*4)=format;
+        if (pass.formats[format->index]!=format || (format->flags&2)) {
+            GSgfx_GCWriteVtxAttrFmt(layerField<GXVtxFmt>(format, 4), reinterpret_cast<const GXVtxAttrFmtList*>(format->formats));
+            pass.formats[format->index]=format;
         }
         u8 sync=0;
-        for (LayerArray* a=reinterpret_cast<LayerArray*>(format+0x290);a->attribute!=255;a++) if (a->flags&1) {
+        for (VFArray* a = format->arrays;a->attribute!=255;a++) if (a->flags&1) {
             DCStoreRangeNoSync(a->data,a->size); sync=1; a->flags&=~1;
         }
         if (sync==1) PPCSync();
-        if (layerField<u16>(format,0)&8) *(volatile u8*)0xcc008000=0x48;
-        layerField<u16>(format,0)&=~6;
-        if (GSgfxVFHasElement(layerField<void*>(layer,0x199c),0)==0) {
-            dirty=static_cast<u8*>(layer)+layerField<s32>(layer,0x1994)*0xb8+0x16a8;
-            loadLayerMatrix(layer,dirty);
+        if (format->flags&8) *(volatile u8*)0xcc008000=0x48;
+        format->flags&=~6;
+        if (GSgfxVFHasElement(layer->vertexFormat, 0)==0) {
+            loadLayerMatrix(layer);
         }
     } else {
-        dirty=static_cast<u8*>(layer)+layerField<s32>(layer,0x1994)*0xb8+0x16a8;
-        loadLayerMatrix(layer,dirty);
+        loadLayerMatrix(layer);
     }
     GSgfx_GCFlushState();
 }
