@@ -10,6 +10,9 @@ project’s configured compiler and checked against the retail object.
 - [Pokémon Colosseum decompilation](https://github.com/dougchansan/pkmn-colosseum),
   commit `e354ba3f0475ac50af3b7d9dccc1f2855be8369c` (MIT).
 
+The fade controller uses the fade-type accessor and deferred compilation order from
+[Pokémon XD Decomp at b577ade](https://github.com/imyourhuckleberryponcho/Pokemon-XD-Decomp/blob/b577ade49051e72a61263095946a1a91c9e6410d/src/game/pxdvs/app/fade/fade.cpp) (CC0).
+
 The XD source also incorporates code from the Colosseum project. The MIT notice
 below is retained for those portions and for the two adapted particle renderer
 functions. It does not change the license of the rest of this repository.

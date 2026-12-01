@@ -15,132 +15,21 @@ static u8 myBackFB(GStexture*, u32, void*);
 extern "C" {
 void GSthreadSwitch(); void GSsndPlayNow(s32); void fadeEffectHookFunction_Doku_Init(); void fadeEffectInit(); GStexture* menuOffScreenGetPtr(); u8 menuOffScreenIsDoing();  s32 GSmemGetCurrentHeap(); s32 GSmemSetAllocMethodHeap(s32,s32);
 s32 GSgfxBeginBackFBCapture(GStexture*, BackFBCaptureCallback, void*);
-s32 fadeSetEX(u16,void(*)(),u8,f32,f32); static s32 fadeSetFunction__FPFv_vbUsf(void(*)(),u8,u16,f32);
-void fadeEffectDokuStop(void) {
-    if (_fadeWork.unk0 == 4) {
-        _fadeWork.busy = 0;
-        _fadeWork.unk0 = 0;
-    }
-}
+s32 fadeSetEX(u16,void(*)(),u8,f32,f32);
 
-void fadeEffectDokuStart(void) {
-    if (_fadeWork.unk0 == 0) {
-        fadeSetEX(9U, fadeEffectHookFunction_Doku_Init, 0U, 1.0f, 0.5f);
-        GSsndPlayNow(0x18);
-    }
-}
-
-s32 fadeGetType(void) {
-    return _fadeWork.unk2;
-}
-
-s8 fadeCheck(u8 arg0) {
-    if (arg0 == 0) {
-        return (s8) _fadeWork.busy;
-    }
-while (_fadeWork.busy == 1) GSthreadSwitch();
-    GSthreadSwitch();
-    return (s8) _fadeWork.busy;
-}
-
-s32 fadeSetEX(u16 arg0, void (*arg1)(), u8 arg2, f32 farg0, f32 farg1) {
-    s32 temp_r31;
-
-    temp_r31 = fadeSetFunction__FPFv_vbUsf(arg1, arg2, arg0, farg1);
-    fadeSet(arg0, farg0);
-    return temp_r31;
-}
-
-void fadeSetToBlackInIfBlack(f32 time) {
-    if (_fadeWork.unk0 == 2) {
-        fadeSet(2U,time);
-    }
-}
-
-void fadeSetToBlackOutIfNotBlack(f32 time) {
-    if (_fadeWork.unk0 != 2) {
-        fadeSet(3U,time);
-    }
-}
-
-void fadeSet(u16 arg0, f32 farg0) {
-    _fadeWork.busy = 1;
-    _fadeWork.unk2 = arg0;
-    _fadeWork.unk4 = farg0;
-    _fadeWork.unk8 = 0.0f;
-    if ((s32) (arg0 & 8) != 0) {
-        if ((s32) (arg0 & 1) != 0) {
-            _fadeWork.unk0 = 4;
-            return;
-        }
-        _fadeWork.unk0 = 3;
-        return;
-    }
-    if ((s32) (arg0 & 1) != 0) {
-        _fadeWork.unk0 = 2;
-        return;
-    }
-    _fadeWork.unk0 = 1;
-}
-
-s32 fadeSetFunction__FPFv_vbUsf(void (*arg0)(), u8 arg1, u16 arg2, f32 farg0) {
-    s32 temp_r31;
-
-    if (arg0 == NULL) {
-        return (s32)_fadeWork.unkC;
-    }
-    _fadeWork.busy = 1;
-    _fadeWork.unk2 = arg2;
-    _fadeWork.unk14 = farg0;
-    _fadeWork.unk18 = 0.0f;
-    _fadeWork.unk0 = 0;
-    temp_r31 = (s32)_fadeWork.unkC;
-    _fadeWork.unkC = 0;
-    if (arg1 == 1) {
-        _fadeSnapshot();
-    } else if (_fadeWork.capture != 0) {
-        if (_fadeWork.capture != menuOffScreenGetPtr()) {
-            GStextureFree(_fadeWork.capture);
-        }
-        _fadeWork.capture = 0;
-    }
-    fadeEffectInit();
-    arg0();
-    return temp_r31;
-}
-
-void fadeSetFunctionOnly(s32 arg0) {
-    _fadeWork.unkC = (FadeCallback)arg0;
-}
-
-}
-
-static void _fadeSnapshot() {
-    GStexture* texture = _fadeWork.capture;
-    _fadeWork.capture = 0;
-    if (!menuOffScreenIsDoing()) {
-        texture = menuOffScreenGetPtr();
-    }
-    if (!texture) {
-        s32 previousMethod = GSmemSetAllocMethodHeap(GSmemGetCurrentHeap(), 3);
-        texture = GStextureCreate(0, 0, 0x44, 0, 0);
-        GSmemSetAllocMethodHeap(GSmemGetCurrentHeap(), previousMethod);
-    }
-    if (texture) {
-        _complete = 0;
-        GSgfxBeginBackFBCapture(texture, myBackFB, 0);
-        while (!_complete) GSthreadSwitch();
-        _fadeWork.capture = texture;
-    }
-}
-
-static u8 myBackFB(GStexture*, u32, void*) {
-    _complete = 1;
-    return 0;
+u8 GSgfxVideoGetVsyncRate();
+u32 timeGetLastFrameTime();
 }
 
 extern "C" {
-void fadeInit(void) {
+static s32 fadeSetFunction__FPFv_vbUsf(void (*)(), u8, u16, f32);
+}
+
+static inline u16 fadeType(u16 type) {
+    return type;
+}
+
+extern "C" void fadeInit(void) {
     _fadeWork.unk0 = 0;
     _fadeWork.busy = 0;
     _fadeWork.unk2 = 0;
@@ -152,9 +41,6 @@ void fadeInit(void) {
     _fadeWork.unk18 = 0.0f;
 }
 
-}
-
-extern "C" { u8 GSgfxVideoGetVsyncRate(); u32 timeGetLastFrameTime();  }
 extern "C" void fadeDaemon() {
     Mtx44 projection;
     GXColor white={255,255,255,255};
@@ -304,5 +190,128 @@ extern "C" void fadeDaemon() {
         break;
     }
     default: break;
+    }
+}
+
+static u8 myBackFB(GStexture*, u32, void*) {
+    _complete = 1;
+    return 0;
+}
+
+static void _fadeSnapshot() {
+    GStexture* texture = _fadeWork.capture;
+    _fadeWork.capture = 0;
+    if (!menuOffScreenIsDoing()) {
+        texture = menuOffScreenGetPtr();
+    }
+    if (!texture) {
+        s32 previousMethod = GSmemSetAllocMethodHeap(GSmemGetCurrentHeap(), 3);
+        texture = GStextureCreate(0, 0, 0x44, 0, 0);
+        GSmemSetAllocMethodHeap(GSmemGetCurrentHeap(), previousMethod);
+    }
+    if (texture) {
+        _complete = 0;
+        GSgfxBeginBackFBCapture(texture, myBackFB, 0);
+        while (!_complete) GSthreadSwitch();
+        _fadeWork.capture = texture;
+    }
+}
+
+extern "C" void fadeSetFunctionOnly(s32 arg0) {
+    _fadeWork.unkC = (FadeCallback)arg0;
+}
+
+static s32 fadeSetFunction__FPFv_vbUsf(void (*init)(), u8 snapshot, u16 type, f32 duration) {
+    s32 previous;
+
+    if (init == NULL) {
+        return (s32)_fadeWork.unkC;
+    }
+    _fadeWork.busy = 1;
+    _fadeWork.unk2 = fadeType(type);
+    _fadeWork.unk14 = duration;
+    _fadeWork.unk18 = 0.0f;
+    _fadeWork.unk0 = 0;
+    previous = (s32)_fadeWork.unkC;
+    _fadeWork.unkC = 0;
+    if (snapshot == 1) {
+        _fadeSnapshot();
+    } else if (_fadeWork.capture != 0) {
+        if (_fadeWork.capture != menuOffScreenGetPtr()) {
+            GStextureFree(_fadeWork.capture);
+        }
+        _fadeWork.capture = 0;
+    }
+    fadeEffectInit();
+    init();
+    return previous;
+}
+
+extern "C" void fadeSet(u16 type, f32 duration) {
+    _fadeWork.busy = 1;
+    _fadeWork.unk2 = fadeType(type);
+    _fadeWork.unk4 = duration;
+    _fadeWork.unk8 = 0.0f;
+    if ((s32) (type & 8) != 0) {
+        if ((s32) (type & 1) != 0) {
+            _fadeWork.unk0 = 4;
+            return;
+        }
+        _fadeWork.unk0 = 3;
+        return;
+    }
+    if ((s32) (type & 1) != 0) {
+        _fadeWork.unk0 = 2;
+        return;
+    }
+    _fadeWork.unk0 = 1;
+}
+
+extern "C" void fadeSetToBlackOutIfNotBlack(f32 time) {
+    if (_fadeWork.unk0 != 2) {
+        fadeSet(3U,time);
+    }
+}
+
+extern "C" void fadeSetToBlackInIfBlack(f32 time) {
+    if (_fadeWork.unk0 == 2) {
+        fadeSet(2U,time);
+    }
+}
+
+extern "C" s32 fadeSetEX(u16 arg0, void (*arg1)(), u8 arg2, f32 farg0, f32 farg1) {
+    s32 temp_r31;
+
+    temp_r31 = fadeSetFunction__FPFv_vbUsf(arg1, arg2, arg0, farg1);
+    fadeSet(arg0, farg0);
+    return temp_r31;
+}
+
+extern "C" s8 fadeCheck(u8 arg0) {
+    if (arg0 == 0) {
+        return (s8) _fadeWork.busy;
+    }
+    while (_fadeWork.busy == 1) {
+        GSthreadSwitch();
+    }
+    GSthreadSwitch();
+    return (s8) _fadeWork.busy;
+}
+
+extern "C" s32 fadeGetType(void) {
+    return _fadeWork.unk2;
+}
+
+extern "C" void fadeEffectDokuStart(void) {
+    if (_fadeWork.unk0 == 0) {
+        fadeSetEX(9U, fadeEffectHookFunction_Doku_Init, 0U, 1.0f, 0.5f);
+        GSsndPlayNow(0x18);
+    }
+}
+
+extern "C" void fadeEffectDokuStop(void) {
+    if (_fadeWork.unk0 == 4) {
+        _fadeWork.busy = 0;
+        _fadeWork.unk0 = 0;
     }
 }
