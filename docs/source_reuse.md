@@ -46,6 +46,7 @@ Projected model shadows follow its caster traversal and bounding-volume calculat
 Ground shadows use its vertex, color, and texture coordinate writes.
 Layer render-state setup uses its per-pass light, texture, vertex format, and matrix state.
 Flash menu initialization, placement resets, and frame advancement use its playback helpers.
+The Purify Chamber uses its compatibility calculation, visitor lookup, and tempo checks.
 The performance display uses its CPU and GPU timing records and packed-color extraction.
 Line-font rendering follows its per-glyph color snapshot and FIFO write order.
 Particle emitter initialization and render-container setup follow its child resource traversal,
