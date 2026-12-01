@@ -1850,37 +1850,37 @@ void GSgfx_GCWriteFog(u32 type, f32 start, f32 end, f32 nearPlane, f32 farPlane)
     GC_FLOAT(0xC04) = farPlane;
 }
 
-void GSgfx_GCWriteCopyFilter(u8 antialias, const u8 samples[12][2], u8 verticalFilter, const u8 filter[7]) {
-    if (antialias == 0) samples = _gcDefaultAASample;
-    if (verticalFilter == 0) filter = _gcDefaultVFilt;
+void GSgfx_GCWriteCopyFilter(u8 antialias, u8 samples[12][2], u8 verticalFilter, u8 filter[7]) {
     GCAASampleRegister sample;
     GCCopyFilterRegister coefficients;
-    for (s32 i = 0; i < 4; ++i) {
-        const u8 (*group)[2] = samples + i * 3;
+    int offset, i;
+    u8* positions = reinterpret_cast<u8*>(samples);
+    if (!antialias) positions = reinterpret_cast<u8*>(_gcDefaultAASample);
+    if (!verticalFilter) filter = _gcDefaultVFilt;
+    for (i = 0; i < 4; i++) {
+        offset = i * 3;
+        offset *= 2;
         sample.fields.address = i + 1;
-        sample.fields.sample0 = group[0][0];
-        sample.fields.sample1 = group[0][1];
-        sample.fields.sample2 = group[1][0];
-        sample.fields.sample3 = group[1][0];
-        sample.fields.sample4 = group[2][0];
-        sample.fields.sample5 = group[2][0];
-        GCWriteByte(GX_LOAD_BP_REG);
-        GCWriteWord(sample.value);
+        sample.fields.sample0 = positions[offset];
+        sample.fields.sample1 = positions[offset + 1];
+        sample.fields.sample2 = positions[offset + 2];
+        sample.fields.sample3 = positions[offset + 2];
+        sample.fields.sample4 = positions[offset + 4];
+        sample.fields.sample5 = positions[offset + 4];
+        GCFlushBP(sample.value);
     }
-    coefficients.fields.address = 0x53;
     coefficients.fields.coefficient0 = filter[0];
+    coefficients.fields.address = 0x53;
     coefficients.fields.coefficient1 = filter[1];
     coefficients.fields.coefficient2 = filter[2];
     coefficients.fields.coefficient3 = filter[3];
-    GCWriteByte(GX_LOAD_BP_REG);
-    GCWriteWord(coefficients.value);
-    coefficients.fields.address = 0x54;
+    GCFlushBP(coefficients.value);
     coefficients.fields.coefficient0 = filter[4];
+    coefficients.fields.address = 0x54;
     coefficients.fields.coefficient1 = filter[5];
     coefficients.fields.coefficient2 = filter[6];
     coefficients.fields.coefficient3 = 0;
-    GCWriteByte(GX_LOAD_BP_REG);
-    GCWriteWord(coefficients.value);
+    GCFlushBP(coefficients.value);
 }
 
 void GSgfx_GCWriteCopyTex(GCCopyTextureInfo* info, u32 destination) {
