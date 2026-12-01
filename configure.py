@@ -1119,7 +1119,7 @@ config.libs = [
             # GSprim
             Object(MatchingFor("GXXE01"), "game/pxdvs/GSAPI/GSprim/GSprim.cpp"),
             Object(MatchingFor("GXXE01"), "game/pxdvs/GSAPI/GSprim/2d.cpp"),
-            Object(NonMatching, "game/pxdvs/GSAPI/GSprim/text.cpp"),
+            Object(MatchingFor("GXXE01"), "game/pxdvs/GSAPI/GSprim/text.cpp"),
 
             # GSshape
             Object(MatchingFor("GXXE01"), "game/pxdvs/GSAPI/GSshape/shapeAnim.cpp", extra_cflags=["-inline deferred,auto", "-str reuse,nopool,readonly"]),

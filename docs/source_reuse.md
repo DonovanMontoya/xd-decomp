@@ -39,6 +39,7 @@ component editing and layer-based text rendering. Trainer switch selection
 uses its candidate scoring, move checks, and argument and return types. Shape
 animation uses its transform-channel interpolation and ordered matrix operations.
 The battle camera uses its position modes, phase times, and field-of-view ranges.
+Line-font rendering follows its per-glyph color snapshot and FIFO write order.
 
 The XD source also incorporates code from the Colosseum project. The MIT notice
 below is retained for those portions and for the two adapted particle renderer

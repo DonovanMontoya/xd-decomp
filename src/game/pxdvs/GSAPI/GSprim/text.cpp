@@ -10,7 +10,7 @@ extern "C" {
 
 static f32 _primTextXpel = 6.0f;
 static f32 _primTextYpel = 6.0f;
-static u8 _primTextColor[4] = {0xFF, 0xFF, 0xFF, 0xFF};
+static GXColor _primTextColor = {0xFF, 0xFF, 0xFF, 0xFF};
 
 static u32 _primRenderBuf(f32, f32, char*, unsigned long, bool);
 static const LineGlyph* _primChar2Ptr(char);
@@ -50,10 +50,10 @@ extern "C" void GSprimSetTextWidth(f32 width) {
 }
 
 extern "C" void GSprimSetTextColor(const u8* color) {
-    _primTextColor[0] = color[0];
-    _primTextColor[1] = color[1];
-    _primTextColor[2] = color[2];
-    _primTextColor[3] = color[3];
+    _primTextColor.r = color[0];
+    _primTextColor.g = color[1];
+    _primTextColor.b = color[2];
+    _primTextColor.a = color[3];
 }
 
 extern "C" void GSprimSetTextSize(f32 x, f32 y) {
@@ -61,56 +61,95 @@ extern "C" void GSprimSetTextSize(f32 x, f32 y) {
     _primTextYpel = y;
 }
 
-static inline u8 hexDigit(char c) {
-    switch (c) {
-    case '0': case '1': case '2': case '3': case '4': case '5': case '6': case '7': case '8': case '9': return c - '0' + 0;
-    case 'a': case 'b': case 'c': case 'd': case 'e': case 'f': return c - 'a' + 10;
-    case 'A': case 'B': case 'C': case 'D': case 'E': case 'F': return c - 'A' + 10;
-    default: return 0;
+static inline u8 _primHexDigit(char d)
+{
+    switch (d) {
+    case '0': case '1': case '2': case '3': case '4':
+    case '5': case '6': case '7': case '8': case '9':
+        return d - '0';
+    case 'a': case 'b': case 'c': case 'd': case 'e': case 'f':
+        return d - ('a' - 10);
+    case 'A': case 'B': case 'C': case 'D': case 'E': case 'F':
+        return d - ('A' - 10);
+    default:
+        return 0;
     }
 }
-static u32 _primRenderBuf(f32 x, f32 y, char* buffer, unsigned long length, bool draw) {
+
+static u32 _primRenderBuf(f32 x, f32 y, char *str, unsigned long len, bool emit)
+{
     u32 total = 0;
-    char* text = buffer;
-    while (length--) {
-        switch (*text) {
-        case '\n': case '\r': break;
+    char *p = str;
+    GXColor color;
+    int count;
+
+    while (len-- > 0) {
+        char c = *p;
+        switch (c) {
+        case '\r':
+        case '\n':
+            break;
         case '|':
-            if (draw == true) {
-                _primTextColor[0] = (hexDigit(text[1]) << 4) | hexDigit(text[2]);
-                _primTextColor[1] = (hexDigit(text[3]) << 4) | hexDigit(text[4]);
-                _primTextColor[2] = (hexDigit(text[5]) << 4) | hexDigit(text[6]);
+            if (emit == 1) {
+                u8 hi, lo;
+                hi = _primHexDigit(p[1]);
+                lo = _primHexDigit(p[2]);
+                _primTextColor.r = (hi << 4) | lo;
+                hi = _primHexDigit(p[3]);
+                lo = _primHexDigit(p[4]);
+                _primTextColor.g = (hi << 4) | lo;
+                hi = _primHexDigit(p[5]);
+                lo = _primHexDigit(p[6]);
+                _primTextColor.b = (hi << 4) | lo;
             }
-            length -= 6;
-            text += 6;
+            len -= 6;
+            p += 6;
             break;
         default: {
-            const LineGlyph* glyph = _primChar2Ptr(*text);
-            s32 count = glyph->count;
-            const LineStroke* stroke = glyph->strokes;
+            const LineGlyph* glyph = _primChar2Ptr(c);
+            const LineStroke* rec = glyph->strokes;
+            count = glyph->count;
             total += count;
-            if (draw == true) {
-                while (count--) {
-                    s32 first = stroke->first;
-                    s32 second = stroke->second;
-                    ++stroke;
-                    GXPosition2f32((0.11f * (first >> 4)) * _primTextXpel + x,
-                                   (0.11f * (first & 15)) * _primTextYpel + y);
-                    GXColor4u8(_primTextColor[0], _primTextColor[1], _primTextColor[2], _primTextColor[3]);
-                    GXPosition2f32((0.11f * (second >> 4)) * _primTextXpel + x,
-                                   (0.11f * (second & 15)) * _primTextYpel + y);
-                    GXColor4u8(_primTextColor[0], _primTextColor[1], _primTextColor[2], _primTextColor[3]);
+            if (emit == 1) {
+                f32 xpel = _primTextXpel;
+                f32 ypel = _primTextYpel;
+                color = _primTextColor;
+                while (count-- != 0) {
+                    GSvec2 v0, v1;
+                    f32 sx, sy;
+                    sx = 0.11f * (rec->first >> 4);
+                    sy = 0.11f * (rec->first & 15);
+                    v0.x = x + sx * xpel;
+                    v0.y = y + sy * ypel;
+                    sx = 0.11f * (rec->second >> 4);
+                    sy = 0.11f * (rec->second & 15);
+                    v1.x = x + sx * xpel;
+                    v1.y = y + sy * ypel;
+                    ++rec;
+                    GXWGFifo.f32 = v0.x;
+                    GXWGFifo.f32 = v0.y;
+                    GXWGFifo.u8 = color.r;
+                    GXWGFifo.u8 = color.g;
+                    GXWGFifo.u8 = color.b;
+                    GXWGFifo.u8 = color.a;
+                    GXWGFifo.f32 = v1.x;
+                    GXWGFifo.f32 = v1.y;
+                    GXWGFifo.u8 = color.r;
+                    GXWGFifo.u8 = color.g;
+                    GXWGFifo.u8 = color.b;
+                    GXWGFifo.u8 = color.a;
                 }
             }
-        }
         case ' ':
             x += _primTextXpel;
             break;
         }
-        ++text;
+        }
+        p++;
     }
     return total;
 }
+
 static const LineGlyph* _primChar2Ptr(char c) {
     s32 index;
     if (c >= '0' && c <= '9') index = c - '0';
