@@ -759,7 +759,7 @@ void CMenuPokemonLeave::boxNameDraw(int box, long win, u32 item) {
     tagSPRITE_WORK *sp = menuPtSpriteWorkGetByItemID(w, item, 0);
     char16 *name = PCBOX::getPointer()->getPokemonBoxName(box);
     msgctrlSetValue(0x37, (u32)name);
-    s16 width = GSmsgGetRect(0x4276) >> 16;
+    s32 width = (s16)(GSmsgGetRect(0x4276) >> 16);
     s16 off = sp->width / 2 - width / 2;
     GSmsgPrint2(w->layer, w->x + sp->x + off, w->y + sp->y, -1, 0x4276);
 }
