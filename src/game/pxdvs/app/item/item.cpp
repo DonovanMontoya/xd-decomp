@@ -353,19 +353,14 @@ u8 itemDataCheckValid(u16 id) {
 
 static void _itemSortAry(ITEM *ary, u16 count, u8 type) {
     if (ary != NULL && count != 0) {
+        s32 i, j;
         if (type == 0 || type == 1) {
-            ITEM *p;
-            s32 n;
-            s32 cnt;
-            s32 j;
-            s32 i;
-            cnt = count;
-            p = ary;
-            n = cnt - 1;
-            for (i = 0; i < n; p++, i++) {
+            for (i = 0; i < (s32)count - 1; i++) {
+                ITEM *p = &ary[i];
                 if (!itemValid(p)) {
-                    for (j = i + 1; j < cnt; j++) {
-                        if (itemValid(ary + j) == 1) {
+                    for (j = i + 1; j < (s32)count; j++) {
+                        ITEM *q = &ary[j];
+                        if (itemValid(q) == 1) {
                             itemSwap(p, ary + j);
                             break;
                         }
@@ -374,22 +369,16 @@ static void _itemSortAry(ITEM *ary, u16 count, u8 type) {
             }
         }
         if (type == 1) {
-            ITEM *p;
-            s32 n;
-            s32 cnt;
-            s32 i;
-            s32 j;
-            cnt = count;
-            p = ary;
-            n = cnt - 1;
-            for (i = 0; i < n; p++, i++) {
+            for (i = 0; i < (s32)count - 1; i++) {
+                ITEM *p = &ary[i];
                 if (itemValid(p)) {
-                    for (j = i + 1; j < cnt; j++) {
-                        if (itemValid(ary + j)) {
+                    for (j = i + 1; j < (s32)count; j++) {
+                        ITEM *q = &ary[j];
+                        if (itemValid(q)) {
                             u16 a = item_GetItemDataId(p);
-                            u16 b = item_GetItemDataId(ary + j);
+                            u16 b = item_GetItemDataId(q);
                             if (a > b) {
-                                itemSwap(p, ary + j);
+                                itemSwap(p, q);
                             }
                         }
                     }

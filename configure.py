@@ -1263,7 +1263,7 @@ config.libs = [
             Object(MatchingFor("GXXE01"), "game/pxdvs/app/item/tasteData.c"),
             Object(MatchingFor("GXXE01"), "game/pxdvs/app/item/itemWazaMachineNo.c"),
             Object(MatchingFor("GXXE01"), "game/pxdvs/app/item/itemParam.c"),
-            Object(NonMatching, "game/pxdvs/app/item/item.cpp", extra_cflags=["-inline auto,deferred"]),
+            Object(MatchingFor("GXXE01"), "game/pxdvs/app/item/item.cpp", extra_cflags=["-inline auto,deferred"]),
             Object(MatchingFor("GXXE01"), "game/pxdvs/app/item/itemBios.cpp", extra_cflags=["-opt nopeephole"]),
             Object(MatchingFor("GXXE01"), "game/pxdvs/app/item/itemDB.cpp"),
             Object(MatchingFor("GXXE01"), "game/pxdvs/app/item/itemUse2Pokemon.cpp"),
