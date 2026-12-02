@@ -1,72 +1,206 @@
 #include <game/pxdvs/app/script/objMenuPrivate.hpp>
-#define I(N) appScriptGetInt(&args[N])
-#define R(E) appScriptSetInt(result,(E))
-static inline char *menuScriptString(GSscript::tigaVariant *v,char *buf){if(v->type==8)return v->value.string;return v->getCnvString(buf);}
-int AppScript::cmpMenu(int method,GSscript::tigaVariant *args,GSscript::tigaVariant *result) {
-    s32 selections[128];s32 number;s8 learned;
-    switch(method) {
-    case 0x10:{s32 a=I(1),b=I(2),c=I(3);R(winMsgOpenField(a,(bool)b,(bool)c));break;}
-    case 0x11:{s32 a=I(1),b=I(2),c=I(3),d=I(4);R(winMsgOpenFieldWithSE(a,(bool)b,(bool)c,d));break;}
-    case 0x12:winMsgCloseField((bool)I(1));break;
-    case 0x13:{s32 a=I(1),b=I(2),c=I(3);R(winMsgOpenFight(a,(bool)b,(bool)c));break;}
-    case 0x14:winMsgCloseFight((bool)I(1));break;
-    case 0x15:R(menuSubOpenYesNoField());break;
-    case 0x16:{s32 a=I(1),b=I(2),c=I(3);R(menuSubOpenYesNo(a,b,c,I(4)));break;}
-    case 0x17:R(menuSubOpenColosseumEnter(I(1)));break;
-    case 0x18:{s32 a=I(1);R(menuOpen(a,(bool)I(2)));break;}
-    case 0x19:menuClose(I(1));break;
-    case 0x1A:R(menuGetCursor(I(1)));break;
-    case 0x1B:{s32 a=I(1);R(menuSetCursor(a,I(2)));break;}
+
+#define INT_ARG(index) appScriptGetInt(&args[index])
+#define SET_RESULT(value) appScriptSetInt(result, (value))
+
+static inline char* menuScriptString(GSscript::tigaVariant* value, char* buffer) {
+    if (value->type == 8) {
+        return value->value.string;
+    }
+    return value->getCnvString(buffer);
+}
+
+int AppScript::cmpMenu(int method, GSscript::tigaVariant* args, GSscript::tigaVariant* result) {
+    s32 selections[128];
+
+    switch (method) {
+    case 0x10:
+        SET_RESULT(winMsgOpenField(INT_ARG(1), (bool)INT_ARG(2), (bool)INT_ARG(3)));
+        break;
+    case 0x11:
+        SET_RESULT(winMsgOpenFieldWithSE(INT_ARG(1), (bool)INT_ARG(2), (bool)INT_ARG(3), INT_ARG(4)));
+        break;
+    case 0x12:
+        winMsgCloseField((bool)INT_ARG(1));
+        break;
+    case 0x13:
+        SET_RESULT(winMsgOpenFight(INT_ARG(1), (bool)INT_ARG(2), (bool)INT_ARG(3)));
+        break;
+    case 0x14:
+        winMsgCloseFight((bool)INT_ARG(1));
+        break;
+    case 0x15:
+        SET_RESULT(menuSubOpenYesNoField());
+        break;
+    case 0x16:
+        SET_RESULT(menuSubOpenYesNo(INT_ARG(1), INT_ARG(2), INT_ARG(3), INT_ARG(4)));
+        break;
+    case 0x17:
+        SET_RESULT(menuSubOpenColosseumEnter(INT_ARG(1)));
+        break;
+    case 0x18:
+        SET_RESULT(menuOpen(INT_ARG(1), (bool)INT_ARG(2)));
+        break;
+    case 0x19:
+        menuClose(INT_ARG(1));
+        break;
+    case 0x1A:
+        SET_RESULT(menuGetCursor(INT_ARG(1)));
+        break;
+    case 0x1B:
+        SET_RESULT(menuSetCursor(INT_ARG(1), INT_ARG(2)));
+        break;
     case 0x1C:
-        if(I(1)==0x4D) msgctrlSetValue(0x4D,(u32)GSmsgGetGSchar(I(2)));
-        else if(args[2].type==37){s32 a=I(1);msgctrlSetValue(a,(u32)appScriptGetPokemon(&args[2]));}
-        else if(args[2].type==1){s32 a=I(1);msgctrlSetValue(a,I(2));}
-        else if(args[2].type==8){s32 a=I(1);msgctrlSetValue(a,(u32)menuScriptString(&args[2],(char *)field954));}
-        else if(args[2].type==2){s32 a=I(1);msgctrlSetValue(a,(u32)appScriptGetFloat(&args[2]));}
+        if (INT_ARG(1) == 0x4D) {
+            msgctrlSetValue(0x4D, (u32)GSmsgGetGSchar(INT_ARG(2)));
+        } else if (args[2].type == 37) {
+            msgctrlSetValue(INT_ARG(1), (u32)appScriptGetPokemon(&args[2]));
+        } else if (args[2].type == 1) {
+            msgctrlSetValue(INT_ARG(1), INT_ARG(2));
+        } else if (args[2].type == 8) {
+            msgctrlSetValue(INT_ARG(1), (u32)menuScriptString(&args[2], (char*)field954));
+        } else if (args[2].type == 2) {
+            msgctrlSetValue(INT_ARG(1), (u32)appScriptGetFloat(&args[2]));
+        }
         break;
     case 0x1D:
-        if(I(2)>=128){R(0);return 1;}
-        for(s32 i=0;I(2)>i;++i)selections[i]=appScriptGetInt(menuScriptArray(&args[1])->get(i));
-        {s32 count=I(2),x=I(3),y=I(4),start=I(5);R(menuSubOpenSelect2(0,selections,count,x,y,start,I(2),1));}break;
-    case 0x20:R(menuPokemonOpen(6,0,0));break;
-    case 0x21:R(menuPokemonOpen(6,0,0));break;
-    case 0x22:R(menuPokemonStatus());break;
-    case 0x23:R(menuPokemonStatusOpenWazaList(I(1)));break;
-    case 0x24:{s32 a=I(1);R(menuNameEntryOpen(a,I(2)));break;}
-    case 0x25:menuNameEntry();break;
-    case 0x27:peopleBlock();menuShopOpen(I(1));peopleUnblock();break;
-    case 0x29:menuPda();break;
-    case 0x2A:currentThread->setSaveFlag(false);menuPokemonChange();break;
-    case 0x32:scriptOpenItemMenu();break;
-    case 0x38:if(menuSubOpenNumberInputDigit(I(1),&number)==1)R(number);else R(-1);break;
-    case 0x39:R(menuScriptTutorial());break;
-    case 0x3A:R(menuScriptEevee());break;
+        if (INT_ARG(2) >= 128) {
+            SET_RESULT(0);
+            return 1;
+        }
+        for (s32 i = 0; INT_ARG(2) > i; ++i) {
+            selections[i] = appScriptGetInt(menuScriptArray(&args[1])->get(i));
+        }
+        SET_RESULT(menuSubOpenSelect2(0, selections, INT_ARG(2), INT_ARG(3), INT_ARG(4),
+                                      INT_ARG(5), INT_ARG(2), 1));
+        break;
+    case 0x20:
+        SET_RESULT(menuPokemonOpen(6, 0, 0));
+        break;
+    case 0x21:
+        SET_RESULT(menuPokemonOpen(6, 0, 0));
+        break;
+    case 0x22:
+        SET_RESULT(menuPokemonStatus());
+        break;
+    case 0x23:
+        SET_RESULT(menuPokemonStatusOpenWazaList(INT_ARG(1)));
+        break;
+    case 0x24:
+        SET_RESULT(menuNameEntryOpen(INT_ARG(1), INT_ARG(2)));
+        break;
+    case 0x25:
+        menuNameEntry();
+        break;
+    case 0x27:
+        peopleBlock();
+        menuShopOpen(INT_ARG(1));
+        peopleUnblock();
+        break;
+    case 0x29:
+        menuPda();
+        break;
+    case 0x2A:
+        currentThread->setSaveFlag(false);
+        menuPokemonChange();
+        break;
+    case 0x32:
+        scriptOpenItemMenu();
+        break;
+    case 0x38: {
+        s32 number;
+        if (menuSubOpenNumberInputDigit(INT_ARG(1), &number) == 1) {
+            SET_RESULT(number);
+        } else {
+            SET_RESULT(-1);
+        }
+        break;
+    }
+    case 0x39:
+        SET_RESULT(menuScriptTutorial());
+        break;
+    case 0x3A:
+        SET_RESULT(menuScriptEevee());
+        break;
     case 0x3B:
-        if(I(3)>=128){R(0);return 1;}
-        for(s32 i=0;I(3)>i;++i)selections[i]=appScriptGetInt(menuScriptArray(&args[2])->get(i));
-        {s32 kind=I(1),count=I(3),x=I(4),y=I(5),start=I(6),limit=I(7);R(menuSubOpenSelect2(kind,selections,count,x,y,start,limit,(bool)I(8)));}break;
-    case 0x3C:GSthreadSwitch();menuScriptOpenWorldMap(I(1));break;
-    case 0x3D:menuIntUnderTakerMenuOpen();break;
-    case 0x3E:menuIntUnderTakerMenuClose();break;
-    case 0x3F:menuScriptUsohachi();break;
-    case 0x40:R(menuScriptWazaMeijin(I(1)));break;
-    case 0x41:GSthreadSwitch();R(menuScriptWazaBasan(&learned));break;
-    case 0x42:GSthreadSwitch();menuScriptSetWazaOboetaFlag(I(1));break;
-    case 0x43:{s32 a=I(1);menuScriptMoneyOpen(a,I(2));break;}
-    case 0x44:menuScriptMoneyClose();break;
-    case 0x45:R(menuScriptWazaBasanCheck());break;
-    case 0x46:{s32 a=I(1),b=I(2);s32 first=(s8)a; s32 second=(s8)b;menuScriptCouponOpen(first,second);break;}
-    case 0x47:menuScriptCouponClose();break;
-    case 0x48:menuOrreColosseum(I(1));break;
-    case 0x49:menuScriptUsohachi2();break;
-    case 0x4A:R(menuOrreColosseumGetResult());break;
-    case 0x4B:menuScriptPdaAddFunc(I(1));break;
-    case 0x4C:{s32 a=I(1);menuPocket2AddItemScript(a,I(2));break;}
-    case 0x4D:R(mewWazaSequence());break;
-    case 0x4E:R(mewWazaGet(I(1)));break;
-    case 0x4F:R(menuPokemonOpen(8,scriptPokemonTeachWazaIndex(I(1)),0));break;
+        if (INT_ARG(3) >= 128) {
+            SET_RESULT(0);
+            return 1;
+        }
+        for (s32 i = 0; INT_ARG(3) > i; ++i) {
+            selections[i] = appScriptGetInt(menuScriptArray(&args[2])->get(i));
+        }
+        SET_RESULT(menuSubOpenSelect2(INT_ARG(1), selections, INT_ARG(3), INT_ARG(4), INT_ARG(5),
+                                      INT_ARG(6), INT_ARG(7), (bool)INT_ARG(8)));
+        break;
+    case 0x3C:
+        GSthreadSwitch();
+        menuScriptOpenWorldMap(INT_ARG(1));
+        break;
+    case 0x3D:
+        menuIntUnderTakerMenuOpen();
+        break;
+    case 0x3E:
+        menuIntUnderTakerMenuClose();
+        break;
+    case 0x3F:
+        menuScriptUsohachi();
+        break;
+    case 0x40:
+        SET_RESULT(menuScriptWazaMeijin(INT_ARG(1)));
+        break;
+    case 0x41: {
+        s8 learned;
+        GSthreadSwitch();
+        SET_RESULT(menuScriptWazaBasan(&learned));
+        break;
+    }
+    case 0x42:
+        GSthreadSwitch();
+        menuScriptSetWazaOboetaFlag(INT_ARG(1));
+        break;
+    case 0x43:
+        menuScriptMoneyOpen(INT_ARG(1), INT_ARG(2));
+        break;
+    case 0x44:
+        menuScriptMoneyClose();
+        break;
+    case 0x45:
+        SET_RESULT(menuScriptWazaBasanCheck());
+        break;
+    case 0x46:
+        menuScriptCouponOpen((s8)INT_ARG(1), (s8)INT_ARG(2));
+        break;
+    case 0x47:
+        menuScriptCouponClose();
+        break;
+    case 0x48:
+        menuOrreColosseum(INT_ARG(1));
+        break;
+    case 0x49:
+        menuScriptUsohachi2();
+        break;
+    case 0x4A:
+        SET_RESULT(menuOrreColosseumGetResult());
+        break;
+    case 0x4B:
+        menuScriptPdaAddFunc(INT_ARG(1));
+        break;
+    case 0x4C:
+        menuPocket2AddItemScript(INT_ARG(1), INT_ARG(2));
+        break;
+    case 0x4D:
+        SET_RESULT(mewWazaSequence());
+        break;
+    case 0x4E:
+        SET_RESULT(mewWazaGet(INT_ARG(1)));
+        break;
+    case 0x4F:
+        SET_RESULT(menuPokemonOpen(8, scriptPokemonTeachWazaIndex(INT_ARG(1)), 0));
+        break;
     }
     return 0;
 }
-#undef I
-#undef R
+
+#undef INT_ARG
+#undef SET_RESULT

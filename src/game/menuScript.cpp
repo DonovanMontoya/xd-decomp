@@ -26,7 +26,7 @@ Pokemon *heroBiosGetPokemonPtr(void *, u16);
 void menuClose(s32);
 s32 menuOpen(s32, s32);
 void menuCloseSync(s32, s32);
-void menuSetPosition(s32, s32, s32);
+void menuSetPosition(s32, s16, s16);
 void GSfsysReadWait(s32);
 void GSresFreeGroup(s32);
 void GSthreadSwitch(void);
@@ -509,7 +509,7 @@ extern "C" void menuScriptSetWazaOboetaFlag(u16 id) {
     }
 }
 
-extern "C" void menuScriptMoneyOpen(s32 x, s32 y) {
+extern "C" void menuScriptMoneyOpen(s16 x, s16 y) {
     menuOpen(0xD8, 0);
     menuSetPosition(0xD8, x, y);
 }
@@ -518,7 +518,7 @@ extern "C" void menuScriptMoneyClose(void) {
     menuClose(0xD8);
 }
 
-extern "C" void menuScriptCouponOpen(s32 x, s32 y) {
+extern "C" void menuScriptCouponOpen(s16 x, s16 y) {
     menuOpen(0x102, 0);
     menuSetPosition(0x102, x, y);
 }
