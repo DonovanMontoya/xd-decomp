@@ -31,34 +31,43 @@ u16 j;
 ModelSequence *model;
 entry=gBattleGrid.trainers;index=0;keep=asModel(sequence);battleGridResetModelVisibilityFlags();memset(gSavedVisibilityCodes,0,12);for(i=0;i<4;i++,entry++){model=entry->trainer;if(model){gSavedVisibilityCodes[index]=model->visible;if(model!=keep)model->SetVisibility(0);}index++;for(j=0;j<2;j++){model=entry->pokemon[j];if(model){gSavedVisibilityCodes[index]=model->visible;if(model!=keep)model->SetVisibility(0);}index++;}}gVisibilityChanged=1;}
 void battleGridReset(){memset(&gBattleGrid,0,0x44);g_max_model_size=0;gVisibilityChanged=0;}
-void battleGridUpdate() {
-    ModelSequence **models;
-    ModelSequence *model;
-    s8 size;
-    BattleGridTrainer *scan;
-    u8 found;
+
+static inline void includeModelSize(ModelSequence* model, bool& found) {
+    if (model) {
+        s32 size = model->modelSize;
+        found = true;
+        if (size > g_max_model_size) {
+            g_max_model_size = size;
+        }
+    }
+}
+
+static inline bool updateMaxModelSize() {
     u16 i, j;
+    BattleGridTrainer* scan = gBattleGrid.trainers;
+    ModelSequence** slots;
+    bool found = false;
+    g_max_model_size = -2;
+    for (i = 0; i < 4; ++i, ++scan) {
+        if (scan->trainer) {
+            slots = scan->pokemon;
+            for (j = 0; j < 2; ++j, ++slots) {
+                includeModelSize(*slots, found);
+            }
+        }
+    }
+    return found;
+}
+
+void battleGridUpdate() {
+    u16 i;
     u16 count = gBattleGrid.trainerCount;
     BattleGridTrainer *entry = gBattleGrid.trainers;
     wazaSequenceSysGetActiveWazaNum();
     if (count) {
-        scan = gBattleGrid.trainers;
-        g_max_model_size = -2;
-        found = 0;
-        for (i = 0; i < 4; i++, scan++) {
-            if (scan->trainer) {
-                models = scan->pokemon;
-                for (j = 0; j < 2; j++, models++) {
-                    model = *models;
-                    if (model) {
-                        size = model->modelSize;
-                        found = 1;
-                        if (size > g_max_model_size) g_max_model_size = size;
-                    }
-                }
-            }
+        if (!updateMaxModelSize()) {
+            g_max_model_size = 0;
         }
-        if (!found) g_max_model_size = 0;
         f32 scale = modelScale();
         f32 negative = -scale;
         GSvec pokemonPosition, rotation, trainerPosition;
@@ -83,14 +92,13 @@ void battleGridUpdate() {
                     pokemonPosition.x = 40.0f * scale;
                     rotation.y = -1.5707964f;
                 }
-                f32 z = -30.0f * scale * entry->lane;
-                trainerPosition.z = z;
-                pokemonPosition.z = z;
+                trainerPosition.z = -30.0f * scale * entry->lane;
+                pokemonPosition.z = trainerPosition.z;
                 switch (entry->count) {
                 case 0:
                     break;
                 case 1:
-                    trainerPosition.z = z + (-12.5f * scale);
+                    trainerPosition.z += -12.5f * scale;
                     if (entry->pokemon[0]) {
                         lookSource(entry->pokemon[0], entry->trainer);
                         placeModel(entry->pokemon[0], &pokemonPosition, &rotation, entry->side);
@@ -101,9 +109,7 @@ void battleGridUpdate() {
                     break;
                 case 2: {
                     GSvec position;
-                    position.x = pokemonPosition.x;
-                    position.y = pokemonPosition.y;
-                    position.z = z;
+                    position = pokemonPosition;
                     lookSource(entry->pokemon[0], entry->trainer);
                     lookSource(entry->pokemon[1], entry->trainer);
                     if (entry->side) {
