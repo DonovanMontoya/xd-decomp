@@ -128,44 +128,53 @@ void menuSubDrawMsgWindow2(GSgfxLayerID layer, long x, long y, long w, long h, u
     }
 }
 
-void menuSubDrawNormalWindow2(GSgfxLayerID layer, long x, long y, long w, long h, unsigned char alpha) {
-    if (GSgfxLayerFindByID(layer) != 0) {
-        MenuSubSpriteVal* corner;
-        MenuSubSpriteVal* bottomCorner;
-        MenuSubSpriteVal* edge;
-        MenuSubSpriteVal* bottomEdge;
-        MenuSubSpriteVal* side;
-        u32 color;
-        short left;
-        short right;
-        short top;
-        short bottom;
-        short edgeW;
-        short sideH;
-
-        corner = menuSpriteBiosGetValPtr(menuSpriteBiosGetPtr(0x69));
-        left = (x - corner->width / 2) - 10;
-        right = ((x + w) - corner->width / 2) + 10;
-        bottomCorner = menuSpriteBiosGetValPtr(menuSpriteBiosGetPtr(0x67));
-        color = alpha | ~0xFF;
-        top = (y - corner->height / 2) - 10;
-        bottom = ((y + h) - corner->height / 2) + 10;
-        windowDrawSprite2(left, top, corner->width, corner->height, color, 0, 0x69, 0, layer);
-        windowDrawSprite2(right, top, corner->width, corner->height, color, 0, 0x69, 1, layer);
-        windowDrawSprite2(left, bottom, bottomCorner->width, bottomCorner->height, color, 0, 0x67, 0, layer);
-        windowDrawSprite2(right, bottom, bottomCorner->width, bottomCorner->height, color, 0, 0x67, 1, layer);
-        edge = menuSpriteBiosGetValPtr(menuSpriteBiosGetPtr(0x66));
-        edgeW = (right - left) - corner->width;
-        windowDrawSprite2(left + corner->width, top, edgeW, edge->height, color, 0, 0x66, 0, layer);
-        bottomEdge = menuSpriteBiosGetValPtr(menuSpriteBiosGetPtr(0x65));
-        windowDrawSprite2(left + corner->width, bottom, edgeW, bottomEdge->height, color, 0, 0x65, 0, layer);
-        side = menuSpriteBiosGetValPtr(menuSpriteBiosGetPtr(0x68));
-        sideH = (bottom - top) - corner->height;
-        windowDrawSprite2(left, top + corner->height, side->width, sideH, color, 0, 0x68, 0, layer);
-        windowDrawSprite2(right, top + corner->height, side->width, sideH, color, 0, 0x68, 1, layer);
-        menuSpriteBiosGetValPtr(menuSpriteBiosGetPtr(0x64));
-        windowDrawSprite2(left + corner->width, top + corner->height, edgeW, sideH, color, 0, 0x64, 0, layer);
+void menuSubDrawNormalWindow2(GSgfxLayerID layer, long x, long y, long width, long height, unsigned char alpha) {
+    if (GSgfxLayerFindByID(layer) == 0) {
+        return;
     }
+
+    const s32 margin = 10;
+    MenuSubSpriteVal *topCorner =
+        menuSpriteBiosGetValPtr(menuSpriteBiosGetPtr(0x69));
+    s16 left = x - topCorner->width / 2 - margin;
+    s16 right = x + width - topCorner->width / 2 + margin;
+    MenuSubSpriteVal *bottomCorner =
+        menuSpriteBiosGetValPtr(menuSpriteBiosGetPtr(0x67));
+    s16 top = y - topCorner->height / 2 - margin;
+    s32 bottom = (s16)(y + height - topCorner->height / 2 + margin);
+    u32 color = alpha | 0xFFFFFF00;
+
+    windowDrawSprite2(left, top, topCorner->width, topCorner->height, color, 0,
+                      0x69, 0, layer);
+    windowDrawSprite2(right, top, topCorner->width, topCorner->height, color, 0,
+                      0x69, 1, layer);
+    windowDrawSprite2(left, bottom, bottomCorner->width, bottomCorner->height, color, 0,
+                      0x67, 0, layer);
+    windowDrawSprite2(right, bottom, bottomCorner->width, bottomCorner->height, color, 0,
+                      0x67, 1, layer);
+
+    MenuSubSpriteVal *topEdge =
+        menuSpriteBiosGetValPtr(menuSpriteBiosGetPtr(0x66));
+    s16 spanX = right - left - topCorner->width;
+    windowDrawSprite2(left + topCorner->width, top, spanX, topEdge->height, color, 0,
+                      0x66, 0, layer);
+
+    MenuSubSpriteVal *bottomEdge =
+        menuSpriteBiosGetValPtr(menuSpriteBiosGetPtr(0x65));
+    windowDrawSprite2(left + topCorner->width, bottom, spanX, bottomEdge->height, color, 0,
+                      0x65, 0, layer);
+
+    MenuSubSpriteVal *sideEdge =
+        menuSpriteBiosGetValPtr(menuSpriteBiosGetPtr(0x68));
+    s16 spanY = bottom - top - topCorner->height;
+    windowDrawSprite2(left, top + topCorner->height, sideEdge->width, spanY, color, 0,
+                      0x68, 0, layer);
+    windowDrawSprite2(right, top + topCorner->height, sideEdge->width, spanY, color, 0,
+                      0x68, 1, layer);
+
+    menuSpriteBiosGetValPtr(menuSpriteBiosGetPtr(0x64));
+    windowDrawSprite2(left + topCorner->width, top + topCorner->height, spanX, spanY, color, 0,
+                      0x64, 0, layer);
 }
 
 void menuSubDrawCursorBack2(GSgfxLayerID layer, long x, long y, long w, long h, unsigned char alpha, unsigned char kind, menuSubCursorBackColor col) {

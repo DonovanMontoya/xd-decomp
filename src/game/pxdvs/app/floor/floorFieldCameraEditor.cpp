@@ -53,7 +53,9 @@ extern "C" void floorInitFieldCameraEditor(u32 floorID) {
 fail:
     floorReleaseFieldCameraEditor();
 }
+#pragma opt_dead_assignments off
 extern "C" void floorUpdateFieldCameraEditor() {
+    f32 step = 1.0f;
     FieldCameraEntry* st = gFieldCameraEditorData.selected;
     int i;
     GSfloor_dd_* a = floorDataBiosGetPtr(GSfloorGetCurrent());
@@ -91,18 +93,18 @@ extern "C" void floorUpdateFieldCameraEditor() {
                                 }
                             } else if (GSinputButtonsPressed(1) & 0x200) {
                                 st->ratio -= 0.1f;
-                                if (st->ratio < 1.0f) {
-                                    st->ratio = 1.0f;
+                                if (st->ratio < step) {
+                                    st->ratio = step;
                                 }
                             }
                         }
                     } else if (GSinputButtonsPressed(1) & 0x100) {
-                        st->radius += 1.0f;
+                        st->radius += step;
                         if (st->radius > 500.0f) {
                             st->radius = 500.0f;
                         }
                     } else if (GSinputButtonsPressed(1) & 0x200) {
-                        st->radius -= 1.0f;
+                        st->radius -= step;
                         if (st->radius < 5.0f) {
                             st->radius = 5.0f;
                         }
@@ -157,6 +159,7 @@ extern "C" void floorUpdateFieldCameraEditor() {
         }
     }
 }
+#pragma opt_dead_assignments reset
 extern "C" void floorFieldCameraEditorStopTest(){gFieldCameraEditorData.testing=0;if(gFieldCameraEditorData.floor){GSfloor_dd_*data=floorDataBiosGetPtr(gFieldCameraEditorData.floor);if(data){data->fieldCameras=gFieldCameraEditorData.originalList;floorInitFieldCamera(data);}}}
 extern "C" u32 floorFieldCameraEditorGetFloorID(){return gFieldCameraEditorData.floor;}
 

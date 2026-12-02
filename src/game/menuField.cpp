@@ -4,7 +4,7 @@
 extern "C" {u32 GSflagGet(u32);u32 GSmsgGetRect(u32);void GSmsgPrint2(s32,s16,s16,u32,u32);f32 timeGetLastFrameSec();f32 menuGetLastTime();double sin(double);void winAnimeCursor(tagWINDOW_WORK*,tagSPRITE_WORK*);void winSetSequence(void*,s32);void winSpriteSetDisp(tagSPRITE_WORK*,s32);void winSeqSetMenu(s32,s32);s32 pokecoloGetRomVersion();}
 static u8 _openFieldMenu;static f32 _fieldMenuTimer;static u32 _soundEnvID;static s32 _soundEnvVol;static f32 _menuFieldCursorAngle;
 static f32 _menuFiledAlpha[5];static s32 barcolor=0xC0C0D000;static f32 _cursorSec=0.8f;static f32 _max_alpha=255.0f;static f32 _min_alpha=200.0f;
-static void _menuFieldMenuCursor(tagWINDOW_WORK*,tagSPRITE_WORK*,long);static void _menuFieldFlashCursor(tagWINDOW_WORK*,tagSPRITE_WORK*,long);static void _menuFieldCursorCheck(tagWINDOW_WORK*,tagSPRITE_WORK*,long);static void _menuFieldDrawItemSub(tagWINDOW_WORK*,tagSPRITE_WORK*,long);static void _animAlpha(long);static s32 _menuFieldCheckCursor(long);static u8 _menuFieldCheckPDA();
+static void _menuFieldMenuCursor(tagWINDOW_WORK*,tagSPRITE_WORK*,long);static void _menuFieldFlashCursor(tagWINDOW_WORK*,tagSPRITE_WORK*,long);static void _menuFieldCursorCheck(tagWINDOW_WORK*,tagSPRITE_WORK*,long);static void _menuFieldDrawItemSub(tagWINDOW_WORK*,tagSPRITE_WORK*,long);static f32 _animAlpha(long);static s32 _menuFieldCheckCursor(long);static u8 _menuFieldCheckPDA();
 extern "C" void menuFieldDrawItem2(tagWINDOW_WORK *arg0,tagSPRITE_WORK *arg1) {
     s16 temp_r0;
 
@@ -173,24 +173,20 @@ static void _menuFieldDrawItemSub(tagWINDOW_WORK *arg0,tagSPRITE_WORK *arg1,long
     arg1->color.value = (s32) (barcolor | (u8) (s32) _menuFiledAlpha[arg2]);
 }
 
-static void _animAlpha(long arg0) {
-    f32 temp_f1;
-    f32 temp_f31;
-    f32 var_f1;
-
-    temp_f1 = _fieldMenuTimer + ((3.1415927f * (2.0f * menuGetLastTime())) / _cursorSec);
-    _fieldMenuTimer = temp_f1;
-    if (temp_f1 >= 6.2831855f) {
-        _fieldMenuTimer = temp_f1 - 6.2831855f;
+static f32 _animAlpha(long row) {
+    _fieldMenuTimer += 3.1415927f * (2.0f * menuGetLastTime()) / _cursorSec;
+    if (_fieldMenuTimer >= 2.0f * 3.1415927f) {
+        _fieldMenuTimer -= 2.0f * 3.1415927f;
     }
-    temp_f31 = _max_alpha - _min_alpha;
-    f32 wave=(1.0f+(f32)sin(_fieldMenuTimer))/2.0f;
-    f32 scaled=temp_f31*wave;
-    var_f1=scaled+_min_alpha;
-    if (var_f1 > 255.0f) {
-        var_f1 = 255.0f;
+    f32 range = _max_alpha - _min_alpha;
+    f32 alpha = (1.0f + (f32)sin(_fieldMenuTimer)) / 2.0f;
+    alpha = range * alpha;
+    alpha += _min_alpha;
+    if (alpha > 255.0f) {
+        alpha = 255.0f;
     }
-    _menuFiledAlpha[arg0] = var_f1;
+    _menuFiledAlpha[row] = alpha;
+    return alpha;
 }
 
 extern "C" s32 menuFieldMainCtrl(tagWINDOW_WORK *arg0) {

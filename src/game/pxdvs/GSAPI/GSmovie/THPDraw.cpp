@@ -22,6 +22,18 @@ static inline void bindTexture(GSgfxLayer* layer, GStexture* texture) {
         layer->field17F4 |= 1 << Slot;
     }
 }
+static inline void movieVertex(s16 x, s16 y, u8 s, u8 t) {
+#ifdef __MWERKS__
+    PPCWGPipe& fifo = *reinterpret_cast<PPCWGPipe*>(GXFIFO_ADDR);
+#else
+    volatile PPCWGPipe& fifo = GXWGFifo;
+#endif
+    fifo.s16 = x;
+    fifo.s16 = y;
+    fifo.u8 = s;
+    fifo.u8 = t;
+}
+
 extern "C" {
 u16 THPGXYuv2RgbDraw(void* yPlane, void* uPlane, void* vPlane, s16 x, s16 y,
                      s16 textureWidth, s16 textureHeight, s16 drawWidth, s16 drawHeight) {
@@ -38,14 +50,10 @@ u16 THPGXYuv2RgbDraw(void* yPlane, void* uPlane, void* vPlane, s16 x, s16 y,
     thpLayer->field199C = GSgfxVFGetPredef(8);
     thpLayer->field1998 = 0x80;
     thpLayer->beginSurface(4);
-    GXPosition2s16(x, y);
-    GXTexCoord2u8(0, 0);
-    GXPosition2s16(x + drawWidth, y);
-    GXTexCoord2u8(1, 0);
-    GXPosition2s16(x + drawWidth, y + drawHeight);
-    GXTexCoord2u8(1, 1);
-    GXPosition2s16(x, y + drawHeight);
-    GXTexCoord2u8(0, 1);
+    movieVertex(x, y, 0, 0);
+    movieVertex(x + drawWidth, y, 1, 0);
+    movieVertex(x + drawWidth, y + drawHeight, 1, 1);
+    movieVertex(x, y + drawHeight, 0, 1);
     thpLayer->endSurface();
     return thpLayer->tokenMark();
 }

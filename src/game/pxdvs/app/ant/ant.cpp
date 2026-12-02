@@ -1,4 +1,3 @@
-#pragma defer_codegen on
 #include <game/pxdvs/GSAPI/GSgfxM/vf.hpp>
 #include <game/pxdvs/app/ant/antPrivate.hpp>
 #include <libc/string.h>
@@ -13,6 +12,12 @@ void *GSresGetResource(s32, u32);
 void GSthreadSwitch();
 f32 timeGetLastFrameSec();
 }
+
+static f32 antInverseFade(f32 fade) {
+    return 1.0f - fade;
+}
+
+#pragma defer_codegen on
 
 PokeDanceWork _pokeDance;
 
@@ -30,31 +35,31 @@ struct AnnonBody {
     u32 rare;
 };
 
-static inline s32 pokeDanceIndex(u32 id) {
-    s32 idx;
-    u32 i;
+static inline s32 pokeDanceFind(u32 id) {
+    s32 i;
     for (i = 0; i < 0xF0; i++) {
         u32 cur = _pokeDance.entries[i].id;
         if (cur == 0) {
             break;
         }
         if (cur == id) {
-            idx = i;
-            goto found;
+            return i;
         }
     }
-    idx = -1;
-found:
+    return -1;
+}
+
+static inline s32 pokeDanceIndex(u32 id) {
+    s32 idx = pokeDanceFind(id);
     if (idx == -1) {
-        for (i = 0; i < 0xF0; i++) {
-            if (_pokeDance.entries[i].id == 0) {
+        for (idx = 0; idx < 0xF0; idx++) {
+            if (_pokeDance.entries[idx].id == 0) {
                 break;
             }
         }
-        PokeDanceEntry *e = &_pokeDance.entries[i];
+        PokeDanceEntry *e = &_pokeDance.entries[idx];
         memset(e, 0, sizeof(PokeDanceEntry));
         e->id = id;
-        idx = i;
     }
     return idx;
 }
@@ -146,46 +151,47 @@ static inline void pokeDanceRegister(u32 id) {
     {0x1E553200, 0x1E563200},\
     {0x1E6F3200, 0x1E703200}
 
-static inline void pokeDanceCancel(PokeDanceWork *work) {
-    PokeDanceEntry *entry = work->entries;
-    for (s32 i = 0; i < 0xF0; entry++, i++) {
-        if (i != work->loading && entry->id != 0 && entry->resource == 0) {
+static inline void pokeDanceRelease(bool cancelRequests)
+{
+    PokeDanceEntry* entries = _pokeDance.entries;
+
+    if (cancelRequests) {
+        PokeDanceEntry* entry = entries;
+        for (int i = 0; i < 0xF0; entry++, i++) {
+            if (i == _pokeDance.loading)
+                continue;
+            if (entry->id == 0)
+                continue;
+            if (entry->resource != 0)
+                continue;
             entry->useCount = 0;
         }
     }
-}
 
-static inline void pokeDanceRelease(PokeDanceWork *work) {
-    u32 kept;
+    PokeDanceEntry* pending = &_pokeDance.entries[_pokeDance.loading];
+    pending->useCount = 2;
+
+    u32 count = 0;
     u32 i;
-    PokeDanceEntry *loading = &_pokeDance.entries[work->loading];
-    loading->useCount = 2;
-    kept = 0;
     for (i = 0; i < 0xF0; i++) {
-        PokeDanceEntry *src = &work->entries[i];
-        if (src->id == 0) {
+        if (entries[i].id == 0)
             break;
-        }
-        if (src->useCount != 0) {
-            PokeDanceEntry *dst = &_pokeDance.entries[kept++];
-            dst->id = src->id;
-            dst->resource = src->resource;
-            dst->useCount = src->useCount;
-        } else if (src->resource != 0) {
-            GSresFreeResource(0x825, src->id);
+        if (entries[i].useCount != 0) {
+            _pokeDance.entries[count++] = entries[i];
+        } else if (entries[i].resource != 0) {
+            GSresFreeResource(0x825, entries[i].id);
         }
     }
-    for (; kept < 0xF0; kept++) {
-        memset(&_pokeDance.entries[kept], 0, 0xC);
-    }
-    for (u32 j = 0; j < 0xF0; j++) {
-        PokeDanceEntry *q = &work->entries[j];
-        if (q->id == 0) {
-            break;
-        }
-        if (q->useCount == 2) {
-            q->useCount = 1;
-            work->loading = j;
+    for (; count < 0xF0; count++)
+        memset(&_pokeDance.entries[count], 0, sizeof(PokeDanceEntry));
+
+    PokeDanceEntry* entry = entries;
+    for (u32 j = 0; j < 0xF0; entry++, j++) {
+        if (entry->id == 0)
+            return;
+        if (entry->useCount == 2) {
+            entry->useCount = 1;
+            _pokeDance.loading = j;
             return;
         }
     }
@@ -287,9 +293,7 @@ void CAnt::systemFree() {
 }
 
 void CAnt::allRequestCancel() {
-    PokeDanceWork *work = &_pokeDance;
-    pokeDanceCancel(work);
-    pokeDanceRelease(work);
+    pokeDanceRelease(true);
 }
 
 void CAnt::waitEndOfReading() {
@@ -354,7 +358,7 @@ void CAnt::systemUsecountReset() {
 }
 
 void CAnt::systemUnUseResourceRelease() {
-    pokeDanceRelease(&_pokeDance);
+    pokeDanceRelease(false);
 }
 
 void CAnt::init() {
@@ -364,31 +368,21 @@ void CAnt::init() {
 }
 
 void CAnt::initByPokemon(Pokemon *pk) {
-    u16 dataId;
-    s32 k;
-    u32 body;
-    bool rare;
     init();
     if (pk->checkValid()) {
-        dataId = pk->getPokemonDataId();
+        u16 dataId = pk->getPokemonDataId();
         if (dataId == 0xC9) {
             AnnonBody tbl[28] = { ANT_ANNON_TABLE };
-            k = pokemonGetAnnonKatati(pokemonGetStatus(pk, 0, 0x6F, 0));
-            if (pokemonCheckRare(pk)) {
-                body = tbl[(u8)k].rare;
-            } else {
-                body = tbl[(u8)k].normal;
-            }
-            unk0 = body;
+            s32 form = pokemonGetAnnonKatati(pokemonGetStatus(pk, 0, 0x6F, 0));
+            unk0 = pokemonCheckRare(pk) ? tbl[(u8)form].rare : tbl[(u8)form].normal;
         } else if (dataId == 0xF9 && pk->isDarkPokemon()) {
             unk0 = 0x20083200;
         } else {
-            rare = pk->isRare();
+            bool rare = pk->isRare();
             unk0 = pokemonDB_GetPokebodyId(dataId, rare);
         }
-        body = unk0;
-        if (body != 0 && unk4 == 0) {
-            unk4 = (u32)pokeDanceUse(body);
+        if (unk0 != 0 && unk4 == 0) {
+            unk4 = (u32)pokeDanceUse(unk0);
         }
     }
 }
@@ -448,7 +442,7 @@ void CAnt::draw(PocketVec<short> offset){
     case 0:color=colorNone;break;
     case 2:{
         f32 blend=antBlendA(colorAnimationTimeReliveReady);
-        f32 inverse=1.0f-blend;
+        f32 inverse = antInverseFade(blend);
         if(blend>0.5)color.a=(u8)(255.0f*blend);else color.a=128;
         color.r=(u8)(colorWhite.r*blend+colorPurple.r*inverse);
         color.g=(u8)(colorWhite.g*blend+colorPurple.g*inverse);

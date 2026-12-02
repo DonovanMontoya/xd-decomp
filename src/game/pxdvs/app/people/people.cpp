@@ -527,7 +527,8 @@ void peopleSetWalkSpeed(u32 group, u32 resource, f32 speed, u32 mode) {
     work->unknown24 = speed / work->runFrames;
 }
 
-f64 fabs(f64);
+inline f64 fabs(f64 value) { return __fabs(value); }
+inline f32 fabsf(f32 value) { return (f32)fabs(value); }
 #define fabs __fabs
 struct GSpart;
 GSpart* GSmodelGetPart(GSmodel*, u32);
@@ -2805,6 +2806,7 @@ s32 GScolsys2ThruPassEventID(GSvec*,GSvec*,HeroMoveQueuedEvent*);
 u8 gimmickBoxIsPushBoxFloor();
 GSvec* peopleBiosGetPrevPosPtr(tagPeopleWork*);
 u32 _peopleAdjustPositionSub__FP13tagPeopleWorkP5GSvecP5GSvec(tagPeopleWork* work,GSvec* output,GSvec* previous) {
+    f32 height;
     GSwalkHit surfaces[8];
     HeroMoveQueuedEvent events[4];
     GSvec oldPosition,position,start,end,hit;
@@ -2836,33 +2838,35 @@ u32 _peopleAdjustPositionSub__FP13tagPeopleWorkP5GSvecP5GSvec(tagPeopleWork* wor
         if (peopleBiosCheckFlag(work, 0x200)) {
             s32 count = GScolsys2WalkGetHeight(&position, surfaces);
             if (count >= 2) {
-                f32 height, highest, preferred;
+                GSwalkHit* surface = surfaces;
+                f32 highest, preferred;
                 preferred = -1000000.0f;
                 highest = -1000000.0f;
-                u8 found = 0;
+                bool found = false;
                 for (s32 i = 0; i < count; ++i) {
-                    height = surfaces[i].height;
+                    height = surface->height;
                     if (highest < height) highest = height;
                     if (!(height - position.param2 >= 10.0f) && preferred < height) {
                         preferred = height;
-                        found = 1;
+                        found = true;
                     }
+                    ++surface;
                 }
                 if (found) position.param2 = preferred;
                 else position.param2 = highest;
-                if ((f32)fabs(position.param2 - peopleBiosGetPrevPosPtr(work)->param2) >= 10.0f) {
+                if (fabsf(position.param2 - peopleBiosGetPrevPosPtr(work)->param2) >= 10.0f) {
                     f32 chosen = surfaces[0].height;
-                    f32 initialDelta = peopleBiosGetPrevPosPtr(work)->param2 - surfaces[0].height;
-                    f64 magnitude = fabs(initialDelta);
-                    f32 nearest = (f32)magnitude;
+                    f32 nearest = fabsf(peopleBiosGetPrevPosPtr(work)->param2 - surfaces[0].height);
                     GSwalkHit* surface = surfaces + 1;
-                    for (s32 i = 1; i < count; ++surface, ++i) {
-                        f32 distance = (f32)fabs(peopleBiosGetPrevPosPtr(work)->param2 - surface->height);
-                        height = surface->height;
+                    s32 i = 1;
+                    while (i < count) {
+                        f32 distance = fabsf(peopleBiosGetPrevPosPtr(work)->param2 - surface->height);
                         if (nearest > distance) {
                             nearest = distance;
-                            chosen = height;
+                            chosen = surface->height;
                         }
+                        ++surface;
+                        ++i;
                     }
                     position.param2 = chosen;
                 }

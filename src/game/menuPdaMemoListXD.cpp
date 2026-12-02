@@ -19,7 +19,7 @@ u32 pokemonDataBiosGetName(void *);
 void *pokemonDataBiosGetPtr(u16);
 s32 pokecoloGetCountryCode(void);
 void pokemonCreate(MemoPokemon *, u16, s32, s32);
-u32 pokemonGetStatus(MemoPokemon *, u32, u16, u16);
+s32 pokemonGetStatus(MemoPokemon *, u16, u16, u16);
 void pokemonBiosSetRnd(MemoPokemon *, u32);
 void pokemonBiosSetCatchTrainerRnd(MemoPokemon *, u32);
 s32 gamedataGetStatus(s32, s32);
@@ -68,13 +68,14 @@ u8 winSeqCheckMove(s32);
 void winSeqSetMenu(s32, s32);
 void winSpriteSetDisp(MemoSprite *, s32);
 void GSsndPlayNow(u32);
-s32 winSpriteGetLayerID(MemoWindow *, MemoSprite *);
+typedef enum MemoLayerID { MEMO_LAYER_INVALID = -1, MEMO_LAYER_AUTO = 255 } MemoLayerID;
+MemoLayerID winSpriteGetLayerID(MemoWindow *, MemoSprite *);
 void spriteSetScissor(s32, s32, s32, s16, s16);
 void spriteClearScissor(s32);
 void msgctrlSetValue(s32, const void *);
 void GSmsgPrint2(s32, s32, s32, u32, u32);
 u16 zokuseiBiosGetSmallSpriteID(u16);
-void windowDrawSprite2(s16, s16, s16, s16, u32, MemoWindow *, u16, s32, s32);
+void windowDrawSprite2(s16, s16, s16, s16, u32, MemoWindow *, u16, s32, MemoLayerID);
 void *GSgfxLayerFindByID(s32);
 
 extern u16 *pdapokemonsortdata;
@@ -454,67 +455,52 @@ u16 SortGojyuonDataSet__11pdaMemoListFUs(MemoWork *arg0, u16 arg1) {
     return 0;
 }
 
-void DispList__11pdaMemoListFP14tagWINDOW_WORKP14tagSPRITE_WORK(MemoWork *arg0, MemoWindow *arg1,
-                                                                MemoSprite *arg2) {
-    MemoCursor sp10;
-    s32 sp8;
-    f32 var_f30;
-    f32 textOffset;
-    u16 *temp_r19_2;
-    MemoPokemon *temp_r20;
-    s32 temp_r31;
-    u16 temp_r3_3;
-    u16 temp_r3_5;
-    s32 var_r22;
-    u16 temp_r21;
-    u16 temp_r3_2;
-    u16 temp_r3_4;
-    MemoItem *temp_r19;
-    MemoItem *temp_r26;
-    MemoItem *temp_r27;
-    MemoItem *temp_r28;
-    MemoItem *temp_r3;
+#pragma cplusplus on
+extern "C" void DispList__11pdaMemoListFP14tagWINDOW_WORKP14tagSPRITE_WORK(MemoWork *work, MemoWindow *window,
+                                                                MemoSprite *sprite) {
+    long i;
+    MemoCursor cursor;
+    cursor.packed = _getCursor__11pdaMemoListFv(work);
+    long count = memoDataGetCount(0);
+    MemoLayerID layer = winSpriteGetLayerID(window, sprite);
+    MemoItem *entry = menuItemBiosGetPtr(0x78, 0xF1);
+    MemoItem *type1 = menuItemBiosGetPtr(0x78, 0xEF);
+    MemoItem *type2 = menuItemBiosGetPtr(0x78, 0xF0);
+    MemoItem *area = menuItemBiosGetPtr(0x78, 0xEE);
+    MemoItem *item = menuItemBiosGetPtr(0x78, sprite->id);
 
-    sp10.packed = _getCursor__11pdaMemoListFv(arg0);
-    temp_r21 = (u16)memoDataGetCount(0);
-    temp_r31 = winSpriteGetLayerID(arg1, arg2);
-    temp_r26 = menuItemBiosGetPtr(0x78, 0xF1);
-    temp_r27 = menuItemBiosGetPtr(0x78, 0xEF);
-    temp_r28 = menuItemBiosGetPtr(0x78, 0xF0);
-    temp_r19 = menuItemBiosGetPtr(0x78, 0xEE);
-    temp_r3 = menuItemBiosGetPtr(0x78, arg2->id);
-    spriteSetScissor(temp_r31, temp_r19->x - temp_r3->x, temp_r19->y - temp_r3->y, temp_r19->width,
-                     temp_r19->height);
-    var_f30 = arg0->y;
-    if (pokecoloGetCountryCode() != 0) {
-        textOffset = 0.0f;
-    } else {
-        textOffset = 0.0f;
-    }
-    var_r22 = 0;
-    for (var_r22 = 0; var_r22 < (s32)temp_r21; var_r22++) {
-        if ((var_r22 >= (s32)(sp10.pos.first - 1)) && (var_r22 < (s32)(sp10.pos.first + 9))) {
-            temp_r19_2 = GetPokemonName__11pdaMemoListFl(arg0, var_r22);
-            temp_r20 = GetPokemonPointer__11pdaMemoListFl(arg0, var_r22);
-            msgctrlSetValue(0x37, temp_r19_2);
-            GSmsgPrint2(temp_r31, 0, (s32)(var_f30 + textOffset), arg1->alpha | ~0xFF, 0x4277);
-            temp_r3_2 = pokemonGetStatus(0, (u16)pokemonGetStatus(temp_r20, 0U, 0x6E, 0), 0x16, 0);
-            temp_r3_3 = zokuseiBiosGetSmallSpriteID(temp_r3_2);
-            sp8 = temp_r31;
-            windowDrawSprite2((s16)(temp_r27->x - temp_r26->x), (s16)var_f30, temp_r27->width,
-                              temp_r27->height, arg1->alpha | ~0xFF, arg1, temp_r3_3, 0, sp8);
-            temp_r3_4 = pokemonGetStatus(0, (u16)pokemonGetStatus(temp_r20, 0U, 0x6E, 0), 0x16, 1);
-            if ((temp_r3_4 != 0) && (temp_r3_4 != temp_r3_2)) {
-                temp_r3_5 = zokuseiBiosGetSmallSpriteID(temp_r3_4);
-                sp8 = temp_r31;
-                windowDrawSprite2((s16)(temp_r28->x - temp_r26->x), (s16)var_f30, temp_r28->width,
-                                  temp_r28->height, arg1->alpha | ~0xFF, arg1, temp_r3_5, 0, sp8);
+    spriteSetScissor(layer, area->x - item->x, area->y - item->y, area->width, area->height);
+
+    f32 y = work->y;
+    f32 nameOffset;
+    if (pokecoloGetCountryCode() != 0) nameOffset = 0.0f;
+    else nameOffset = 0.0f;
+
+    for (i = 0; i < count; i++) {
+        if (i >= cursor.pos.first - 1 && i < cursor.pos.first + 8 + 1) {
+            u16 *name = GetPokemonName__11pdaMemoListFl(work, i);
+            MemoPokemon *pokemon = GetPokemonPointer__11pdaMemoListFl(work, i);
+            msgctrlSetValue(0x37, name);
+            GSmsgPrint2(layer, 0, (s32)(y + nameOffset), window->alpha | 0xFFFFFF00,
+                        0x4277);
+            u16 typeA = pokemonGetStatus(0, pokemonGetStatus(pokemon, 0, 0x6E, 0),
+                                     0x16, 0);
+            windowDrawSprite2(type1->x - entry->x, y, type1->width, type1->height,
+                              window->alpha | 0xFFFFFF00, window, zokuseiBiosGetSmallSpriteID(typeA), 0,
+                              layer);
+            u16 typeB = pokemonGetStatus(0, pokemonGetStatus(pokemon, 0, 0x6E, 0),
+                                     0x16, 1);
+            if (typeB != 0 && typeB != typeA) {
+                windowDrawSprite2(type2->x - entry->x, y, type2->width, type2->height,
+                                  window->alpha | 0xFFFFFF00, window, zokuseiBiosGetSmallSpriteID(typeB), 0,
+                                  layer);
             }
         }
-        var_f30 += 27.0f;
+        y += 27.0f;
     }
-    spriteClearScissor(temp_r31);
+    spriteClearScissor(layer);
 }
+#pragma cplusplus reset
 
 void DispPokemonModel__11pdaMemoListFP14tagWINDOW_WORKP14tagSPRITE_WORKUl(MemoWork *arg0,
                                                                           MemoWindow *arg1,
@@ -657,7 +643,7 @@ void ListCursor__11pdaMemoListFP14tagWINDOW_WORKP14tagSPRITE_WORK(MemoWork *arg0
     s32 temp_r3;
     MemoWork *temp_r3_2;
 
-    temp_r31 = arg1->selected;
+    temp_r31 = arg1->cursor.selected;
     temp_r3 = GetMenuItemNumber__11pdaMemoListFP14tagSPRITE_WORK(arg0, arg2);
     temp_r3_2 = (MemoWork *)((u8 *)arg0 + temp_r3 * sizeof(f32));
     arg2->alpha = temp_r3_2->alpha[0];
@@ -770,6 +756,68 @@ s32 Main__11pdaMemoListFP6CURSOR(MemoWork *arg0, MemoCursor *arg1) {
     return cursor.pos.first + cursor.pos.selected;
 }
 
+#pragma cplusplus on
+extern "C" void Cursor__11pdaMemoListFP14tagWINDOW_WORK(MemoWork *work, MemoWindow *window) {
+    windowGetKeyInfo();
+    s32 before;
+    int count;
+    MemoCursor cursor;
+    cursor.packed = _getCursor__11pdaMemoListFv(work);
+    cursor.pos.first = window->cursor.first;
+    cursor.pos.selected = window->cursor.selected;
+    int visible;
+    count = memoDataGetCount(0);
+    visible = 8;
+    if (count < 8)
+        visible = count;
+    s32 first;
+    s32 selected = cursor.pos.selected;
+    first = cursor.pos.first;
+    before = selected + first;
+    u16 repeat = windowGetKeyRepeat();
+    if (repeat & 1) {
+        if (before != 0)
+            GSsndPlayNow(0x450);
+        cursor.pos.selected--;
+    } else if (repeat & 2) {
+        if (count - 1 != first + selected)
+            GSsndPlayNow(0x450);
+        cursor.pos.selected++;
+    } else if (repeat & 8) {
+        if (count - 1 != first + selected)
+            GSsndPlayNow(0x453);
+        cursor.pos.selected += visible;
+    } else if (repeat & 4) {
+        if (before != 0)
+            GSsndPlayNow(0x453);
+        cursor.pos.selected -= visible;
+    }
+    if (cursor.pos.selected < 0) {
+        cursor.pos.first += cursor.pos.selected;
+        cursor.pos.selected = 0;
+        if (cursor.pos.first < 0) {
+            cursor.pos.first = 0;
+            cursor.pos.selected = 0;
+        }
+    } else if (cursor.pos.selected >= visible) {
+        s32 last = visible;
+        last -= 1;
+        cursor.pos.first += cursor.pos.selected - last;
+        cursor.pos.selected = last;
+        if (cursor.pos.first + cursor.pos.selected >= count) {
+            cursor.pos.selected = last;
+            cursor.pos.first = count - visible;
+        }
+    }
+    MemoCursor copy;
+    copy.packed = cursor.packed;
+    _setCursor__11pdaMemoListF6CURSOR(work, &copy);
+    window->cursor = cursor.pos;
+    if (before != cursor.pos.selected + cursor.pos.first)
+        LoadPokemon__11pdaMemoListFl(work, cursor.pos.selected + cursor.pos.first);
+}
+#pragma cplusplus reset
+
 void Button__11pdaMemoListFP14tagWINDOW_WORK(MemoWork *arg0, MemoWindow *arg1) {
     u16 temp_r31;
     u16 temp_r3;
@@ -787,67 +835,6 @@ void Button__11pdaMemoListFP14tagWINDOW_WORK(MemoWork *arg0, MemoWindow *arg1) {
             }
         }
     }
-}
-
-void Cursor__11pdaMemoListFP14tagWINDOW_WORK(MemoWork *arg0, MemoWindow *arg1) {
-    MemoCursor cursor, copy;
-    s32 before, visible, count;
-    u16 repeat;
-    s16 selected;
-    s32 last;
-    s32 tf, ts;
-    windowGetKeyInfo();
-    cursor.packed = _getCursor__11pdaMemoListFv(arg0);
-    cursor.pos.first = arg1->first;
-    cursor.pos.selected = arg1->selected;
-    count = (u16)memoDataGetCount(0);
-    visible = 8;
-    if (count < 8)
-        visible = count;
-    ts = cursor.pos.selected;
-    tf = cursor.pos.first;
-    before = ts + tf;
-    repeat = windowGetKeyRepeat();
-    if (repeat & 1) {
-        if (before != 0)
-            GSsndPlayNow(0x450);
-        cursor.pos.selected--;
-    } else if (repeat & 2) {
-        if (count - 1 != before)
-            GSsndPlayNow(0x450);
-        cursor.pos.selected++;
-    } else if (repeat & 8) {
-        if (count - 1 != before)
-            GSsndPlayNow(0x453);
-        cursor.pos.selected += visible;
-    } else if (repeat & 4) {
-        if (before != 0)
-            GSsndPlayNow(0x453);
-        cursor.pos.selected -= visible;
-    }
-    selected = cursor.pos.selected;
-    if (selected < 0) {
-        cursor.pos.selected = 0;
-        cursor.pos.first += selected;
-        if (cursor.pos.first < 0) {
-            cursor.pos.first = 0;
-            cursor.pos.selected = 0;
-        }
-    } else if (selected >= visible) {
-        last = visible - 1;
-        cursor.pos.first += selected - last;
-        cursor.pos.selected = last;
-        if (cursor.pos.first + cursor.pos.selected >= count) {
-            cursor.pos.selected = last;
-            cursor.pos.first = count - visible;
-        }
-    }
-    copy.packed = cursor.packed;
-    _setCursor__11pdaMemoListF6CURSOR(arg0, &copy);
-    arg1->first = cursor.pos.first;
-    arg1->selected = cursor.pos.selected;
-    if (before != cursor.pos.first + cursor.pos.selected)
-        LoadPokemon__11pdaMemoListFl(arg0, cursor.pos.first + cursor.pos.selected);
 }
 
 void Ctrl__11pdaMemoListFP14tagWINDOW_WORK(MemoWork *arg0, MemoWindow *arg1) {

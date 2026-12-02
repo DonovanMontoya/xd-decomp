@@ -1,10 +1,13 @@
 #ifndef MENU_PDA_MEMO_LIST_LAYOUT_HPP
 #define MENU_PDA_MEMO_LIST_LAYOUT_HPP
 #include <dolphin/types.h>
+#pragma cplusplus on
+typedef struct MemoCursorPosition {
+    s16 first, selected;
+} MemoCursorPosition;
+#pragma cplusplus reset
 typedef union MemoCursor {
-    struct {
-        s16 first, selected;
-    } pos;
+    MemoCursorPosition pos;
     u32 packed;
 } MemoCursor;
 typedef struct MemoModel {
@@ -37,7 +40,7 @@ typedef struct MemoWindow {
     u8 reserved20[0x73];
     u8 alpha;
     u8 reserved94[8];
-    s16 first, selected;
+    MemoCursorPosition cursor;
     u8 reservedA0[4];
     u8 accepted, cancelled;
 } MemoWindow;

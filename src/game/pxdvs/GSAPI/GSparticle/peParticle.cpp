@@ -1,5 +1,6 @@
 #include <game/pxdvs/GSAPI/GSparticle/peParticlePrivate.hpp>
 #include <dolphin/os/OSFastCast.h>
+#include <game/maximum/GSAPI/baselib/math_support.h>
 extern "C" f32 HSD_Randf();
 extern "C" GSgfxVF g_vertex_format,g_ext_vertex_format;
 extern "C" void DCFlushRange(void*,u32);
@@ -171,21 +172,10 @@ void EulerToQuat(Vec*,Quaternion*);
 void GSboundAddPoint(void*,f32,f32,f32);
 }
 
-struct ParticleData {Vec vertices[4];u32 color,extraColor;};
-static inline s32 particleFloatClass(f32 x) {
-    union {f32 value;s32 bits;} v;v.value=x;
-    s32 result;
-    switch(v.bits&0x7f800000) {
-    case 0x7f800000:if(v.bits&0x7fffff)result=1;else result=2;break;
-    case 0:if(v.bits&0x7fffff)result=5;else result=3;break;
-    default:result=4;break;
-    }
-    return result;
-}
 static inline f32 particleSpline(PeSpline* spline,f32 progress) {
     if(!spline || !(spline->flags&3))return 1.0f;
     f32 difference=spline->time-progress;
-    if(difference<0.0f)difference=-difference;
+    difference = difference < 0.0f ? -difference : difference;
     if(difference<=0.00001f)return spline->value;
     return peSplineGetValue(spline,progress);
 }
@@ -316,7 +306,7 @@ void peParticleContainer::Update(f32 time) {
                     f32 value;
                     if(!spline || !(spline->flags&3))value=1.0f;
                     else {
-                        f32 difference=spline->time-progress;if(difference<0.0f)difference=-difference;
+                        f32 difference=spline->time-progress;difference = difference < 0.0f ? -difference : difference;
                         if(difference<=0.00001f)value=spline->value;else value=peSplineGetValue(spline,progress);
                     }
                     node->angle=definition->angle*value;
@@ -476,160 +466,234 @@ void peParticleNode::Start(peEmitterNode *parent, _peParticle *particle,
     displayList->Invalidate();
 }
 
-void peParticleNode::UpdateRenderData(peEmitterNode* emitter,_peParticle* definition,char* data,f32 progress) {
-    Mtx m438,m408,m3d8,m3a8,m378,m348,m318,m2e8,m2b8,m288,m258,m228,m1f8,m1c8,m198;
-    Vec right,up,normal,offset,work,center;
-    Quaternion orientation,basis;
-    Vec angles;
-    Quaternion inverseRight,inverseUp;
-    Vec scaledUp,cameraWork,cameraDelta,toCamera,crossRight,crossUp,rotatedRight,rotatedUp,crossNormal,localRight,localUp,scaledRight,scaledUpResult,corner1,corner2,corner3;
-    Quaternion inverseRightResult,inverseUpResult;
-    ParticleColor color;
-    u32 flags=definition->flags;
-    u32 extended=(flags>>25)&1;
-    f32 baseAngle;
-    f32 redValue,greenValue,blueValue,alphaValue;
-    NodeTransform* transform=this->transform;
-f32 cx=position.x*transform->scale.x;
-f32 cy=position.y*transform->scale.y;
-f32 cz=position.z*transform->scale.z;
-center.x=cx;center.y=cy;center.z=cz;
-    PSMTXQuat(m438,&transform->rotation);
-    PSMTXMultVecSR(m438,&center,&center);
-    PSVECAdd(&center,&this->transform->position,&center);
+struct ParticleVector : Vec {
+    ParticleVector() {}
+    ParticleVector(f32 xx, f32 yy, f32 zz) { x = xx; y = yy; z = zz; }
+    ParticleVector(const Vec& v) { x = v.x; y = v.y; z = v.z; }
+    ParticleVector(const ParticleVector& v) { x = v.x; y = v.y; z = v.z; }
+    ParticleVector& operator=(const Vec& v) { x = v.x; y = v.y; z = v.z; return *this; }
+    ParticleVector& operator=(const ParticleVector& v) { x = v.x; y = v.y; z = v.z; return *this; }
+};
 
-    if(flags&0x200) {
-        if(flags&0x20000) {
-            PSVECSubtract(&g_CameraPosition,&center,&toCamera);
-            normal=toCamera;
-            PSVECNormalize(&normal,&normal);
-            PSVECCrossProduct(&normal,&g_CameraUpDir,&crossRight);
-            right=crossRight;
-            PSVECNormalize(&right,&right);
-            if(flags&0x400) {
-                normal.y=0.0f;PSVECNormalize(&normal,&normal);
-                up.x=0.0f;up.y=1.0f;up.z=0.0f;
-            } else {PSVECCrossProduct(&right,&normal,&crossUp);up=crossUp;}
+struct ParticleData { ParticleVector vertices[4]; u32 color; };
+struct ExtendedParticleData : ParticleData { u32 extraColor; };
+
+static inline f32 Unsigned8ToFloat(u8 value) { f32 result; OSu8tof32(&value, &result); return result; }
+static inline Vec &operator+=(Vec &value, const Vec &other) {
+    PSVECAdd(&value, &other, &value);
+    return value;
+}
+static inline Vec &operator-=(Vec &value, const Vec &other) {
+    PSVECSubtract(&value, &other, &value);
+    return value;
+}
+static inline ParticleVector operator+(const Vec &a, const Vec &b) {
+    ParticleVector result;
+    PSVECAdd(&a, &b, &result);
+    return result;
+}
+static inline ParticleVector operator-(const Vec &a, const Vec &b) {
+    ParticleVector result;
+    PSVECSubtract(&a, &b, &result);
+    return result;
+}
+static inline ParticleVector operator*(const Vec &v, f32 scale) {
+    ParticleVector result;
+    PSVECScale(&v, &result, scale);
+    return result;
+}
+static inline Vec &operator*=(Vec &a, f32 value) {
+    PSVECScale(&a, &a, value);
+    return a;
+}
+static inline ParticleVector operator-(const Vec &a) {
+    ParticleVector result(-a.x, -a.y, -a.z);
+    return result;
+}
+static inline ParticleVector Cross(const Vec &a, const Vec &b) {
+    ParticleVector result;
+    PSVECCrossProduct(&a, &b, &result);
+    return result;
+}
+struct peQuaternion : Quaternion {
+    peQuaternion() {}
+    peQuaternion(const peQuaternion &other) {
+        x = other.x; y = other.y; z = other.z; w = other.w;
+    }
+    peQuaternion &operator=(const peQuaternion &other) {
+        x = other.x; y = other.y; z = other.z; w = other.w;
+        return *this;
+    }
+};
+static inline peQuaternion QuaternionInverse(const Quaternion *rotation) {
+    peQuaternion result;
+    PSQUATInverse(rotation, &result);
+    return result;
+}
+static inline peQuaternion Inverse(const Quaternion* rotation) {
+    return QuaternionInverse(rotation);
+}
+static inline void Rotate(Vec &value, const Quaternion *rotation) {
+    f32 matrix[3][4];
+    PSMTXQuat(matrix, rotation);
+    PSMTXMultVecSR(matrix, &value, &value);
+}
+static inline ParticleVector Rotated(const Vec &value, const Quaternion *rotation) {
+    f32 matrix[3][4];
+    ParticleVector result;
+    PSMTXQuat(matrix, rotation);
+    PSMTXMultVecSR(matrix, &value, &result);
+    return result;
+}
+static inline void ApplyScale(Vec &value, const Vec &scale) {
+    value.x *= scale.x;
+    value.y *= scale.y;
+    value.z *= scale.z;
+}
+static inline ParticleVector Product(const Vec &a, const Vec &b) {
+    ParticleVector result;
+    result.x = a.x * b.x;
+    result.y = a.y * b.y;
+    result.z = a.z * b.z;
+    return result;
+}
+static inline f32 Dot(const Vec &a, const Vec &b) { return PSVECDotProduct(&a, &b); }
+static inline f32 Magnitude(f32 value) { return value < 0.0f ? -value : value; }
+
+enum ParticleRenderFlags {
+    particleDualColor = 0x02000000,
+    particleBillboard = 0x200,
+    particleCameraFacing = 0x20000,
+    particleUpright = 0x400,
+    particleRotateBeforeScale = 0x10,
+    particlePivot = 0x40000,
+};
+
+void peParticleNode::UpdateRenderData(peEmitterNode *parent, _peParticle *particle,
+                                      char *renderData, const f32 time)
+{
+    u32 flags = particle->flags;
+    bool extended = (flags & particleDualColor) != 0;
+    ParticleVector normal, vertical, horizontal, pivot, corner, worldPosition;
+    peQuaternion rotationQuat, orientation;
+    ParticleVector euler;
+    peQuaternion inverse, verticalInverse;
+    ParticleVector offset;
+    f32 rotationAngle;
+    worldPosition = Product(position, transform->scale);
+    Rotate(worldPosition, &transform->rotation);
+    worldPosition += transform->position;
+    if (flags & particleBillboard) {
+        if (flags & particleCameraFacing) {
+            horizontal = g_CameraPosition - worldPosition;
+            PSVECNormalize(&horizontal, &horizontal);
+            normal = Cross(horizontal, g_CameraUpDir);
+            PSVECNormalize(&normal, &normal);
+            if (flags & particleUpright) {
+                horizontal.y = 0.0f;
+                PSVECNormalize(&horizontal, &horizontal);
+                vertical.x = 0.0f; vertical.y = 1.0f; vertical.z = 0.0f;
+            } else {
+                vertical = Cross(normal, horizontal);
+            }
         } else {
-            if(flags&0x400)up=yAxisVector;else up=g_CameraUpDir;
-            right=g_CameraSideDir;
+            if (flags & particleUpright)
+                vertical = yAxisVector;
+            else
+                vertical = g_CameraUpDir;
+            normal = g_CameraSideDir;
         }
-        baseAngle=definition->converted.yaw;
+        rotationAngle = particle->converted.yaw;
     } else {
-        C_QUATRotAxisRad(&orientation,&yAxisVector,definition->converted.yaw);
-        C_QUATRotAxisRad(&basis,&zAxisVector,definition->converted.roll);
-        PSQUATMultiply(&basis,&orientation,&basis);
-        PSMTXQuat(m228,&basis);PSMTXMultVecSR(m228,&xAxisVector,&rotatedRight);right=rotatedRight;
-        PSMTXQuat(m1f8,&basis);PSMTXMultVecSR(m1f8,&yAxisVector,&rotatedUp);up=rotatedUp;
-        if(emitter->emitter->flags&0x400) {
-            f32 vx=velocity.x; f32 vy=velocity.y; f32 vz=velocity.z;
-            f32 horizontal=vx*vx+vz*vz;
-            if(horizontal>0.0f) {
-                f64 guess=__frsqrte(horizontal);
-                guess=0.5*guess*(3.0-(f64)horizontal*(guess*guess));
-                guess=0.5*guess*(3.0-(f64)horizontal*(guess*guess));
-                guess=0.5*guess*(3.0-(f64)horizontal*(guess*guess));
-                horizontal=(f32)((f64)horizontal*guess);
-            } else if((f64)horizontal<0.0)horizontal=__float_nan[0];
-            else if(particleFloatClass(horizontal)==1)horizontal=__float_nan[0];
-            angles.x=atan2(-vy,horizontal);
-            angles.y=atan2(vx,vz);angles.z=0.0f;
-            EulerToQuat(&angles,&orientation);
-            PSMTXQuat(m408,&orientation);PSMTXMultVecSR(m408,&right,&right);
-            PSMTXQuat(m3d8,&orientation);PSMTXMultVecSR(m3d8,&up,&up);
+        C_QUATRotAxisRad(&rotationQuat, &yAxisVector, particle->converted.yaw);
+        C_QUATRotAxisRad(&orientation, &zAxisVector, particle->converted.roll);
+        PSQUATMultiply(&orientation, &rotationQuat, &orientation);
+        normal = Rotated(xAxisVector, &orientation);
+        vertical = Rotated(yAxisVector, &orientation);
+        if (parent->emitter->flags & 0x400) {
+            ParticleVector localVelocity = velocity;
+            f32 vx = localVelocity.x, vz = localVelocity.z, vy = localVelocity.y;
+            euler.x = atan2(-vy, hsdSqrt(vx * vx + vz * vz));
+            euler.y = atan2(vx, vz);
+            euler.z = 0.0f;
+            EulerToQuat(&euler, &rotationQuat);
+            Rotate(normal, &rotationQuat);
+            Rotate(vertical, &rotationQuat);
         }
-        PSMTXQuat(m3a8,&this->transform->rotation);PSMTXMultVecSR(m3a8,&right,&right);
-        PSMTXQuat(m378,&this->transform->rotation);PSMTXMultVecSR(m378,&up,&up);
-        baseAngle=0.0f;
+        Rotate(normal, &transform->rotation);
+        Rotate(vertical, &transform->rotation);
+        rotationAngle = 0.0f;
     }
-    PSVECCrossProduct(&up,&right,&crossNormal);normal=crossNormal;
-
-    if(reserved35&1)baseAngle-=(this->rotation+angle);
-    else baseAngle+=(this->rotation+angle);
-    u32 rotateBefore=flags&0x10;
-    if(rotateBefore) {
-        f32 magnitude;if(baseAngle<0.0f)magnitude=-baseAngle;else magnitude=baseAngle;
-        if(magnitude>0.00001f) {
-            C_QUATRotAxisRad(&orientation,&normal,baseAngle);
-            PSMTXQuat(m348,&orientation);PSMTXMultVecSR(m348,&up,&up);
-            PSMTXQuat(m318,&orientation);PSMTXMultVecSR(m318,&right,&right);
-        }
+    horizontal = Cross(vertical, normal);
+    if (reserved35 & 1)
+        rotationAngle -= this->rotation + this->angle;
+    else
+        rotationAngle += this->rotation + this->angle;
+    u32 beforeScale = flags & particleRotateBeforeScale;
+    if (beforeScale && Magnitude(rotationAngle) > 0.00001f) {
+        C_QUATRotAxisRad(&rotationQuat, &horizontal, rotationAngle);
+        Rotate(vertical, &rotationQuat);
+        Rotate(normal, &rotationQuat);
     }
-    PSQUATInverse(&this->transform->rotation,&inverseRightResult);
-    inverseRight=inverseRightResult;
-    PSMTXQuat(m1c8,&inverseRight);PSMTXMultVecSR(m1c8,&right,&localRight);work=localRight;
-    transform=this->transform;
-    work.x*=transform->scale.x;work.y*=transform->scale.y;work.z*=transform->scale.z;
-    PSMTXQuat(m2e8,&transform->rotation);PSMTXMultVecSR(m2e8,&work,&work);
-    PSVECScale(&right,&right,PSVECDotProduct(&right,&work));
-    PSQUATInverse(&this->transform->rotation,&inverseUpResult);
-    inverseUp=inverseUpResult;
-    PSMTXQuat(m198,&inverseUp);PSMTXMultVecSR(m198,&up,&localUp);work=localUp;
-    transform=this->transform;
-    work.x*=transform->scale.x;work.y*=transform->scale.y;work.z*=transform->scale.z;
-    PSMTXQuat(m2b8,&transform->rotation);PSMTXMultVecSR(m2b8,&work,&work);
-    PSVECScale(&up,&up,PSVECDotProduct(&up,&work));
-    PSVECScale(&right,&right,width*particleSpline(definition->widthSpline,progress));
-    PSVECScale(&up,&up,height*particleSpline(definition->heightSpline,progress));
-    if(!rotateBefore) {
-        f32 magnitude;if(baseAngle<0.0f)magnitude=-baseAngle;else magnitude=baseAngle;
-        if(magnitude>0.00001f) {
-            C_QUATRotAxisRad(&orientation,&normal,baseAngle);
-            PSMTXQuat(m288,&orientation);PSMTXMultVecSR(m288,&up,&up);
-            PSMTXQuat(m258,&orientation);PSMTXMultVecSR(m258,&right,&right);
-        }
+    inverse = Inverse(&transform->rotation);
+    corner = Rotated(normal, &inverse);
+    ApplyScale(corner, transform->scale);
+    Rotate(corner, &transform->rotation);
+    normal *= PSVECDotProduct(&normal, &corner);
+    verticalInverse = Inverse(&transform->rotation);
+    corner = Rotated(vertical, &verticalInverse);
+    ApplyScale(corner, transform->scale);
+    Rotate(corner, &transform->rotation);
+    vertical *= PSVECDotProduct(&vertical, &corner);
+    normal *= width * particleSpline(particle->widthSpline, time);
+    vertical *= height * particleSpline(particle->heightSpline, time);
+    if (!beforeScale && Magnitude(rotationAngle) > 0.00001f) {
+        C_QUATRotAxisRad(&rotationQuat, &horizontal, rotationAngle);
+        Rotate(vertical, &rotationQuat);
+        Rotate(normal, &rotationQuat);
     }
-    bool offsetEnabled=(flags&0x40000)!=0;
-    if(offsetEnabled) {
-        PSVECScale(&right,&scaledRight,definition->offsetX);offset=scaledRight;
-        PSVECScale(&up,&scaledUpResult,definition->offsetY);scaledUp=scaledUpResult;
-        PSVECAdd(&offset,&scaledUp,&offset);
+    bool offsetPivot = (flags & particlePivot) != 0;
+    if (offsetPivot) {
+        pivot = normal * particle->offsetX;
+        offset = vertical * particle->offsetY;
+        pivot += offset;
     }
-    ParticleData* output;
-    if(extended)output=(ParticleData*)(data+index*0x38);
-    else output=(ParticleData*)(data+index*0x34);
-    PSVECSubtract(&center,&g_CameraPosition,&cameraDelta);
-    cameraWork=cameraDelta;
-    depth=PSVECDotProduct(&g_CameraLookDir,&cameraWork);
-    // Keep the original z-component read ahead of the x/y stores.
-    f32 nz = -((volatile Vec*)&right)->z;
-    f32 nx = -right.x;
-    f32 ny = -right.y;
-    work.x = nx;
-    work.y = ny;
-    work.z = nz;
-    PSVECSubtract(&work,&up,&work);
-    if(offsetEnabled)PSVECAdd(&work,&offset,&work);
-    PSVECAdd(&work,&center,&work);
-    output->vertices[0].x=work.x;output->vertices[0].y=work.y;output->vertices[0].z=work.z;
-    if(g_currentBound)GSboundAddPoint(g_currentBound,work.x,work.y,work.z);
-    PSVECSubtract(&right,&up,&corner1);work=corner1;
-    if(offsetEnabled)PSVECAdd(&work,&offset,&work);
-    PSVECAdd(&work,&center,&work);
-    output->vertices[1].x=work.x;output->vertices[1].y=work.y;output->vertices[1].z=work.z;
-    if(g_currentBound)GSboundAddPoint(g_currentBound,work.x,work.y,work.z);
-    PSVECAdd(&right,&up,&corner2);work=corner2;
-    if(offsetEnabled)PSVECAdd(&work,&offset,&work);
-    PSVECAdd(&work,&center,&work);
-    output->vertices[2].x=work.x;output->vertices[2].y=work.y;output->vertices[2].z=work.z;
-    if(g_currentBound)GSboundAddPoint(g_currentBound,work.x,work.y,work.z);
-    PSVECSubtract(&up,&right,&corner3);work=corner3;
-    if(offsetEnabled)PSVECAdd(&work,&offset,&work);
-    PSVECAdd(&work,&center,&work);
-    output->vertices[3].x=work.x;output->vertices[3].y=work.y;output->vertices[3].z=work.z;
-    if(g_currentBound)GSboundAddPoint(g_currentBound,work.x,work.y,work.z);
-    peColorSplineGetValue(&color.channels,definition->colorSpline,progress);
-    u8 red=color.channels.r;
-    redValue=emitter->color[0]*__OSu8tof32(&red);
-    OSf32tou8(&redValue,&color.channels.r);
-    u8 green=color.channels.g;
-    greenValue=emitter->color[1]*__OSu8tof32(&green);
-    OSf32tou8(&greenValue,&color.channels.g);
-    u8 blue=color.channels.b;
-    blueValue=emitter->color[2]*__OSu8tof32(&blue);
-    OSf32tou8(&blueValue,&color.channels.b);
-    alphaValue=(255.0f*emitter->color[3])*particleSpline(definition->alphaSpline,progress);
-    color.channels.a=__OSf32tou8(alphaValue);
-    output->color=*(u32*)&color;
-    if(extended) {peColorSplineGetValue(&color.channels,definition->extraColorSpline,progress);output->extraColor=*(u32*)&color;}
+    ParticleData *data;
+    if (extended)
+        data = &((ExtendedParticleData *)renderData)[index];
+    else
+        data = &((ParticleData *)renderData)[index];
+    depth = Dot(g_CameraLookDir, worldPosition - g_CameraPosition);
+    corner = -normal;
+    corner -= vertical;
+    if (offsetPivot) corner += pivot;
+    corner += worldPosition;
+    data->vertices[0] = corner;
+    if (g_currentBound) GSboundAddPoint(g_currentBound, corner.x, corner.y, corner.z);
+    corner = normal - vertical;
+    if (offsetPivot) corner += pivot;
+    corner += worldPosition;
+    data->vertices[1] = corner;
+    if (g_currentBound) GSboundAddPoint(g_currentBound, corner.x, corner.y, corner.z);
+    corner = normal + vertical;
+    if (offsetPivot) corner += pivot;
+    corner += worldPosition;
+    data->vertices[2] = corner;
+    if (g_currentBound) GSboundAddPoint(g_currentBound, corner.x, corner.y, corner.z);
+    corner = vertical - normal;
+    if (offsetPivot) corner += pivot;
+    corner += worldPosition;
+    data->vertices[3] = corner;
+    if (g_currentBound) GSboundAddPoint(g_currentBound, corner.x, corner.y, corner.z);
+    ParticleColor color;
+    peColorSplineGetValue(&color.channels, particle->colorSpline, time);
+    color.channels.r = FloatToUnsigned8(parent->color[0] * Unsigned8ToFloat(color.channels.r));
+    color.channels.g = FloatToUnsigned8(parent->color[1] * Unsigned8ToFloat(color.channels.g));
+    color.channels.b = FloatToUnsigned8(parent->color[2] * Unsigned8ToFloat(color.channels.b));
+    color.channels.a = FloatToUnsigned8((255.0f * parent->color[3]) * particleSpline(particle->alphaSpline, time));
+    data->color = color.word;
+    if (extended) {
+        peColorSplineGetValue(&color.channels, particle->extraColorSpline, time);
+        ((ExtendedParticleData *)data)->extraColor = color.word;
+    }
 }

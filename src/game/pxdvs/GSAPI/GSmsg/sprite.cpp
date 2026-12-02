@@ -15,7 +15,7 @@ double tan(double);
 void spriteClearScissor(s32 layer) {
     GSgfxLayer *temp_r3;
 
-    temp_r3 = GSgfxLayerFindByID(layer);
+    temp_r3 = GSgfxLayerFindByID((GSgfxLayerID)layer);
     _TargetLayer = temp_r3;
     if (temp_r3 != NULL) {
         temp_r3->unkD70 = 0;
@@ -47,7 +47,7 @@ void spriteSetScissor(s32 layerId, s32 x, s32 y, s32 width, s32 height) {
         transformIndex = 2;
     }
     transform = &_spriteWork[transformIndex];
-    layer = GSgfxLayerFindByID(targetLayerId);
+    layer = GSgfxLayerFindByID((GSgfxLayerID)targetLayerId);
     _TargetLayer = layer;
     if (layer != NULL) {
         scaleX = transform->scaleX;
@@ -98,7 +98,7 @@ void spriteSetScissor(s32 layerId, s32 x, s32 y, s32 width, s32 height) {
 void spriteClearEnv(s32 layer) {
     GSgfxLayer *temp_r3;
 
-    temp_r3 = GSgfxLayerFindByID(layer);
+    temp_r3 = GSgfxLayerFindByID((GSgfxLayerID)layer);
     _TargetLayer = temp_r3;
     if (temp_r3 != NULL) {
         if ((s32) temp_r3->unk1994 != 1) {
@@ -116,22 +116,17 @@ void spriteClearEnv(s32 layer) {
     }
 }
 
-#pragma opt_propagation off
-static inline void spriteCameraVectors(Vec& eye, Vec& center, Vec& up,
-                                       f32 halfWidth, f32 halfHeight, f32 offsetX, f32 offsetY,
-                                       f32 tangent, f32 targetZ) {
-    f32 distance = halfHeight / tangent;
-    center.z = targetZ;
-    up.x = 0.0f;
-    offsetY = halfHeight - offsetY;
-    eye.z = distance;
-    f32 x = halfWidth - offsetX;
-    up.y = -1.0f;
-    eye.x = x;
-    eye.y = offsetY;
-    center.x = x;
-    center.y = offsetY;
-    up.z = 0.0f;
+static inline void setCameraVector(Vec& v, f32 x, f32 y, f32 z) {
+    v.x = x;
+    v.y = y;
+    v.z = z;
+}
+
+
+static inline s16 spriteWorkIndex(s32 layerId) {
+    if (layerId == floorGetMenuLayerID()) return 0;
+    if (layerId == GS_LAYER_MENU) return 1;
+    return 2;
 }
 
 void spriteSetEnv(s32 layerId) {
@@ -143,7 +138,6 @@ void spriteSetEnv(s32 layerId) {
     f32 viewWidth;
     f32 viewHeight;
     f32 viewAngle;
-    s16 transformIndex;
     SpriteMatrixFrame *temp_r3_2;
     SpriteMatrixFrame *temp_r3_4;
     f32 (*temp_r3_3)[4];
@@ -153,33 +147,19 @@ void spriteSetEnv(s32 layerId) {
     SpriteMatrixStack *temp_r31_4;
     GSgfxLayer *layer;
 
-    s32 menuLayer = floorGetMenuLayerID();
-    s32 targetLayer = layerId;
-    if (layerId == menuLayer) {
-        transformIndex = 0;
-    } else if (layerId == 7) {
-        transformIndex = 1;
-    } else {
-        transformIndex = 2;
-    }
-    transform = &_spriteWork[transformIndex];
-    layer = GSgfxLayerFindByID(targetLayer);
-    _TargetLayer = layer;
+    transform = &_spriteWork[spriteWorkIndex(layerId)];
+    _TargetLayer = GSgfxLayerFindByID((GSgfxLayerID)layerId);
+    layer = _TargetLayer;
     if (layer != NULL) {
-        f32 scaleX, baseWidth, scaleY, baseHeight;
-        baseWidth = 640.0f;
-        scaleX = transform->scaleX;
-        baseHeight = 480.0f;
-        scaleY = transform->scaleY;
-        viewWidth = baseWidth / scaleX;
-        viewHeight = baseHeight / scaleY;
-        f32 half = 0.5f;
-        halfWidth = viewWidth * half;
-        halfHeight = viewHeight * half;
-        viewAngle = 0.2617994f;
-        f32 tangent = (f32)tan(viewAngle);
-        spriteCameraVectors(eye, center, up, halfWidth, halfHeight, transform->offsetX,
-                            transform->offsetY, tangent, 0.0f);
+        viewWidth = 640.0f / transform->scaleX;
+        viewHeight = 480.0f / transform->scaleY;
+        halfWidth = viewWidth / 2.0f;
+        halfHeight = viewHeight / 2.0f;
+        viewAngle = 0.017453292f * 30.0f;
+        f32 tangent = (f32)tan(viewAngle / 2.0f);
+        setCameraVector(eye, halfWidth - transform->offsetX, halfHeight - transform->offsetY, halfHeight / tangent);
+        setCameraVector(center, halfWidth - transform->offsetX, halfHeight - transform->offsetY, 0.0f);
+        setCameraVector(up, 0.0f, -1.0f, 0.0f);
         C_MTXLookAt(view, &eye, &up, &center);
         temp_r31_2 = _TargetLayer;
         GSmtx44Perspective(projection, 30.0f, -(viewWidth / viewHeight), 0.1f, 30000.0f);

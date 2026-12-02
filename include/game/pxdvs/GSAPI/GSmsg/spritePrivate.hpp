@@ -66,10 +66,12 @@ struct GSgfxLayer {
     u8 reserved1998[0x8];
     SpriteMatrixStack* unk19A0;
 };
+enum GSgfxLayerID { GS_LAYER_INVALID = -1, GS_LAYER_MENU = 7, GS_LAYER_AUTO = 255 };
+
 extern "C" {
 extern GSgfxLayer* _TargetLayer;
-GSgfxLayer* GSgfxLayerFindByID(s32);
-s32 floorGetMenuLayerID();
+GSgfxLayer* GSgfxLayerFindByID(GSgfxLayerID);
+GSgfxLayerID floorGetMenuLayerID();
 void GSgfxVideoGetEFBSize(u16*,u16*);
 void GSmtx44Perspective(Mtx44,f32,f32,f32,f32);
 extern Mtx mtxIdent;

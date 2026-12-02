@@ -1360,102 +1360,116 @@ static Pokemon *_menuFightGetPokemonPtr(FIGHT_TRAINER *trainer, u32 index) {
 }
 
 extern "C" void menuFightDrawSecretWazaDoc(tagWINDOW_WORK *window, tagSPRITE_WORK *sprite) {
-    Pokemon *pokemon;
-    s32 item;
+    s16 remaining1;
     s16 half;
-    u32 color;
     u16 waza;
-    tagWINDOW_WORK *source;
-    s32 *selected;
-    s16 label;
-    MENU_WAZA_STATUS *status;
-    item = -1;
-    source = windowSearchID(windowGetParam(window, 0));
-    if (source == 0) return;
-    status = (MENU_WAZA_STATUS *)windowGetAllocPtr(source);
-    if (status == 0) return;
-    selected = (s32 *)windowGetParam(window, 1);
-    if (*selected < 0) return;
-    pokemon = fightOutPokemonGetPokemonPtr(WZ_SLOT(status));
-    if (pokemon == 0) return;
-    waza = pokemonGetStatus(pokemon, 0, 0x7F, (u16)*selected);
-    color = menuSubCalcColor(window, sprite);
+    s32 sel = -1;
+    tagWINDOW_WORK *parent = windowSearchID(windowGetParam(window, 0));
+    if (parent == 0)
+        return;
+    MENU_WAZA_STATUS *work = (MENU_WAZA_STATUS *)windowGetAllocPtr(parent);
+    if (work == 0)
+        return;
+    s32 *pSelect = (s32 *)windowGetParam(window, 1);
+    if (*pSelect < 0)
+        return;
+    Pokemon *pokemon = fightOutPokemonGetPokemonPtr(work->fightPokemon);
+    if (pokemon == 0)
+        return;
+    waza = (u16)pokemonGetStatus(pokemon, 0, 0x7F, (u16)*pSelect);
+    u32 color = menuSubCalcColor(window, sprite);
+
     switch (sprite->id) {
-    case 0x7A: case 0x7B: case 0x7D: case 0x7C:
+    case 0x7a: case 0x7b: case 0x7c: case 0x7d:
         switch (sprite->id) {
-        case 0x7A: item = 0; break;
-        case 0x7B: item = 1; break;
-        case 0x7D: item = 2; break;
-        case 0x7C: item = 3; break;
+        case 0x7a: sel = 0; break;
+        case 0x7b: sel = 1; break;
+        case 0x7d: sel = 2; break;
+        case 0x7c: sel = 3; break;
         }
-        if (item == *selected) winSpriteSetDisp(sprite, 1);
-        else winSpriteSetDisp(sprite, 0);
-        break;
-    case 0x253: case 0x254: case 0x256: case 0x255:
+        if (sel == *pSelect)
+            winSpriteSetDisp(sprite, 1);
+        else
+            winSpriteSetDisp(sprite, 0);
+        return;
+
+    case 0x253: case 0x254: case 0x255: case 0x256:
         switch (sprite->id) {
-        case 0x253: item = 0; break;
-        case 0x254: item = 1; break;
-        case 0x256: item = 2; break;
-        case 0x255: item = 3; break;
+        case 0x253: sel = 0; break;
+        case 0x254: sel = 1; break;
+        case 0x256: sel = 2; break;
+        case 0x255: sel = 3; break;
         }
-        if (item == *selected) winSpriteSetDisp(sprite, 1);
-        else winSpriteSetDisp(sprite, 0);
-        break;
-    case 0x269: case 0x26A: case 0x26C: case 0x26B:
+        if (sel == *pSelect)
+            winSpriteSetDisp(sprite, 1);
+        else
+            winSpriteSetDisp(sprite, 0);
+        return;
+
+    case 0x269: case 0x26a: case 0x26b: case 0x26c:
         switch (sprite->id) {
-        case 0x269: item = 0; break;
-        case 0x26A: item = 1; break;
-        case 0x26C: item = 2; break;
-        case 0x26B: item = 3; break;
+        case 0x269: sel = 0; break;
+        case 0x26a: sel = 1; break;
+        case 0x26c: sel = 2; break;
+        case 0x26b: sel = 3; break;
         }
-        if (item == *selected) winSpriteSetDisp(sprite, 1);
-        else winSpriteSetDisp(sprite, 0);
-        break;
+        if (sel == *pSelect)
+            winSpriteSetDisp(sprite, 1);
+        else
+            winSpriteSetDisp(sprite, 0);
+        return;
+
     case 0x79: case 0x252: case 0x268: {
-        u16 type = status->entries[*selected].type;
-        windowDrawSprite(0, 0, window, zokuseiBiosGetSpriteID(type), 0, winSpriteGetLayerID(window, sprite));
-        break;
+        u16 zokuseiId = work->entries[*pSelect].type;
+        windowDrawSprite(0, 0, window, zokuseiBiosGetSpriteID(zokuseiId), 0, winSpriteGetLayerID(window, sprite));
+        return;
     }
-    case 0x81: case 0x25B: case 0x271: {
-        u32 message = (u32)wazaGetStatus(0, waza, 0x22, 0);
-        GSmsgPrintRect(winSpriteGetLayerID(window, sprite), 0, 0, sprite->width, sprite->height, color, message);
-        break;
+
+    case 0x81: case 0x25b: case 0x271: {
+        s32 descID = (u32)wazaGetStatus(0, waza, 0x22, 0);
+        GSmsgPrintRect(winSpriteGetLayerID(window, sprite), 0, 0, sprite->width, sprite->height, color, descID);
+        return;
     }
-    case 0x7F: case 0x25A: case 0x270: {
-        u32 power = (u32)wazaGetStatus(0, waza, 6, 0);
-        if (power <= 1) {
-            GSmsgPrintRight(winSpriteGetLayerID(window, sprite), 0, 0, sprite->width, sprite->height, color, 0x3AF6);
-        } else {
-            msgctrlSetValue(0x5F, power);
-            GSmsgPrintRight(winSpriteGetLayerID(window, sprite), 0, 0, sprite->width, sprite->height, color, 0x4351);
-        }
-        break;
-    }
-    case 0x7E: case 0x259: case 0x26F: {
-        u32 accuracy = (u32)wazaGetStatus(0, waza, 7, 0);
+
+    case 0x7f: case 0x25a: case 0x270: {
+        u32 accuracy = (u32)wazaGetStatus(0, waza, 6, 0);
         if (accuracy <= 1) {
             GSmsgPrintRight(winSpriteGetLayerID(window, sprite), 0, 0, sprite->width, sprite->height, color, 0x3AF6);
         } else {
             msgctrlSetValue(0x5F, accuracy);
             GSmsgPrintRight(winSpriteGetLayerID(window, sprite), 0, 0, sprite->width, sprite->height, color, 0x4351);
         }
-        break;
+        return;
     }
-    case 0x80: case 0x257: case 0x26D:
-        msgctrlSetValue(0x37, (u32)status->entries[*selected].name);
+
+    case 0x7e: case 0x259: case 0x26f: {
+        u32 power = (u32)wazaGetStatus(0, waza, 7, 0);
+        if (power <= 1) {
+            GSmsgPrintRight(winSpriteGetLayerID(window, sprite), 0, 0, sprite->width, sprite->height, color, 0x3AF6);
+        } else {
+            msgctrlSetValue(0x5F, power);
+            GSmsgPrintRight(winSpriteGetLayerID(window, sprite), 0, 0, sprite->width, sprite->height, color, 0x4351);
+        }
+        return;
+    }
+
+    case 0x80: case 0x257: case 0x26d:
+        msgctrlSetValue(0x37, (u32)work->entries[*pSelect].name);
         GSmsgPrint2(winSpriteGetLayerID(window, sprite), 0, 0, color, 0x4276);
-        break;
-    case 0x82: case 0x258: case 0x26E: {
-        label = GSmsgGetRect(0x42D1) >> 16;
-        s16 width = sprite->width - label;
+        return;
+
+    case 0x82: case 0x258: case 0x26e: {
+        s16 width1 = (s16)(GSmsgGetRect(0x42D1) >> 16);
+        remaining1 = (s16)(sprite->width - width1);
         GSmsgPrint2(winSpriteGetLayerID(window, sprite), 0, 0, color, 0x42D1);
-        half = (s16)((width - (s16)(GSmsgGetRect(0x42C4) >> 16)) / 2);
-        GSmsgPrint2(winSpriteGetLayerID(window, sprite), label + half, 0, color, 0x42C4);
-        msgctrlSetValue(0x5F, status->entries[*selected].currentPP);
-        GSmsgPrintRect(winSpriteGetLayerID(window, sprite), label, 0, half, sprite->height, color, 0x4357);
-        msgctrlSetValue(0x5F, status->entries[*selected].maxPP);
-        GSmsgPrintRect(winSpriteGetLayerID(window, sprite), label, 0, width, sprite->height, color, 0x4357);
-        break;
+        s16 width2 = (s16)(GSmsgGetRect(0x42C4) >> 16);
+        half = (s16)((remaining1 - width2) / 2);
+        GSmsgPrint2(winSpriteGetLayerID(window, sprite), width1 + half, 0, color, 0x42C4);
+        msgctrlSetValue(0x5F, work->entries[*pSelect].currentPP);
+        GSmsgPrintRect(winSpriteGetLayerID(window, sprite), width1, 0, half, sprite->height, color, 0x4357);
+        msgctrlSetValue(0x5F, work->entries[*pSelect].maxPP);
+        GSmsgPrintRect(winSpriteGetLayerID(window, sprite), width1, 0, remaining1, sprite->height, color, 0x4357);
+        return;
     }
     }
 }

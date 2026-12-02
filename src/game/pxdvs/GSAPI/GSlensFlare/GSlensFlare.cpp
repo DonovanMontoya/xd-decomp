@@ -1,66 +1,23 @@
 #include <game/pxdvs/GSAPI/GSlensFlare/GSlensFlarePrivate.hpp>
 #include <libc/string.h>
 #include <dolphin/os/OSFastCast.h>
+#include <dolphin/gx/GXVert.h>
 
 static LensFlareWork* _lfLensFlarePtrs[4];
 static u8 gModuleInited;
-static inline Vec* lensVec(GSvec* value) { return (Vec*)value; }
 static inline void lensCopy(GSvec* out,const GSvec* in) {
     out->param1=in->param1; out->param2=in->param2; out->param3=in->param3;
 }
-static inline void lensSet(GSvec& out,f32 x,f32 y,f32 z) {
-    out.param1=x; out.param2=y; out.param3=z;
-}
+
 struct LensVector : GSvec {
     LensVector() {}
-    LensVector(const LensVector& value) { lensCopy(this,&value); }
+    LensVector(const LensVector& value) { lensCopy(this, &value); }
 };
-static inline void lensAssign(GSvec& out,const GSvec& value) { lensCopy(&out,&value); }
-static inline LensVector lensScale(const GSvec& value, f32 scale) {
-    LensVector result;
-    PSVECScale((const Vec*)&value,(Vec*)&result,scale);
-    return result;
-}
-static inline LensVector lensSubtract(const GSvec& value, LensVector other) {
-    LensVector result;
-    PSVECSubtract((const Vec*)&value,(const Vec*)&other,(Vec*)&result);
-    return result;
-}
-static inline LensVector lensAdd(const GSvec& value, LensVector other) {
-    LensVector result;
-    PSVECAdd((const Vec*)&value,(const Vec*)&other,(Vec*)&result);
-    return result;
-}
-static inline f32 lensU8(u8 v) { return __OSu8tof32(&v); }
-static inline f32 lensU16(u16 v) { return __OSu16tof32(&v); }
-static inline f32 lensClamp(f32 value) {
-    if (value < 0.0f) value=0.0f;
-    else if (value > 1.0f) value=1.0f;
-    return value;
-}
 static inline void lensIdentity(GSgfxLayer* layer) {
     GSgfxMatrixStack* stack=layer->matrixStack;
     memcpy(stack->current->matrix,mtxIdent,0x30);
     stack->current->flags |= 1;
 }
-static inline void lensPosition(f32 x,f32 y,f32 z) {
-    *(volatile f32*)0xCC008000=x;
-    *(volatile f32*)0xCC008000=y;
-    *(volatile f32*)0xCC008000=z;
-}
-static inline void lensColor(const u8* color) {
-    *(volatile u8*)0xCC008000=color[0];
-    *(volatile u8*)0xCC008000=color[1];
-    *(volatile u8*)0xCC008000=color[2];
-    *(volatile u8*)0xCC008000=color[3];
-}
-static inline void lensTintColor(s32 intensity,u8 alpha) {
-    *(volatile u8*)0xCC008000=intensity;
-    *(volatile u8*)0xCC008000=intensity;
-    *(volatile u8*)0xCC008000=intensity;
-    *(volatile u8*)0xCC008000=alpha;
-}
-static inline void lensVertex(f32 x,f32 y,const u8* color,f32 z){lensPosition(x,y,z);lensColor(color);}
 static inline void lensPrepare(GSgfxLayer* layer,s32 layerID,Mtx44 projection) {
     GScameraLoadActiveCameraMatrix(layerID);
     GSmtx44Ortho(projection,0.0f,480.0f,0.0f,640.0f,0.0f,-30000.0f);
@@ -95,6 +52,7 @@ static inline void lensPrepare(GSgfxLayer* layer,s32 layerID,Mtx44 projection) {
     layer->field170C|=1; layer->field16A8|=0x40;
     layer->field17C4|=1; layer->field1760|=0x40;
 }
+
 extern "C" {
 void GSlensFlareSetVisible(u32 id,bool visible) {
     if (gModuleInited && id) {
@@ -164,236 +122,332 @@ void GSlensFlareInit() {
         gModuleInited=1;
     }
 }
-static void _lensFlareRender__FP10GSgfxLayer14GSgfxLayerPass(GSgfxLayer* layer,s32 pass) {
-    register f32 zero=0.0f,one=1.0f,width=640.0f,height=480.0f;
-    f32 centerX,centerY;
-    s32 layerID=layer->id;
-    u8 cameraReady=0, layerReady=0;
-    Mtx44 projectionMatrix;
-    Mtx rotationNegative,rotationPositive;
-    GSvec projected,screen,offset,up,right,cameraPosition;
-    GSvec copied0,copied1,copied2,copied3;
-    GSvec result0,result1,result2,result3;
-    GSvec scaled0,scaled1,scaled2,scaled3;
-    if (pass!=1 || (layerID!=6 && layerID!=5)) return;
-    for (u16 i=0;i<4;i++) {
-        LensFlareWork* flare=_lfLensFlarePtrs[i];
-        if (!flare || !flare->visible) continue;
-        LensHeader* header=flare->header;
-        if (layer->mode==1 && !(header->flags&8)) continue;
+}
+
+enum GSlensFlareFlags {
+    LF_SCALE_RELATIVE_TO_SUN = 0x1,
+    LF_ROTATE_ELEMENTS = 0x2,
+    LF_REVERSE_ROTATION = 0x4,
+    // Set when the flare layer follows the flare's visibility.
+    LF_SYNC_LAYER = 0x8,
+    LF_TEST_OCCLUSION = 0x10,
+    LF_SAMPLE_OCCLUSION = 0x20
+};
+
+enum GSlensFlareElementFlags {
+    LF_ELEMENT_SUN = 0x1,
+    LF_ELEMENT_BLUE_CHANNEL = 0x2
+};
+
+static const f32 LF_SCREEN_WIDTH = 640.0f;
+static const f32 LF_SCREEN_HEIGHT = 480.0f;
+static const f32 LF_SCALE_REFERENCE_RADIUS = 800.0f;
+
+// Sample the sun and four rays along the camera up and right axes.
+static const u16 LF_SAMPLES_PER_DIRECTION = 5;
+static const u16 LF_CENTER_SAMPLE = 4 * LF_SAMPLES_PER_DIRECTION;
+static const u16 LF_SAMPLE_COUNT = LF_CENTER_SAMPLE + 1;
+static const f32 LF_CENTER_WEIGHT = 2.0f;
+
+static inline LensVector LensScale(const GSvec &value, f32 scale)
+{
+    LensVector result;
+    PSVECScale((const Vec *)&value, (Vec *)&result, scale);
+    return result;
+}
+static inline void LensAdd(GSvec& out, const GSvec &a, const GSvec &b)
+{
+    GSvec result;
+    PSVECAdd((const Vec *)&a, (const Vec *)&b, (Vec *)&result);
+    lensCopy(&out, &result);
+}
+static inline void LensSubtract(GSvec& out, const GSvec &a, const GSvec &b)
+{
+    GSvec result;
+    PSVECSubtract((const Vec *)&a, (const Vec *)&b, (Vec *)&result);
+    lensCopy(&out, &result);
+}
+static inline f32 LensMagnitude(const GSvec &value)
+{
+    return PSVECMag((const Vec *)&value);
+}
+static inline f32 LensColorComponent(u8 component)
+{
+    return __OSu8tof32(&component);
+}
+static inline u8 LensColorByte(f32 component)
+{
+    return __OSf32tou8(component);
+}
+static inline f32 LensSampleIndex(u16 index)
+{
+    return __OSu16tof32(&index);
+}
+static inline void LensTranslate(GSgfxMatrixStack *stack, f32 x, f32 y, f32 z)
+{
+    PSMTXTransApply(stack->current->matrix, stack->current->matrix, x, y, z);
+    stack->current->flags |= 1;
+}
+static inline void LensRotate(GSgfxMatrixStack *stack, f32 x, f32 y, f32 z)
+{
+    Mtx rotation;
+    PSMTXRotRad(rotation, 'X', x);
+    PSMTXConcat(stack->current->matrix, rotation, stack->current->matrix);
+    PSMTXRotRad(rotation, 'Y', y);
+    PSMTXConcat(stack->current->matrix, rotation, stack->current->matrix);
+    PSMTXRotRad(rotation, 'Z', z);
+    PSMTXConcat(stack->current->matrix, rotation, stack->current->matrix);
+    stack->current->flags |= 1;
+}
+
+// Emits one corner of the screen-space glare quad together with its colour.
+static inline void DrawGlareVertex(f32 x, f32 y, s32 color, const f32 &intensity, f32 visibility, f32 zero, f32 gain, f32 rounding)
+{
+    GXPosition3f32(x, y, zero);
+    f32 alpha = gain * intensity;
+    alpha = alpha * visibility + rounding;
+    GXColor4u8(color, color, color, LensColorByte(alpha));
+}
+
+extern "C" {
+static void _lensFlareRender__FP10GSgfxLayer14GSgfxLayerPass(GSgfxLayer *layer, s32 pass)
+{
+    s32 layerID = layer->id;
+    bool cameraReady = false;
+    bool renderStateReady = false;
+    GSvec projectedPosition, screenOffset, elementOffset, cameraUp, cameraRight, cameraPosition;
+    f32 screenCenterX, screenCenterY;
+    if (pass != 1 || (layerID != 6 && layerID != 5))
+        return;
+    for (u16 flareIndex = 0; flareIndex < 4; ++flareIndex) {
+        LensFlareWork *flare = _lfLensFlarePtrs[flareIndex];
+        if (!flare || !flare->visible)
+            continue;
+        LensHeader *data = flare->header;
+        f32 left, top, right, size, strength, distance, sampleStep, visibility, sunSize, scaleRadius, sizeParameter;
+        if (layer->mode == 1 && !(data->flags & LF_SYNC_LAYER))
+            continue;
         if (!cameraReady) {
-            void* camera=GScameraGetActiveCamera();
-            if (!camera) return;
+            void *camera = GScameraGetActiveCamera();
+            if (!camera)
+                return;
             GScameraLoadActiveCameraMatrix(-1);
-            f32 (*matrix)[4]=GScameraGetMatrixPtr(camera);
-            GScameraGetPosition(camera,&cameraPosition);
-            f32 upY=matrix[1][1],upZ=matrix[2][1],upX=matrix[0][1];
-            centerX=320.0f;centerY=240.0f;
-            lensSet(up,upX,upY,upZ);
-            f32 rightY=matrix[1][0],rightZ=matrix[2][0],rightX=matrix[0][0];
-            lensSet(right,rightX,rightY,rightZ);
-            GSgfxProjectSetupParameters(); cameraReady=1;
+            f32 (*cameraMatrix)[4] = GScameraGetMatrixPtr(camera);
+            GScameraGetPosition(camera, &cameraPosition);
+            f32 upY = cameraMatrix[1][1], upZ = cameraMatrix[2][1];
+            cameraUp.param1 = cameraMatrix[0][1];
+            cameraUp.param2 = upY;
+            cameraUp.param3 = upZ;
+            screenCenterX = LF_SCREEN_WIDTH * 0.5f;
+            screenCenterY = LF_SCREEN_HEIGHT * 0.5f;
+            f32 rightY = cameraMatrix[1][0], rightZ = cameraMatrix[2][0];
+            cameraRight.param1 = cameraMatrix[0][0];
+            cameraRight.param2 = rightY;
+            cameraRight.param3 = rightZ;
+            GSgfxProjectSetupParameters();
+            cameraReady = true;
         }
-
-        s32 projection=GSgfxProjectFast(&flare->sun,&projected);
-        if (!projection) continue;
-        f32 sx=projected.param1-centerX;f32 sy=projected.param2-centerY;
-        screen.param3=0.0f;screen.param1=sx;screen.param2=sy;
-        f32 distance=PSVECMag(lensVec(&screen));
-        if (distance>(f32)header->outerRadius) continue;
-        f32 occlusion=1.0f;
-        if (header->flags&0x10) {
-            if (header->flags&0x20) {
-                GSvec points[21]; u8 blocked[21];
-                f32 step=0.2f*header->sampleRadius;
-                for (u16 j=0;j<5;j++) {
-                    f32 spread=step*lensU16(j);
-                    {
-                      PSVECScale(lensVec(&up),lensVec(&scaled0),spread);
-                      lensCopy(&copied0,&scaled0);
-                      PSVECSubtract(lensVec(&flare->sun),lensVec(&copied0),lensVec(&result0));
-                      lensCopy(&points[j],&result0); }
-                    {
-                      PSVECScale(lensVec(&up),lensVec(&scaled1),spread);
-                      lensCopy(&copied1,&scaled1);
-                      PSVECAdd(lensVec(&flare->sun),lensVec(&copied1),lensVec(&result1));
-                      lensCopy(&points[j+5],&result1); }
-                    {
-                      PSVECScale(lensVec(&right),lensVec(&scaled2),spread);
-                      lensCopy(&copied2,&scaled2);
-                      PSVECSubtract(lensVec(&flare->sun),lensVec(&copied2),lensVec(&result2));
-                      lensCopy(&points[j+10],&result2); }
-                    {
-                      PSVECScale(lensVec(&right),lensVec(&scaled3),spread);
-                      lensCopy(&copied3,&scaled3);
-                      PSVECAdd(lensVec(&flare->sun),lensVec(&copied3),lensVec(&result3));
-                      lensCopy(&points[j+15],&result3); }
-
+        s32 projection = GSgfxProjectFast(&flare->sun, &projectedPosition);
+        if (projection == 0)
+            continue;
+        screenOffset.param1 = projectedPosition.param1 - screenCenterX;
+        screenOffset.param2 = projectedPosition.param2 - screenCenterY;
+        screenOffset.param3 = 0.0f;
+        f32 radius = LensMagnitude(screenOffset);
+        if (radius > (f32)data->outerRadius)
+            continue;
+        visibility = 1.0f;
+        if (data->flags & LF_TEST_OCCLUSION) {
+            if (data->flags & LF_SAMPLE_OCCLUSION) {
+                GSvec samples[LF_SAMPLE_COUNT];
+                u8 blocked[LF_SAMPLE_COUNT];
+                sampleStep = (1.0f / LF_SAMPLES_PER_DIRECTION) * data->sampleRadius;
+                for (u16 sample = 0; sample < LF_SAMPLES_PER_DIRECTION; ++sample) {
+                    distance = sampleStep * LensSampleIndex(sample);
+                    LensSubtract(samples[sample], flare->sun, LensScale(cameraUp, distance));
+                    LensAdd(samples[sample + LF_SAMPLES_PER_DIRECTION], flare->sun, LensScale(cameraUp, distance));
+                    LensSubtract(samples[sample + 2 * LF_SAMPLES_PER_DIRECTION], flare->sun, LensScale(cameraRight, distance));
+                    LensAdd(samples[sample + 3 * LF_SAMPLES_PER_DIRECTION], flare->sun, LensScale(cameraRight, distance));
                 }
-                lensCopy(&points[20],&flare->sun);
-                if (GScolsys2SunArray(blocked,&cameraPosition,points,21)==1) {
-                    f32 visible=blocked[20] ? 0.0f : 2.0f;
-                    for (u16 j=0;j<20;j++) visible += blocked[j] ? 0.0f : 1.0f;
-                    occlusion=visible/22.0f;
+                lensCopy(&samples[LF_CENTER_SAMPLE], &flare->sun);
+                if (GScolsys2SunArray(blocked, &cameraPosition, samples, LF_SAMPLE_COUNT) == true) {
+                    visibility = blocked[LF_CENTER_SAMPLE] ? 0.0f : LF_CENTER_WEIGHT;
+                    for (u16 sample = 0; sample < LF_CENTER_SAMPLE; ++sample)
+                        visibility += blocked[sample] ? 0.0f : 1.0f;
+                    visibility /= LF_CENTER_SAMPLE + LF_CENTER_WEIGHT;
                 }
-            } else if (GScolsys2Sun(&flare->sun,&cameraPosition)==1) continue;
+            } else if (GScolsys2Sun(&flare->sun, &cameraPosition) == true) {
+                continue;
+            }
         }
-        if (!layerReady) { lensPrepare(layer,layerID,projectionMatrix); layerReady=1; }
-        if (projection==2) {
-            f32 sunScale=1.0f;
-            LensElement* sunElement=flare->elements;
-            for (s32 remaining=header->elementCount;remaining--!=0;sunElement++) {
-                if (sunElement->flags&1) { sunScale=sunElement->scale; break; }
+        if (!renderStateReady) {
+            Mtx44 projectionMatrix;
+            lensPrepare(layer, layerID, projectionMatrix);
+            renderStateReady = true;
+        }
+        if (projection == 2) {
+            sunSize = 1.0f;
+            LensElement *sunElement = flare->elements;
+            s32 sunElementCount = data->elementCount;
+            while (sunElementCount != 0) {
+                --sunElementCount;
+                if (sunElement->flags & LF_ELEMENT_SUN) {
+                    sunSize = sunElement->scale;
+                    break;
+                }
+                ++sunElement;
             }
-            f32 scaleDistance=distance;
-            if (distance<header->minDistance) scaleDistance=header->minDistance;
-            f32 radialFade;
-            if (distance<(f32)header->fadeStart) radialFade=1.0f;
-            else {
-                u32 span=header->outerRadius-header->fadeStart;
-                radialFade=((f32)span-(distance-(f32)header->fadeStart))/(f32)span;
-                if(radialFade<0.0f)radialFade=0.0f;
-                else if(radialFade>1.0f)radialFade=1.0f;
+            scaleRadius = radius;
+            if (scaleRadius < data->minDistance)
+                scaleRadius = data->minDistance;
+            if (radius < (f32)data->fadeStart) {
+                strength = 1.0f;
+            } else {
+                u32 fadeRange = data->outerRadius - data->fadeStart;
+                strength = ((f32)fadeRange - (radius - (f32)data->fadeStart)) / (f32)fadeRange;
+                if (strength < 0.0f) strength = 0.0f;
+                else if (strength > 1.0f) strength = 1.0f;
             }
-            f32 scaleFactor=header->scaleFactor;
-            u32 perspective=header->flags&1;
+            u32 relativeScale = data->flags & LF_SCALE_RELATIVE_TO_SUN;
+            sizeParameter = data->scaleFactor;
             layer->setRenderStateAndSelect(GSgfxVFGetPredef(5));
-            LensElement* element=flare->elements;
-            for (s32 remaining=header->elementCount;remaining--!=0;) {
-                if (layer->mode==1 && !(element->flags&2)) { ++element; continue; }
-                GStexture* texture=flare->textures[element->texture];
-                lensIdentity(layer);
-                f32 scale=element->scale;
-                GSgfxMatrixStack::Entry* current;
-                if (element->flags&1) {
-                    GSgfxMatrixStack* stack=layer->matrixStack;
-                    current=stack->current;
-                    PSMTXTransApply(current->matrix,current->matrix,projected.param1,projected.param2,0.0f);
-                    stack->current->flags|=1;
-                } else {
-
-                    PSVECScale(lensVec(&screen),lensVec(&offset),1.0f/element->divisor);
-                    if (perspective) {
-                        f32 adjustment;
-                        if (element->divisor>0.0f && element->divisor<1.0f) adjustment=(1.0f/element->divisor)-1.0f;
-                        else adjustment=1.0f-(1.0f/element->divisor);
-                        scale *= 1.0f+(f32)(adjustment*(800.0f/scaleDistance)*((scaleFactor/sunScale)-1.0f));
-                    } else scale *= 1.0f+(((scaleFactor-1.0f)*PSVECMag(lensVec(&offset)))/800.0f);
-                    GSgfxMatrixStack* stack=layer->matrixStack;
-                    current=stack->current;
-                    PSMTXTransApply(current->matrix,current->matrix,offset.param1+centerX,offset.param2+centerY,0.0f);
-                    stack->current->flags|=1;
+            LensElement *element = flare->elements;
+            s32 elementCount = data->elementCount;
+            while (elementCount-- != 0) {
+                if (layer->mode == 1 && !(element->flags & LF_ELEMENT_BLUE_CHANNEL)) {
+                    ++element;
+                    continue;
                 }
-                f32 left=-(scale*(f32)(GStextureGetXsize(texture)>>1));
-                f32 top=-(scale*(f32)(GStextureGetYsize(texture)>>1));
-                f32 rightEdge=scale*(f32)(GStextureGetXsize(texture)>>1);
-                f32 bottom=scale*(f32)(GStextureGetYsize(texture)>>1);
-                if (header->flags&2) {
-                    if (header->flags&4) {
-                        f32 rotation=(f32)atan2(screen.param2,screen.param1);
-                        GSgfxMatrixStack* stack=layer->matrixStack;
-
-                        PSMTXRotRad(rotationNegative,'X',0.0f); current=stack->current;
-                        PSMTXConcat(current->matrix,rotationNegative,current->matrix);
-                        PSMTXRotRad(rotationNegative,'Y',0.0f); current=stack->current;
-                        PSMTXConcat(current->matrix,rotationNegative,current->matrix);
-                        PSMTXRotRad(rotationNegative,'Z',-rotation); current=stack->current;
-                        PSMTXConcat(current->matrix,rotationNegative,current->matrix);
-                        stack->current->flags|=1;
+                GStexture *texture = flare->textures[element->texture];
+                lensIdentity(layer);
+                size = element->scale;
+                if (element->flags & LF_ELEMENT_SUN) {
+                    LensTranslate(layer->matrixStack, projectedPosition.param1, projectedPosition.param2, 0.0f);
+                } else {
+                    PSVECScale((const Vec *)&screenOffset, (Vec *)&elementOffset, 1.0f / element->divisor);
+                    if (relativeScale) {
+                        f32 displacement;
+                        if (element->divisor > 0.0f && element->divisor < 1.0f)
+                            displacement = 1.0f / element->divisor - 1.0f;
+                        else
+                            displacement = 1.0f - 1.0f / element->divisor;
+                        displacement *= LF_SCALE_REFERENCE_RADIUS / scaleRadius;
+                        displacement *= sizeParameter / sunSize - 1.0f;
+                        size *= 1.0f + displacement;
                     } else {
-                        f32 rotation=(f32)atan2(screen.param2,screen.param1);
-                        GSgfxMatrixStack* stack=layer->matrixStack;
-
-                        PSMTXRotRad(rotationPositive,'X',0.0f); current=stack->current;
-                        PSMTXConcat(current->matrix,rotationPositive,current->matrix);
-                        PSMTXRotRad(rotationPositive,'Y',0.0f); current=stack->current;
-                        PSMTXConcat(current->matrix,rotationPositive,current->matrix);
-                        PSMTXRotRad(rotationPositive,'Z',rotation); current=stack->current;
-                        PSMTXConcat(current->matrix,rotationPositive,current->matrix);
-                        stack->current->flags|=1;
+                        size *= 1.0f + ((sizeParameter - 1.0f) * LensMagnitude(elementOffset)) / LF_SCALE_REFERENCE_RADIUS;
+                    }
+                    LensTranslate(layer->matrixStack, elementOffset.param1 + screenCenterX, elementOffset.param2 + screenCenterY, 0.0f);
+                }
+                left = -(size * (GStextureGetXsize(texture) >> 1));
+                top = -(size * (GStextureGetYsize(texture) >> 1));
+                right = size * (GStextureGetXsize(texture) >> 1);
+                f32 bottom = size * (GStextureGetYsize(texture) >> 1);
+                if (data->flags & LF_ROTATE_ELEMENTS) {
+                    if (data->flags & LF_REVERSE_ROTATION) {
+                        f32 angle = (f32)atan2(screenOffset.param2, screenOffset.param1);
+                        LensRotate(layer->matrixStack, 0.0f, 0.0f, -angle);
+                    } else {
+                        f32 angle = (f32)atan2(screenOffset.param2, screenOffset.param1);
+                        LensRotate(layer->matrixStack, 0.0f, 0.0f, angle);
                     }
                 }
-                u8 color[4];
-                color[0]=__OSf32tou8(radialFade*lensU8(element->color[0]));
-                color[1]=__OSf32tou8(radialFade*lensU8(element->color[1]));
-                color[2]=__OSf32tou8(radialFade*lensU8(element->color[2]));
-                color[3]=__OSf32tou8(occlusion*(flare->alpha*(radialFade*lensU8(element->color[3])))+0.5f);
+                f32 redValue = strength * LensColorComponent(element->color[0]);
+                u8 red = LensColorByte(redValue);
+                f32 greenValue = strength * LensColorComponent(element->color[1]);
+                u8 green = LensColorByte(greenValue);
+                f32 blueValue = strength * LensColorComponent(element->color[2]);
+                u8 blue = LensColorByte(blueValue);
+                f32 alphaValue = visibility * (flare->alpha * (strength * LensColorComponent(element->color[3]))) + 0.5f;
+                u8 alpha = LensColorByte(alphaValue);
                 if (layer->field1740!=texture || layer->field17F8!=texture || texture->dirty) {
                     layer->field1740=texture; layer->field173C|=1;
                     layer->field17F8=texture; layer->field17F4|=1;
                 }
                 layer->beginSurface(4);
-                lensVertex(left,top,color,zero); *(volatile f32*)0xCC008000=zero; *(volatile f32*)0xCC008000=zero;
-                lensVertex(rightEdge,top,color,zero); *(volatile f32*)0xCC008000=one; *(volatile f32*)0xCC008000=zero;
-                lensVertex(left,bottom,color,zero); *(volatile f32*)0xCC008000=zero; *(volatile f32*)0xCC008000=one;
-                lensVertex(rightEdge,bottom,color,zero); *(volatile f32*)0xCC008000=one; *(volatile f32*)0xCC008000=one;
+                f32 zero = 0.0f, one = 1.0f;
+                GXPosition3f32(left, top, zero);
+                GXColor4u8(red, green, blue, alpha);
+                GXTexCoord2f32(zero, zero);
+                GXPosition3f32(right, top, zero);
+                GXColor4u8(red, green, blue, alpha);
+                GXTexCoord2f32(one, zero);
+                GXPosition3f32(left, bottom, zero);
+                GXColor4u8(red, green, blue, alpha);
+                GXTexCoord2f32(zero, one);
+                GXPosition3f32(right, bottom, zero);
+                GXColor4u8(red, green, blue, alpha);
+                GXTexCoord2f32(one, one);
                 layer->endSurface();
                 ++element;
             }
-            if (layer->mode==0) {
-                if (distance < (f32)header->fadeStart) {
-                    f32 fade;
-                    if (distance < (f32)header->fadePeak) fade=header->frontTint;
-                    else {
-                        u32 span=header->fadeStart-header->fadePeak;
-                        fade=lensClamp(header->frontTint * (((f32)span-(distance-(f32)header->fadePeak))/(f32)span));
-                    }
-                    s32 intensity=(s32)(255.0f*fade);
-                    layer->setRenderStateAndSelect(GSgfxVFGetPredef(0));
-                    lensIdentity(layer);
-                    layer->beginSurface(4);
-                    u8 alpha;
-                    lensPosition(zero,zero,zero);
-                    alpha=__OSf32tou8((255.0f*flare->alpha*occlusion)+0.5f);
-                    lensTintColor(intensity,alpha);
-                    lensPosition(width,zero,zero);
-                    alpha=__OSf32tou8((255.0f*flare->alpha*occlusion)+0.5f);
-                    lensTintColor(intensity,alpha);
-                    lensPosition(zero,height,zero);
-                    alpha=__OSf32tou8((255.0f*flare->alpha*occlusion)+0.5f);
-                    lensTintColor(intensity,alpha);
-                    lensPosition(width,height,zero);
-                    alpha=__OSf32tou8((255.0f*flare->alpha*occlusion)+0.5f);
-                    lensTintColor(intensity,alpha);
-                    layer->endSurface();
-                }
+
+            if (layer->mode != 0)
+                continue;
+            if (!(radius < (f32)data->fadeStart))
+                continue;
+
+            f32 glareStrength;
+            if (radius < (f32)data->fadePeak) {
+                glareStrength = data->frontTint;
+            } else {
+                u32 glareRange = data->fadeStart - data->fadePeak;
+                glareStrength = data->frontTint * (((f32)glareRange - (radius - (f32)data->fadePeak)) / (f32)glareRange);
+                if (glareStrength < 0.0f) glareStrength = 0.0f;
+                else if (glareStrength > 1.0f) glareStrength = 1.0f;
             }
-        } else if (layer->mode==0) {
-            PSVECSubtract(lensVec(&cameraPosition),lensVec(&flare->sun),lensVec(&screen));
-            PSVECAdd(lensVec(&cameraPosition),lensVec(&screen),lensVec(&screen));
-            if (GSgfxProjectFast(&screen,&projected)==2) {
-                f32 sx=projected.param1-centerX;f32 sy=projected.param2-centerY;
-                screen.param3=0.0f;screen.param1=sx;screen.param2=sy;
-                f32 backDistance=PSVECMag(lensVec(&screen));
-                if (backDistance>0.00001f && backDistance<(f32)header->outerRadius) {
-                    if (backDistance < (f32)header->fadeStart) {
-                        f32 fade;
-                        if (backDistance < (f32)header->fadePeak) fade=header->backTint;
-                        else {
-                            u32 span=header->fadeStart-header->fadePeak;
-                            fade=lensClamp(header->backTint * (((f32)span-(backDistance-(f32)header->fadePeak))/(f32)span));
-                        }
-                        s32 intensity=(s32)(255.0f*fade);
-                        layer->setRenderStateAndSelect(GSgfxVFGetPredef(0));
-                        lensIdentity(layer);
-                        layer->beginSurface(4);
-                        u8 alpha;
-                        lensPosition(zero,zero,zero);
-                        alpha=__OSf32tou8((255.0f*flare->alpha*occlusion)+0.5f);
-                        lensTintColor(intensity,alpha);
-                        lensPosition(width,zero,zero);
-                        alpha=__OSf32tou8((255.0f*flare->alpha*occlusion)+0.5f);
-                        lensTintColor(intensity,alpha);
-                        lensPosition(zero,height,zero);
-                        alpha=__OSf32tou8((255.0f*flare->alpha*occlusion)+0.5f);
-                        lensTintColor(intensity,alpha);
-                        lensPosition(width,height,zero);
-                        alpha=__OSf32tou8((255.0f*flare->alpha*occlusion)+0.5f);
-                        lensTintColor(intensity,alpha);
-                        layer->endSurface();
-                    }
-                }
+            s32 glareColor = (s32)(255.0f * glareStrength);
+            layer->setRenderStateAndSelect(GSgfxVFGetPredef(0));
+            lensIdentity(layer);
+            layer->beginSurface(4);
+            f32 zero = 0.0f, gain = 255.0f, rounding = 0.5f, width = LF_SCREEN_WIDTH, height = LF_SCREEN_HEIGHT;
+            DrawGlareVertex(zero, zero, glareColor, flare->alpha, visibility, zero, gain, rounding);
+            DrawGlareVertex(width, zero, glareColor, flare->alpha, visibility, zero, gain, rounding);
+            DrawGlareVertex(zero, height, glareColor, flare->alpha, visibility, zero, gain, rounding);
+            DrawGlareVertex(width, height, glareColor, flare->alpha, visibility, zero, gain, rounding);
+            s32 surfaces = 1;
+            while (surfaces-- > 0)
+                layer->endSurface();
+
+        } else {
+            if (layer->mode != 0)
+                continue;
+            PSVECSubtract((const Vec *)&cameraPosition, (const Vec *)&flare->sun, (Vec *)&screenOffset);
+            PSVECAdd((const Vec *)&cameraPosition, (const Vec *)&screenOffset, (Vec *)&screenOffset);
+            if (GSgfxProjectFast(&screenOffset, &projectedPosition) != 2)
+                continue;
+            screenOffset.param1 = projectedPosition.param1 - screenCenterX;
+            screenOffset.param2 = projectedPosition.param2 - screenCenterY;
+            screenOffset.param3 = 0.0f;
+            f32 reflectedRadius = LensMagnitude(screenOffset);
+            if (!(reflectedRadius > 0.00001f))
+                continue;
+            if (!(reflectedRadius < (f32)data->outerRadius))
+                continue;
+            if (!(reflectedRadius < (f32)data->fadeStart))
+                continue;
+
+            f32 glareStrength;
+            if (reflectedRadius < (f32)data->fadePeak) {
+                glareStrength = data->backTint;
+            } else {
+                u32 glareRange = data->fadeStart - data->fadePeak;
+                glareStrength = data->backTint * (((f32)glareRange - (reflectedRadius - (f32)data->fadePeak)) / (f32)glareRange);
+                if (glareStrength < 0.0f) glareStrength = 0.0f;
+                else if (glareStrength > 1.0f) glareStrength = 1.0f;
             }
+            s32 glareColor = (s32)(255.0f * glareStrength);
+            layer->setRenderStateAndSelect(GSgfxVFGetPredef(0));
+            lensIdentity(layer);
+            layer->beginSurface(4);
+            f32 zero = 0.0f, gain = 255.0f, rounding = 0.5f, width = LF_SCREEN_WIDTH, height = LF_SCREEN_HEIGHT;
+            DrawGlareVertex(zero, zero, glareColor, flare->alpha, visibility, zero, gain, rounding);
+            DrawGlareVertex(width, zero, glareColor, flare->alpha, visibility, zero, gain, rounding);
+            DrawGlareVertex(zero, height, glareColor, flare->alpha, visibility, zero, gain, rounding);
+            DrawGlareVertex(width, height, glareColor, flare->alpha, visibility, zero, gain, rounding);
+            s32 surfaces = 1;
+            while (surfaces-- > 0)
+                layer->endSurface();
         }
     }
 }

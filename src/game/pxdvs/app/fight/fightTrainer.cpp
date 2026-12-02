@@ -1843,7 +1843,8 @@ static void _fightTrainerCreateRndCheckRare(Hero* hero, bool rare) {
 
 extern "C" {
 
-void fightTrainerCreateFightTrainerDataIdToHero(u16 id, s32 allowNoAi, Hero* hero, u16 encountId_in) {
+#pragma opt_propagation off
+void fightTrainerCreateFightTrainerDataIdToHero(u16 trainerId, s32 controller, Hero* destination, u16 encounterId) {
     u8 i;
     Hero* player;
     u32 num;
@@ -1853,7 +1854,10 @@ void fightTrainerCreateFightTrainerDataIdToHero(u16 id, s32 allowNoAi, Hero* her
     u16 item;
     Pokemon* p;
     u16* name;
-    u16 encountId = encountId_in;
+    u16 encountId = encounterId;
+    u16 id = trainerId;
+    s32 allowNoAi = controller;
+    Hero* hero = destination;
 
     if (encountId == 0) {
         encountId = fightGetFightEncountDataId();
@@ -1977,6 +1981,7 @@ void fightTrainerCreateFightTrainerDataIdToHero(u16 id, s32 allowNoAi, Hero* her
     heroSetStatus(hero, 0x15, 0);
     heroSetStatus(hero, 0x16, 0);
 }
+#pragma opt_propagation reset
 
 void fightTrainerSortFightTrainerDataIdToHeroTemotiPokemon(FightTrainer* trainer, u16 num, u32 mode) {
     Pokemon* ary[6];

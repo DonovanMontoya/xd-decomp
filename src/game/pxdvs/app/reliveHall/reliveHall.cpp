@@ -39,7 +39,15 @@ extern RELIVEHALLDATA *relivehall_data;
 }
 
 extern "C" void reliveHallInfomationPokemonDP0(Pokemon*);
-static inline s32 _aisyouLevel(s32);
+enum ReliveHallAisyou {
+    RELIVE_HALL_AISYOU_MISSING = -1,
+    RELIVE_HALL_AISYOU_POOR = 0,
+    RELIVE_HALL_AISYOU_GOOD = 1,
+    RELIVE_HALL_AISYOU_BEST = 2,
+    RELIVE_HALL_AISYOU_UNKNOWN = 123
+};
+
+ReliveHallAisyou reliveHallPokemonToAisyou(Pokemon*, Pokemon*);
 
 namespace {
 s32 _heroCallBackHandle;
@@ -48,41 +56,6 @@ s32 _tempoBase[5] = {0, 5, 14, 27, 48};
 s32 _tempoGood[5] = {0, 6, 6, 6, 12};
 s32 _tempoNormal[5] = {0, 2, 2, 2, 4};
 s32 _bonusStageBonusTbl[10] = {0, 0, 1, 5, 10, 15, 25, 35, 50, 100};
-}
-
-#define AISYOU_BODY(LOADS)                                                    \
-    Pokemon *p[2];                                                            \
-    s32 z[2][2];                                                              \
-    s32 i;                                                                    \
-    p[0] = a;                                                                 \
-    p[1] = b;                                                                 \
-    if (!a || !b) {                                                           \
-        return -1;                                                            \
-    }                                                                         \
-    for (i = 0; i < 2; i++) {                                                 \
-        for (s32 j = 0; j < 2; j++) {                                         \
-            z[i][j] = pokemonDataBiosGetZokuseiDataId(p[i]->getPokemonDataPtr(), (u16)j); \
-        }                                                                     \
-    }                                                                         \
-    s32 best = 0;                                                             \
-    for (s32 k = 0; k < 2; k++) {                                             \
-        for (s32 j = 0; j < 2; j++) {                                         \
-            s32 v;                                                            \
-            LOADS                                                             \
-            if (x == 0 && y == 0) {                                           \
-                v = 2;                                                        \
-            } else {                                                          \
-                v = _aisyouLevel(zokuseiGetWazaJoutai(x, y));                 \
-            }                                                                 \
-            if (best < v) {                                                   \
-                best = v;                                                     \
-            }                                                                 \
-        }                                                                     \
-    }                                                                         \
-    return best;
-
-static inline s32 _aisyouInline(Pokemon *a, Pokemon *b) {
-    AISYOU_BODY(s32 y = z[1][j]; s32 x = z[0][k];)
 }
 
 void *_pRelivehallCopy;
@@ -124,7 +97,10 @@ void CReliveStage::init() {
 }
 
 Pokemon *CReliveStage::getVisitorPointer() {
-    return pokemonCheckValid(&visitor) ? &visitor : 0;
+    if (pokemonCheckValid(&visitor)) {
+        return &visitor;
+    }
+    return 0;
 }
 
 void CReliveStage::putVisitor(Pokemon &p) {
@@ -135,21 +111,18 @@ void CReliveStage::putVisitor(Pokemon &p) {
 
 Pokemon *CReliveStage::getDancerPointer(long i) {
     Pokemon *p = &dancer[i];
-    if (pokemonCheckValid(p)) {
-        return p;
-    }
-    return 0;
+    return pokemonCheckValid(p) ? p : 0;
 }
 
-s32 CReliveStage::getDancerQuantity() {
-    s32 n = 0;
-    do {
-        if (!pokemonCheckValid(&dancer[n])) {
+long CReliveStage::getDancerQuantity()
+{
+    long quantity;
+    for (quantity = 0; quantity < 4; quantity++) {
+        if (!pokemonCheckValid(&dancer[quantity])) {
             break;
         }
-        n++;
-    } while (n < 4);
-    return n;
+    }
+    return quantity;
 }
 
 void CReliveStage::exchangeDancer(Pokemon &p, long i) {
@@ -211,53 +184,54 @@ bool CReliveStage::isBonusGet() {
     return r;
 }
 
-s32 CReliveStage::getPassionWoBonus() {
+static inline float getPassionAisyouRate(Pokemon *visitor, Pokemon *dancer)
+{
+    float rates[] = {1.0f, 1.5f, 2.0f};
+    ReliveHallAisyou aisyou = reliveHallPokemonToAisyou(visitor, dancer);
+    return aisyou == RELIVE_HALL_AISYOU_MISSING ? 0.0f : rates[aisyou];
+}
+
+long CReliveStage::getPassionWoBonus()
+{
     Pokemon *visitor = getVisitorPointer();
     if (visitor == 0) {
         return 0;
     }
-    s32 tempo = getTempo();
+
+    int tempo = getTempo();
     if (tempo == 0) {
         return 0;
     }
-    Pokemon *partner = getDancerPointer(pairIndex);
-    f32 mults[3] = {1.0f, 1.5f, 2.0f};
-    s32 aisyou = _aisyouInline(visitor, partner);
-    f32 mult;
-    if (aisyou == -1) {
-        mult = 0.0f;
-    } else {
-        mult = mults[aisyou];
-    }
-    return (s32)((f32)tempo * mult);
+
+    Pokemon *centerDancer = getDancerPointer(pairIndex);
+    return tempo * getPassionAisyouRate(visitor, centerDancer);
 }
 
-s32 CReliveStage::getTempo() {
-    s32 n = getDancerQuantity();
-    s32 base = _tempoBase[n];
-    s32 sum = 0;
-    s32 i;
-    s32 v;
-    for (i = 0; i < n; i++) {
-        Pokemon *a = getDancerPointer(i);
-        Pokemon *b = getDancerPointer((i + 1) % n);
-        switch (_aisyouInline(a, b)) {
-        case -1:
-            v = 0;
+long CReliveStage::getTempo()
+{
+    long dancerQuantity = getDancerQuantity();
+    long dancerTempo = _tempoBase[dancerQuantity];
+    long tempo = 0;
+
+    for (long i = 0; i < dancerQuantity; i++) {
+        long aisyouTempo;
+        switch (reliveHallPokemonToAisyou(getDancerPointer(i), getDancerPointer((i + 1) % dancerQuantity))) {
+        case RELIVE_HALL_AISYOU_MISSING:
+            aisyouTempo = 0;
             break;
-        case 0:
-            v = 0;
+        case RELIVE_HALL_AISYOU_POOR:
+            aisyouTempo = 0;
             break;
-        case 1:
-            v = _tempoNormal[n];
+        case RELIVE_HALL_AISYOU_GOOD:
+            aisyouTempo = _tempoNormal[dancerQuantity];
             break;
-        case 2:
-            v = _tempoGood[n];
+        case RELIVE_HALL_AISYOU_BEST:
+            aisyouTempo = _tempoGood[dancerQuantity];
             break;
         }
-        sum += v;
+        tempo += aisyouTempo;
     }
-    return sum + base;
+    return tempo + dancerTempo;
 }
 
 #pragma dont_inline on
@@ -444,29 +418,23 @@ s32 CReliveHall::getReliveReadyVisitorQuantity() {
     return n;
 }
 
-bool CReliveHall::isReliveReadyDarkLugiaExist() {
-    CReliveStage *s = stages;
-    u32 i = 0;
-    do {
-        Pokemon *v = s->getVisitorPointer();
-        if (v && v->getPokemonDataId() == 0xF9) {
+bool CReliveHall::isReliveReadyDarkLugiaExist()
+{
+    unsigned long i = 0;
+    while (true) {
+        Pokemon *visitor = stages[i].getVisitorPointer();
+        if (visitor != 0 && visitor->getPokemonDataId() == 0xF9) {
             break;
         }
-        i++;
-        s++;
-        if (i >= 9) {
+        if (++i >= 9) {
             return false;
         }
-    } while (true);
-    s = stages;
-    u32 j = 0;
-    do {
-        if (s->getTempo() != 0x60) {
+    }
+    for (unsigned long j = 0; j < 9; j++) {
+        if (stages[j].getTempo() != 0x60) {
             return false;
         }
-        j++;
-        s++;
-    } while (j < 9);
+    }
     return true;
 }
 
@@ -609,19 +577,47 @@ void CReliveHall::debugPokemonSetup(long mode) {
 
 static u16 jyoutai2levelTbl[4] = {0x43, 0x42, 0x3F, 0x41};
 
-static inline s32 _aisyouLevel(s32 r) {
-    s32 k;
-    for (k = 0; k < 4; k++) {
-        if (r == jyoutai2levelTbl[k]) {
-            s32 m = k - 1;
-            return m & ~(m >> 31);
+static inline ReliveHallAisyou getZokuseiAisyou(long attack, long defense)
+{
+    if (attack == 0 && defense == 0) {
+        return RELIVE_HALL_AISYOU_BEST;
+    }
+    int joutai = zokuseiGetWazaJoutai(attack, defense);
+    for (int i = 0; i < sizeof(jyoutai2levelTbl) / sizeof(jyoutai2levelTbl[0]); i++) {
+        if (joutai == jyoutai2levelTbl[i]) {
+            int aisyou = i - 1;
+            return (ReliveHallAisyou)(aisyou < 0 ? RELIVE_HALL_AISYOU_POOR : aisyou);
         }
     }
-    return 0x7B;
+    return RELIVE_HALL_AISYOU_UNKNOWN;
 }
 
-s32 reliveHallPokemonToAisyou(Pokemon *a, Pokemon *b) {
-    AISYOU_BODY(s32 x = z[0][k]; s32 y = z[1][j];)
+ReliveHallAisyou reliveHallPokemonToAisyou(Pokemon *pokemon, Pokemon *partner)
+{
+    Pokemon *pair[2];
+    pair[0] = pokemon;
+    pair[1] = partner;
+    if (pokemon == 0 || partner == 0) {
+        return RELIVE_HALL_AISYOU_MISSING;
+    }
+    int zokusei[2][2];
+    for (int i = 0; i < 2; i++) {
+        for (int j = 0; j < 2; j++) {
+            zokusei[i][j] = (u8)pokemonDataBiosGetZokuseiDataId(pair[i]->getPokemonDataPtr(), j);
+        }
+    }
+    ReliveHallAisyou best = RELIVE_HALL_AISYOU_POOR;
+    for (int i = 0; i < 2; i++) {
+        for (int j = 0; j < 2; j++) {
+            int attack = zokusei[0][i];
+            int defense = zokusei[1][j];
+            ReliveHallAisyou aisyou = getZokuseiAisyou(attack, defense);
+            if (best < aisyou) {
+                best = aisyou;
+            }
+        }
+    }
+    return best;
 }
 
 namespace {

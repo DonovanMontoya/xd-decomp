@@ -10,6 +10,64 @@ project’s configured compiler and checked against the retail object.
 - [Pokémon Colosseum decompilation](https://github.com/dougchansan/pkmn-colosseum),
   commit `e354ba3f0475ac50af3b7d9dccc1f2855be8369c` (MIT).
 
+The fade controller uses the fade-type accessor and deferred compilation order from
+[Pokémon XD Decomp at b577ade](https://github.com/imyourhuckleberryponcho/Pokemon-XD-Decomp/blob/b577ade49051e72a61263095946a1a91c9e6410d/src/game/pxdvs/app/fade/fade.cpp) (CC0). The same checkpoint supplied the movie quad FIFO writes in `THPGXYuv2RgbDraw`
+and the standalone frame-buffer presentation in `GSgfxVideoSetXFBReady`. Its
+walk-surface search also supplies the float distance calculations in `_peopleAdjustPositionSub`. The resource-table search and
+initialization in `CAnt::initByPokemon` use the same source, as do the sample
+coordinate loads and FIFO writes in `GSgfx_GCWriteCopyFilter`. Battle Bingo’s
+message renderer uses the panel-grid accessor and shared numeric message value
+from that checkpoint. The graphics layer’s prerender pass uses its FIFO flush
+and active-FIFO statistics update. The PDA memo list uses its cursor movement
+and two-field window position assignment. The battle attack message uses its move,
+opponent tracking, and effect-wait logic. The fainting sequence, Sketch, Mimic, and
+attack-action setup use the same checkpoint’s signed move-slot handling.
+The graphics layer destructor uses its pass redirect lookup and FIFO release order.
+Particle polygon rendering uses its trail geometry and form traversal with the local
+particle types and GQR6 coordinate conversion. The US symbol map identifies the
+six retained float arrays by address and extent. The audio stream callback uses the
+same checkpoint’s fade calculation, stereo buffer updates, and MusyX callback signature.
+
+The shared cancellation and release loop and the inverse fade calculation in
+`ant.cpp`, and the field menu’s animated alpha calculation, were adapted from
+[Decomp-Robot/pokemon-xd at d807ac5](https://github.com/Decomp-Robot/pokemon-xd/tree/d807ac5de9102a1e6786a88948050b6784cb16d1) (CC0).
+
+The same checkpoint supplied the GX tile conversion loops in both directions
+and the segment and highlight geometry in the Relive Meter. The PDA memo list
+uses its row, name, and type icon drawing logic. Vertex format insertion and
+attribute recounting, and the script thread restoration loop, also follow
+that checkpoint. The battle encounter transition uses its encounter-kind
+return width and its argument order for the extended fade. The collision
+event lists use its duplicate checks and face, edge, and vertex tests for
+fixed and moving meshes. Particle strips use the same checkpoint’s display-list
+index generation, texture coordinates, and per-node render data updates. The
+normal menu window uses its sprite layout, and the light editor uses its
+component editing and layer-based text rendering. Trainer switch selection
+uses its candidate scoring, move checks, and argument and return types. Shape
+animation uses its transform-channel interpolation and ordered matrix operations.
+The battle move details and Move Tutor menus use its move record access, stat display,
+and sprite and message drawing signatures. The battle camera uses its position modes, phase times, and field-of-view ranges.
+Projected model shadows follow its caster traversal and bounding-volume calculation.
+Ground shadows use its vertex, color, and texture coordinate writes.
+Layer render-state setup uses its per-pass light, texture, vertex format, and matrix state.
+Flash menu initialization, placement resets, and frame advancement use its playback helpers.
+Flash matrix and curve calculations use its shared zero and one constants, and integer interpolation uses its blend helper.
+The Purify Chamber uses its compatibility calculation, visitor lookup, and tempo checks.
+The lens-flare renderer uses its occlusion samples, element transforms, and glare quads.
+Movie streaming uses its block request and audio ring-buffer helpers.
+The Pokémon change menu uses its item-selection drawing logic, move IDs, and cursor animation.
+The battle-status health gauge uses its bounded percentage helper for both HP thresholds.
+The performance display uses its CPU and GPU timing records and packed-color extraction.
+Line-font rendering follows its per-glyph color snapshot and FIFO write order.
+Particle emitter initialization and render-container setup follow its child resource traversal,
+buffer sizing, and display-list accounting. Particle banks use its file-offset checks
+and texture-frame relocation. Shape particles use its spline and rotation expressions. Particle billboards use its vector and quaternion transforms, corner emission,
+and spline-based color modulation. PC-box debug setup follows its storage
+initialization and slot iteration. Heal Bell and Aromatherapy follow its
+party-wide status recovery and Soundproof checks. Frame submission uses its
+FIFO entry ordering and draw waits. Sprite setup uses its layer ID and camera
+vector construction.
+
 The XD source also incorporates code from the Colosseum project. The MIT notice
 below is retained for those portions and for the two adapted particle renderer
 functions. It does not change the license of the rest of this repository.
@@ -266,14 +324,6 @@ preserve which product rounds before each fused operation; reassociation can
 change the stored clipping coordinates. Finite differential execution of the
 complete retail and candidate instruction streams agrees on all ordered writes
 in 206 cases. The function remains partially matching, with no exact-byte gain.
-
-`StreamUpdateCallback` in `src/game/pxdvs/GSAPI/GSmovie/movieStream.cpp` reuses
-the existing `_fillStreamChannel` helper, also used by the exact initial-fill
-routine. The same XD checkpoint independently supports this fill boundary.
-The callback recovers retail's instruction count, relocation sites, and ordered
-ring updates. Bounded execution of the retail and candidate instruction words
-agrees in 260 cases. Register assignments still differ, so the callback remains
-partially matching and contributes no new exact bytes.
 
 The TEV expression optimizer's `SimplifyByMerge` and its merge checks were
 adapted from `src/game/maximum/GSAPI/baselib/texpopt.cpp` at XD commit

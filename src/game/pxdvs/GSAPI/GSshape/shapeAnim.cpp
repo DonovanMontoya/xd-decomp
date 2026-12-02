@@ -208,91 +208,145 @@ bool GsKeyObject::GetGradationParameter(u8* type, tagGScol4ub* out, const tagGsF
     return true;
 }
 
-bool GsKeyObject::GetShapeMatrix(GSmtx* shape,GSmtx* transform,const tagGsFilePrimObjectEntry* object,u8 count,const u8* order,const tagGsFilePrimKeyFrame* a,const tagGsFilePrimKeyFrame* b,f32 t) const {
-    Vec axis2,axis1,scale,position,pivot,rotation;
-    f32* output=&scale.x;
-    const f32 *first=&a->scale.x,*second=&b->scale.x;
-    for(int i=0;i<3;i++) {
-        if(a->transformCurveCount[i]) output[i]=entry->transformScales[0]*shapeCurve(a->transformCurves[i],a->transformCurveCount[i],t);
-        else output[i]=(1.0f-t)*first[i]+t*second[i];
+
+enum ShapeTransformChannel { GS_KEY_SCALE, GS_KEY_OFFSET, GS_KEY_PIVOT, GS_KEY_ROTATION };
+enum ShapeTransformOperation {
+    GS_KEY_ANIM_TRANSLATE, GS_KEY_ANIM_ROTATE_X, GS_KEY_ANIM_ROTATE_Y,
+    GS_KEY_ANIM_ROTATE_Z, GS_KEY_ANIM_SCALE
+};
+
+static inline void getKeyVector(const GsKeyObject* key, Vec* out, ShapeTransformChannel channel,
+                                const tagGsFilePrimKeyFrame* cur, const tagGsFilePrimKeyFrame* next,
+                                f32 time, f32 invTime) {
+    for (s32 i = 0; i < 3; ++i) {
+        if (cur->transformCurveCount[channel][i]) {
+            ((f32*)out)[i] = key->entry->transformScales[channel] *
+                shapeCurve(cur->transformCurveList[channel][i], cur->transformCurveCount[channel][i], time);
+        } else {
+            ((f32*)out)[i] = invTime * ((const f32*)&cur->transform[channel])[i] + time * ((const f32*)&next->transform[channel])[i];
+        }
     }
-    f32 sx=scale.x,sy=scale.y,sz=scale.z;
-    output=&position.x; first=&a->position.x; second=&b->position.x;
-    for(int i=0;i<3;i++) {
-        if(a->transformCurveCount[i+3]) output[i]=entry->transformScales[1]*shapeCurve(a->transformCurves[i+3],a->transformCurveCount[i+3],t);
-        else output[i]=(1.0f-t)*first[i]+t*second[i];
-    }
-    f32 px=position.x,py=position.y,pz=position.z;
-    output=&pivot.x; first=&a->pivot.x; second=&b->pivot.x;
-    for(int i=0;i<3;i++) {
-        if(a->transformCurveCount[i+6]) output[i]=entry->transformScales[2]*shapeCurve(a->transformCurves[i+6],a->transformCurveCount[i+6],t);
-        else output[i]=(1.0f-t)*first[i]+t*second[i];
-    }
-    f32 cx=pivot.x,cy=pivot.y,cz=pivot.z;
-    output=&rotation.x; first=&a->rotation.x; second=&b->rotation.x;
-    for(int i=0;i<3;i++) {
-        if(a->transformCurveCount[i+9]) output[i]=entry->transformScales[3]*shapeCurve(a->transformCurves[i+9],a->transformCurveCount[i+9],t);
-        else output[i]=(1.0f-t)*first[i]+t*second[i];
-    }
-    f32 rx=rotation.x,ry=rotation.y,rz=rotation.z;
-    f32 nx=-cx,ny=-cy,nz=-cz;
-    u8 scaleInShape=1;
-    memcpy(transform,&mtxIdent,sizeof(GSmtx));
-    for(int i=0;i<count;i++) {
-        switch(order[i]) {
-        case 4:
-            if(i!=0 && ((f32)__fabs(sx-1.0f)>0.00001f || (f32)__fabs(sy-1.0f)>0.00001f || (f32)__fabs(sz-1.0f)>0.00001f)) {
-                PSMTXTransApply(transform->matrix,transform->matrix,nx,ny,nz);
-                PSMTXScaleApply(transform->matrix,transform->matrix,sx,sy,sz);
-                PSMTXTransApply(transform->matrix,transform->matrix,cx,cy,cz);
-                scaleInShape=0;
+}
+
+bool GsKeyObject::GetShapeMatrix(GSmtx* mtx, GSmtx* work,
+                                const tagGsFilePrimObjectEntry* entry, u8 animCount,
+                                const u8* animTypes, const tagGsFilePrimKeyFrame* cur,
+                                const tagGsFilePrimKeyFrame* next, f32 time) const {
+    Vec axis1;
+    Vec axis2;
+    Vec scale;
+    Vec offset;
+    Vec pivot;
+    Vec angles;
+    GSmtx mtxX;
+    GSmtx mtxY;
+    GSmtx mtxZ;
+    GSmtx mtx1;
+    GSmtx mtx2;
+    f32 rx;
+    f32 sy;
+    f32 sz;
+    f32 ox;
+    f32 oy;
+    f32 oz;
+    f32 px;
+    f32 py;
+    f32 pz;
+    f32 ry;
+    f32 rz;
+    f32 nx;
+    f32 ny;
+    f32 nz;
+    f32 rxRad;
+    f32 ryRad;
+    f32 rzRad;
+    f32 sx;
+    f32 invTime = 1.0f - time;
+
+    getKeyVector(this, &scale, GS_KEY_SCALE, cur, next, time, invTime);
+    sx = scale.x;
+    sy = scale.y;
+    sz = scale.z;
+    getKeyVector(this, &offset, GS_KEY_OFFSET, cur, next, time, invTime);
+    ox = offset.x;
+    oy = offset.y;
+    oz = offset.z;
+    getKeyVector(this, &pivot, GS_KEY_PIVOT, cur, next, time, invTime);
+    px = pivot.x;
+    py = pivot.y;
+    pz = pivot.z;
+    getKeyVector(this, &angles, GS_KEY_ROTATION, cur, next, time, invTime);
+    rx = angles.x;
+    ry = angles.y;
+    rz = angles.z;
+    nx = -px;
+    ny = -py;
+    nz = -pz;
+    u8 scalePending = 1;
+
+    memcpy(work, &mtxIdent, sizeof(GSmtx));
+    rxRad = MTXDegToRad(rx);
+    ryRad = MTXDegToRad(ry);
+    rzRad = MTXDegToRad(rz);
+    for (s32 i = 0; i < animCount; i++) {
+        switch (animTypes[i]) {
+        case GS_KEY_ANIM_SCALE:
+            if (i != 0 && ((f32)__fabs(sx - 1.0f) > 1e-5f ||
+                           (f32)__fabs(sy - 1.0f) > 1e-5f ||
+                           (f32)__fabs(sz - 1.0f) > 1e-5f)) {
+                PSMTXTransApply(work->matrix, work->matrix, nx, ny, nz);
+                PSMTXScaleApply(work->matrix, work->matrix, sx, sy, sz);
+                PSMTXTransApply(work->matrix, work->matrix, px, py, pz);
+                scalePending = 0;
             }
             break;
-        case 0:
-            PSMTXTransApply(transform->matrix,transform->matrix,px,py,pz); break;
-        case 1:
-            if((f32)__fabs(rx)>0.00001f) {
-                Mtx matrix;
-                PSMTXTransApply(transform->matrix,transform->matrix,nx,ny,nz);
-                PSMTXRotRad(matrix,'X',0.017453292f*rx);
-                PSMTXConcat(matrix,transform->matrix,transform->matrix);
-                PSMTXTransApply(transform->matrix,transform->matrix,cx,cy,cz);
+        case GS_KEY_ANIM_TRANSLATE:
+            PSMTXTransApply(work->matrix, work->matrix, ox, oy, oz);
+            break;
+        case GS_KEY_ANIM_ROTATE_X:
+            if ((f32)__fabs(rx) > 1e-5f) {
+                PSMTXTransApply(work->matrix, work->matrix, nx, ny, nz);
+                PSMTXRotRad(mtxX.matrix, 'X', rxRad);
+                PSMTXConcat(mtxX.matrix, work->matrix, work->matrix);
+                PSMTXTransApply(work->matrix, work->matrix, px, py, pz);
             }
             break;
-        case 2:
-            if((f32)__fabs(ry)>0.00001f) {
-                Mtx matrix;
-                PSMTXTransApply(transform->matrix,transform->matrix,nx,ny,nz);
-                PSMTXRotRad(matrix,'Y',0.017453292f*ry);
-                PSMTXConcat(matrix,transform->matrix,transform->matrix);
-                PSMTXTransApply(transform->matrix,transform->matrix,cx,cy,cz);
+        case GS_KEY_ANIM_ROTATE_Y:
+            if ((f32)__fabs(ry) > 1e-5f) {
+                PSMTXTransApply(work->matrix, work->matrix, nx, ny, nz);
+                PSMTXRotRad(mtxY.matrix, 'Y', ryRad);
+                PSMTXConcat(mtxY.matrix, work->matrix, work->matrix);
+                PSMTXTransApply(work->matrix, work->matrix, px, py, pz);
             }
             break;
-        case 3:
-            if((f32)__fabs(rz)>0.00001f) {
-                Mtx matrix;
-                PSMTXTransApply(transform->matrix,transform->matrix,nx,ny,nz);
-                PSMTXRotRad(matrix,'Z',0.017453292f*rz);
-                PSMTXConcat(matrix,transform->matrix,transform->matrix);
-                PSMTXTransApply(transform->matrix,transform->matrix,cx,cy,cz);
+        case GS_KEY_ANIM_ROTATE_Z:
+            if ((f32)__fabs(rz) > 1e-5f) {
+                PSMTXTransApply(work->matrix, work->matrix, nx, ny, nz);
+                PSMTXRotRad(mtxZ.matrix, 'Z', rzRad);
+                PSMTXConcat(mtxZ.matrix, work->matrix, work->matrix);
+                PSMTXTransApply(work->matrix, work->matrix, px, py, pz);
             }
             break;
         }
     }
-    if(scaleInShape==1) PSMTXScale(shape->matrix,sx,sz,sy);
-    else memcpy(shape,&mtxIdent,sizeof(GSmtx));
-    if(object->transformEnabled) {
-        if(object->rotation2Enabled) {
-            axis2.x=object->rotationAxis2.x; axis2.y=object->rotationAxis2.y; axis2.z=object->rotationAxis2.z;
-            Mtx matrix; PSMTXRotAxisRad(matrix,&axis2,object->rotationAngle2);
-            PSMTXConcat(matrix,shape->matrix,shape->matrix);
-        }
-        if(object->rotation1Enabled) {
-            axis1.x=object->rotationAxis1.x; axis1.y=object->rotationAxis1.y; axis1.z=object->rotationAxis1.z;
-            Mtx matrix; PSMTXRotAxisRad(matrix,&axis1,object->rotationAngle1);
-            PSMTXConcat(matrix,shape->matrix,shape->matrix);
-        }
-        PSMTXTransApply(shape->matrix,shape->matrix,object->position.x,object->position.y,object->position.z);
+    if (scalePending == 1) {
+        PSMTXScale(mtx->matrix, sx, sz, sy);
+    } else {
+        memcpy(mtx, &mtxIdent, sizeof(GSmtx));
     }
-    return true;
+    if (entry->transformEnabled != 0) {
+        if (entry->rotation2Enabled != 0) {
+            axis1 = entry->rotationAxis2;
+            PSMTXRotAxisRad(mtx1.matrix, (const Vec*)&axis1, entry->rotationAngle2);
+            PSMTXConcat(mtx1.matrix, mtx->matrix, mtx->matrix);
+        }
+        if (entry->rotation1Enabled != 0) {
+            axis2 = entry->rotationAxis1;
+            PSMTXRotAxisRad(mtx2.matrix, (const Vec*)&axis2, entry->rotationAngle1);
+            PSMTXConcat(mtx2.matrix, mtx->matrix, mtx->matrix);
+        }
+        PSMTXTransApply(mtx->matrix, mtx->matrix, entry->position.x,
+                        entry->position.y, entry->position.z);
+    }
+    return 1;
 }

@@ -63,7 +63,7 @@ void menuFightOpenTimeup();u16 fightFloor_GetEncountDataId(void*);void fightMenu
 }
 u8 deckDataVirtualDB_GetTurnLimit(u16);
 extern "C" {
-void fightSetFightResultId(u16);u16 fightFloor_GetTurnCount(void*);u8 fightFloorIsUseFightTimerCommand(void*);void fightTimerCommandInit();void fightTimerCommandStart();void battleGridUpdate();u8 dbgMenuFightGetFightPokeStMenuOpenFlag();s32 menuFightChkSeq();void fightMenuCloseInfoMenu(s32);void fightTimerCommandBlock();void fightTimerCommandTerminate();void fightSeqCheckZenmetu();void fightCloseAllMenu();void fightTimerAllBlock();void fightTimerAllTerminate();void winMsgOpen(s32,u32,s32,s32);void winMsgClose(s32);void soundStop(u32,s32);void soundOpenPlayFadeOutIn(u32,s32,s32,s32);void battleCameraDisable();u8 fightFloorIsNowEncountVirtualBattle(void*);s32 fadeSetEX(u16,void(*)(),u8,f32,f32);void fadeEffectHookFunction_virtual_end_Init();void fightEncountCheckZenmetu();void GSfloorPop();void floorSetFadeScript(u16,u16);
+void fightSetFightResultId(u16);u16 fightFloor_GetTurnCount(void*);u8 fightFloorIsUseFightTimerCommand(void*);void fightTimerCommandInit();void fightTimerCommandStart();void battleGridUpdate();u8 dbgMenuFightGetFightPokeStMenuOpenFlag();s32 menuFightChkSeq();void fightMenuCloseInfoMenu(s32);void fightTimerCommandBlock();void fightTimerCommandTerminate();void fightSeqCheckZenmetu();void fightCloseAllMenu();void fightTimerAllBlock();void fightTimerAllTerminate();void winMsgOpen(s32,u32,s32,s32);void winMsgClose(s32);void soundStop(u32,s32);void soundOpenPlayFadeOutIn(u32,s32,s32,s32);void battleCameraDisable();u8 fightFloorIsNowEncountVirtualBattle(void*);void fadeEffectHookFunction_virtual_end_Init();void fightEncountCheckZenmetu();void GSfloorPop();void floorSetFadeScript(u16,u16);
 extern FIGHT_ACTION_DATA_dd_ fight_action_data_kaisi[],fight_action_data_turn[],fight_action_data_syuuryou[];
 }
 
@@ -197,7 +197,7 @@ endTurns:
     }
     battleCameraDisable();
     if ((fightFloorIsNowEncountVirtualBattle(0) == 1) || (fightFloorIsNowEncountOpeningVirtualBattle(0) == 1)) {
-        fadeSetEX(0x18, &fadeEffectHookFunction_virtual_end_Init, 1, 2.5f, 2.5f);
+        fadeSetEX(0x18, 2.5f, 2.5f, &fadeEffectHookFunction_virtual_end_Init, 1);
     } else {
         fadeSet(3, 1.0f);
     }

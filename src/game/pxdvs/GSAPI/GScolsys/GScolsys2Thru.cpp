@@ -1,4 +1,70 @@
 #include <game/pxdvs/GSAPI/GScolsys/GScolsys2ThruPrivate.hpp>
+enum { GSCOLSYS2_THRU_EDGE_0_FLAG = 1, GSCOLSYS2_THRU_EDGE_1_FLAG = 2, GSCOLSYS2_THRU_EDGE_2_FLAG = 4 };
+
+static inline bool checkThruFace(Vec* normal, Vec* triangle, GSvec* position, f32 radiusSquared)
+{
+    Vec closest;
+    if (GScolsy2UtilGetSidePlanePoint(normal, triangle, (Vec*)position) < 0.0f) {
+        return false;
+    }
+    GScolsy2UtilGetCpPlanePoint(&closest, normal, triangle, (Vec*)position);
+    if (PSVECSquareDistance((const Vec *)&closest, (const Vec *)position) >= radiusSquared) {
+        return false;
+    }
+    if (!(u8)GScolsy2UtilChkInTri(&closest, triangle, normal)) {
+        return false;
+    }
+    return true;
+}
+
+static inline bool checkThruEdge(Vec* normal, Vec* triangle, GSvec* position, f32 radiusSquared, u16 flags)
+{
+    Vec closest;
+    u16 edgeMask[3] = {GSCOLSYS2_THRU_EDGE_0_FLAG, GSCOLSYS2_THRU_EDGE_1_FLAG, GSCOLSYS2_THRU_EDGE_2_FLAG};
+    if (GScolsy2UtilGetSidePlanePoint(normal, triangle, (Vec*)position) < 0.0f) {
+        return false;
+    }
+    for (s32 edge = 0; edge < 3; edge++) {
+        if (!(flags & edgeMask[edge])) {
+            continue;
+        }
+        s32 next = edge + 1;
+        if (next >= 3) {
+            next = 0;
+        }
+        f32 parameter = GScolsys2UtilGetCpLinePoint(&closest, &triangle[edge], &triangle[next], (Vec*)position);
+        if (parameter < 0.0f || parameter > 1.0f) {
+            continue;
+        }
+        if (PSVECSquareDistance((const Vec *)&closest, (const Vec *)position) < radiusSquared) {
+            return true;
+        }
+    }
+    return false;
+}
+
+static inline bool checkThruVertex(Vec* normal, Vec* triangle, GSvec* position, f32 radiusSquared, u16 flags)
+{
+    u16 pointMask[3] = {GSCOLSYS2_THRU_EDGE_0_FLAG, GSCOLSYS2_THRU_EDGE_1_FLAG, GSCOLSYS2_THRU_EDGE_2_FLAG};
+    if (GScolsy2UtilGetSidePlanePoint(normal, triangle, (Vec*)position) < 0.0f) {
+        return false;
+    }
+    for (s32 vertex = 0; vertex < 3; vertex++) {
+        s32 previous = vertex + 2;
+        if (previous >= 3) {
+            previous -= 3;
+        }
+        if (!(flags & pointMask[vertex]) || !(flags & pointMask[previous])) {
+            continue;
+        }
+        if (PSVECSquareDistance((const Vec *)&triangle[vertex], (const Vec *)position) < radiusSquared) {
+            return true;
+        }
+    }
+    return false;
+}
+
+
 static inline void copyEvent(ThruEvent *out,Vec *vertices,Vec *normal,u16 id) {
     for(s32 i=0;i<3;i++) *(Vec *)&out->vertices[i]=vertices[i];
     out->normal=*normal;
@@ -140,210 +206,236 @@ extern "C" s32 GScolsys2ThruPassEventID(GSvec* start, GSvec* end, ThruEvent* out
     }
     return eventCount;
 }
-static inline u8 faceContact(Vec *point,Vec *vertices,Vec *normal,f32 radiusSquared) {
-    Vec crossing;
-    if(GScolsy2UtilGetSidePlanePoint(normal,vertices,point)<0.0f) return 0;
-    GScolsy2UtilGetCpPlanePoint(&crossing,normal,vertices,point);
-    if(PSVECSquareDistance(&crossing,point)>=radiusSquared) return 0;
-    if(!GScolsy2UtilChkInTri(&crossing,vertices,normal)) return 0;
-    return 1;
-}
-static inline u8 edgeContact(Vec *point,Vec *vertices,Vec *normal,u16 flags,f32 radiusSquared) {
-    const u16 masks[3]={1,2,4};
-    Vec crossing;
-    if(GScolsy2UtilGetSidePlanePoint(normal,vertices,point)<0.0f) return 0;
-    Vec *vertex=vertices;
-    for(s32 i=0;i<3;i++,vertex++) {
-        if(flags&masks[i]) {
-            s32 next=i+1;
-            if(next>=3) next=0;
-            f32 rate=GScolsys2UtilGetCpLinePoint(&crossing,vertex,&vertices[next],point);
-            if(!(rate<0.0f) && !(rate>1.0f) && PSVECSquareDistance(&crossing,point)<radiusSquared) return 1;
-        }
+static inline void getThruCellBounds(GSvec* start, f32 radius, CCD_THRUMDL_HEAD* head, s32* ix0, s32* iz0, s32* ix1, s32* iz1)
+{
+    Vec minimum, maximum;
+    minimum.x = start->x - radius;
+    minimum.z = start->z - radius;
+    maximum.x = start->x + radius;
+    maximum.z = start->z + radius;
+    (*ix0) = (s32)((minimum.x - head->originX) / head->cellWidth);
+
+    if ((*ix0) < 0) {
+        (*ix0) = 0;
     }
-    return 0;
-}
-static inline u8 vertexContact(Vec *point,Vec *vertices,Vec *normal,u16 flags,f32 radiusSquared) {
-    const u16 masks[3]={1,2,4};
-    if(GScolsy2UtilGetSidePlanePoint(normal,vertices,point)<0.0f) return 0;
-    Vec *vertex=vertices;
-    for(s32 i=0;i<3;i++,vertex++) {
-        s32 previous=i+2;
-        if(previous>=3) previous-=3;
-        if((flags&masks[i]) && (flags&masks[previous]) && PSVECSquareDistance(vertex,point)<radiusSquared) return 1;
+    (*iz0) = (s32)((minimum.z - head->originZ) / head->cellDepth);
+
+    if ((*iz0) < 0) {
+        (*iz0) = 0;
     }
-    return 0;
+    (*ix1) = (s32)((maximum.x - head->originX) / head->cellWidth);
+
+    if ((*ix1) > head->width - 1) {
+        (*ix1) = head->width - 1;
+    }
+    (*iz1) = (s32)((maximum.z - head->originZ) / head->cellDepth);
+
+    if ((*iz1) > head->depth - 1) {
+        (*iz1) = head->depth - 1;
+    }
 }
-static inline void getCellBounds(GSvec *point,f32 radius,CCD_THRUMDL_HEAD *model,s32 *minX,s32 *minZ,s32 *maxX,s32 *maxZ) {
-    f32 x=point->x,z=point->z;
-    f32 left=x-radius;
-    f32 near=z-radius;
-    f32 right=x+radius;
-    f32 far=z+radius;
-    *minX=(s32)((left-model->originX)/model->cellWidth);
-    if(*minX<0)*minX=0;
-    *minZ=(s32)((near-model->originZ)/model->cellDepth);
-    if(*minZ<0)*minZ=0;
-    *maxX=(s32)((right-model->originX)/model->cellWidth);
-    if(*maxX>model->width-1)*maxX=model->width-1;
-    *maxZ=(s32)((far-model->originZ)/model->cellDepth);
-    if(*maxZ>model->depth-1)*maxZ=model->depth-1;
-}
-static s32 getFixedMdlEventList(GSvec *point,GSvec *direction,f32 radius,CCD_THRUMDL_HEAD *model,ThruEvent *events) {
-    s32 count=0;
-    s32 vertexZ;
-    s32 minX,minZ,maxX,maxZ;
-    getCellBounds(point,radius,model,&minX,&minZ,&maxX,&maxZ);
-    f32 radiusSquared=radius*radius;
-    {
-        ThruEvent *output=events+count;
-        for(s32 z=minZ;z<=maxZ && count<4;z++) {
-            ThruEvent *rowOutput=output;
-            ThruCell *cell=model->cells;
-            cell+=minX+z*model->width;
-            for(s32 x=minX;x<=maxX && count<4;x++,cell++) {
-                ThruEvent *cellOutput=rowOutput;
-                u32 *index=model->indices;
-                index+=cell->first;
-                for(u32 i=0;i<cell->count && count<4;i++,index++) {
-                    ThruPolygon *polygon=model->polygons;
-                    polygon+=*index;
-                    ThruEvent *existing=events;
-        s32 duplicate;
-        for(duplicate=0;duplicate<count;existing++,duplicate++) if(polygon->eventID==existing->eventID) break;
-        if(duplicate<count) continue;
-                    if(PSVECDotProduct(&polygon->normal,(Vec *)direction)>=0.0f) continue;
-                    if(faceContact((Vec *)point,polygon->vertices,&polygon->normal,radiusSquared)) {
-                        copyEvent(cellOutput,polygon->vertices,&polygon->normal,polygon->eventID);
-                        rowOutput++;
-                        output++;
-                        count++;
-                        cellOutput++;
-                    }
+
+static s32 getFixedMdlEventList(GSvec* start, GSvec* end, f32 radius,
+                         CCD_THRUMDL_HEAD* head, ThruEvent* out)
+{
+    ThruPolygon* model;
+    u32 cellEntryIndex;
+    ThruCell* cell;
+    u32* triangleIndices;
+    s32 cellX;
+    enum { triggerEdgeMask = GSCOLSYS2_THRU_EDGE_0_FLAG | GSCOLSYS2_THRU_EDGE_1_FLAG | GSCOLSYS2_THRU_EDGE_2_FLAG };
+    s32 minCellX;
+    s32 minCellZ;
+    s32 maxCellX;
+    s32 maxCellZ;
+    s32 eventCount;
+    s32 cellZ;
+    f32 radiusSquared;
+
+    eventCount = 0;
+    getThruCellBounds(start,radius,head,&minCellX,&minCellZ,&maxCellX,&maxCellZ);
+    radiusSquared = radius * radius;
+    for (cellZ = minCellZ; cellZ <= maxCellZ && eventCount < 4; cellZ++) {
+        cell = head->cells;
+        cell += minCellX + cellZ * head->width;
+
+        for (cellX = minCellX; cellX <= maxCellX && eventCount < 4; cellX++, cell++) {
+            triangleIndices = head->indices;
+            triangleIndices += cell->first;
+
+            for (cellEntryIndex = 0; cellEntryIndex < cell->count && eventCount < 4; cellEntryIndex++, triangleIndices++) {
+                model = head->polygons;
+                model += *triangleIndices;
+
+                s32 duplicateIndex;
+                for (duplicateIndex = 0; duplicateIndex < eventCount; duplicateIndex++) {
+                    if (out[duplicateIndex].eventID == model->eventID) break;
                 }
-            }
-        }
-    }
-    {
-        ThruEvent *output=events+count;
-        for(s32 z=minZ;z<=maxZ && count<4;z++) {
-            ThruEvent *rowOutput=output;
-            ThruCell *cell=model->cells;
-            cell+=minX+z*model->width;
-            for(s32 x=minX;x<=maxX && count<4;x++,cell++) {
-                ThruEvent *cellOutput=rowOutput;
-                u32 *index=model->indices;
-                index+=cell->first;
-                for(u32 i=0;i<cell->count && count<4;i++,index++) {
-                    ThruPolygon *polygon=model->polygons;
-                    polygon+=*index;
-                    if(!(polygon->edgeFlags&7)) continue;
-                    ThruEvent *existing=events;
-        s32 duplicate;
-        for(duplicate=0;duplicate<count;existing++,duplicate++) if(polygon->eventID==existing->eventID) break;
-        if(duplicate<count) continue;
-                    if(PSVECDotProduct(&polygon->normal,(Vec *)direction)>=0.0f) continue;
-                    if(edgeContact((Vec *)point,polygon->vertices,&polygon->normal,polygon->edgeFlags,radiusSquared)) {
-                        copyEvent(cellOutput,polygon->vertices,&polygon->normal,polygon->eventID);
-                        rowOutput++;
-                        output++;
-                        count++;
-                        cellOutput++;
-                    }
+                if (duplicateIndex < eventCount) continue;
+                if (PSVECDotProduct((const Vec *)&model->normal, (const Vec *)end)
+                    >= 0.0f) {
+                    continue;
                 }
+                if (!checkThruFace(&model->normal, model->vertices, start, radiusSquared)) continue;
+                copyEvent(&out[eventCount], model->vertices, &model->normal, model->eventID);
+                eventCount++;
             }
         }
     }
-    {
-        ThruEvent *output=events+count;
-        for(vertexZ=minZ;vertexZ<=maxZ && count<4;vertexZ++) {
-            ThruEvent *rowOutput=output;
-            ThruCell *cell=model->cells;
-            cell+=minX+vertexZ*model->width;
-            for(s32 x=minX;x<=maxX && count<4;x++,cell++) {
-                ThruEvent *cellOutput=rowOutput;
-                u32 *index=model->indices;
-                index+=cell->first;
-                for(u32 i=0;i<cell->count && count<4;i++,index++) {
-                    ThruPolygon *polygon=model->polygons;
-                    polygon+=*index;
-                    if(!(polygon->edgeFlags&7)) continue;
-                    ThruEvent *existing=events;
-        s32 duplicate;
-        for(duplicate=0;duplicate<count;existing++,duplicate++) if(polygon->eventID==existing->eventID) break;
-        if(duplicate<count) continue;
-                    if(PSVECDotProduct(&polygon->normal,(Vec *)direction)>=0.0f) continue;
-                    if(vertexContact((Vec *)point,polygon->vertices,&polygon->normal,polygon->edgeFlags,radiusSquared)) {
-                        copyEvent(cellOutput,polygon->vertices,&polygon->normal,polygon->eventID);
-                        rowOutput++;
-                        output++;
-                        count++;
-                        cellOutput++;
-                    }
+    for (cellZ = minCellZ; cellZ <= maxCellZ && eventCount < 4; cellZ++) {
+        cell = head->cells;
+        cell += minCellX + cellZ * head->width;
+
+        for (cellX = minCellX; cellX <= maxCellX && eventCount < 4; cellX++, cell++) {
+            triangleIndices = head->indices;
+            triangleIndices += cell->first;
+
+            for (cellEntryIndex = 0; cellEntryIndex < cell->count && eventCount < 4; cellEntryIndex++, triangleIndices++) {
+                model = head->polygons;
+                model += *triangleIndices;
+                u16 flags = model->edgeFlags;
+
+                if (!(flags & triggerEdgeMask)) {
+                    continue;
                 }
+                s32 duplicateIndex;
+                for (duplicateIndex = 0; duplicateIndex < eventCount; duplicateIndex++) {
+                    if (out[duplicateIndex].eventID == model->eventID) break;
+                }
+                if (duplicateIndex < eventCount) continue;
+                if (PSVECDotProduct((const Vec *)&model->normal, (const Vec *)end)
+                    >= 0.0f) {
+                    continue;
+                }
+                if (!checkThruEdge(&model->normal, model->vertices, start, radiusSquared, model->edgeFlags)) continue;
+                copyEvent(&out[eventCount], model->vertices, &model->normal, model->eventID);
+                eventCount++;
             }
         }
     }
-    return count;
+    for (cellZ = minCellZ; cellZ <= maxCellZ && eventCount < 4; cellZ++) {
+        cell = head->cells;
+        cell += minCellX + cellZ * head->width;
+
+        for (cellX = minCellX; cellX <= maxCellX && eventCount < 4; cellX++, cell++) {
+            triangleIndices = head->indices;
+            triangleIndices += cell->first;
+
+            for (cellEntryIndex = 0; cellEntryIndex < cell->count && eventCount < 4; cellEntryIndex++, triangleIndices++) {
+                model = head->polygons;
+                model += *triangleIndices;
+                u16 flags = model->edgeFlags;
+
+                if (!(flags & triggerEdgeMask)) {
+                    continue;
+                }
+                s32 duplicateIndex;
+                for (duplicateIndex = 0; duplicateIndex < eventCount; duplicateIndex++) {
+                    if (out[duplicateIndex].eventID == model->eventID) break;
+                }
+                if (duplicateIndex < eventCount) continue;
+                if (PSVECDotProduct((const Vec *)&model->normal, (const Vec *)end)
+                    >= 0.0f) {
+                    continue;
+                }
+                if (!checkThruVertex(&model->normal, model->vertices, start, radiusSquared, model->edgeFlags)) continue;
+                copyEvent(&out[eventCount], model->vertices, &model->normal, model->eventID);
+                eventCount++;
+            }
+        }
+    }
+
+    return eventCount;
 }
-static s32 getMdlEventList(GSvec *point,GSvec *direction,f32 radius,CCD_THRUMDL_HEAD *model,GSmtx *matrix,GSmtx *rotation,ThruEvent *events) {
-    Vec triangle[3],normal;
-    f32 radiusSquared=radius*radius;
-    s32 count=0;
-    {
-        ThruPolygon *polygon=model->polygons;
-        ThruEvent *output=events+count;
-        for(u32 i=0;i<model->count && count<4;i++,polygon++) {
-            ThruEvent *existing=events;
-        s32 duplicate;
-        for(duplicate=0;duplicate<count;existing++,duplicate++) if(polygon->eventID==existing->eventID) break;
-        if(duplicate<count) continue;
-            PSMTXMultVec(rotation->m,&polygon->normal,&normal);
-            if(PSVECDotProduct(&normal,(Vec *)direction)>=0.0f) continue;
-            for(s32 j=0;j<3;j++) PSMTXMultVec(matrix->m,&(polygon->vertices)[j],&triangle[j]);
-            if(faceContact((Vec *)point,triangle,&normal,radiusSquared)) {
-                copyEvent(output,triangle,&normal,polygon->eventID);
-                output++;count++;
-            }
+
+/* The same three trigger passes as getFixedMdlEventList, run against a mesh
+ * that moves: every triangle is transformed into world space by mtx before it
+ * is tested, and the normal by rotMtx. */
+static s32 getMdlEventList(GSvec* start, GSvec* end, f32 radius, CCD_THRUMDL_HEAD* head,
+                    GSmtx* mtx, GSmtx* rotMtx, ThruEvent* out)
+{
+    enum { triggerEdgeMask = GSCOLSYS2_THRU_EDGE_0_FLAG | GSCOLSYS2_THRU_EDGE_1_FLAG | GSCOLSYS2_THRU_EDGE_2_FLAG };
+    Vec worldNormal;
+    Vec worldPoints[3];
+    ThruPolygon* modelCursor;
+    f32 radiusSquared = radius * radius;
+    s32 eventCount;
+    u32 modelIndex;
+
+    eventCount = 0;
+    modelCursor = head->polygons;
+    for (modelIndex = 0; modelIndex < head->count && eventCount < 4; modelIndex++, modelCursor++) {
+        ThruPolygon* model = modelCursor;
+        s32 vertexIndex;
+
+        s32 duplicateIndex;
+        for (duplicateIndex = 0; duplicateIndex < eventCount; duplicateIndex++) {
+            if (out[duplicateIndex].eventID == model->eventID) break;
         }
-    }
-    {
-        ThruPolygon *polygon=model->polygons;
-        ThruEvent *output=events+count;
-        for(u32 i=0;i<model->count && count<4;i++,polygon++) {
-            if(!(polygon->edgeFlags&7)) continue;
-            ThruEvent *existing=events;
-        s32 duplicate;
-        for(duplicate=0;duplicate<count;existing++,duplicate++) if(polygon->eventID==existing->eventID) break;
-        if(duplicate<count) continue;
-            PSMTXMultVec(rotation->m,&polygon->normal,&normal);
-            if(PSVECDotProduct(&normal,(Vec *)direction)>=0.0f) continue;
-            for(s32 j=0;j<3;j++) PSMTXMultVec(matrix->m,&(polygon->vertices)[j],&triangle[j]);
-            if(edgeContact((Vec *)point,triangle,&normal,polygon->edgeFlags,radiusSquared)) {
-                copyEvent(output,triangle,&normal,polygon->eventID);
-                output++;count++;
-            }
+        if (duplicateIndex < eventCount) continue;
+        PSMTXMultVec((MtxPtr)rotMtx, (const Vec *)&model->normal, (Vec *)&worldNormal);
+        if (PSVECDotProduct((const Vec *)&worldNormal, (const Vec *)end) >= 0.0f) {
+            continue;
         }
-    }
-    {
-        ThruPolygon *polygon=model->polygons;
-        ThruEvent *output=events+count;
-        for(u32 i=0;i<model->count && count<4;i++,polygon++) {
-            if(!(polygon->edgeFlags&7)) continue;
-            ThruEvent *existing=events;
-        s32 duplicate;
-        for(duplicate=0;duplicate<count;existing++,duplicate++) if(polygon->eventID==existing->eventID) break;
-        if(duplicate<count) continue;
-            PSMTXMultVec(rotation->m,&polygon->normal,&normal);
-            if(PSVECDotProduct(&normal,(Vec *)direction)>=0.0f) continue;
-            for(s32 j=0;j<3;j++) PSMTXMultVec(matrix->m,&(polygon->vertices)[j],&triangle[j]);
-            if(vertexContact((Vec *)point,triangle,&normal,polygon->edgeFlags,radiusSquared)) {
-                copyEvent(output,triangle,&normal,polygon->eventID);
-                output++;count++;
-            }
+        for (vertexIndex = 0; vertexIndex < 3; vertexIndex++) {
+            PSMTXMultVec((MtxPtr)mtx, (const Vec *)&model->vertices[vertexIndex], (Vec *)&worldPoints[vertexIndex]);
         }
+        if (!checkThruFace(&worldNormal, worldPoints, start, radiusSquared)) continue;
+        copyEvent(&out[eventCount], worldPoints, &worldNormal, model->eventID);
+        eventCount++;
     }
-    return count;
+    /* Edges and vertices use the enabled edge flags. */
+    for (modelIndex = 0, modelCursor = head->polygons;
+         modelIndex < head->count && eventCount < 4;
+         modelIndex++, modelCursor++) {
+        ThruPolygon* model = modelCursor;
+        u16 flags = model->edgeFlags;
+        s32 vertexIndex;
+
+        if (!(flags & triggerEdgeMask)) {
+            continue;
+        }
+        s32 duplicateIndex;
+        for (duplicateIndex = 0; duplicateIndex < eventCount; duplicateIndex++) {
+            if (out[duplicateIndex].eventID == model->eventID) break;
+        }
+        if (duplicateIndex < eventCount) continue;
+        PSMTXMultVec((MtxPtr)rotMtx, (const Vec *)&model->normal, (Vec *)&worldNormal);
+        if (PSVECDotProduct((const Vec *)&worldNormal, (const Vec *)end) >= 0.0f) {
+            continue;
+        }
+        for (vertexIndex = 0; vertexIndex < 3; vertexIndex++) {
+            PSMTXMultVec((MtxPtr)mtx, (const Vec *)&model->vertices[vertexIndex], (Vec *)&worldPoints[vertexIndex]);
+        }
+        if (!checkThruEdge(&worldNormal, worldPoints, start, radiusSquared, model->edgeFlags)) continue;
+        copyEvent(&out[eventCount], worldPoints, &worldNormal, model->eventID);
+        eventCount++;
+    }
+    for (modelIndex = 0, modelCursor = head->polygons;
+         modelIndex < head->count && eventCount < 4;
+         modelIndex++, modelCursor++) {
+        ThruPolygon* model = modelCursor;
+        u16 flags = model->edgeFlags;
+        s32 vertexIndex;
+
+        if (!(flags & triggerEdgeMask)) continue;
+        s32 duplicateIndex;
+        for (duplicateIndex = 0; duplicateIndex < eventCount; duplicateIndex++) {
+            if (out[duplicateIndex].eventID == model->eventID) break;
+        }
+        if (duplicateIndex < eventCount) continue;
+        PSMTXMultVec((MtxPtr)rotMtx, (const Vec *)&model->normal, (Vec *)&worldNormal);
+        if (PSVECDotProduct((const Vec *)&worldNormal, (const Vec *)end) >= 0.0f) {
+            continue;
+        }
+        for (vertexIndex = 0; vertexIndex < 3; vertexIndex++) {
+            PSMTXMultVec((MtxPtr)mtx, (const Vec *)&model->vertices[vertexIndex], (Vec *)&worldPoints[vertexIndex]);
+        }
+        if (!checkThruVertex(&worldNormal, worldPoints, start, radiusSquared, model->edgeFlags)) continue;
+        copyEvent(&out[eventCount], worldPoints, &worldNormal, model->eventID);
+        eventCount++;
+    }
+    return eventCount;
 }
 static s32 getEventList(GSvec *point,GSvec *direction,f32 radius,ThruEvent *events) {
     ThruObject *object;

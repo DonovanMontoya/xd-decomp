@@ -54,7 +54,7 @@ u8 fightOutPokemonCheckFightActionSelect(FightOutPokemon*, u8);
 u8 fightOutPokemonCheckFightActionWazaSelect(FightOutPokemon*, u8);
 u8 fightOutPokemonCheckFightOut(FightOutPokemon*);
 void fightOutPokemonCreateFightAction(FightOutPokemon*, u32, u32, u32, void*, s32);
-FightActionBuff* fightOutPokemonCreateFightActionAttackWaza(FightOutPokemon*, u32, u32, u32, FightActionData*, u32, u16, s32, u8);
+FightActionBuff* fightOutPokemonCreateFightActionAttackWaza(FightOutPokemon*, u32, u32, u32, FightActionData*, u32, u16, s8, u8);
 void fightOutPokemonCreateFightActionUseItem(FightOutPokemon*, u32, u32, u32, void*, u32, u16, s32, s32);
 s32 fightOutPokemonGetNicknamePtr(FightOutPokemon*);
 Pokemon* fightOutPokemonGetPokemonPtr(FightOutPokemon*);

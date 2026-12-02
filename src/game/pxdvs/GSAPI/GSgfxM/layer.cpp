@@ -145,33 +145,78 @@ static void updateMarkedLayerFifo(void* fifo,u32& wrapped) {
     }
     GSgfxRenderWaitExit__FP19GSgfxRenderWaitData(&wait);
 }
-static void updateLayerFifo(void* fifo) {
-    u8* f=static_cast<u8*>(fifo);
+static inline void updateLayerFifo(void* fifo) {
+    BlendRecord* record = static_cast<BlendRecord*>(fifo);
+    volatile u32 status;
+    GSgfx_GCFifoObj* object = &record->fifoObject;
     u32 wrapped;
-    GXFifoObj* sdkFifo=reinterpret_cast<GXFifoObj*>(f+8);
-    GXSaveCPUFifo(sdkFifo);
-    volatile u32 status=*(volatile u32*)0xcc003014;
-    wrapped=(status>>26)&1;
-    if (wrapped==1) { GXSetCPUFifo(sdk(GSgfxGPUGetImmediateFifo__Fv())); GXSetCPUFifo(sdkFifo); }
-    if (wrapped==1) ++layerField<u16>(f,0xac);
-    updateLayerFifoUsage(f);
-    GXResetWriteGatherPipe(); GSgfxRenderWaitData wait; GSgfxRenderWaitInit__FP19GSgfxRenderWaitData(&wait);
-    while (fifoIsFull(f)==1) {
+    u32 used;
+    u32 start;
+    u32 write;
+    GSgfxRenderWaitData wait;
+
+    GXSaveCPUFifo(sdk(object));
+    status = *(volatile u32*)0xcc003014;
+    wrapped = (status >> 26) & 1;
+    if (wrapped == 1) {
+        GXSetCPUFifo(sdk(GSgfxGPUGetImmediateFifo__Fv()));
+        GXSetCPUFifo(sdk(object));
+    }
+    if (wrapped == 1) ++record->wrapCount;
+    start = (u32)record->start;
+    if (!start) {
+        used = 0;
+    } else {
+        write = (u32)record->fifoObject.write;
+        if (write >= start) {
+            used = write - start;
+            used += record->wrapCount * record->size;
+        } else {
+            used = (u32)record->buffer + record->size - start;
+            used += write - (u32)record->buffer;
+            if (record->wrapCount == 0) {
+                GSlogWrite("fifo wrap check flag failure!\n");
+                GSlogWrite("ptr  =%08X, size =%08X\n", record->buffer, record->size);
+                GSlogWrite("start=%08X, write=%08X\n", record->start, write);
+                GSlogWrite("reg  =%08X\n", *(volatile u32*)0xcc003014);
+                ++record->wrapCount;
+            }
+            used += (record->wrapCount - 1) * record->size;
+        }
+    }
+    layerField<u32>(record, 0xb4) = used;
+    if (layerField<u32>(record, 0xb4) > layerField<u32>(record, 0xb8)) {
+        layerField<u32>(record, 0xb8) = layerField<u32>(record, 0xb4);
+    }
+    if (layerField<u32>(record, 0xb4) >= record->size) record->overflow = 1;
+    GXResetWriteGatherPipe();
+    GSgfxRenderWaitInit__FP19GSgfxRenderWaitData(&wait);
+    while (fifoIsFull((u8*)record) == 1) {
         GSgfxRenderWaitTick__FP19GSgfxRenderWaitData(&wait);
     }
     GSgfxRenderWaitExit__FP19GSgfxRenderWaitData(&wait);
 }
 
-static inline void disableLayerPassRedirect(void* layer,s32 pass) {
-    if (layerField<void*>(layer,0x1818+pass*0xbc)) {
-        if (layerField<u8>(layer,0x18ac+pass*0xbc)) {
-            LayerNode* targetLayer=GSgfxLayerFindByID(layerField<s32>(layer,0x18b0+pass*0xbc));
-            u8* target=reinterpret_cast<u8*>(targetLayer)+0x1818+layerField<s32>(layer,0x18b4+pass*0xbc)*0xbc;
-            void** link=layerField<s32>(layer,0x18b8+pass*0xbc)==1 ? &layerField<void*>(target,0xa4) : &layerField<void*>(target,0xa8);
-            layerField<u8>(layer,0x18ac+pass*0xbc)=0; layerField<s32>(layer,0x18b0+pass*0xbc)=-1;
-            layerField<s32>(layer,0x18b4+pass*0xbc)=2; layerField<s32>(layer,0x18b8+pass*0xbc)=0; *link=0;
-        }
-    }
+static inline void findLayerByID(s32 id, LayerNode*& result) {
+    // Redirects and the public lookup accept -1 or a registered layer ID.
+    if (id == -1)
+        result = 0;
+    else if (id < 16)
+        result = _layerIDTable[id];
+}
+
+static inline void clearLayerPassRedirect(BlendRecord* source) {
+    LayerNode* destination;
+    findLayerByID(layerField<s32>(source, 0x98), destination);
+    GraphicsLayerState* layer = reinterpret_cast<GraphicsLayerState*>(destination);
+    BlendRecord* target = &layer->blendRecords[layerField<s32>(source, 0x9c)];
+    void** link = layerField<s32>(source, 0xa0) == 1
+        ? &layerField<void*>(target, 0xa4) : &layerField<void*>(target, 0xa8);
+    layerField<u8>(source, 0x94) = 0;
+    layerField<s32>(source, 0x98) = -1;
+    layerField<s32>(source, 0x9c) = 2;
+    layerField<s32>(source, 0xa0) = 0;
+    *link = 0;
 }
 
 extern "C" {
@@ -234,26 +279,40 @@ GSgfxLayer::GSgfxLayer(GSgfxLayerID layerID, char* layerName, u32 opaqueSize, u3
 }
 
 GSgfxLayer::~GSgfxLayer() {
-    LayerNode* layer=reinterpret_cast<LayerNode*>(this);
+    GraphicsLayerState* state = reinterpret_cast<GraphicsLayerState*>(this);
     GSgfxRenderWaitForDrawComplete__Fv();
-    disableLayerPassRedirect(layer,0);
-    disableLayerPassRedirect(layer,1);
-    SetLayerType__10GSgfxLayerF14GSgfxLayerType(layer,0);
-    SetTextureCopy__10GSgfxLayerFP9GStexturebPUc(layer,0,0,0);
-    if (_layerBottom==layer) _layerBottom=layer->next;
-    else {
-        LayerNode* p=_layerBottom;
-        while (p && p->next!=layer) p=p->next;
-        p->next=layer->next;
+    if (state->blendRecords[0].buffer && layerField<u8>(&state->blendRecords[0], 0x94))
+        clearLayerPassRedirect(&state->blendRecords[0]);
+    if (state->blendRecords[1].buffer && layerField<u8>(&state->blendRecords[1], 0x94))
+        clearLayerPassRedirect(&state->blendRecords[1]);
+    SetLayerType__10GSgfxLayerF14GSgfxLayerType(this, 0);
+    SetTextureCopy__10GSgfxLayerFP9GStexturebPUc(this, 0, false, 0);
+    if (_layerBottom == this) {
+        _layerBottom = next;
+    } else {
+        LayerNode* previous = _layerBottom;
+        while (previous && previous->next != this)
+            previous = previous->next;
+        previous->next = next;
     }
-    void* fifo=gsgfx_layer_activeFifo;
-    if (fifo && (fifo==reinterpret_cast<u8*>(layer)+0x1818 || fifo==reinterpret_cast<u8*>(layer)+0x18d4)) {
-        updateLayerFifo(fifo); GXSetCPUFifo(sdk(GSgfxGPUGetImmediateFifo__Fv())); gsgfx_layer_activeFifo=0;
+    BlendRecord* fifo = static_cast<BlendRecord*>(gsgfx_layer_activeFifo);
+    if (fifo && (fifo == &state->blendRecords[0] || fifo == &state->blendRecords[1])) {
+        updateLayerFifo(fifo);
+        GXSetCPUFifo(sdk(GSgfxGPUGetImmediateFifo__Fv()));
+        gsgfx_layer_activeFifo = 0;
     }
-    if (_layerStateLastHWState==reinterpret_cast<u8*>(layer)+0x30) _layerStateLastHWState=0;
-    delete layerField<GSgfxMatrixStack*>(layer,0x19a0); _layerIDTable[layer->id]=0;
-    if (layerField<void*>(layer,0x1818)) { GSmemFree(layerField<void*>(layer,0x1818)); layerField<void*>(layer,0x1818)=0; }
-    if (layerField<void*>(layer,0x18d4)) { GSmemFree(layerField<void*>(layer,0x18d4)); layerField<void*>(layer,0x18d4)=0; }
+    if (_layerStateLastHWState == reinterpret_cast<u8*>(this) + 0x30)
+        _layerStateLastHWState = 0;
+    delete state->matrixStack;
+    _layerIDTable[id] = 0;
+    if (state->blendRecords[0].buffer) {
+        GSmemFree(state->blendRecords[0].buffer);
+        state->blendRecords[0].buffer = 0;
+    }
+    if (state->blendRecords[1].buffer) {
+        GSmemFree(state->blendRecords[1].buffer);
+        state->blendRecords[1].buffer = 0;
+    }
 }
 
 extern "C" {
@@ -511,9 +570,9 @@ s32 GSgfxLayerFindByName_C(char* name) {
 }
 
 LayerNode* GSgfxLayerFindByID(s32 id) {
-    if (id==-1) return 0;
-    if (id<16) return _layerIDTable[id];
-    // The original only defines a result for -1 and registered layer IDs.
+    LayerNode* result;
+    findLayerByID(id, result);
+    return result;
 }
 
 void GSgfxLayerSetActive(s32 id) { if (id<16) gsgfxState->layer=_layerIDTable[id]; }
@@ -557,16 +616,11 @@ void MarkAndInvalidate__10GSgfxLayerFv(void* layer) {
 
 void SetupFifo__10GSgfxLayerFv(void* object) {
     GraphicsLayerState* layer = static_cast<GraphicsLayerState*>(object);
-    if (gsgfx_gpu_mode == 2) {
-        BlendRecord* fifo = static_cast<BlendRecord*>(gsgfx_layer_activeFifo);
-        if (fifo != layer->currentBlend) {
-            if (gsgfx_gpu_mode != 1 && fifo) {
-                updateLayerFifo(fifo);
-            }
-            GXSetCPUFifo(sdk(&layer->currentBlend->fifoObject));
-            gsgfx_layer_activeFifo = layer->currentBlend;
-            gsgfxState->layer = layer;
-        }
+    if (gsgfx_gpu_mode == 2 && gsgfx_layer_activeFifo != layer->currentBlend) {
+        GSgfxLayerUpdateActiveFifoStats__Fv();
+        GXSetCPUFifo(sdk(&layer->currentBlend->fifoObject));
+        gsgfx_layer_activeFifo = layer->currentBlend;
+        gsgfxState->layer = layer;
     }
 }
 
@@ -591,17 +645,21 @@ void SetPassRedirect__10GSgfxLayerF14GSgfxLayerPassbP10GSgfxLayer14GSgfxLayerPas
 }
 
 void PrerenderPass__10GSgfxLayerF14GSgfxLayerPass(GraphicsLayerState* layer, s32 pass) {
+    BlendRecord* active;
+    BlendRecord* fifo;
+    u32 visible;
     if (layer->blendRecords[pass].buffer) {
-        u32 visible = pass == 0 ? 3 : 5;
+        visible = 5;
+        if (pass == 0) visible = 3;
         if (visible == (visible & layerField<u32>(layer, 4))) {
             selectLayerPass(layer, pass);
             SetupFifo__10GSgfxLayerFv(layer);
             GSgfxRenderModuleDoRender__FP10GSgfxLayer14GSgfxLayerPass(layer, pass);
             return;
         }
-        BlendRecord* fifo = &layer->blendRecords[pass];
-        if (fifo == gsgfx_layer_activeFifo) {
-            updateLayerFifo(gsgfx_layer_activeFifo);
+        fifo = &layer->blendRecords[pass];
+        if (fifo == (active = static_cast<BlendRecord*>(gsgfx_layer_activeFifo))) {
+            updateLayerFifo(active);
         }
         GSgfxGPUSetFifoWritePtr__FP15GSgfx_GCFifoObjPv(&fifo->fifoObject, layer->blendRecords[pass].start);
         layer->blendRecords[pass].end = layer->blendRecords[pass].start;

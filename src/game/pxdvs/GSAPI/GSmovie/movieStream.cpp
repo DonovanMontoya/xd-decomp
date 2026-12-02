@@ -19,75 +19,134 @@ extern "C" s32 THPVideoDecode(void*,void*,void*,void*,void*);
 
 extern "C" void DCFlushRange(void*,u32);
 extern "C" void sndStreamARAMUpdate(u32,u32,u32,u32,u32);
-static inline void _fillStreamChannel(__GSmovieStreaming* movie,u64 playedIn,u32 remainingIn,s16* rightIn,s16* leftIn) {
-    u64 played;
+static inline void _StreamFillBuffer(__GSmovieStreaming *stream, s16 *leftBuffer, s16 *rightBuffer, u32 sampleCount)
+{
+    u64 position;
     u32 remaining;
-    s16* left;
-    s16* right;
-    left=leftIn;
-    right=rightIn;
-    remaining=remainingIn;
-    played=playedIn;
-    s32 status;
-    for(;;) {
-        u32 count=GetAudioSample(movie,left,right,remaining,&status);
-        played+=count;
-        if(status==0) break;
-        if(status==1) {
-            remaining-=count;left+=count;if(right)right+=count;
-            MovieDecoder* current=movie->decoder;
-            current->audioFrameEnds[current->markWrite]=played;
-            current->markWrite++;
-            if(current->markWrite>=5) current->markWrite=0;
+    s16 *left;
+    s16 *right;
+    MovieDecoder *player = stream->decoder;
+    remaining = sampleCount;
+    left = leftBuffer;
+    right = rightBuffer;
+    position = player->samplesWritten;
+
+    while (true) {
+        s32 status;
+        u32 samplesRead = GetAudioSample(stream, left, right, remaining, &status);
+        position += samplesRead;
+        if (status == 0) {
+            break;
+        }
+        if (status == 1) {
+            remaining -= samplesRead;
+            left += samplesRead;
+            if (right != 0) {
+                right += samplesRead;
+            }
+            MovieDecoder *ring = stream->decoder;
+            ring->audioFrameEnds[ring->markWrite] = position;
+            ring->markWrite = ring->markWrite + 1;
+            if ((s32)ring->markWrite >= 5) {
+                ring->markWrite = 0;
+            }
             continue;
         }
-        memset(left,0,remaining*2);if(right)memset(right,0,remaining*2);break;
+        memset(left, 0, remaining * 2);
+        if (right != 0) {
+            memset(right, 0, remaining * 2);
+        }
+        break;
     }
+    player->samplesWritten += sampleCount;
 }
 
 extern "C" u8 GSfsysStreamGetData(u32,u32,void*,u32,u32,void(*)(s32,void*,s32),void*,s32);
-static inline void prepareMovieStreamGetData(__GSmovieStreaming* movie) {
-    MovieDecoder* decoder;
-    s32 interrupts;
-    s32 state;
-    u32 size;
-    decoder=movie->decoder;
-    interrupts=OSDisableInterrupts();
-    switch(movie->state) {
-    case 0:case 1:case 2:case 3:case 4:case 5:case 6:case 10:case 11:
-        break;
-    default:
-        if(!decoder->reads[decoder->readWrite].valid) {
-            size=decoder->fetchSize;
-            if(size) {
-                decoder=movie->decoder;
-                state=decoder->fetchState;
-                switch(state) {
-                case 1:
-                    decoder->fetchState=2;
-                    u8* buffer=decoder->streamBuffer;
-                    u32 offset=decoder->streamOffset;
-                    if(!(decoder->loop&1) && decoder->fetchPos+decoder->currentFrame>=decoder->frames) {
-                        memset(buffer,0,0x8000);
-                        _movieStreamPrepareGetDataCallback(0,(void*)size,(s32)movie);
-                    } else if(decoder->preload) {
-                        memcpy(buffer,decoder->preloadBuffer+offset,0x8000);
-                        _movieStreamPrepareGetDataCallback(0,(void*)size,(s32)movie);
-                    } else if(!GSfsysStreamGetData(movie->handle,0,buffer,0x8000,offset,_movieStreamPrepareGetDataCallback,(void*)size,(s32)movie)) {
-                        decoder->fetchState=state;
-                    }
-                    break;
-                case 2:
-                    break;
-                case 3:
-                    _movieStreamPrepareGetDataCallback_Exec(movie,decoder->fetchArg,size);
-                    break;
-                }
+enum GSmovieStreamState {
+    GSMOVIE_STREAM_FREE = 0,
+    GSMOVIE_STREAM_WAIT_OPEN = 1,
+    GSMOVIE_STREAM_PREPARE_PLAYBACK = 2,
+    GSMOVIE_STREAM_SETUP_BUFFERS = 3,
+    GSMOVIE_STREAM_UNKNOWN_4 = 4,
+    GSMOVIE_STREAM_WAIT_PRELOAD = 5,
+    GSMOVIE_STREAM_REQUEST_PRELOAD = 6,
+    GSMOVIE_STREAM_PRIME_DECODERS = 7,
+    GSMOVIE_STREAM_PLAYING = 9,
+    GSMOVIE_STREAM_STOP_REQUESTED = 10,
+    GSMOVIE_STREAM_STOPPING = 11
+};
+
+enum THPStreamReadState {
+    THP_STREAM_NEED_READ = 1,
+    THP_STREAM_READ_PENDING = 2,
+    THP_STREAM_COPY_PENDING = 3
+};
+
+static inline void _movieStreamReadBlock(__GSmovieStreaming *stream, s32 state, u32 frameSize)
+{
+    MovieDecoder *player = stream->decoder;
+
+    switch (state) {
+    case THP_STREAM_NEED_READ:
+        player->fetchState = THP_STREAM_READ_PENDING;
+        u8 *staging = player->streamBuffer;
+        u32 readIndex = player->streamOffset;
+        if ((player->loop & 1) == 0 && player->fetchPos + player->currentFrame >= player->frames) {
+            memset(staging, 0, 0x8000);
+            _movieStreamPrepareGetDataCallback(0, (void *)frameSize, (s32)stream);
+            return;
+        }
+        if (player->preload != 0) {
+            memcpy(staging, (u8 *)player->preloadBuffer + readIndex, 0x8000);
+            _movieStreamPrepareGetDataCallback(0, (void *)frameSize, (s32)stream);
+            return;
+        }
+        {
+            u8 ok = GSfsysStreamGetData(stream->handle, 0, staging, 0x8000, readIndex,
+                                       _movieStreamPrepareGetDataCallback, (void *)frameSize, (s32)stream);
+            if (ok == 0) {
+                player->fetchState = state;
             }
         }
         break;
+    case THP_STREAM_READ_PENDING:
+        return;
+    case THP_STREAM_COPY_PENDING:
+        _movieStreamPrepareGetDataCallback_Exec(stream, player->fetchArg, frameSize);
+        break;
+    default:
+        return;
     }
-    OSRestoreInterrupts(interrupts);
+}
+
+static inline void _movieStreamRequestBlock(__GSmovieStreaming *stream, MovieDecoder *player, s32 level)
+{
+    u32 frameSize;
+    s32 streamState;
+
+    switch (stream->state) {
+    case GSMOVIE_STREAM_FREE:
+    case GSMOVIE_STREAM_WAIT_OPEN:
+    case GSMOVIE_STREAM_PREPARE_PLAYBACK:
+    case GSMOVIE_STREAM_SETUP_BUFFERS:
+    case GSMOVIE_STREAM_UNKNOWN_4:
+    case GSMOVIE_STREAM_WAIT_PRELOAD:
+    case GSMOVIE_STREAM_REQUEST_PRELOAD:
+    case GSMOVIE_STREAM_STOP_REQUESTED:
+    case GSMOVIE_STREAM_STOPPING:
+        goto done;
+    }
+    if (player->reads[player->readWrite].valid != 0) {
+        goto done;
+    }
+    frameSize = player->fetchSize;
+    if (frameSize == 0) {
+        goto done;
+    }
+    streamState = (s32)stream->decoder->fetchState;
+    _movieStreamReadBlock(stream, streamState, frameSize);
+done:
+    OSRestoreInterrupts(level);
 }
 
 static inline void releaseMovieRead(__GSmovieStreaming* movie, THPReadBuffer* read) {
@@ -141,7 +200,8 @@ void _movieStreamPrepareGetDataCallback_Exec(__GSmovieStreaming* movie, u32 offs
             } else decoder->fetchSize = 0;
         }
     } else decoder->reads[decoder->readWrite].valid = 0;
-    prepareMovieStreamGetData(movie);
+    MovieDecoder* player = movie->decoder;
+    _movieStreamRequestBlock(movie, player, OSDisableInterrupts());
 }
 
 #pragma force_active on
@@ -159,7 +219,9 @@ static void _movieStreamPrepareGetDataCallback(s32,void* result,s32 context) {
 #pragma force_active reset
 
 extern "C" void _movieStreamPrepareGetData(__GSmovieStreaming* movie) {
-    prepareMovieStreamGetData(movie);
+    MovieDecoder* player = movie->decoder;
+    s32 level = OSDisableInterrupts();
+    _movieStreamRequestBlock(movie, player, level);
 }
 
 #pragma force_active on
@@ -318,63 +380,69 @@ static u32 GetAudioSample(__GSmovieStreaming* movie,s16* left,s16* right,u32 req
 }
 #pragma force_active reset
 
-u32 StreamUpdateCallback(void* first, u32 firstSamples, void* second, u32 secondSamples, u32 context) {
-    __GSmovieStreaming* movie = (__GSmovieStreaming*)context;
-    if (!movie) return 0;
-    MovieDecoder* decoder = movie->decoder;
-    if (!first && !second && !firstSamples && !secondSamples) {
-        OSReport("--- Drop Stream Voice!! ---\n");
-        decoder->startAudio = 1;
+u32 StreamUpdateCallback(void *buffer1, u32 len1, void *buffer2, u32 len2, u32 user)
+{
+    __GSmovieStreaming *stream = (__GSmovieStreaming *)user;
+    u32 chunk;
+    MovieDecoder *player;
+
+    if (stream == 0) {
         return 0;
     }
-    u32 samples = (((u32)(0.5f + (f32)(decoder->sampleRate * 60) / 1000.0f) + 31) & ~31) / 2;
-    decoder->playbackPosition = decoder->samplesSubmitted + firstSamples + secondSamples;
-    MovieDecoder* timing = movie->decoder;
-    u64 position = decoder->playbackPosition;
-    while (timing->markRead != timing->markWrite) {
-        if (position < timing->audioFrameEnds[timing->markRead]) break;
-        ++timing->markRead;
-        if (timing->markRead >= 5) timing->markRead = 0;
-        ++timing->playedAudioFrame;
+    player = stream->decoder;
+    if (buffer1 == 0 && buffer2 == 0 && len1 == 0 && len2 == 0) {
+        OSReport("--- Drop Stream Voice!! ---\n");
+        player->startAudio = 1;
+        return 0;
     }
-    if (firstSamples + secondSamples >= samples) {
-        if (first == decoder->leftBuffer) {
-            if (decoder->channels == 2) {
-                MovieDecoder* current = movie->decoder;
-                _fillStreamChannel(movie, current->samplesWritten, samples, decoder->rightBuffer, decoder->leftBuffer);
-                current->samplesWritten += samples;
-            } else {
-                MovieDecoder* current = movie->decoder;
-                _fillStreamChannel(movie, current->samplesWritten, samples, 0, decoder->leftBuffer);
-                current->samplesWritten += samples;
+
+    chunk = (((u32)((float)(player->sampleRate * 60) / 1000.0f + 0.5f) + 31) & ~31u) / 2;
+    player->playbackPosition = player->samplesSubmitted + (u64)len1 + len2;
+    {
+        MovieDecoder *dropPlayer = stream->decoder;
+        u64 position = player->playbackPosition;
+        while ((s32)dropPlayer->markRead != (s32)dropPlayer->markWrite) {
+            if (position < dropPlayer->audioFrameEnds[dropPlayer->markRead]) {
+                break;
             }
-            u32 bytes = samples * 2;
-            DCFlushRange(decoder->leftBuffer, bytes);
-            sndStreamARAMUpdate(decoder->leftStream, 0, samples, 0, 0);
-            if (decoder->channels == 2) {
-                DCFlushRange(decoder->rightBuffer, bytes);
-                sndStreamARAMUpdate(decoder->rightStream, 0, samples, 0, 0);
+            dropPlayer->markRead++;
+            if ((s32)dropPlayer->markRead >= 5) {
+                dropPlayer->markRead = 0;
+            }
+            dropPlayer->playedAudioFrame++;
+        }
+    }
+    if (len1 + len2 >= chunk) {
+        if (buffer1 == player->leftBuffer) {
+            if (player->channels == 2) {
+                _StreamFillBuffer(stream, (s16 *)player->leftBuffer,
+                                 (s16 *)player->rightBuffer, chunk);
+            } else {
+                _StreamFillBuffer(stream, (s16 *)player->leftBuffer, 0, chunk);
+            }
+            DCFlushRange(player->leftBuffer, chunk * 2);
+            sndStreamARAMUpdate(player->leftStream, 0, chunk, 0, 0);
+            if (player->channels == 2) {
+                DCFlushRange(player->rightBuffer, chunk * 2);
+                sndStreamARAMUpdate(player->rightStream, 0, chunk, 0, 0);
             }
         } else {
-            if (decoder->channels == 2) {
-                MovieDecoder* current = movie->decoder;
-                _fillStreamChannel(movie, current->samplesWritten, samples, decoder->rightBuffer + samples, decoder->leftBuffer + samples);
-                current->samplesWritten += samples;
+            if (player->channels == 2) {
+                _StreamFillBuffer(stream, (s16 *)player->leftBuffer + chunk,
+                                 (s16 *)player->rightBuffer + chunk, chunk);
             } else {
-                MovieDecoder* current = movie->decoder;
-                _fillStreamChannel(movie, current->samplesWritten, samples, 0, decoder->leftBuffer + samples);
-                current->samplesWritten += samples;
+                _StreamFillBuffer(stream, (s16 *)player->leftBuffer + chunk, 0,
+                                 chunk);
             }
-            u32 bytes = samples * 2;
-            DCFlushRange(decoder->leftBuffer + samples, bytes);
-            sndStreamARAMUpdate(decoder->leftStream, samples, samples, 0, 0);
-            if (decoder->channels == 2) {
-                DCFlushRange(decoder->rightBuffer + samples, bytes);
-                sndStreamARAMUpdate(decoder->rightStream, samples, samples, 0, 0);
+            DCFlushRange((u8 *)player->leftBuffer + chunk * 2, chunk * 2);
+            sndStreamARAMUpdate(player->leftStream, chunk, chunk, 0, 0);
+            if (player->channels == 2) {
+                DCFlushRange((u8 *)player->rightBuffer + chunk * 2, chunk * 2);
+                sndStreamARAMUpdate(player->rightStream, chunk, chunk, 0, 0);
             }
         }
-        decoder->samplesSubmitted += samples;
-        return samples;
+        player->samplesSubmitted += chunk;
+        return chunk;
     }
     return 0;
 }
@@ -409,11 +477,9 @@ extern "C" u8 _StreamInitFillStreamBuffer(__GSmovieStreaming* movie) {
     MovieDecoder* decoder=movie->decoder;
     u32 samples=((u32)(0.5f+(f32)(decoder->sampleRate*60)/1000.0f)+31)&~31;
     if(decoder->channels==2) {
-        _fillStreamChannel(movie,decoder->samplesWritten,samples,decoder->rightBuffer,decoder->leftBuffer);
-        decoder->samplesWritten+=samples;
+        _StreamFillBuffer(movie, decoder->leftBuffer, decoder->rightBuffer, samples);
     } else {
-        _fillStreamChannel(movie,decoder->samplesWritten,samples,0,decoder->leftBuffer);
-        decoder->samplesWritten+=samples;
+        _StreamFillBuffer(movie, decoder->leftBuffer, 0, samples);
     }
     u32 bytes=samples*2;
     DCFlushRange(decoder->leftBuffer,bytes);

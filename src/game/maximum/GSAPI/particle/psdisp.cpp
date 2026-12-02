@@ -1,5 +1,6 @@
 #include "game/maximum/GSAPI/particle/psdisp.h"
 #include <dolphin/os/OSFastCast.h>
+#include "game/maximum/GSAPI/baselib/math_support.h"
 #undef PS_FIXED6
 #define PS_FIXED6(value) __OSf32tos16_q6(value)
 #define NULL ((void*)0)
@@ -23,6 +24,28 @@ static GXColor prevColorEnv;
 static GXColor prevColorMat;
 static GXPosNrmMtx currentMtx;
 static void* particleFog;
+/* The retail map records two groups of three local float arrays at these addresses. */
+#pragma force_active on
+static const f32 lbl_802F3FA8[3] = {1.0f, 1.0f, 1.0f};
+static const f32 lbl_802F3FB4[3] = {0.0f, 0.0f, 0.0f};
+static const f32 lbl_802F3FC0[4] = {0.0f, 0.0f, 0.0f, 0.0f};
+static const f32 lbl_802F3FD0[3] = {1.0f, 1.0f, 1.0f};
+static const f32 lbl_802F3FDC[3] = {0.0f, 0.0f, 0.0f};
+static const f32 lbl_802F3FE8[4] = {0.0f, 0.0f, 0.0f, 0.0f};
+typedef struct {
+    PSMtx value;
+} BillboardMatrix;
+
+static const BillboardMatrix billboardMatrix = {{
+    {1.0f, 0.0f, 0.0f, 0.0f},
+    {0.0f, 1.0f, 0.0f, 0.0f},
+    {0.0f, 0.0f, 1.0f, 0.0f}
+}};
+static const char unknownBlendMode[] = "Particle:setBlendMode:Unknown mode\n";
+static const char displaySourceName[] = "psdisp.c";
+static const char objectSourceName[] = "object.h";
+static const char refCountAssertion[] = "HSD_OBJ(o)->ref_count != HSD_OBJ_NOREF";
+#pragma force_active reset
 static u8 billboard_tex0_u8[32] __attribute__((aligned(32))) = {0,1,0,0,1,0,1,1,1,1,1,0,0,0,0,1,0,0,0,1,1,1,1,0,1,0,1,1,0,1,0,0};
 s32 psDispHasRenderData(s32 arg0);
 
@@ -767,573 +790,245 @@ __declspec(weak) void psDispSubAppSRT(PSParticle* pp, const PSForm* texform)
                          right_z, up_x, up_y, up_z);
 }
 
-__declspec(weak) void psDispSubMakePolygon(PSParticle *arg0, const PSForm *form, f32 farg0, f32 farg1, f32 farg2, f32 farg3, f32 farg4, f32 farg5, f32 farg6, f32 farg7, f32 arg_sp8, f32 arg_spC, f32 arg_sp10, f32 arg_sp14) {
-    f32 radialAngleNoSRT;
-    f32 radialXNoSRT;
-    f32 radialAngle;
-    f32 radialX;
-    f32 widthClassify;
-    f32 distanceClassify;
-    s16 trailNearZ;
-    s16 trailNearY;
-    s16 trailNearX;
-    s16 trailCrossZ;
-    s16 trailCrossY;
-    s16 trailCrossX;
-    s16 trailPlusZ;
-    s16 trailPlusY;
-    s16 trailPlusX;
-    s16 trailFarZ;
-    s16 trailFarY;
-    s16 trailFarX;
-    s16 billboardMinusZ;
-    s16 billboardMinusY;
-    s16 billboardMinusX;
-    s16 billboardCrossZ;
-    s16 billboardCrossY;
-    s16 billboardCrossX;
-    s16 billboardPlusZ;
-    s16 billboardPlusY;
-    s16 billboardPlusX;
-    s16 billboardFarZ;
-    s16 billboardFarY;
-    s16 billboardFarX;
-    f32 directionZ;
-    f32 directionY;
-    f32 directionX;
-    PSMtx appMtx;
-    PSVec position;
-    GXColor color;
-    f64 saved390;
-    PSAppSRT *temp_r6;
-    PSGenerator *temp_r27;
-    PSGenerator *temp_r27_2;
-    f32 temp_f0;
-    f32 temp_f0_10;
-    f32 temp_f0_11;
-    f32 temp_f0_12;
-    f32 temp_f0_13;
-    f32 temp_f0_14;
-    f32 temp_f0_15;
-    f32 temp_f0_16;
-    f32 temp_f0_17;
-    f32 temp_f0_18;
-    f32 temp_f0_2;
-    f32 temp_f0_3;
-    f32 temp_f0_4;
-    f32 temp_f0_5;
-    f32 temp_f0_6;
-    f32 temp_f0_7;
-    f32 temp_f0_8;
-    f32 temp_f0_9;
-    f32 temp_f14;
-    f32 temp_f14_2;
-    f32 temp_f15;
-    f32 temp_f15_2;
-    f32 temp_f16;
-    f32 temp_f16_2;
-    f32 temp_f17;
-    f32 temp_f17_2;
-    f32 temp_f17_3;
-    f32 temp_f21;
-    f32 temp_f21_2;
-    f32 temp_f22;
-    f32 temp_f22_2;
-    f32 dy;
-    f32 dx;
-    f32 dz;
-    f32 temp_f5;
-    f32 temp_f5_2;
-    f32 temp_f8;
-    f32 temp_f8_2;
-    f32 var_f0;
-    f32 var_f14;
-    f32 var_f14_2;
-    f32 var_f15;
-    f32 var_f15_2;
-    f32 var_f16;
-    f32 var_f16_2;
-    f32 var_f1;
-    f32 var_f1_2;
-    f32 var_f1_3;
-    f32 var_f21;
-    f32 var_f22;
-    f32 var_f5;
-    f64 temp_f2;
-    f64 temp_f2_2;
-    f64 temp_f2_3;
-    f64 temp_f2_5;
-    f64 temp_f2_6;
-    f64 temp_f2_7;
-    s16 temp_r8;
-    s32 temp_r0_2;
-    s32 temp_r11;
-    s32 temp_r3_3;
-    s32 temp_r3_4;
-    s32 temp_r4;
-    s32 var_r0;
-    s32 var_r0_2;
-    u16 temp_r5;
-    u32 temp_r0;
-    u32 temp_r3;
-    u32 temp_r3_2;
-    u32 temp_r3_6;
-    u32 temp_r3_7;
-    u32 temp_r3_8;
-    u32 temp_r4_2;
-    u32 temp_r5_2;
-    u32 temp_r6_3;
-    u32 temp_r6_4;
-    u8 temp_r12;
-    u8 temp_r27_3;
-    u8 temp_r6_2;
-    u8 temp_r7;
+static inline void calcTornadoLastPosAPPSRT(PSParticle* pp, f32* x, f32* y, f32* z)
+{
+    PSMtx mtx;
+    PSVec v;
 
-    directionX = farg3;
-    directionY = farg4;
-    directionZ = farg5;
-    if ((s32) currentMtx != 0) {
-        currentMtx = 0;
-        GXSetCurrentMtx(0U);
+    reuseCalcTornadoLastPos(pp, x, y, z);
+    HSD_MtxSRT(mtx, &pp->appsrt->scale, &pp->appsrt->rotation, &pp->appsrt->translate, NULL);
+    v.x = *x;
+    v.y = *y;
+    v.z = *z;
+    PSMTXMultVec(mtx, &v, &v);
+    *x = v.x;
+    *y = v.y;
+    *z = v.z;
+}
+
+static inline void getClrTrail(PSParticle* pp, GXColor* color)
+{
+    GXColor env_color;
+
+    switch (pp->kind & (DispLighting | PrimEnv)) {
+    case 0:
+    case DispLighting:
+        getColorPrimEnv(pp, color, &env_color);
+        break;
+    case PrimEnv:
+    case DispLighting | PrimEnv:
+        color->r = color->g = color->b = color->a = 0xFF;
+        break;
     }
-    temp_r3 = arg0->kind;
-    if (temp_r3 & 0x100000) {
-        if (temp_r3 & 4) {
-            if ((PSAppSRT *) arg0->appsrt != NULL) {
-                temp_r27 = arg0->generator;
-                if (temp_r27 == NULL) {
-                    var_f15 = arg0->position.x;
-                    var_f14 = arg0->position.y;
-                    var_f16 = arg0->position.z;
-                } else {
-                    temp_f17 = (f32) sin((f64) arg0->gravity);
-                    temp_f16 = (f32) sin((f64) arg0->friction);
-                    temp_f15 = (f32) cos((f64) arg0->gravity);
-                    temp_f14 = (f32) cos((f64) arg0->friction);
-                    temp_f21 = arg0->velocity.z - temp_r27->param1;
-                    var_f22 = temp_r27->radius;
-                    radialAngle = arg0->velocity.x - temp_r27->gravity;
-                    if (var_f22 < 0.0f) {
-                        var_f22 = -var_f22;
-                    }
-                    var_f1 = temp_r27->angle;
-                    if (var_f1 < 0.0f) {
-                        var_f1 = -var_f1;
-                    }
-                    temp_f22 = ((temp_f21 * (f32) tan((f64) var_f1)) + var_f22) * arg0->velocity.y;
-                    temp_f0 = temp_f22 * (f32) cos((f64) radialAngle);
-                    radialX = temp_f0;
-                    temp_f8 = temp_f22 * (f32) sin((f64) radialAngle);
-                    temp_f5 = -radialX;
-                    var_f15 = temp_r27->position.x + ((radialX * temp_f14) + (temp_f21 * temp_f16));
-                    var_f14 = temp_r27->position.y + ((temp_f14 * (temp_f21 * temp_f17)) + ((temp_f16 * (temp_f5 * temp_f17)) + (temp_f8 * temp_f15)));
-                    var_f16 = temp_r27->position.z + ((temp_f14 * (temp_f21 * temp_f15)) + ((temp_f16 * (temp_f5 * temp_f15)) - (temp_f8 * temp_f17)));
-                }
-                temp_r6 = arg0->appsrt;
-                HSD_MtxSRT(appMtx, &temp_r6->scale, &temp_r6->rotation, &temp_r6->translate, 0);
-                position.x = var_f15;
-                position.y = var_f14;
-                position.z = var_f16;
-                PSMTXMultVec(appMtx, &position, &position);
-                var_f14_2 = position.x;
-                var_f15_2 = position.y;
-                var_f16_2 = position.z;
+}
+
+#define psPosition3(x, y, z) GXPosition3s16(PS_FIXED6(x), PS_FIXED6(y), PS_FIXED6(z))
+
+__declspec(weak) void psDispSubMakePolygon(PSParticle* pp, const PSForm* form, f32 x, f32 y, f32 z,
+                          f32 vx, f32 vy, f32 vz, f32 rx, f32 ry, f32 rz,
+                          f32 ux, f32 uy, f32 uz)
+{
+    GXColor color;
+    const u8* cursor = (const u8*)form;
+
+    psSetCurrentMtx(GX_PNMTX0);
+    if (pp->kind & Trail) {
+        f32 prev_x;
+        f32 prev_y;
+        f32 prev_z;
+
+        if (pp->kind & Tornado) {
+            if (pp->appsrt != NULL) {
+                calcTornadoLastPosAPPSRT(pp, &prev_x, &prev_y, &prev_z);
             } else {
-                temp_r27_2 = arg0->generator;
-                if (temp_r27_2 == NULL) {
-                    var_f14_2 = arg0->position.x;
-                    var_f15_2 = arg0->position.y;
-                    var_f16_2 = arg0->position.z;
-                } else {
-                    temp_f14_2 = (f32) sin((f64) arg0->gravity);
-                    temp_f15_2 = (f32) sin((f64) arg0->friction);
-                    temp_f16_2 = (f32) cos((f64) arg0->gravity);
-                    temp_f17_2 = (f32) cos((f64) arg0->friction);
-                    temp_f22_2 = arg0->velocity.z - temp_r27_2->param1;
-                    var_f21 = temp_r27_2->radius;
-                    radialAngleNoSRT = arg0->velocity.x - temp_r27_2->gravity;
-                    if (var_f21 < 0.0f) {
-                        var_f21 = -var_f21;
-                    }
-                    var_f1_2 = temp_r27_2->angle;
-                    if (var_f1_2 < 0.0f) {
-                        var_f1_2 = -var_f1_2;
-                    }
-                    temp_f21_2 = ((temp_f22_2 * (f32) tan((f64) var_f1_2)) + var_f21) * arg0->velocity.y;
-                    temp_f0_2 = temp_f21_2 * (f32) cos((f64) radialAngleNoSRT);
-                    radialXNoSRT = temp_f0_2;
-                    temp_f8_2 = temp_f21_2 * (f32) sin((f64) radialAngleNoSRT);
-                    temp_f5_2 = -radialXNoSRT;
-                    var_f14_2 = temp_r27_2->position.x + ((radialXNoSRT * temp_f17_2) + (temp_f22_2 * temp_f15_2));
-                    var_f15_2 = temp_r27_2->position.y + ((temp_f17_2 * (temp_f22_2 * temp_f14_2)) + ((temp_f15_2 * (temp_f5_2 * temp_f14_2)) + (temp_f8_2 * temp_f16_2)));
-                    var_f16_2 = temp_r27_2->position.z + ((temp_f17_2 * (temp_f22_2 * temp_f16_2)) + ((temp_f15_2 * (temp_f5_2 * temp_f16_2)) - (temp_f8_2 * temp_f14_2)));
-                }
+                reuseCalcTornadoLastPos(pp, &prev_x, &prev_y, &prev_z);
             }
         } else {
-            var_f14_2 = farg0 - directionX;
-            var_f15_2 = farg1 - directionY;
-            var_f16_2 = farg2 - directionZ;
+            prev_x = x - vx;
+            prev_y = y - vy;
+            prev_z = z - vz;
         }
-        temp_r0 = arg0->kind;
-        temp_r4 = temp_r0 & 0x80000080;
-        switch (temp_r4) {                          /* switch 1; irregular */
-        case 0x80000000:
-        case 0x0:                                   /* switch 1 */
-            temp_r5 = arg0->primCount;
-            if (temp_r5 != 0) {
-                temp_r6_2 = arg0->primTarget[0];
-                temp_r7 = arg0->primTarget[1];
-                temp_r11 = (s32) (arg0->primRemain << 0x10) / (s32) temp_r5;
-                temp_r12 = arg0->primTarget[2];
-                temp_r27_3 = arg0->primTarget[3];
-                color.r = (s8) ((s32) ((temp_r6_2 << 0x10) + (temp_r11 * (arg0->primColor[0] - temp_r6_2))) >> 0x10);
-                color.g = (u8) ((s32) ((temp_r7 << 0x10) + (temp_r11 * (arg0->primColor[1] - temp_r7))) >> 0x10);
-                color.b = (u8) ((s32) ((temp_r12 << 0x10) + (temp_r11 * (arg0->primColor[2] - temp_r12))) >> 0x10);
-                color.a = (u8) ((s32) ((temp_r27_3 << 0x10) + (temp_r11 * (arg0->primColor[3] - temp_r27_3))) >> 0x10);
-            } else {
-                *(u32*)&color.r = (s32) *(u32*)arg0->primColor;
-            }
-            break;
-        case 0x80:                                  /* switch 1 */
-        case 0x80000080:                            /* switch 1 */
-            color.a = 0xFF;
-            color.b = 0xFF;
-            color.g = 0xFF;
-            color.r = 0xFF;
-            break;
-        default:
-            break;
-        }
+        getClrTrail(pp, &color);
         if (form == NULL) {
-            if (temp_r0 & 0x400) {
-                GXClearVtxDesc();
-                GXInvalidateVtxCache();
-                GXSetVtxDesc(GX_VA_POS, GX_DIRECT);
-                GXSetVtxDesc(GX_VA_CLR0, GX_DIRECT);
-                GXSetVtxDesc(GX_VA_TEX0, GX_INDEX8);
-                GXBegin(GX_QUADS, GX_VTXFMT2, 4U);
+            if (pp->kind & DispTexture) {
+                setVtxDesc(2);
+                GXBegin(GX_QUADS, GX_VTXFMT2, 4);
             } else {
-                GXClearVtxDesc();
-                GXInvalidateVtxCache();
-                GXSetVtxDesc(GX_VA_POS, GX_DIRECT);
-                GXSetVtxDesc(GX_VA_CLR0, GX_DIRECT);
-                GXBegin(GX_QUADS, GX_VTXFMT3, 4U);
+                setVtxDesc(3);
+                GXBegin(GX_QUADS, GX_VTXFMT3, 4);
             }
-            temp_f0_3 = var_f16_2 - arg_sp8;
-            temp_f0_4 = (f32) temp_f0_3;
-            trailNearZ = PS_FIXED6(temp_f0_4);
-            saved390 = (f64) (var_f15_2 - farg7);
-
-            temp_f0_5 = (f32) saved390;
-            trailNearY = PS_FIXED6(temp_f0_5);
-            saved390 = (f64) (var_f14_2 - farg6);
-            temp_f0_6 = (f32) saved390;
-            trailNearX = PS_FIXED6(temp_f0_6);
-            saved390 = (f64) temp_f0_6;
-            *(volatile s16 *)0xCC008000 = trailNearX;
-            *(volatile s16 *)0xCC008000 = trailNearY;
-            *(volatile s16 *)0xCC008000 = trailNearZ;
-            temp_r0_2 = ((((color.g * 0x10) & 0xF00 & ~0xF000) | (((u8) color.r << 8) & 0xF000)) & ~0xF0) | (color.b & 0xF0);
-            *(volatile s16 *)0xCC008000 = (temp_r0_2 & ~0xF) | (((u32) (s32) ((f32) color.a * arg0->textureScale) >> 4U) & 0xF);
-            temp_r5_2 = arg0->kind;
-            if (temp_r5_2 & 0x400) {
-                *(volatile u8 *)0xCC008000 = (s8) ((temp_r5_2 >> 0x10U) & 0xC);
+            psPosition3(prev_x - rx, prev_y - ry, prev_z - rz);
+            emitParticleColor(color.r, color.g, color.b,
+                       (u8) ((f32) color.a * pp->textureScale));
+            if (pp->kind & DispTexture) {
+                GXTexCoord1x8((pp->kind >> 16) & 0xC);
             }
-            temp_f0_7 = farg2 - arg_sp14;
-            temp_f0_8 = (f32) temp_f0_7;
-            trailCrossZ = PS_FIXED6(temp_f0_8);
-            saved390 = (f64) (farg1 - arg_sp10);
-            temp_f0_9 = (f32) saved390;
-            trailCrossY = PS_FIXED6(temp_f0_9);
-            saved390 = (f64) (farg0 - arg_spC);
-            temp_f0_10 = (f32) saved390;
-            trailCrossX = PS_FIXED6(temp_f0_10);
-            temp_r8 = ((color.a >> 4U) & 0xF) | temp_r0_2;
-            saved390 = (f64) temp_f0_10;
-            *(volatile s16 *)0xCC008000 = trailCrossX;
-            *(volatile s16 *)0xCC008000 = trailCrossY;
-            *(volatile s16 *)0xCC008000 = trailCrossZ;
-            *(volatile s16 *)0xCC008000 = temp_r8;
-            temp_r6_3 = arg0->kind;
-            if (temp_r6_3 & 0x400) {
-                *(volatile u8 *)0xCC008000 = (s8) (((temp_r6_3 >> 0x10U) & 0xC) + 1);
+            psPosition3(x - ux, y - uy, z - uz);
+            emitParticleColor(color.r, color.g, color.b, color.a);
+            if (pp->kind & DispTexture) {
+                GXTexCoord1x8(((pp->kind >> 16) & 0xC) + 1);
             }
-            temp_f0_11 = farg2 + arg_sp8;
-            temp_f0_12 = (f32) temp_f0_11;
-            trailPlusZ = PS_FIXED6(temp_f0_12);
-            saved390 = (f64) (farg1 + farg7);
-            temp_f0_13 = (f32) saved390;
-            trailPlusY = PS_FIXED6(temp_f0_13);
-            saved390 = (f64) (farg0 + farg6);
-            temp_f0_14 = (f32) saved390;
-            trailPlusX = PS_FIXED6(temp_f0_14);
-            saved390 = (f64) temp_f0_14;
-            *(volatile s16 *)0xCC008000 = trailPlusX;
-            *(volatile s16 *)0xCC008000 = trailPlusY;
-            *(volatile s16 *)0xCC008000 = trailPlusZ;
-            *(volatile s16 *)0xCC008000 = temp_r8;
-            temp_r6_4 = arg0->kind;
-            if (temp_r6_4 & 0x400) {
-                *(volatile u8 *)0xCC008000 = (s8) (((temp_r6_4 >> 0x10U) & 0xC) + 2);
+            psPosition3(x + rx, y + ry, z + rz);
+            emitParticleColor(color.r, color.g, color.b, color.a);
+            if (pp->kind & DispTexture) {
+                GXTexCoord1x8(((pp->kind >> 16) & 0xC) + 2);
             }
-            trailFarZ = PS_FIXED6(var_f16_2 + arg_sp14);
-            trailFarY = PS_FIXED6(var_f15_2 + arg_sp10);
-            trailFarX = PS_FIXED6(var_f14_2 + arg_spC);
-            *(volatile s16 *)0xCC008000 = trailFarX;
-            *(volatile s16 *)0xCC008000 = trailFarY;
-            *(volatile s16 *)0xCC008000 = trailFarZ;
-            *(volatile s16 *)0xCC008000 = (s16) ((((u32) (s32) ((f32) color.a * arg0->textureScale) >> 4U) & 0xF) | temp_r0_2);
-            temp_r3_2 = arg0->kind;
-            if (temp_r3_2 & 0x400) {
-                *(volatile u8 *)0xCC008000 = (s8) (((temp_r3_2 >> 0x10U) & 0xC) + 3);
+            psPosition3(prev_x + ux, prev_y + uy, prev_z + uz);
+            emitParticleColor(color.r, color.g, color.b,
+                       (u8) ((f32) color.a * pp->textureScale));
+            if (pp->kind & DispTexture) {
+                GXTexCoord1x8(((pp->kind >> 16) & 0xC) + 3);
             }
         } else {
-            var_f0 = (arg_sp14 * arg_sp14) + ((arg_spC * arg_spC) + (arg_sp10 * arg_sp10));
-            temp_f17_3 = 255.0f * (1.0f - arg0->textureScale);
-            if (var_f0 > 0.0f) {
-                temp_f2 = __frsqrte(var_f0);
-                temp_f2_2 = 0.5 * temp_f2 * -(((f64) var_f0 * (temp_f2 * temp_f2)) - 3.0);
-                temp_f2_3 = 0.5 * temp_f2_2 * -(((f64) var_f0 * (temp_f2_2 * temp_f2_2)) - 3.0);
-                var_f0 = (f32) ((f64) var_f0 * (0.5 * temp_f2_3 * -(((f64) var_f0 * (temp_f2_3 * temp_f2_3)) - 3.0)));
-            } else if (var_f0 < 0.0) {
-                var_f0 = __float_nan[0];
-            } else {
-                widthClassify = var_f0;
-                temp_r3_3 = *(s32*)&widthClassify & 0x7F800000;
-                switch (temp_r3_3) {                /* switch 2; irregular */
-                case 0x7F800000:                    /* switch 2 */
-                    if (*(s32*)&widthClassify & 0x7FFFFF) {
-                        var_r0 = 1;
-                    } else {
-                        var_r0 = 2;
-                    }
-                    break;
-                case 0x0:                           /* switch 2 */
-                    if (*(s32*)&widthClassify & 0x7FFFFF) {
-                        var_r0 = 5;
-                    } else {
-                        var_r0 = 3;
-                    }
-                    break;
-                default:                            /* switch 2 */
-                    var_r0 = 4;
-                    break;
-                }
-                if (var_r0 == 1) {
-                    var_f0 = __float_nan[0];
-                }
-            }
-            if (!(fabs(var_f0) < __float_min[0])) {
-                const PSFormPrimitive* primitive;
-                u32 remaining;
-                u32 packedRGB;
-                f32 dx2, dy2, dz2;
-                dx = farg0 - var_f14_2;
-                dy = farg1 - var_f15_2;
-                dz = farg2 - var_f16_2;
-                dx2 = dx * dx;
-                dy2 = dy * dy;
-                dz2 = dz * dz;
-                var_f5 = dz2 + (dx2 + dy2);
-                if (var_f5 > 0.0f) {
-                    temp_f2_5 = __frsqrte(var_f5);
-                    temp_f2_6 = 0.5 * temp_f2_5 * -(((f64) var_f5 * (temp_f2_5 * temp_f2_5)) - 3.0);
-                    temp_f2_7 = 0.5 * temp_f2_6 * -(((f64) var_f5 * (temp_f2_6 * temp_f2_6)) - 3.0);
-                    var_f5 = (f32) ((f64) var_f5 * (0.5 * temp_f2_7 * -(((f64) var_f5 * (temp_f2_7 * temp_f2_7)) - 3.0)));
-                } else if (var_f5 < 0.0) {
-                    var_f5 = __float_nan[0];
-                } else {
-                    distanceClassify = var_f5;
-                    temp_r3_4 = *(s32*)&distanceClassify & 0x7F800000;
-                    switch (temp_r3_4) {            /* switch 3; irregular */
-                    case 0x7F800000:                /* switch 3 */
-                        if (*(s32*)&distanceClassify & 0x7FFFFF) {
-                            var_r0_2 = 1;
-                        } else {
-                            var_r0_2 = 2;
-                        }
-                        break;
-                    case 0x0:                       /* switch 3 */
-                        if (*(s32*)&distanceClassify & 0x7FFFFF) {
-                            var_r0_2 = 5;
-                        } else {
-                            var_r0_2 = 3;
-                        }
-                        break;
-                    default:                        /* switch 3 */
-                        var_r0_2 = 4;
-                        break;
-                    }
-                    if (var_r0_2 == 1) {
-                        var_f5 = __float_nan[0];
-                    }
-                }
-                var_f1_3 = var_f5 / var_f0;
-                if (var_f1_3 < 1.0f) {
-                    var_f1_3 = 1.0f;
-                }
-                arg_spC *= var_f1_3;
-                arg_sp10 *= var_f1_3;
-                arg_sp14 *= var_f1_3;
-                packedRGB = ((color.r << 8) & 0xF000) | ((color.g << 4) & 0x0F00) | (color.b & 0xF0);
-                primitive = (const PSFormPrimitive*) (form + 1);
+            f32 trail_alpha = 255.0f * (1.0f - pp->textureScale);
+            f32 up_len = hsdSqrt(ux * ux + uy * uy + uz * uz);
 
-                for (remaining = form->primitiveCount; remaining != 0; --remaining) {
-                    GXPrimitive type = (GXPrimitive) primitive->type;
-                    s32 vertexCount = primitive->vertexCount;
-                    const PSFormVertex* vertex = primitive->vertices;
+            if (!(fabs(up_len) < __float_min[0])) {
+                f32 dy;
+                f32 dx;
+                f32 dz;
+                f32 ratio;
+                u32 num;
+
+                dx = x - prev_x;
+                dy = y - prev_y;
+                dz = z - prev_z;
+                dx *= dx;
+                dy *= dy;
+                dz *= dz;
+                ratio = hsdSqrt(dz + (dx + dy)) / up_len;
+
+                if (ratio < 1.0f) {
+                    ratio = 1.0f;
+                }
+                ux *= ratio;
+                uy *= ratio;
+                uz *= ratio;
+                num = form->primitiveCount;
+                cursor += sizeof(PSForm);
+                for (; num != 0; num--) {
+                    const PSFormPrimitive* primitive = (const PSFormPrimitive*)cursor;
+                    GXPrimitive prim = (GXPrimitive)primitive->type;
+                    s32 count = primitive->vertexCount;
                     s32 i;
 
-                    if (arg0->kind & DispTexture) {
-                        setVtxDesc(GX_VTXFMT5);
-                        GXBegin(type, GX_VTXFMT5, vertexCount);
+                    cursor = (const u8*)primitive->vertices;
+                    if (pp->kind & DispTexture) {
+                        setVtxDesc(5);
+                        GXBegin(prim, GX_VTXFMT5, count);
                     } else {
-                        setVtxDesc(GX_VTXFMT3);
-                        GXBegin(type, GX_VTXFMT3, vertexCount);
+                        setVtxDesc(3);
+                        GXBegin(prim, GX_VTXFMT3, count);
                     }
-                    for (i = 0; i < vertexCount; ++i) {
-                        f32 u = vertex->u;
-                        f32 v;
-                        u32 kind = arg0->kind;
-                        f32 across = 2.0f * (u - 0.5f);
-                        f32 along;
+                    for (i = 0; i < count; i++) {
+                        const PSFormVertex* vertex = (const PSFormVertex*)cursor;
+                        f32 s;
+                        f32 t;
+                        f32 sx;
+                        f32 tx;
                         s32 alpha;
 
-                        if (kind & TexFlipS) {
-                            u = 1.0f - u;
+                        s = vertex->u;
+                        sx = 2.0f * (s - 0.5f);
+                        if (pp->kind & TexFlipS) {
+                            s = 1.0f - s;
                         }
-                        v = vertex->v;
-                        ++vertex;
-                        alpha = (s32) (255.0f - v * temp_f17_3);
+                        t = vertex->v;
+                        cursor += sizeof(PSFormVertex);
+                        alpha = 255.0f - t * trail_alpha;
                         if (alpha < 0) {
                             alpha = 0;
                         }
-                        if (alpha > 255) {
-                            alpha = 255;
+                        if (alpha > 0xFF) {
+                            alpha = 0xFF;
                         }
-                        along = 2.0f * (v - 0.5f);
-                        if (kind & TexFlipT) {
-                            v = 1.0f - v;
+                        tx = 2.0f * (t - 0.5f);
+                        if (pp->kind & TexFlipT) {
+                            t = 1.0f - t;
                         }
-                        GXPosition3s16(PS_FIXED6(arg_spC * along + (farg6 * across + farg0)),
-                                       PS_FIXED6(arg_sp10 * along + (farg7 * across + farg1)),
-                                       PS_FIXED6(arg_sp14 * along + (arg_sp8 * across + farg2)));
-                        GXWGFifo.u16 = packedRGB | (alpha >> 4);
-                        if (arg0->kind & DispTexture) {
-                            GXWGFifo.f32 = u;
-                            GXWGFifo.f32 = v;
+                        psPosition3(ux * tx + (rx * sx + x),
+                                       uy * tx + (ry * sx + y),
+                                       uz * tx + (rz * sx + z));
+                        emitParticleColor(color.r, color.g, color.b, alpha);
+                        if (pp->kind & DispTexture) {
+                            GXWGFifo.f32 = s;
+                            GXWGFifo.f32 = t;
                         }
                     }
-                    primitive = (const PSFormPrimitive*) vertex;
                 }
             }
         }
     } else if (form == NULL) {
-        if (temp_r3 & 0x400) {
-            GXClearVtxDesc();
-            GXInvalidateVtxCache();
-            GXSetVtxDesc(GX_VA_POS, GX_DIRECT);
-            GXSetVtxDesc(GX_VA_TEX0, GX_INDEX8);
-            GXBegin(GX_QUADS, GX_VTXFMT0, 4U);
+        if (pp->kind & DispTexture) {
+            setVtxDesc(0);
+            GXBegin(GX_QUADS, GX_VTXFMT0, 4);
         } else {
-            GXClearVtxDesc();
-            GXInvalidateVtxCache();
-            GXSetVtxDesc(GX_VA_POS, GX_DIRECT);
-            GXBegin(GX_QUADS, GX_VTXFMT1, 4U);
+            setVtxDesc(1);
+            GXBegin(GX_QUADS, GX_VTXFMT1, 4);
         }
-        temp_f0_15 = farg2 - arg_sp8;
-        temp_f0_16 = (f32) temp_f0_15;
-        billboardMinusZ = PS_FIXED6(temp_f0_16);
-        saved390 = (f64) (farg1 - farg7);
-
-        temp_f0_17 = (f32) saved390;
-        billboardMinusY = PS_FIXED6(temp_f0_17);
-        saved390 = (f64) (farg0 - farg6);
-        temp_f0_18 = (f32) saved390;
-        billboardMinusX = PS_FIXED6(temp_f0_18);
-        saved390 = (f64) temp_f0_18;
-        *(volatile s16 *)0xCC008000 = billboardMinusX;
-        *(volatile s16 *)0xCC008000 = billboardMinusY;
-        *(volatile s16 *)0xCC008000 = billboardMinusZ;
-        temp_r4_2 = arg0->kind;
-        if (temp_r4_2 & 0x400) {
-            *(volatile u8 *)0xCC008000 = (s8) ((temp_r4_2 >> 0x10U) & 0xC);
+        psPosition3(x - rx, y - ry, z - rz);
+        if (pp->kind & DispTexture) {
+            GXTexCoord1x8((pp->kind >> 16) & 0xC);
         }
-        billboardCrossZ = PS_FIXED6(farg2 - arg_sp14);
-        billboardCrossY = PS_FIXED6(farg1 - arg_sp10);
-        billboardCrossX = PS_FIXED6(farg0 - arg_spC);
-        *(volatile s16 *)0xCC008000 = billboardCrossX;
-        *(volatile s16 *)0xCC008000 = billboardCrossY;
-        *(volatile s16 *)0xCC008000 = billboardCrossZ;
-        temp_r3_6 = arg0->kind;
-        if (temp_r3_6 & 0x400) {
-            *(volatile u8 *)0xCC008000 = (s8) (((temp_r3_6 >> 0x10U) & 0xC) + 1);
+        psPosition3(x - ux, y - uy, z - uz);
+        if (pp->kind & DispTexture) {
+            GXTexCoord1x8(((pp->kind >> 16) & 0xC) + 1);
         }
-        billboardPlusZ = PS_FIXED6(farg2 + arg_sp8);
-        billboardPlusY = PS_FIXED6(farg1 + farg7);
-        billboardPlusX = PS_FIXED6(farg0 + farg6);
-        *(volatile s16 *)0xCC008000 = billboardPlusX;
-        *(volatile s16 *)0xCC008000 = billboardPlusY;
-        *(volatile s16 *)0xCC008000 = billboardPlusZ;
-        temp_r3_7 = arg0->kind;
-        if (temp_r3_7 & 0x400) {
-            *(volatile u8 *)0xCC008000 = (s8) (((temp_r3_7 >> 0x10U) & 0xC) + 2);
+        psPosition3(x + rx, y + ry, z + rz);
+        if (pp->kind & DispTexture) {
+            GXTexCoord1x8(((pp->kind >> 16) & 0xC) + 2);
         }
-        billboardFarZ = PS_FIXED6(farg2 + arg_sp14);
-        billboardFarY = PS_FIXED6(farg1 + arg_sp10);
-        billboardFarX = PS_FIXED6(farg0 + arg_spC);
-        *(volatile s16 *)0xCC008000 = billboardFarX;
-        *(volatile s16 *)0xCC008000 = billboardFarY;
-        *(volatile s16 *)0xCC008000 = billboardFarZ;
-        temp_r3_8 = arg0->kind;
-        if (temp_r3_8 & 0x400) {
-            *(volatile u8 *)0xCC008000 = (s8) (((temp_r3_8 >> 0x10U) & 0xC) + 3);
+        psPosition3(x + ux, y + uy, z + uz);
+        if (pp->kind & DispTexture) {
+            GXTexCoord1x8(((pp->kind >> 16) & 0xC) + 3);
         }
     } else {
-        const PSFormPrimitive* primitive = (const PSFormPrimitive*) (form + 1);
-        u32 remaining;
+        u32 num = form->primitiveCount;
 
-        for (remaining = form->primitiveCount; remaining != 0; --remaining) {
-            GXPrimitive type = (GXPrimitive) primitive->type;
-            s32 vertexCount = primitive->vertexCount;
-            const PSFormVertex* vertex = primitive->vertices;
+        cursor += sizeof(PSForm);
+        for (; num != 0; num--) {
+            const PSFormPrimitive* primitive = (const PSFormPrimitive*)cursor;
+            GXPrimitive prim = (GXPrimitive)primitive->type;
+            s32 count = primitive->vertexCount;
             s32 i;
 
-            if (arg0->kind & DispTexture) {
-                setVtxDesc(GX_VTXFMT4);
-                GXBegin(type, GX_VTXFMT4, vertexCount);
+            cursor = (const u8*)primitive->vertices;
+            if (pp->kind & DispTexture) {
+                setVtxDesc(4);
+                GXBegin(prim, GX_VTXFMT4, count);
             } else {
-                setVtxDesc(GX_VTXFMT1);
-                GXBegin(type, GX_VTXFMT1, vertexCount);
+                setVtxDesc(1);
+                GXBegin(prim, GX_VTXFMT1, count);
             }
-            for (i = 0; i < vertexCount; ++i) {
-                f32 u = vertex->u;
-                f32 v;
-                u32 kind = arg0->kind;
-                f32 across = 2.0f * (u - 0.5f);
-                f32 along;
+            for (i = 0; i < count; i++) {
+                const PSFormVertex* vertex = (const PSFormVertex*)cursor;
+                f32 s;
+                f32 t;
+                f32 sx;
+                f32 tx;
 
-                if (kind & TexFlipS) {
-                    u = 1.0f - u;
+                s = vertex->u;
+                sx = 2.0f * (s - 0.5f);
+                if (pp->kind & TexFlipS) {
+                    s = 1.0f - s;
                 }
-                v = vertex->v;
-                ++vertex;
-                along = 2.0f * (v - 0.5f);
-                if (kind & TexFlipT) {
-                    v = 1.0f - v;
+                t = vertex->v;
+                cursor += sizeof(PSFormVertex);
+                tx = 2.0f * (t - 0.5f);
+                if (pp->kind & TexFlipT) {
+                    t = 1.0f - t;
                 }
-                GXPosition3s16(PS_FIXED6(arg_spC * along + (farg6 * across + farg0)),
-                               PS_FIXED6(arg_sp10 * along + (farg7 * across + farg1)),
-                               PS_FIXED6(arg_sp14 * along + (arg_sp8 * across + farg2)));
-                if (arg0->kind & DispTexture) {
-                    GXWGFifo.f32 = u;
-                    GXWGFifo.f32 = v;
+                psPosition3(ux * tx + (rx * sx + x), uy * tx + (ry * sx + y),
+                               uz * tx + (rz * sx + z));
+                if (pp->kind & DispTexture) {
+                    GXWGFifo.f32 = s;
+                    GXWGFifo.f32 = t;
                 }
             }
-            primitive = (const PSFormPrimitive*) vertex;
         }
     }
 }
+#undef psPosition3
 
 __declspec(weak) void psDispSub(PSParticle* pp, const PSForm* texform)
 {
@@ -1579,7 +1274,7 @@ static inline void setBlendMode(int blend_mode)
                            GX_LO_CLEAR);
             break;
         default:
-            OSReport("Particle:setBlendMode:Unknown mode\n");
+            OSReport(unknownBlendMode);
             break;
         }
     }
@@ -1731,10 +1426,8 @@ static void _psDispParticlesSub(u32 linkMask, s32 pass, PSGenerator *generator, 
                         }
                         GXLoadPosMtxImm(vmtx, GX_PNMTX0);
                         {
-                            PSMtx billboard_mtx = { { 1.0F, 0.0F, 0.0F, 0.0F },
-                                                    { 0.0F, 1.0F, 0.0F, 0.0F },
-                                                    { 0.0F, 0.0F, 1.0F, 0.0F } };
-                            GXLoadPosMtxImm(billboard_mtx, GX_PNMTX1);
+                            BillboardMatrix matrix = billboardMatrix;
+                            GXLoadPosMtxImm(matrix.value, GX_PNMTX1);
                         }
                         currentMtx = GX_PNMTX1;
                         psSetCurrentMtx(GX_PNMTX0);
@@ -1911,7 +1604,7 @@ static void _psDispParticlesSub(u32 linkMask, s32 pass, PSGenerator *generator, 
                                              fmt, wrap_s, wrap_t, GX_FALSE);
                                 break;
                             default:
-                                __assert("psdisp.c", 0x7AD, "0");
+                                __assert(displaySourceName, 0x7AD, "0");
                                 break;
                             }
                             prev_tex_interp_near = pp->kind & TexInterpNear;

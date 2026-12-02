@@ -131,8 +131,8 @@ void sndSetAuxProcessingCallbacks(u8, void (*)(u8, void*, void*), void*, u8, u8,
 void sndSetReceiveMessageCallback(void (*)(u32));
 s32 GSgappCreate(u32, u32, u32, void (*)());
 void GSgappSetName(s32, const char*);
-u32 _sndStreamCallback(u32, u32, u32, u32, GSsndStream*);
-u32 sndStreamAllocEx(u8, void*, u32, u32, u8, u8, u8, u8, u8, u8, u32, u32 (*)(u32, u32, u32, u32, GSsndStream*), void*, u32);
+struct SND_ADPCMSTREAM_INFO;
+u32 sndStreamAllocEx(u8, void*, u32, u32, u8, u8, u8, u8, u8, u8, u32, u32 (*)(void*, u32, void*, u32, u32), u32, SND_ADPCMSTREAM_INFO*);
 static void _sndDaemon();
 
 static const char _sndDaemonName[] = "GSmovieDaemon";
@@ -935,7 +935,7 @@ static u8 _sndStreamInit(u32 count) {
         stream->fadeTime = 0; stream->fadeAction = 0; stream->active = 0;
         stream->paused = 0; stream->stopped = 0;
         stream->voice = sndStreamAllocEx(255, stream->buffer, stream->sampleCount, 32000,
-            stream->currentVolume, 64, 0, 0, 0, 0, 0x30001, _sndStreamCallback, stream, 0);
+            stream->currentVolume, 64, 0, 0, 0, 0, 0x30001, _sndStreamCallback, (u32)stream, 0);
     }
     return 1;
 }
@@ -1649,13 +1649,13 @@ void GSsndStreamPostFunc(u32 id, u32 resource) {
             stream->inUse = 3;
             if (stream->second) stream->second->inUse = 3;
             GSfsysStreamSetLoopFlag(id, resource, stream->header.loop);
-            stream->buffers[0].ready = 0; stream->buffers[0].consumed = 0;
+            stream->buffers[0].halfReady[0] = 0; stream->buffers[0].halfReady[1] = 0;
             stream->buffers[0].readOffset = 0; stream->buffers[0].writeOffset = 0;
             stream->buffers[0].length = 0; stream->buffers[0].state = 1;
-            stream->buffers[1].ready = 0; stream->buffers[1].consumed = 0;
+            stream->buffers[1].halfReady[0] = 0; stream->buffers[1].halfReady[1] = 0;
             stream->buffers[1].readOffset = 0; stream->buffers[1].writeOffset = 0;
             stream->buffers[1].length = 0; stream->buffers[1].state = 1;
-            stream->header.reserved31 = 0; stream->header.reserved32 = 0; stream->header.reserved33 = 0;
+            stream->header.reserved31 = 0; stream->header.channelUpdated[0] = 0; stream->header.channelUpdated[1] = 0;
             stream->header.loopStartSamples = ((stream->header.loopStart - 2) >> 16) * 0xe000;
             stream->header.loopEndSamples = ((stream->header.loopEnd + 0xffff) >> 16) * 0xe000;
             stream->header.sampleCount = _sndStreamNibble_HeaderON2OFF(stream->header.nibbleCount);
