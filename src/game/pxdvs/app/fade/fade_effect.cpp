@@ -1806,8 +1806,9 @@ static void _fadeEffectSlideBallInit() {
 
 bool fadeEffectHookFunction_slide_ball(GSgfxLayerID id, bool active, f32 elapsed, f32 duration, f32 elapsedSecond, f32 durationSecond, void* opaque) {
     GSgfxLayer* layer = GSgfxLayerFindByID(id);
+    GStexture* tex = (GStexture*)opaque;
     if (!layer) return active;
-    if (!opaque) return active;
+    if (!tex) return active;
     if (_fadeEffectFirstFlag == 1) {
         _fadeEffectFirstFlag = 0;
         _fadeEffectSlideBallInit();
@@ -1818,44 +1819,44 @@ bool fadeEffectHookFunction_slide_ball(GSgfxLayerID id, bool active, f32 elapsed
     _fadeEffectMaskFunction(layer, progress);
     GSvec center;
     center.param1 = 320.0f; center.param2 = 240.0f; center.param3 = 0.0f;
-    _fadeEffectSnapshotFadeFunction(layer, (GStexture*)opaque, &center, 1.0f, 0.0f, progress, 0.0f);
-    int alpha = (int)(255.0f * (1.0f - progress));
+    _fadeEffectSnapshotFadeFunction(layer, tex, &center, 1.0f, 0.0f, progress, 0.0f);
+    u8 alpha = 255.0f * (1.0f - progress);
     FADE_LAYER_SETUP
     layer->setRenderStateAndSelect(GSgfxVFBuildTemp(0, 4, 0, 0, 1, 5, 1, 1, 4));
-    FADE_LAYER_BIND_TEXTURE((GStexture*)opaque)
+    FADE_LAYER_BIND_TEXTURE(tex)
     layer->field1998 = 0x80;
     layer->beginSurface(0x30);
-    FADE_EFFECT_BOUND* base = _fadeEffectBound;
-    for (s32 n = 0; n < 12; ++n) {
-        f32 left, right, v0, v1;
-        if ((f32)base[n].speed > 0.0f) {
-            left = base[n].x;
+    s32 i;
+    for (i = 0; i < 12; ++i) {
+        f32 top, bottom, left, right, v0, vt, v1, vb;
+        if ((f32)_fadeEffectBound[i].speed > 0.0f) {
+            left = _fadeEffectBound[i].x;
             if (left < -1.0f) left = -1.0f;
             right = 641.0f;
             v0 = 0.0f;
             v1 = (641.0f - left) / 640.0f;
         } else {
             left = -1.0f;
-            right = base[n].x;
+            right = _fadeEffectBound[i].x;
             if (right > 641.0f) right = 641.0f;
             v1 = 1.0f;
             v0 = (640.0f - right) / 640.0f;
         }
-        f32 top = base[n].y - 26;
-        f32 vt = top / 480.0f;
+        top = _fadeEffectBound[i].y - 26;
+        bottom = 53.0f + top;
+        vt = top / 480.0f;
+        vb = bottom / 480.0f;
         GXPosition2f32(left, top);
-        GXColor4u8(255, 255, 255, (u8)alpha);
+        (*(PPCWGPipe*)GXFIFO_ADDR).u8 = 255; (*(PPCWGPipe*)GXFIFO_ADDR).u8 = 255; (*(PPCWGPipe*)GXFIFO_ADDR).u8 = 255; (*(PPCWGPipe*)GXFIFO_ADDR).u8 = alpha;
         GXTexCoord2f32(v0, vt);
-        f32 bottom = 53.0f + top;
-        f32 vb = bottom / 480.0f;
         GXPosition2f32(right, top);
-        GXColor4u8(255, 255, 255, (u8)alpha);
+        (*(PPCWGPipe*)GXFIFO_ADDR).u8 = 255; (*(PPCWGPipe*)GXFIFO_ADDR).u8 = 255; (*(PPCWGPipe*)GXFIFO_ADDR).u8 = 255; (*(PPCWGPipe*)GXFIFO_ADDR).u8 = alpha;
         GXTexCoord2f32(v1, vt);
         GXPosition2f32(right, bottom);
-        GXColor4u8(255, 255, 255, (u8)alpha);
+        (*(PPCWGPipe*)GXFIFO_ADDR).u8 = 255; (*(PPCWGPipe*)GXFIFO_ADDR).u8 = 255; (*(PPCWGPipe*)GXFIFO_ADDR).u8 = 255; (*(PPCWGPipe*)GXFIFO_ADDR).u8 = alpha;
         GXTexCoord2f32(v1, vb);
         GXPosition2f32(left, bottom);
-        GXColor4u8(255, 255, 255, (u8)alpha);
+        (*(PPCWGPipe*)GXFIFO_ADDR).u8 = 255; (*(PPCWGPipe*)GXFIFO_ADDR).u8 = 255; (*(PPCWGPipe*)GXFIFO_ADDR).u8 = 255; (*(PPCWGPipe*)GXFIFO_ADDR).u8 = alpha;
         GXTexCoord2f32(v0, vb);
     }
     layer->endSurface();
@@ -1864,29 +1865,27 @@ bool fadeEffectHookFunction_slide_ball(GSgfxLayerID id, bool active, f32 elapsed
     FADE_LAYER_BIND_TEXTURE(ballTexture)
     layer->field1998 = 0x80;
     layer->beginSurface(0x60);
-    s32 i = 0;
-    do {
+    for (i = 0; i < 12; ++i) {
         f32 x2;
-        if (base->speed > 0) {
-            x2 = base->x - 320.0f;
+        if (_fadeEffectBound[i].speed > 0) {
+            x2 = _fadeEffectBound[i].x - 320.0f;
             if (x2 < 0.0f) x2 = 0.0f;
         } else {
-            x2 = 320.0f + base->x;
+            x2 = 320.0f + _fadeEffectBound[i].x;
             if (x2 > 641.0f) x2 = 641.0f;
         }
-        _disp_slide_ball(layer, base->x, base->y, x2, base->rotation, (u8)alpha);
+        _disp_slide_ball(layer, _fadeEffectBound[i].x, _fadeEffectBound[i].y, x2, _fadeEffectBound[i].rotation, alpha);
         if (timeGetLastFrameTime() != 0) {
-            base->x += base->speed;
-            base->rotation = (s16)((360.0f * base->x) / 166.50441f);
-            if (base->speed > 0) {
-                base->x = base->x + (base->x / 80);
+            _fadeEffectBound[i].x += _fadeEffectBound[i].speed;
+            _fadeEffectBound[i].rotation = (s16)((360.0f * _fadeEffectBound[i].x) / 166.50441f);
+            if (_fadeEffectBound[i].speed > 0) {
+                _fadeEffectBound[i].x = _fadeEffectBound[i].x + (_fadeEffectBound[i].x / 80);
             } else {
-                s16 cx = base->x;
-                base->x = cx - ((640 - cx) / 80);
+                s16 cx = _fadeEffectBound[i].x;
+                _fadeEffectBound[i].x = cx - ((640 - cx) / 80);
             }
         }
-        ++base; ++i;
-    } while (i < 12);
+    }
     layer->endSurface();
     return active;
 }
