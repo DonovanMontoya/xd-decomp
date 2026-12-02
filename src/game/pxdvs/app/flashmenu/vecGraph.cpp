@@ -755,28 +755,49 @@ static void calcVecRect(VEC_RECT* rect,VEC_GRAPH_DATA* data,long style) {
     rect->x0=data->minX<0?0:data->minX;
     rect->x1=data->maxX>=640?639:data->maxX;
 }
-static inline s16 vecGradientIndex(s16 x,s16 y,VEC_GRAPH_DATA* data) {
-    s32 vertical=data->originY+((y-data->minY)*256)/data->height;
-    s32 horizontal=((x-data->minX)*256)/data->width-data->originX;
-    s16 index=__OSf32tos16(128.0f+(((f32)horizontal-128.0f)*data->inverseCos-((f32)vertical-128.0f)*data->inverseSin)/data->scale);
-    if(index<0)index=0;
-    if(index>=256)index=255;
-    return index;
+
+static inline u32 getGradientColor(s16 x, s16 y, VEC_GRAPH_DATA* data) {
+    s32 vertical = data->originY + ((y - data->minY) * 256) / data->height;
+    s32 horizontal = ((x - data->minX) * 256) / data->width - data->originX;
+    s16 index = __OSf32tos16(128.0f + (((f32)horizontal - 128.0f) * data->inverseCos -
+                                      ((f32)vertical - 128.0f) * data->inverseSin) / data->scale);
+    if (index < 0) index = 0;
+    if (index >= 256) index = 255;
+    return data->gradientColors[index % 256];
 }
-static void gradientline(s16 left,s16 right,s16 y,VEC_GRAPH_DATA* data) {
+
+static inline s16 ratio2pos(long stop, s16 y, VEC_GRAPH_DATA* data) {
+    return data->minX + (data->crossPoints[((y - data->minY) * 256) / data->height][stop] * data->width) / 256;
+}
+
+static void gradientline(s16 left, s16 right, s16 y, VEC_GRAPH_DATA* data) {
     s16 points[8];
-    s32 count;
-    VecGradient* gradient=data->gradient;
-    for(s32 i=count=0;i<gradient->count;++i) {
-        s16 x=data->minX+(data->crossPoints[((y-data->minY)*256)/data->height][i]*data->width)/256;
-        if(left<x && right>x)points[count++]=x;
+    s32 i, count;
+    VecGradient* gradient = data->gradient;
+    for (i = count = 0; i < gradient->count; ++i) {
+        s16 x = ratio2pos(i, y, data);
+        if (left < x && right > x) {
+            points[count++] = x;
+        }
     }
-    for(s32 i=0;i<count-1;++i)for(s32 j=i+1;j<count;++j)if(points[i]>points[j]) {s16 temp=points[i];points[i]=points[j];points[j]=temp;}
-    vecLineVertex(left,y,data->gradientColors[vecGradientIndex(left,y,data)%256]);
-    for(s32 i=0;i<count;++i) {
-        u32 color=data->gradientColors[vecGradientIndex(points[i],y,data)%256];
-        vecLineVertex(points[i],y,color);
-        vecLineVertex(points[i],y,color);
+
+    for (i = 0; i < count - 1; ++i) {
+        for (s32 j = i + 1; j < count; ++j) {
+            if (points[i] > points[j]) {
+                s16 temp = points[i];
+                points[i] = points[j];
+                points[j] = temp;
+            }
+        }
     }
-    vecLineVertex(right,y,data->gradientColors[vecGradientIndex(right,y,data)%256]);
+
+    u32 color = getGradientColor(left, y, data);
+    vecLineVertex(left, y, color);
+    for (i = 0; i < count; ++i) {
+        color = getGradientColor(points[i], y, data);
+        vecLineVertex(points[i], y, color);
+        vecLineVertex(points[i], y, color);
+    }
+    color = getGradientColor(right, y, data);
+    vecLineVertex(right, y, color);
 }
