@@ -10,8 +10,8 @@ void fightMainAllCamera(s32,s32);void fightMenuCloseMsg();u32 fightMenuGetFightO
 const u16 *fightOutPokemonGetNicknamePtr(void*);void *fightOutPokemonGetPokemonPtr(void*);void fightOutPokemonHokakuEffect(void*,u8,u16,u8,u8*);u8 fightOutPokemonIsJoutaiDataId(void*,u16);u8 fightOutPokemonIsZokuseiDataId(void*,u16);void *fightOutPokemon_GetFightItemPtr(void*);void *fightOutPokemon_GetFightPokemonPtr(void*);void *fightOutPokemon_GetMotoFightPokemonPtr(void*);
 void fightPokemonCreate(void*,void*,void*,s32);void fightPokemonGetFriendFormPokemonFriendFilterId(void*,s32);void *fightPokemonGetPokemonPtr(void*);void fightPokemon_SetCatchEntryFlag(void*,u8);void fightPokemon_SetHokakuFlag(void*,u8);void fightSeqCheckSetHensinBuffToMotoFightPokemon(void*,u16);void fightSeqKizetuInit(void*);void fightSeqOpenMsg(u32);u8 *fightSeq_GetWazaSeq();void fightSeq_JumpWazaSeq(const u8*);void fightSeq_NextWazaSeq(u32);
 void *fightTargetGetPtrAsNowFightType(u32,s32);void fightTrainerHokakuThrowEffect(void*,u16,u8);u8 fightTrainerIsGcHero(void*);void *fightTrainerSearchInvalidFightPokemonPtr(void*,u8);void fightTrainer_SetNigeruCount(void*,u32);u8 figthOutPokemonGetLevel(void*);
-void *getDeckDarkPokemonObj__15DeckDarkPokemonFUl(u32);u8 getRevers__15DeckDarkPokemonCFv(void*);s16 heroCatchPokemon(void*,void*,u32,u32,u8);void *heroGetStatus(void*,u16,u16);s32 itemDB_GetBuff(u16);u32 itemDB_GetName(u16);void menuCloseCustom(u32,u32,s32);void menuNameEntryOpen(u32,void*);s8 menuSubOpenYesNoField();u8 pokemonCheckValid(void*);u8 pokemonDB_GetGet(u32);u32 pokemonDB_GetTukamaetaFlag(u32);
-u32 pokemonGetLevelToExp(void*,u8);u8 pokemonIsDarkPokemon(void*);u8 pokemonIsJoutaiDataId(void*,u16);void pokemonResetBasisStatus(void*);void pokemonSetCountAsJoutaiDataId(void*,u16,u32);void pokemonSetOnDarkPokemonFlag(void*,u8);void pokemonSetOnZukanFlag(void*,u8);u16 pokemon_GetDarkpokemonDataId(void*);u16 pokemon_GetHp(void*);u16 pokemon_GetMaxHp(void*);const u16 *pokemon_GetNicknamePtr(void*);u32 pokemon_GetPokemonDataId(void*);void pokemon_SetExp(void*,u32);void pokemon_SetFightTrainerPokemonDataId(void*,u16);void pokemon_SetHp(void*,u16);void pokemon_SetLevel(void*,u8);void setPlace__11DarkPokemonF16darkPokemonWhereUc(void*,s32,u8);void setReversPattern__11DarkPokemonFUc(void*,u8);void soundOpenPlayME(u32,u32,u32);void winMsgOpenField(u32,s32,s32);
+void *getDeckDarkPokemonObj__15DeckDarkPokemonFUl(u32);u8 getRevers__15DeckDarkPokemonCFv(void*);s16 heroCatchPokemon(void*,void*,u32,u32,u8);void *heroGetStatus(void*,u16,u16);s32 itemDB_GetBuff(u16);u32 itemDB_GetName(u16);void menuCloseCustom(u32,u32,s32);void menuNameEntryOpen(u32,void*);s8 menuSubOpenYesNoField();u8 pokemonCheckValid(void*);u8 pokemonDB_GetGet(u16);u32 pokemonDB_GetTukamaetaFlag(u32);
+u32 pokemonGetLevelToExp(void*,u8);u8 pokemonIsDarkPokemon(void*);u8 pokemonIsJoutaiDataId(void*,u16);void pokemonResetBasisStatus(void*);void pokemonSetCountAsJoutaiDataId(void*,u16,u32);void pokemonSetOnDarkPokemonFlag(void*,u8);void pokemonSetOnZukanFlag(void*,u8);u16 pokemon_GetDarkpokemonDataId(void*);u16 pokemon_GetHp(void*);u16 pokemon_GetMaxHp(void*);const u16 *pokemon_GetNicknamePtr(void*);u16 pokemon_GetPokemonDataId(void*);void pokemon_SetExp(void*,u32);void pokemon_SetFightTrainerPokemonDataId(void*,u16);void pokemon_SetHp(void*,u16);void pokemon_SetLevel(void*,u8);void setPlace__11DarkPokemonF16darkPokemonWhereUc(void*,s32,u8);void setReversPattern__11DarkPokemonFUc(void*,u8);void soundOpenPlayME(u32,u32,u32);void winMsgOpenField(u32,s32,s32);
 u8 fightSeqItemSeq_AddPoke__FP7PokemonUcP13FIGHT_TRAINERP4Hero(void*,u8,void*,void*);
 void WS_GETEND(void) {
     ActionSeqNo = 1;
@@ -185,159 +185,155 @@ u8 fightSeqItemSeq_AddPoke__FP7PokemonUcP13FIGHT_TRAINERP4Hero(void *arg0, u8 ar
 }
 
 void WS_BALL_THROW(void) {
-    u8 sp8;
-    void *temp_r19;
-    s32 temp_r19_2;
-    void *temp_r26;
-    void *temp_r27;
-    void *temp_r29;
-    void *temp_r30;
-    s32 ballRate;
-    s32 hpScale;
-    s32 maxHP;
-    u32 currentHP;
-    u16 temp_r24;
-    u16 temp_r25;
-    u32 temp_r20_2;
-    u32 temp_r3;
-    u32 temp_r3_2;
-    u32 temp_r22;
-    u32 temp_r23;
-    u8 var_r28;
-    u8 var_r29;
-    u8 var_r31;
-
-    var_r28 = 0;
-    var_r31 = 0;
+    u32 threshold;
+    u32 value;
+    u8 rate = 0;
+    void* target;
+    u8 shakes;
+    u8 work[8];
+    void* pokemon;
+    u16 darkId;
+    u16 ball;
+    u32 tikei;
+    void* attacker;
+    u16 monsId;
+    void* item;
+    u32 level;
+    s32 hp;
+    s32 maxHp;
+    u8 catchRate;
+    u8 bonus;
+    void* trainer;
+    bonus = 0;
     fightFloor_GetEncountDataId(0);
     fightSeq_GetWazaSeq();
-    temp_r23 = (u8)fightFloor_GetTikeiDataId(0);
-    temp_r29 = fightTargetGetPtrAsNowFightType(0x11, 0);
-    temp_r19 = fightOutPokemon_GetFightItemPtr(temp_r29);
-    fightItem_GetCount(temp_r19);
-    temp_r24 = fightItem_GetItemDataId(temp_r19);
-    temp_r27 = fightTargetGetPtrAsNowFightType(0x12, 0);
-    temp_r26 = fightOutPokemonGetPokemonPtr(temp_r27);
-    temp_r25 = pokemon_GetDarkpokemonDataId(temp_r26);
-    temp_r19_2 = pokemon_GetPokemonDataId(temp_r26);
-    temp_r22 = (u8)figthOutPokemonGetLevel(temp_r27);
-    currentHP = (u16)pokemon_GetHp(temp_r26);
-    maxHP = (u16)pokemon_GetMaxHp(temp_r26);
-    temp_r30 = fightFloorGetFightOutPokemonPtrToFightTrainerPtr(0, temp_r29);
-    if (pokemonIsDarkPokemon(temp_r26) == 1) {
-        var_r29 = darkPokemonBiosGetHokakuritu(temp_r25);
+    tikei = fightFloor_GetTikeiDataId(0);
+    attacker = fightTargetGetPtrAsNowFightType(0x11, 0);
+    item = fightOutPokemon_GetFightItemPtr(attacker);
+    fightItem_GetCount(item);
+    ball = fightItem_GetItemDataId(item);
+    target = fightTargetGetPtrAsNowFightType(0x12, 0);
+    pokemon = fightOutPokemonGetPokemonPtr(target);
+    darkId = pokemon_GetDarkpokemonDataId(pokemon);
+    monsId = pokemon_GetPokemonDataId(pokemon);
+    level = figthOutPokemonGetLevel(target);
+    hp = pokemon_GetHp(pokemon);
+    maxHp = pokemon_GetMaxHp(pokemon);
+    trainer = fightFloorGetFightOutPokemonPtrToFightTrainerPtr(0, attacker);
+    if (pokemonIsDarkPokemon(pokemon) == 1) {
+        catchRate = darkPokemonBiosGetHokakuritu(darkId);
     } else {
-        var_r29 = pokemonDB_GetGet(temp_r19_2);
+        catchRate = pokemonDB_GetGet(monsId);
     }
-    switch (temp_r24) {
+
+    switch (ball) {
     case 2:
-        var_r28 = 0x14;
+        rate = 20;
         break;
     case 3:
-        var_r28 = 0xF;
+        rate = 15;
         break;
     case 4:
     case 5:
-        var_r28 = 0xA;
+        rate = 10;
         break;
     case 6:
-        if ((fightOutPokemonIsZokuseiDataId(temp_r27, 0xB) == 1) || (fightOutPokemonIsZokuseiDataId(temp_r27, 6) == 1)) {
-            var_r28 = 0x1E;
+        if (fightOutPokemonIsZokuseiDataId(target, 0xB) == 1 || fightOutPokemonIsZokuseiDataId(target, 6) == 1) {
+            rate = 30;
         } else {
-            var_r28 = 0xA;
+            rate = 10;
         }
         break;
     case 7:
-        if (((u16) (temp_r23 - 3) <= 1U) || (temp_r23 == 5)) {
-            var_r28 = 0x23;
+        if ((u16)(tikei - 3) <= 1 || tikei == 5) {
+            rate = 35;
         } else {
-            var_r28 = 0xA;
+            rate = 10;
         }
         break;
     case 8:
-        if (temp_r22 < 0x28U) {
-            var_r28 = 0x28 - temp_r22;
-            if (var_r28 < 0xAU) {
-                var_r28 = 0xA;
+        if (level < 40) {
+            rate = 40 - level;
+            if (rate < 10) {
+                rate = 10;
             }
         } else {
-            var_r28 = 0xA;
+            rate = 10;
         }
         break;
     case 9:
-        if (pokemonIsDarkPokemon(temp_r26) == 1) {
-            if (darkPokemonBiosGetSnatchSuccessFlag(temp_r25) == 1) {
-                var_r31 = 1;
+        if (pokemonIsDarkPokemon(pokemon) == 1) {
+            if (darkPokemonBiosGetSnatchSuccessFlag(darkId) == 1) {
+                bonus = 1;
             }
-        } else if ((u8) (pokemonDB_GetTukamaetaFlag(0) != 0) == 1) {
-            var_r31 = 1;
+        } else if ((bool)pokemonDB_GetTukamaetaFlag(0) == 1) {
+            bonus = 1;
         }
-        if (var_r31 == 1) {
-            var_r28 = 0x1E;
+        if (bonus == 1) {
+            rate = 30;
         } else {
-            var_r28 = 0xA;
+            rate = 10;
         }
         break;
     case 10:
-        var_r28 = fightFloor_GetTurnCount(0) + 0xA;
-        if (var_r28 > 0x28U) {
-            var_r28 = 0x28;
+        rate = fightFloor_GetTurnCount(0) + 10;
+        if (rate > 40) {
+            rate = 40;
         }
         break;
     case 11:
     case 12:
-        var_r28 = 0xA;
+        rate = 10;
         break;
     }
-    if ((temp_r24 == 1) || (temp_r25 == 1)) {
-        var_r28 = 4;
+
+    if (ball == 1 || darkId == 1) {
+        shakes = 4;
     } else {
-        ballRate = (s32) (var_r29 * var_r28) / 10;
-        hpScale = maxHP * 3;
-        s32 catchRate = (s32) (ballRate * (hpScale - (currentHP * 2))) / hpScale;
-        if ((fightOutPokemonIsJoutaiDataId(temp_r27, 8) == 1) || (fightOutPokemonIsJoutaiDataId(temp_r27, 7) == 1)) {
-            catchRate *= 2;
+        value = ((catchRate * rate) / 10 * (maxHp * 3 - hp * 2)) / (maxHp * 3);
+        if (fightOutPokemonIsJoutaiDataId(target, 8) == 1 || fightOutPokemonIsJoutaiDataId(target, 7) == 1) {
+            value *= 2;
         }
-        if ((fightOutPokemonIsJoutaiDataId(temp_r27, 3) == 1) || (fightOutPokemonIsJoutaiDataId(temp_r27, 4) == 1) || (fightOutPokemonIsJoutaiDataId(temp_r27, 5) == 1) || (fightOutPokemonIsJoutaiDataId(temp_r27, 6) == 1)) {
-            catchRate = (s32) ((u32) (catchRate * 0xF) / 10U);
+        if (fightOutPokemonIsJoutaiDataId(target, 3) == 1 || fightOutPokemonIsJoutaiDataId(target, 4) == 1 ||
+            fightOutPokemonIsJoutaiDataId(target, 5) == 1 || fightOutPokemonIsJoutaiDataId(target, 6) == 1) {
+            value = (value * 15) / 10;
         }
-        if ((u32) catchRate >= 0xFFU) {
-            var_r28 = 4;
+        if (value >= 0xFF) {
+            shakes = 4;
         } else {
-            temp_r3 = 0xFF0000U / (u32) catchRate;
-            temp_r3_2 = (u32) sqrt((f64) temp_r3);
-            temp_r20_2 = 0xFFFF0U / (u32) sqrt((f64) temp_r3_2);
-            for (var_r28 = 0; var_r28 < 4U; ++var_r28) {
-                if (HSD_Rand() >= temp_r20_2) {
+            u32 root = (u32)sqrt((f64)(0xFF0000U / value));
+            threshold = 0xFFFF0U / (u32)sqrt((f64)root);
+            for (shakes = 0; shakes < 4; shakes++) {
+                if ((u16)HSD_Rand() >= threshold) {
                     break;
                 }
             }
-
         }
     }
-    fightTrainerHokakuThrowEffect(temp_r30, temp_r24, 0);
-    fightOutPokemonHokakuEffect(temp_r27, var_r28, temp_r24, 0, &sp8);
-    if (fightFloor_GetTrainer(0) == 0) {
-        fightTrainerHokakuThrowEffect(temp_r30, temp_r24, 3);
+
+    fightTrainerHokakuThrowEffect(trainer, ball, 0);
+    fightOutPokemonHokakuEffect(target, shakes, ball, 0, work);
+    if (!fightFloor_GetTrainer(0)) {
+        fightTrainerHokakuThrowEffect(trainer, ball, 3);
     }
-    if ((fightFloor_GetFightKind(0) == 0xC) || (fightFloor_GetFightKind(0) == 0xD)) {
+    if (fightFloor_GetFightKind(0) == 0xC || fightFloor_GetFightKind(0) == 0xD) {
         fightMsgctrlSetValue(0x5D, 0);
-        fightMsgctrlSetValue(0x29,(u32)GSmsgGetGSchar(itemDB_GetName(temp_r24)));
+        fightMsgctrlSetValue(0x29, (u32)GSmsgGetGSchar(itemDB_GetName(ball)));
         fightMenuOpenMsg(0x4FFC);
     } else {
         fightMsgctrlSetValue(0x5D, 0);
         fightMenuOpenMsg(0x4FD9);
     }
-    fightTrainerHokakuThrowEffect(temp_r30, temp_r24, 1);
-    fightTrainerHokakuThrowEffect(temp_r30, temp_r24, 2);
-    if (fightFloor_GetTrainer(0) != 0) {
-        fightTrainerHokakuThrowEffect(temp_r30, temp_r24, 3);
+    fightTrainerHokakuThrowEffect(trainer, ball, 1);
+    fightTrainerHokakuThrowEffect(trainer, ball, 2);
+    if (fightFloor_GetTrainer(0)) {
+        fightTrainerHokakuThrowEffect(trainer, ball, 3);
     }
-    fightOutPokemonHokakuEffect(temp_r27, var_r28, temp_r24, 1, &sp8);
-    fightMsgctrlSetValue(0x16, (u32)fightOutPokemonGetNicknamePtr(temp_r27));
-    if (var_r28 >= 4U) {
-        fightTrainerHokakuThrowEffect(temp_r30, temp_r24, 4);
-        if ((fightFloor_GetFightKind(0) == 0xC) || (fightFloor_GetFightKind(0) == 0xD)) {
+    fightOutPokemonHokakuEffect(target, shakes, ball, 1, work);
+    fightMsgctrlSetValue(0x16, (u32)fightOutPokemonGetNicknamePtr(target));
+    if (shakes >= 4) {
+        fightTrainerHokakuThrowEffect(trainer, ball, 4);
+        if (fightFloor_GetFightKind(0) == 0xC || fightFloor_GetFightKind(0) == 0xD) {
             fightMsgctrlSetValue(0x5D, 0);
             fightMenuOpenMsg(0x4FF9);
         } else {
@@ -345,24 +341,23 @@ void WS_BALL_THROW(void) {
             fightMenuOpenMsg(0x4FE0);
         }
         soundOpenPlayME(0x36B, 0, 0xFF);
-        fightTrainerHokakuThrowEffect(temp_r30, temp_r24, 5);
+        fightTrainerHokakuThrowEffect(trainer, ball, 5);
         fightMenuCloseMsg();
         fightSeq_JumpWazaSeq(ITEM_MonsGetSuccess);
     } else {
-        fightOutPokemonHokakuEffect(temp_r27, var_r28, temp_r24, 2, &sp8);
-        u8& failedShakes = ServerWork[5];
-        failedShakes = var_r28;
-        if ((fightFloor_GetFightKind(0) == 0xC) || (fightFloor_GetFightKind(0) == 0xD)) {
-            fightMenuOpenMsg(GetYaseiFailMsgTbl[failedShakes]);
+        fightOutPokemonHokakuEffect(target, shakes, ball, 2, work);
+        ServerWork[5] = shakes;
+        if (fightFloor_GetFightKind(0) == 0xC || fightFloor_GetFightKind(0) == 0xD) {
+            fightMenuOpenMsg(GetYaseiFailMsgTbl[ServerWork[5]]);
         } else {
-            fightMenuOpenMsg(GetFailMsgTbl[failedShakes]);
+            fightMenuOpenMsg(GetFailMsgTbl[ServerWork[5]]);
         }
-        fightOutPokemonHokakuEffect(temp_r27, var_r28, temp_r24, 3, &sp8);
+        fightOutPokemonHokakuEffect(target, shakes, ball, 3, work);
         fightMenuCloseMsg();
         fightSeq_JumpWazaSeq(ITEM_MonsGetFail);
     }
-    fightTrainerHokakuThrowEffect(temp_r30, temp_r24, 6);
-    fightOutPokemonHokakuEffect(temp_r27, var_r28, temp_r24, 4, &sp8);
+    fightTrainerHokakuThrowEffect(trainer, ball, 6);
+    fightOutPokemonHokakuEffect(target, shakes, ball, 4, work);
 }
 
 }

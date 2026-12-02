@@ -27,6 +27,8 @@ Particle polygon rendering uses its trail geometry and form traversal with the l
 particle types and GQR6 coordinate conversion. The US symbol map identifies the
 six retained float arrays by address and extent. The audio stream callback uses the
 same checkpoint’s fade calculation, stereo buffer updates, and MusyX callback signature.
+The Poké Ball throw sequence (`WS_BALL_THROW`) uses the same checkpoint’s capture-rate
+calculation, shake check, and `u16` species lookup prototypes.
 
 The shared cancellation and release loop and the inverse fade calculation in
 `ant.cpp`, and the field menu’s animated alpha calculation, were adapted from
