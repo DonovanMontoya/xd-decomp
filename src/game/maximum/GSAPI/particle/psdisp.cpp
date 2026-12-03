@@ -249,10 +249,10 @@ inline f32 tanf(f32 x) { return (f32)tan(x); }
 static inline f32 atan2f(f32 y,f32 x) { return (f32)atan2(y,x); }
 static inline void reuseCalcTornadoLastPos(PSParticle* pp, f32* x, f32* y, f32* z)
 {
+    f32 radius;
     f32 px, py, pz;
     f32 sina, sinb, cosa, cosb;
     PSGenerator* gp;
-    f32 radius;
     f32 vx0;
     f32 vz0;
 
@@ -520,19 +520,19 @@ void psDispSubAPPSRTPoint(PSParticle *arg0)
 }
 
 __declspec(weak) PSParticle *psDispSubPointTrail(PSParticle *particle) {
-    GXColor color, environment;
-    f32 startX, startY, startZ;
     u8 width;
+    GXColor color;
+    f32 startX, startY, startZ;
     u32 kind;
 
     psSetCurrentMtx(GX_PNMTX0);
     width = particle->size > 42.5 ? 255.0f : 6.0f * particle->size;
-    if (prevLineWidth != width) {
+    if (prevLineWidth != (s32)width) {
         prevLineWidth = width;
         GXSetLineWidth(width, GX_TO_ONE);
     }
     if (particle->kind & Tornado) {
-        calcTornadoAnchor(particle, &startX, &startY, &startZ);
+        reuseCalcTornadoLastPos(particle, &startX, &startY, &startZ);
     } else {
         startX = particle->position.x - particle->velocity.x;
         startY = particle->position.y - particle->velocity.y;
@@ -542,8 +542,11 @@ __declspec(weak) PSParticle *psDispSubPointTrail(PSParticle *particle) {
     switch ((s32)(kind & (DispLighting | PrimEnv))) {
     case 0:
     case DispLighting:
+    {
+        GXColor environment;
         getColorPrimEnv(particle, &color, &environment);
         break;
+    }
     case PrimEnv:
     case DispLighting | PrimEnv:
         color.r = color.g = color.b = color.a = 255;
