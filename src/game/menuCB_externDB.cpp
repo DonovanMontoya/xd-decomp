@@ -6325,7 +6325,7 @@ void menuTool_Rule00_Ctrl(MenuDBWindow* window) {
                     menuCB_SE_Play(0x11);
                     rowFlags = (u8*) _CB.unk9C78;
                     rowFlags += _CB.unkB02C + offsetof(MenuCBRule, itemFlags);
-                    *(_CB.unkB028 + rowFlags) ^= 1;
+                    rowFlags[_CB.unkB028] ^= 1;
                     goto block_27;
                 }
                 block_27:
