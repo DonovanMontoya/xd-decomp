@@ -30,7 +30,8 @@ static ModeEntry _videoModeList[]={
  {7,&GXNtsc480IntAa,&GXPal524IntAa,&GXEurgb60Hz480IntAa,&GXMpal480IntAa},
  {8,&GXNtsc480Prog,0,0,0},{9,&GXNtsc480ProgSoft,0,0,0},{10,&GXNtsc480ProgAa,0,0,0},{0,0,0,0,0}
 };
-static VideoState _videoState; static Viewport _viewport; static u8 _videoDefaultFilter[7]={8,8,10,12,10,8,8}; static void(*_videoOneShotPostCB)(void*);
+static VideoState _videoState; static Viewport _viewport; static u8 _videoDefaultFilter[7]={8,8,10,12,10,8,8};
+static void (*volatile _videoOneShotPostCB)(void*);
 inline VideoBuffer* findPointer(void* pointer) {
     VideoState* video = &_videoState;
     for (s32 i = 0; i < _videoState.count; ++i) {
