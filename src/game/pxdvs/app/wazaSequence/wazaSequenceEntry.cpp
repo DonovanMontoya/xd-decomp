@@ -203,10 +203,22 @@ done:
         (a) ^= (b); \
     } while (0)
 
-static inline u32 interpolateEffectChannel(f32 t, u8 first, u8 last) {
-    f32 a = first;
-    f32 b = last;
-    return (s32)(a + t * (b - a));
+static inline void _filterInterpolateColor(GSgfxColAu8* out, GSgfxColAu8* start, GSgfxColAu8* end, f32 t) {
+    if (t < 0.0f) t = 0.0f;
+    if (t > 1.0f) t = 1.0f;
+    f32 first, last;
+    first = start->r;
+    last = end->r;
+    out->r = (u8)(first + t * (last - first));
+    first = start->g;
+    last = end->g;
+    out->g = (u8)(first + t * (last - first));
+    first = start->b;
+    last = end->b;
+    out->b = (u8)(first + t * (last - first));
+    first = start->a;
+    last = end->a;
+    out->a = (u8)(first + t * (last - first));
 }
 
 struct ModelBlock {
@@ -1764,23 +1776,16 @@ bool EffectEntry::Update(f32 dt) {
     }
     switch (effectType) {
     case 0: {
-        filterEffect *fe = (filterEffect *)effect;
-        const EffectTableEntry& key = table[index];
-        f32 t = rate;
-        if (t < 0.0f) t = 0.0f;
-        if (t > 1.0f) t = 1.0f;
-        u32 red = interpolateEffectChannel(t, key.start.color.r, key.end.color.r);
-        u32 green = interpolateEffectChannel(t, key.start.color.g, key.end.color.g);
-        u32 blue = interpolateEffectChannel(t, key.start.color.b, key.end.color.b);
-        u32 alpha = interpolateEffectChannel(t, key.start.color.a, key.end.color.a);
-        bool useAlpha = false;
-        fe->color.r = red;
-        fe->color.g = green;
-        fe->color.b = blue;
-        if (fe->modulation == 0 || fe->pe != 0) {
-            useAlpha = true;
-        }
-        fe->color.a = useAlpha ? (u8)alpha : 255;
+        bool useAlpha;
+        EffectTableEntry& key = table[index];
+        filterEffect* fe = (filterEffect*)effect;
+        GSgfxColAu8 color;
+        _filterInterpolateColor(&color, &key.start.color, &key.end.color, rate);
+        fe->color.r = color.r;
+        fe->color.g = color.g;
+        fe->color.b = color.b;
+        useAlpha = fe->modulation == 0 || fe->pe != 0;
+        fe->color.a = useAlpha ? color.a : 255;
         break;
     }
     case 6: {

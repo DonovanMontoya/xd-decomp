@@ -515,10 +515,12 @@ static void vecExec(u32 id,_FILLSTYLEARRAY* fills,_LINESTYLEARRAY* lines,_SHAPER
     FLASHMATRIXF combined;
     GSvec2 points[3]; GSvec2 local;
     GSvec2 curve[3],current,previous;
-    s32 x,y;
     u8 sprite=0,more=1;
+    s32 x,y;
+    s32 side;
     if(fills->count==0 && fills->styles)fills->styles->color=0xffffffff;
-    x=0;y=0;
+    y = 0;
+    x = 0;
     if(matrix)flcalcMulMatrixf(&combined,parent,matrix);
     else for(s32 component=0;component<6;++component)combined.m[component]=parent->m[component];
     do {
@@ -541,7 +543,7 @@ static void vecExec(u32 id,_FILLSTYLEARRAY* fills,_LINESTYLEARRAY* lines,_SHAPER
                 else ((VEC_GRAPH_DATA*)gVecDat)->fill[0]=0;
             }
             if(change->flags&8) {
-                for(s32 side=0;side<2;++side) {
+                for(side=0;side<2;++side) {
                     if(((VEC_GRAPH_DATA*)gVecDat)->fill[side]) {
                         ((VEC_GRAPH_DATA*)gVecDat)->previous[side]=change->line;
                         if(change->line && !(change->flags&6))sprite=1;
@@ -557,13 +559,16 @@ static void vecExec(u32 id,_FILLSTYLEARRAY* fills,_LINESTYLEARRAY* lines,_SHAPER
                 if(!(change->flags&4)){((VEC_GRAPH_DATA*)gVecDat)->shift[1]=0;((VEC_GRAPH_DATA*)gVecDat)->fill[1]=0;}
                 if(!(change->flags&2)){((VEC_GRAPH_DATA*)gVecDat)->shift[0]=0;((VEC_GRAPH_DATA*)gVecDat)->fill[0]=0;}
             }else {
-                for(s32 side=0;side<2;++side) {
+                for(side=0;side<2;++side) {
                     if(((VEC_GRAPH_DATA*)gVecDat)->fill[side]) {
-                        s32 style=((VEC_GRAPH_DATA*)gVecDat)->shift[side];
-                        VecFillStyle* styles=(VecFillStyle*)((VEC_GRAPH_DATA*)gVecDat)->fillStyles;
-                        if(styles[style].type&0x40) {
-                            VecFillStyle* fill=&styles[style];
-                            if(!(change->flags&1)){y=0;x=0;}
+                        s32 style = ((VEC_GRAPH_DATA*)gVecDat)->shift[side];
+                        u8* styles = (u8*)((VEC_GRAPH_DATA*)gVecDat)->fillStyles;
+                        if (styles[style * sizeof(VecFillStyle)] & 0x40) {
+                            if (!(change->flags & 1)) {
+                                y = 0;
+                                x = 0;
+                            }
+                            VecFillStyle* fill = (VecFillStyle*)(styles + (style << 7));
                             shape=SpriteCode(id,shape->next,fill->texture,&combined,&fill->textureMatrix,x,y,(VEC_GRAPH_DATA*)gVecDat,colors);
                             sprite=1;
                         }
@@ -584,10 +589,12 @@ static void vecExec(u32 id,_FILLSTYLEARRAY* fills,_LINESTYLEARRAY* lines,_SHAPER
             break;
         case 3: {
             VecCurve* edge=(VecCurve*)shape->data;
-            s32 controlX=x+edge->controlX,controlY=y+edge->controlY;
-            local.x=(f32)controlX/20.0f;local.y=(f32)controlY/20.0f;
+            x += edge->controlX;
+            y += edge->controlY;
+            local.x=(f32)x/20.0f;local.y=(f32)y/20.0f;
             flcalcMatrix(&points[2],&combined,&local);
-            x=controlX+edge->endX;y=controlY+edge->endY;
+            x += edge->endX;
+            y += edge->endY;
             local.x=(f32)x/20.0f;local.y=(f32)y/20.0f;
             if(!sprite) {
                 flcalcMatrix(&points[1],&combined,&local);
@@ -748,28 +755,49 @@ static void calcVecRect(VEC_RECT* rect,VEC_GRAPH_DATA* data,long style) {
     rect->x0=data->minX<0?0:data->minX;
     rect->x1=data->maxX>=640?639:data->maxX;
 }
-static inline s16 vecGradientIndex(s16 x,s16 y,VEC_GRAPH_DATA* data) {
-    s32 vertical=data->originY+((y-data->minY)*256)/data->height;
-    s32 horizontal=((x-data->minX)*256)/data->width-data->originX;
-    s16 index=__OSf32tos16(128.0f+(((f32)horizontal-128.0f)*data->inverseCos-((f32)vertical-128.0f)*data->inverseSin)/data->scale);
-    if(index<0)index=0;
-    if(index>=256)index=255;
-    return index;
+
+static inline u32 getGradientColor(s16 x, s16 y, VEC_GRAPH_DATA* data) {
+    s32 vertical = data->originY + ((y - data->minY) * 256) / data->height;
+    s32 horizontal = ((x - data->minX) * 256) / data->width - data->originX;
+    s16 index = __OSf32tos16(128.0f + (((f32)horizontal - 128.0f) * data->inverseCos -
+                                      ((f32)vertical - 128.0f) * data->inverseSin) / data->scale);
+    if (index < 0) index = 0;
+    if (index >= 256) index = 255;
+    return data->gradientColors[index % 256];
 }
-static void gradientline(s16 left,s16 right,s16 y,VEC_GRAPH_DATA* data) {
+
+static inline s16 ratio2pos(long stop, s16 y, VEC_GRAPH_DATA* data) {
+    return data->minX + (data->crossPoints[((y - data->minY) * 256) / data->height][stop] * data->width) / 256;
+}
+
+static void gradientline(s16 left, s16 right, s16 y, VEC_GRAPH_DATA* data) {
     s16 points[8];
-    s32 count;
-    VecGradient* gradient=data->gradient;
-    for(s32 i=count=0;i<gradient->count;++i) {
-        s16 x=data->minX+(data->crossPoints[((y-data->minY)*256)/data->height][i]*data->width)/256;
-        if(left<x && right>x)points[count++]=x;
+    s32 i, count;
+    VecGradient* gradient = data->gradient;
+    for (i = count = 0; i < gradient->count; ++i) {
+        s16 x = ratio2pos(i, y, data);
+        if (left < x && right > x) {
+            points[count++] = x;
+        }
     }
-    for(s32 i=0;i<count-1;++i)for(s32 j=i+1;j<count;++j)if(points[i]>points[j]) {s16 temp=points[i];points[i]=points[j];points[j]=temp;}
-    vecLineVertex(left,y,data->gradientColors[vecGradientIndex(left,y,data)%256]);
-    for(s32 i=0;i<count;++i) {
-        u32 color=data->gradientColors[vecGradientIndex(points[i],y,data)%256];
-        vecLineVertex(points[i],y,color);
-        vecLineVertex(points[i],y,color);
+
+    for (i = 0; i < count - 1; ++i) {
+        for (s32 j = i + 1; j < count; ++j) {
+            if (points[i] > points[j]) {
+                s16 temp = points[i];
+                points[i] = points[j];
+                points[j] = temp;
+            }
+        }
     }
-    vecLineVertex(right,y,data->gradientColors[vecGradientIndex(right,y,data)%256]);
+
+    u32 color = getGradientColor(left, y, data);
+    vecLineVertex(left, y, color);
+    for (i = 0; i < count; ++i) {
+        color = getGradientColor(points[i], y, data);
+        vecLineVertex(points[i], y, color);
+        vecLineVertex(points[i], y, color);
+    }
+    color = getGradientColor(right, y, data);
+    vecLineVertex(right, y, color);
 }

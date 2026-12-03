@@ -30,7 +30,8 @@ static ModeEntry _videoModeList[]={
  {7,&GXNtsc480IntAa,&GXPal524IntAa,&GXEurgb60Hz480IntAa,&GXMpal480IntAa},
  {8,&GXNtsc480Prog,0,0,0},{9,&GXNtsc480ProgSoft,0,0,0},{10,&GXNtsc480ProgAa,0,0,0},{0,0,0,0,0}
 };
-static VideoState _videoState; static Viewport _viewport; static u8 _videoDefaultFilter[7]={8,8,10,12,10,8,8}; static void(*_videoOneShotPostCB)(void*);
+static VideoState _videoState; static Viewport _viewport; static u8 _videoDefaultFilter[7]={8,8,10,12,10,8,8};
+static void (*volatile _videoOneShotPostCB)(void*);
 inline VideoBuffer* findPointer(void* pointer) {
     VideoState* video = &_videoState;
     for (s32 i = 0; i < _videoState.count; ++i) {
@@ -180,27 +181,75 @@ void GSgfxVideoSecondInit__Fv() {
     ptr=_videoState.displayed->ptr; GCCopyDisplayInfo q;copyParams(q); GSgfx_GCWriteCopyFilter(_videoState.mode.aa,_videoState.mode.samples,1,_videoState.mode.filter);GSgfx_GCWriteCopyDisp(&q,ptr,1,1,1);GXDrawDone();VISetBlack(0);VIFlush();
 }
 #pragma opt_common_subs reset
-void GSgfxVideoInit__FUcUs14GSgfxVideoMode(u8 count,u16 height,s32 mode) {
-    if(count==0 || count>3 || height>528) return;
-    VIInit();_videoState.count=count;_videoState.requestedHeight=height;_videoState.callback=0;_videoState.vsync=0;_videoOneShotPostCB=0;
-    _videoSetupRenderMode__F14GSgfxVideoMode15GSgfxVideoFrameb16GSgfxVideoFilterb(mode,1,false,1,false);
-    switch (mode) {
-    case 0:
-        _videoState.maxHeight = 480;
-        break;
-    case 1:
-    case 2:
-        _videoState.maxHeight = 528;
-        break;
-    case 3:
-        _videoState.maxHeight = 480;
-        break;
+void GSgfxVideoInit__FUcUs14GSgfxVideoMode(u8 count, u16 height, s32 mode) {
+    if (count != 0 && count <= 3 && height <= 528) {
+        VIInit();
+        _videoState.count = count;
+        _videoState.requestedHeight = height;
+        _videoState.callback = 0;
+        _videoState.vsync = 0;
+        _videoOneShotPostCB = 0;
+        _videoSetupRenderMode__F14GSgfxVideoMode15GSgfxVideoFrameb16GSgfxVideoFilterb(mode, 1, false, 1, false);
+        switch (mode) {
+        case 0:
+            _videoState.maxHeight = 480;
+            break;
+        case 1:
+        case 2:
+            _videoState.maxHeight = 528;
+            break;
+        case 3:
+            _videoState.maxHeight = 480;
+            break;
+        }
+        u32 area = ((_videoState.mode.width + 15) & 0xfff0) * _videoState.maxHeight;
+        u32 bytes = area * 2;
+        u32 words = bytes / sizeof(u32);
+        for (s32 i = 0; i < 3; i++) {
+            if (i < _videoState.count) {
+                u32* data = (u32*)GSmemAlloc(bytes);
+                _videoState.buffers[i].ptr = data;
+                _videoState.buffers[i].state = 3;
+                u32* pixel = data;
+                u32 remaining = words;
+                while (remaining--) {
+                    *pixel++ = 0x10801080;
+                }
+                DCFlushRange(data, bytes);
+            } else {
+                _videoState.buffers[i].ptr = 0;
+                _videoState.buffers[i].state = 0;
+            }
+        }
+
+        VISetPreRetraceCallback(_videoPreRetraceFunc__FUl);
+        VISetPostRetraceCallback(_videoPostRetraceFunc__FUl);
+        _videoState.buffers[0].state = 1;
+        VISetNextFrameBuffer(_videoState.buffers[0].ptr);
+
+        volatile VideoState& video = _videoState;
+        video.displayed = &_videoState.buffers[0];
+        video.gamma = 0;
+        video.color.r = 0;
+        video.color.g = 0;
+        video.color.b = 0;
+        video.color.a = 0;
+        video.depth = 0xffffff;
+        video.pixelFormat = 0;
+        video.missed = 0;
+        video.presented = 0;
+        video.elapsed = 0;
+        video.lastElapsed = 0;
+        video.lastTime = OSGetTime();
+        video.lockRate = 0;
+        video.lockCount = 0;
+        video.lockActive = 0;
+        VISetBlack(1);
+        VIConfigure((GXRenderModeObj*)&_videoState.mode);
+        VIFlush();
+        VIWaitForRetrace();
+        VIWaitForRetrace();
     }
-    u32 area=((_videoState.mode.width+15)&0xfff0)*_videoState.maxHeight; u32 bytes=area*2; u32 words=bytes/sizeof(u32);
-    for(s32 i=0;i<3;i++) { if(i<_videoState.count) { u32 *data=(u32*)GSmemAlloc(bytes);_videoState.buffers[i].ptr=data;_videoState.buffers[i].state=3;u32 *p=data;u32 j=words;while(j--) *p++=0x10801080;DCFlushRange(data,bytes); }else {_videoState.buffers[i].ptr=0;_videoState.buffers[i].state=0;} }
-    VISetPreRetraceCallback(_videoPreRetraceFunc__FUl);VISetPostRetraceCallback(_videoPostRetraceFunc__FUl);_videoState.buffers[0].state=1;VISetNextFrameBuffer(_videoState.buffers[0].ptr);_videoState.displayed=&_videoState.buffers[0];
-    _videoState.gamma=0;_videoState.color.r=0;_videoState.color.g=0;_videoState.color.b=0;_videoState.color.a=0;_videoState.depth=0xffffff;_videoState.pixelFormat=0;_videoState.missed=0;_videoState.presented=0;_videoState.elapsed=0;_videoState.lastElapsed=0;_videoState.lastTime=OSGetTime();_videoState.lockRate=0;_videoState.lockCount=0;_videoState.lockActive=0;
-    VISetBlack(1);VIConfigure((GXRenderModeObj*)&_videoState.mode);VIFlush();VIWaitForRetrace();VIWaitForRetrace();
 }
 
 inline void writeViewport(f32 x, f32 y, f32 width, f32 height, f32 nearZ, f32 farZ, u32 field) {
