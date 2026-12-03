@@ -505,6 +505,1456 @@ static void _fadeVirtualHexaDecayRibbonDraw(GSgfxLayer*,GStexture*,f32);
 static void _fadeVirtualHexaDecayLineDraw(GSgfxLayer*,f32);
 
 
+// Define the line and tint colors before the deferred function groups.
+static const FadeColor dokuColor = { 0x1F, 0x08, 0x08, 0xFF };
+
+struct FadeLineIntensities {
+    u8 level[3];
+};
+
+static inline FadeLineIntensities lineRedIntensities() {
+    FadeLineIntensities values = {{50, 200, 0}};
+    return values;
+}
+
+static inline FadeLineIntensities lineGreenIntensities() {
+    FadeLineIntensities values = {{60, 240, 0}};
+    return values;
+}
+
+static inline FadeLineIntensities lineBlueIntensities() {
+    FadeLineIntensities values = {{255, 255, 0}};
+    return values;
+}
+
+void _fadeVirtualHexaDecayRibbonDraw(GSgfxLayer* layer,GStexture* texture,f32 opacity) {
+    u8 shade=255.0f*opacity;
+    FADE_LAYER_SETUP
+    layer->field1998=0x80;
+    layer->setRenderStateAndSelect(GSgfxVFBuildTemp(0,3,0,0,1,5,1,1,4));
+    FADE_LAYER_BIND_TEXTURE(texture)
+    if(_fadeHexaRibbonNum>0) {
+        layer->beginSurface(_fadeHexaRibbonNum*4);
+        FadeHexaRibbon* ribbon=(FadeHexaRibbon*)_fadeHexaRibbon;
+        s32 count=_fadeHexaRibbonNum;
+        for(s32 i=0;i<count;i++) {
+            s16 x0=ribbon->x,y0=ribbon->y;
+            s16 x1=x0+ribbon->width,y1=y0+ribbon->height;
+            f32 u0=(f32)(x0+21)/640.0f;
+            f32 v0=(f32)y0/480.0f;
+            f32 u1=(f32)(x1-19)/640.0f;
+            f32 v1=(f32)y1/480.0f;
+            *(s16*)0xCC008000=x0;
+            *(s16*)0xCC008000=y0;
+            *(u8*)0xCC008000=shade;
+            *(u8*)0xCC008000=shade;
+            *(u8*)0xCC008000=shade;
+            *(u8*)0xCC008000=255;
+            *(f32*)0xCC008000=u0;
+            *(f32*)0xCC008000=v0;
+            *(s16*)0xCC008000=x1;
+            *(s16*)0xCC008000=y0;
+            *(u8*)0xCC008000=shade;
+            *(u8*)0xCC008000=shade;
+            *(u8*)0xCC008000=shade;
+            *(u8*)0xCC008000=255;
+            *(f32*)0xCC008000=u1;
+            *(f32*)0xCC008000=v0;
+            *(s16*)0xCC008000=x1;
+            *(s16*)0xCC008000=y1;
+            *(u8*)0xCC008000=shade;
+            *(u8*)0xCC008000=shade;
+            *(u8*)0xCC008000=shade;
+            *(u8*)0xCC008000=255;
+            *(f32*)0xCC008000=u1;
+            *(f32*)0xCC008000=v1;
+            *(s16*)0xCC008000=x0;
+            *(s16*)0xCC008000=y1;
+            *(u8*)0xCC008000=shade;
+            *(u8*)0xCC008000=shade;
+            *(u8*)0xCC008000=shade;
+            *(u8*)0xCC008000=255;
+            *(f32*)0xCC008000=u0;
+            *(f32*)0xCC008000=v1;
+            ribbon++;
+        }
+        layer->endSurface();
+    }
+}
+
+bool fadeEffectHookFunction_virtual_hexa_decay(GSgfxLayerID id,bool active,f32 elapsed,f32 duration,f32 elapsedSecond,f32 durationSecond,void* opaque) {
+    GSvec center;
+    f32 amount;
+    f32 progressSecond;
+    f32 progress;
+    f32 remaining;
+    f32 decay;
+    f32 opacity;
+    f32 square;
+    GSgfxLayer* layer;
+    GStexture* texture;
+    layer=GSgfxLayerFindByID(id);
+    if(!layer)return active;
+    progressSecond=elapsedSecond/durationSecond;
+    square=progressSecond*progressSecond;
+    progress=elapsed/duration;
+    decay=square*square;
+    _fadeEffectMaskFunction(layer,0.0f);
+    texture=(GStexture*)opaque;
+    if(!texture)return active;
+    if(_fadeEffectFirstFlag==1) {
+        GSgfxVideoSetLockFrameRate(true);
+        _fadeEffectFirstFlag=0;
+        _fadeEffectWork.direction=((u32)((HSD_Rand()<<16)|HSD_Rand())&1)!=0?1:0;
+        _fadeEffectWork.frame=0;
+        _fadeVirtualHexaDecayInit();
+        GSgfxBeginBackFBCapture(texture,_myBackFB,0);
+    }
+    if(_fadeEffectFirstFlag==0&&!active) {
+        _fadeVirtualHexaDecayQuit();
+        GSgfxEndBackFBCapture(texture);
+        return active;
+    }
+    if(timeGetLastFrameTime()!=0)GSgfxBeginBackFBCapture(texture,_myBackFB,0);
+    else GSgfxEndBackFBCapture(texture);
+    if(progress<=0.4f)amount=0.0f;
+    else amount=1.6666666f*(progress-0.4f);
+    remaining=(1.0f-amount)*(1.0f-decay);
+    opacity=1.0f-remaining;
+    if(opacity<0.00001f)opacity=0.0f;
+    else if(opacity>1.0f)opacity=1.0f;
+    center.param1=320.0f;center.param2=240.0f;center.param3=0.0f;
+    _fadeEffectSnapshotFadeFunction(layer,texture,&center,1.0f,0.0f,opacity,0.0f);
+    center.param1=320.0f-6.0f*progressSecond;
+    _fadeEffectSnapshotFadeFunction(layer,texture,&center,1.0f,0.0f,opacity,0.5f);
+    center.param1=320.0f+6.0f*progressSecond;
+    _fadeEffectSnapshotFadeFunction(layer,texture,&center,1.0f,0.0f,opacity,0.666f);
+    if(timeGetLastFrameTime()!=0) {
+        _fadeEffectWork.frame++;
+        _fadeVirtualHexaDecayRibbonUpdate();
+        _fadeVirtualHexaDecayLineUpdate();
+    }
+    _fadeVirtualHexaDecayNoiseDraw(layer,texture,0.2f*(remaining*progressSecond));
+    _fadeVirtualHexaDecayRibbonDraw(layer,texture,remaining*(1.8333334f+((0.16666667f*remaining*remaining)-remaining)));
+    _fadeVirtualHexaDecayLineDraw(layer,remaining);
+    _fadeHexaDecayTime=progressSecond;
+    return active;
+}
+
+extern "C" void fadeEffectHookFunction_yoko_Init() { fadeSetFunctionOnly(fadeEffectHookFunction_yoko); }
+
+extern "C" void fadeEffectHookFunction_tate_Init() { fadeSetFunctionOnly(fadeEffectHookFunction_tate); }
+
+extern "C" void fadeEffectHookFunction_yoko_or_tate_Init() {
+    switch ((s32)_fadeEffectGetRandom(2)) {
+    case 0: fadeSetFunctionOnly(fadeEffectHookFunction_yoko); break;
+    case 1:
+    default: fadeSetFunctionOnly(fadeEffectHookFunction_tate); break;
+    }
+}
+
+extern "C" void fadeEffectHookFunction_ball_Init() { fadeSetFunctionOnly(fadeEffectHookFunction_ball); }
+
+extern "C" void fadeEffectHookFunction_yoko_or_tate_or_ball_Init() {
+    switch ((s32)_fadeEffectGetRandom(3)) {
+    case 0: fadeSetFunctionOnly(fadeEffectHookFunction_yoko); break;
+    case 1: fadeSetFunctionOnly(fadeEffectHookFunction_tate); break;
+    case 2:
+    default: fadeSetFunctionOnly(fadeEffectHookFunction_ball); break;
+    }
+}
+
+extern "C" void fadeEffectHookFunction_boss_Init() { fadeSetFunctionOnly(fadeEffectHookFunction_boss); }
+
+extern "C" void fadeEffectHookFunction_carde_Init() { fadeSetFunctionOnly(fadeEffectHookFunction_carde); }
+
+extern "C" void fadeEffectHookFunction_fadeout_in_Init() { fadeSetFunctionOnly(fadeEffectHookFunction_fadeout_in); }
+
+extern "C" void fadeEffectHookFunction_fadein_Init() { fadeSetFunctionOnly(fadeEffectHookFunction_fadein); }
+
+extern "C" void fadeEffectHookFunction_trainer_Init() { fadeSetFunctionOnly(fadeEffectHookFunction_trainer); }
+
+extern "C" void fadeEffectHookFunction_Doku_Init() { fadeSetFunctionOnly(fadeEffectHookFunction_Doku); }
+
+extern "C" void fadeEffectHookFunction_distortion_Init() { fadeSetFunctionOnly(fadeEffectHookFunction_distortion); }
+
+extern "C" void fadeEffectHookFunction_boss_second_Init() { fadeSetFunctionOnly(fadeEffectHookFunction_boss_second); }
+
+extern "C" void fadeEffectHookFunction_dist_ball_Init() { fadeSetFunctionOnly(fadeEffectHookFunction_dist_ball); }
+
+extern "C" void fadeEffectHookFunction_bound_ball_Init() { fadeSetFunctionOnly(fadeEffectHookFunction_bound_ball); }
+
+extern "C" void fadeEffectHookFunction_ball_second_Init() { fadeSetFunctionOnly(fadeEffectHookFunction_ball_second); }
+
+extern "C" void fadeEffectHookFunction_tear_off_Init() { fadeSetFunctionOnly(fadeEffectHookFunction_tear_off); }
+
+extern "C" void fadeEffectHookFunction_blur_ball_Init() { fadeSetFunctionOnly(fadeEffectHookFunction_blur_ball); }
+
+extern "C" void fadeEffectHookFunction_dist_zoom_in_Init() { fadeSetFunctionOnly(fadeEffectHookFunction_distortion_zoom_in); }
+
+extern "C" void fadeEffectHookFunction_dist_zoom_out_Init() { fadeSetFunctionOnly(fadeEffectHookFunction_distortion_zoom_out); }
+
+extern "C" void fadeEffectHookFunction_dist_yoko_Init() { fadeSetFunctionOnly(fadeEffectHookFunction_distortion_yoko); }
+
+extern "C" void fadeEffectHookFunction_distortion_strip_tate_Init() { fadeSetFunctionOnly(fadeEffectHookFunction_distortion_strip_tate); }
+
+extern "C" void fadeEffectHookFunction_distortion_strip_yoko_Init() { fadeSetFunctionOnly(fadeEffectHookFunction_distortion_strip_yoko); }
+
+extern "C" void fadeEffectHookFunction_four_ball_Init() { fadeSetFunctionOnly(fadeEffectHookFunction_four_ball); }
+
+extern "C" void fadeEffectHookFunction_slide_ball_Init() { fadeSetFunctionOnly(fadeEffectHookFunction_slide_ball); }
+
+
+extern "C" void fadeEffectHookFunction_trainer_second_Init() { fadeSetFunctionOnly(fadeEffectHookFunction_trainer_second); }
+
+extern "C" void fadeEffectHookFunction_virtual_end_Init() { fadeSetFunctionOnly(fadeEffectHookFunction_virtual_hexa_decay); }
+
+// MWCC emits deferred functions in reverse order. Close the group here so
+// the hex grid and distortion parameters precede the noise-draw constants.
+#pragma defer_codegen off
+struct FadeParameter { f32 value; };
+static const FadeParameter hexHalfWidth = { 17.320507f };
+static const FadeParameter distortionStartRange = { 10.0f };
+static const FadeParameter hexWidth = { 34.641014f };
+
+void _fadeVirtualHexaDecayNoiseDraw(GSgfxLayer* layer,GStexture* texture,f32 opacity) {
+    if(_fadeHexaTexture && texture) {
+    u8 alpha=255.0f*opacity;
+    layer->setRenderStateAndSelect(_fadeHexaNoiseVF);
+    FADE_LAYER_SETUP
+        layer->tgenFunc(0,(GSgfxTgenFunc)1,(GSgfxTgenSrc)4,0,false,0);
+        layer->tgenFunc(1,(GSgfxTgenFunc)1,(GSgfxTgenSrc)5,0,false,0);
+        FL(u8, 0xEAC) = 2;
+        FL(s32, 0x16CC) = (s32) (FL(s32, 0x16CC) | 1);
+        FL(s32, 0x16A8) = (s32) (FL(s32, 0x16A8) | 8);
+        FL(s32, 0x1784) = (s32) (FL(s32, 0x1784) | 1);
+        FL(s32, 0x1760) = (s32) (FL(s32, 0x1760) | 8);
+        if (((void *) FL(GStexture*, 0x1740) != texture) || ((void *) FL(GStexture*, 0x17F8) != texture) || ((u8) texture->dirty != 0)) {
+            FL(GStexture*, 0x1740) = texture;
+            FL(s32, 0x173C) = (s32) (FL(s32, 0x173C) | 1);
+            FL(GStexture*, 0x17F8) = texture;
+            FL(s32, 0x17F4) = (s32) (FL(s32, 0x17F4) | 1);
+        }
+        FL(s32, 0xEB0) = 0;
+        FL(s32, 0xEB4) = 0;
+        FL(s32, 0xEB8) = 4;
+        FL(s32, 0x16D0) = (s32) (FL(s32, 0x16D0) | 1);
+        FL(s32, 0x16A8) = (s32) (FL(s32, 0x16A8) | 8);
+        FL(s32, 0x1788) = (s32) (FL(s32, 0x1788) | 1);
+        FL(s32, 0x1760) = (s32) (FL(s32, 0x1760) | 8);
+        FL(s32, 0x1170) = 0;
+        FL(s32, 0x1174) = 0;
+        FL(s32, 0x1178) = 0;
+        FL(u8, 0x117C) = 0;
+        FL(s32, 0x1180) = 1;
+        FL(s32, 0x16DC) = (s32) (FL(s32, 0x16DC) | 1);
+        FL(s32, 0x16A8) = (s32) (FL(s32, 0x16A8) | 8);
+        FL(s32, 0x1794) = (s32) (FL(s32, 0x1794) | 1);
+        FL(s32, 0x1760) = (s32) (FL(s32, 0x1760) | 8);
+        FL(s32, 0xF70) = 0xF;
+        FL(s32, 0xF74) = 8;
+        FL(s32, 0xF78) = 0xA;
+        FL(s32, 0xF7C) = 0xF;
+        FL(s32, 0x16D4) = (s32) (FL(s32, 0x16D4) | 1);
+        FL(s32, 0x16A8) = (s32) (FL(s32, 0x16A8) | 8);
+        FL(s32, 0x178C) = (s32) (FL(s32, 0x178C) | 1);
+        FL(s32, 0x1760) = (s32) (FL(s32, 0x1760) | 8);
+        FL(s32, 0x12B0) = 0;
+        FL(s32, 0x12B4) = 0;
+        FL(s32, 0x12B8) = 0;
+        FL(u8, 0x12BC) = 0;
+        FL(s32, 0x12C0) = 1;
+        FL(s32, 0x16E0) = (s32) (FL(s32, 0x16E0) | 1);
+        FL(s32, 0x16A8) = (s32) (FL(s32, 0x16A8) | 8);
+        FL(s32, 0x1798) = (s32) (FL(s32, 0x1798) | 1);
+        FL(s32, 0x1760) = (s32) (FL(s32, 0x1760) | 8);
+        FL(s32, 0x1070) = 7;
+        FL(s32, 0x1074) = 4;
+        FL(s32, 0x1078) = 5;
+        FL(s32, 0x107C) = 7;
+        FL(s32, 0x16D8) = (s32) (FL(s32, 0x16D8) | 1);
+        FL(s32, 0x16A8) = (s32) (FL(s32, 0x16A8) | 8);
+        FL(s32, 0x1790) = (s32) (FL(s32, 0x1790) | 1);
+        FL(s32, 0x1760) = (s32) (FL(s32, 0x1760) | 8);
+        GStexture* noiseTexture=_fadeHexaTexture;
+        if (((void *) FL(GStexture*, 0x1744) != (void *) noiseTexture) || ((void *) FL(GStexture*, 0x17FC) != (void *) noiseTexture) || ((u8) noiseTexture->dirty != 0)) {
+            FL(GStexture*, 0x1744) = noiseTexture;
+            FL(s32, 0x173C) = (s32) (FL(s32, 0x173C) | 2);
+            FL(GStexture*, 0x17FC) = noiseTexture;
+            FL(s32, 0x17F4) = (s32) (FL(s32, 0x17F4) | 2);
+        }
+        FL(s32, 0xEBC) = 1;
+        FL(s32, 0xEC0) = 1;
+        FL(s32, 0xEC4) = 4;
+        FL(s32, 0x16D0) = (s32) (FL(s32, 0x16D0) | 2);
+        FL(s32, 0x16A8) = (s32) (FL(s32, 0x16A8) | 8);
+        FL(s32, 0x1788) = (s32) (FL(s32, 0x1788) | 2);
+        FL(s32, 0x1760) = (s32) (FL(s32, 0x1760) | 8);
+        FL(s32, 0x1184) = 0;
+        FL(s32, 0x1188) = 0;
+        FL(s32, 0x118C) = 0;
+        FL(u8, 0x1190) = 0;
+        FL(s32, 0x1194) = 0;
+        FL(s32, 0x16DC) = (s32) (FL(s32, 0x16DC) | 2);
+        FL(s32, 0x16A8) = (s32) (FL(s32, 0x16A8) | 8);
+        FL(s32, 0x1794) = (s32) (FL(s32, 0x1794) | 2);
+        FL(s32, 0x1760) |= 8;
+        FL(s32, 0xF80) = 0xF;
+        FL(s32, 0xF84) = 8;
+        FL(s32, 0xF88) = 2;
+        FL(s32, 0xF8C) = 0xF;
+        FL(s32, 0x16D4) = (s32) (FL(s32, 0x16D4) | 2);
+        FL(s32, 0x16A8) = (s32) (FL(s32, 0x16A8) | 8);
+        FL(s32, 0x178C) = (s32) (FL(s32, 0x178C) | 2);
+        FL(s32, 0x1760) = (s32) (FL(s32, 0x1760) | 8);
+        FL(s32, 0x12C4) = 0;
+        FL(s32, 0x12C8) = 0;
+        FL(s32, 0x12CC) = 0;
+        FL(u8, 0x12D0) = 0;
+        FL(s32, 0x12D4) = 0;
+        FL(s32, 0x16E0) = (s32) (FL(s32, 0x16E0) | 2);
+        FL(s32, 0x16A8) = (s32) (FL(s32, 0x16A8) | 8);
+        FL(s32, 0x1798) = (s32) (FL(s32, 0x1798) | 2);
+        FL(s32, 0x1760) = (s32) (FL(s32, 0x1760) | 8);
+        FL(s32, 0x1080) = 7;
+        FL(s32, 0x1084) = 7;
+        FL(s32, 0x1088) = 7;
+        FL(s32, 0x108C) = 1;
+        FL(s32, 0x16D8) = (s32) (FL(s32, 0x16D8) | 2);
+        FL(s32, 0x16A8) = (s32) (FL(s32, 0x16A8) | 8);
+        FL(s32, 0x1790) = (s32) (FL(s32, 0x1790) | 2);
+        FL(s32, 0x1760) = (s32) (FL(s32, 0x1760) | 8);
+        FL(GSgfxVF*, 0x199C) = _fadeHexaNoiseVF;
+        FL(s32, 0x1998) = 0x98;
+        layer->beginSurface(4);
+        *(f32 *)0xCC008000 = 0.0f;
+        *(f32 *)0xCC008000 = 0.0f;
+        *(f32 *)0xCC008000 = 0.0f;
+        *(u8 *)0xCC008000 = 0xFF;
+        *(u8 *)0xCC008000 = 0xFF;
+        *(u8 *)0xCC008000 = 0xFF;
+        *(u8 *)0xCC008000 = alpha;
+        *(f32 *)0xCC008000 = 0.0f;
+        *(f32 *)0xCC008000 = 0.0f;
+        *(f32 *)0xCC008000 = 0.0f;
+        *(f32 *)0xCC008000 = 0.0f;
+        *(f32 *)0xCC008000 = 641.0f;
+        *(f32 *)0xCC008000 = 0.0f;
+        *(f32 *)0xCC008000 = 0.0f;
+        *(u8 *)0xCC008000 = 0xFF;
+        *(u8 *)0xCC008000 = 0xFF;
+        *(u8 *)0xCC008000 = 0xFF;
+        *(u8 *)0xCC008000 = alpha;
+        *(f32 *)0xCC008000 = 1.0f;
+        *(f32 *)0xCC008000 = 0.0f;
+        *(f32 *)0xCC008000 = 1.0f;
+        *(f32 *)0xCC008000 = 0.0f;
+        *(f32 *)0xCC008000 = 0.0f;
+        *(f32 *)0xCC008000 = 481.0f;
+        *(f32 *)0xCC008000 = 0.0f;
+        *(u8 *)0xCC008000 = 0xFF;
+        *(u8 *)0xCC008000 = 0xFF;
+        *(u8 *)0xCC008000 = 0xFF;
+        *(u8 *)0xCC008000 = alpha;
+        *(f32 *)0xCC008000 = 0.0f;
+        *(f32 *)0xCC008000 = 1.0f;
+        *(f32 *)0xCC008000 = 0.0f;
+        *(f32 *)0xCC008000 = 15.0f;
+        *(f32 *)0xCC008000 = 641.0f;
+        *(f32 *)0xCC008000 = 481.0f;
+        *(f32 *)0xCC008000 = 0.0f;
+        *(u8 *)0xCC008000 = 0xFF;
+        *(u8 *)0xCC008000 = 0xFF;
+        *(u8 *)0xCC008000 = 0xFF;
+        *(u8 *)0xCC008000 = alpha;
+        *(f32 *)0xCC008000 = 1.0f;
+        *(f32 *)0xCC008000 = 1.0f;
+        *(f32 *)0xCC008000 = 1.0f;
+        *(f32 *)0xCC008000 = 15.0f;
+        layer->endSurface();
+    }
+}
+
+#pragma opt_common_subs off
+#pragma opt_loop_invariants off
+void _fadeVirtualHexaDecayLineDraw(GSgfxLayer* input,f32 opacity) {
+    FadeMatrixSlot* slot;
+    GSgfxLayer* layer;
+    FadeHexaLine* line;
+    u8 alpha;
+    s32 side;
+    s32 i;
+    s16 u;
+    s16 v;
+    s32 index;
+    FadeHexaLine* point;
+    s32 vertex;
+    s16 count;
+    register s32 middle;
+    layer=input;
+    if(opacity<0.00001f)return;
+    alpha=255.0f*opacity;
+    f32 matrix[4][4];
+    u32* flags;
+    FADE_LAYER_SETUP_STATE
+    layer->field1998=0xB0;
+    layer->setRenderStateAndSelect(GSgfxVFBuildTemp(0,3,0,0,1,5,0,0,0));
+    FadeLineIntensities red = lineRedIntensities();
+    FadeLineIntensities green = lineGreenIntensities();
+    FadeLineIntensities blue = lineBlueIntensities();
+    FL(u8,0xD34)=6;
+    FL(s32,0xD38)=0;
+    layer->field16AC |=4;
+    layer->field16A8 |=1;
+    layer->field1764 |=4;
+    layer->field1760 |=1;
+    for(side=0;side<2;side++) {
+        for(i=0;i<19;i++) {
+            line=(FadeHexaLine*)_fadeHexaLine[side]+i;
+            count=line->count;
+            if(count>=2) {
+                middle=count/2;
+                layer->beginSurface(count);
+                point=line;
+                for(vertex=0;vertex<count;vertex++) {
+                    if(vertex==middle)index=1;
+                    else if(vertex<count-1)index=0;
+                    else index=2;
+                    u=point->points[0].u;
+                    v=point->points[0].v;
+                    *(s16*)0xCC008000=u;
+                    *(s16*)0xCC008000=v;
+                    *(u8*)0xCC008000=red.level[index];
+                    *(u8*)0xCC008000=green.level[index];
+                    *(u8*)0xCC008000=blue.level[index];
+                    *(u8*)0xCC008000=alpha;
+                    point=(FadeHexaLine*)((char*)point+8);
+                }
+                layer->endSurface();
+            }
+        }
+    }
+    FL(u8,0xD34)=6;
+    FL(s32,0xD38)=0;
+    layer->field16AC |=4;
+    layer->field16A8 |=1;
+    layer->field1764 |=4;
+    layer->field1760 |=1;
+}
+#pragma opt_common_subs reset
+#pragma opt_loop_invariants reset
+
+#pragma defer_codegen on
+static void _fadeEffectFunction_trainer_second_FirstInit() {
+    f32 temp_f1;
+    f32 temp_f2;
+    f32 var_f3;
+
+    _fadeEffectWork.ballTexture = (GStexture*) GSresGetResourceAllGroup(0x0EBC1200);
+    _fadeEffectWork.secondTexture = (GStexture*) GSresGetResourceAllGroup(0x0EBD1200);
+    _fadeEffectWork.frame = 0;
+    _fadeEffectWork.counter = 0;
+    _fadeEffectWork.direction = 0;
+    _fadeEffectWork.state = 0;
+    if ((u32) (((HSD_Rand() << 0x10) | HSD_Rand()) & 1) != 0) {
+        var_f3 = 1.0f;
+    } else {
+        var_f3 = -1.0f;
+    }
+    temp_f2 = 0.1f * var_f3;
+    temp_f1 = 24.0f * var_f3;
+    _fadeEffectWork.rotationStep = temp_f2;
+    _fadeEffectWork.distanceStep = temp_f1;
+    _fadeEffectWork.rotation = 0.0f;
+    GSgfxVFInit(&_fadeEffectTrainer_vf);
+    GSgfxVFCreate(&_fadeEffectTrainer_vf);
+    GSgfxVFSetElement(&_fadeEffectTrainer_vf, 9, 1, 4, 0);
+    GSgfxVFSetElement(&_fadeEffectTrainer_vf, 0xB, 1, 5, 0);
+    GSgfxVFSetElement(&_fadeEffectTrainer_vf, 0xD, 1, 4, 0);
+    GSgfxVFSetElement(&_fadeEffectTrainer_vf, 0xE, 1, 4, 0);
+}
+
+#pragma opt_common_subs off
+bool fadeEffectHookFunction_trainer_second(GSgfxLayerID id,bool active,f32 elapsed,f32 duration,f32,f32,void* opaque) {
+    FadeMtx transform;
+    f32 projection[4][4];
+    FadeMtx rotation;
+    GSvec center,point,output;
+    f32 temp_f31,temp_f28;
+    f32 temp_f1,temp_f2,temp_f3,temp_f5,temp_f6,temp_f7,var_f2;
+    u32* temp_r3_2;
+    s32 temp_r10,var_r4;
+    FadeMatrixSlot* temp_r28;
+    u8 temp_r28_2;
+    GStexture* texture;
+    GSgfxLayer* layer;
+    layer = GSgfxLayerFindByID(id);
+    if (layer == NULL) {
+        return active;
+    }
+    texture=(GStexture*)opaque;
+    if (opaque == NULL) {
+        return active;
+    }
+    if ((u8) _fadeEffectFirstFlag == 1) {
+        _fadeEffectFirstFlag = 0;
+        _fadeEffectFunction_trainer_second_FirstInit();
+        _fadeEffectWork.state = 0xFFU;
+        GSgfxBeginBackFBCapture((GStexture*)opaque, _myBackFB, 0);
+    }
+    if (((u8) _fadeEffectFirstFlag == 0) && (active == 0)) {
+        GSgfxVFFree(&_fadeEffectTrainer_vf);
+        GSgfxEndBackFBCapture(texture);
+        return active;
+    }
+    temp_f31 = elapsed / duration;
+    if (timeGetLastFrameTime() != 0U) {
+        f32 step,pos;
+        step=_fadeEffectWork.rotationStep;
+        _fadeEffectWork.frame++;
+        _fadeEffectWork.rotation += step;
+        pos = _fadeEffectWork.rotation;
+        if (step >= 0.0f) {
+            _fadeEffectWork.rotationStep = (f32) ((1.5f * temp_f31) + step);
+            f32 limit=_fadeEffectWork.distanceStep;
+            if (pos >= limit) {
+                _fadeEffectWork.rotation = limit;
+            }
+        } else {
+            _fadeEffectWork.rotationStep = (f32) -((1.5f * temp_f31) - step);
+            f32 limit=_fadeEffectWork.distanceStep;
+            if (pos <= limit) {
+                _fadeEffectWork.rotation = limit;
+            }
+        }
+        GSgfxBeginBackFBCapture(texture, _myBackFB, 0);
+    } else {
+        GSgfxEndBackFBCapture(texture);
+    }
+    center.param1 = 320.0f;
+    temp_f28 = _fadeEffectWork.rotation;
+    center.param2 = 240.0f;
+    center.param3 = 0.0f;
+    _fadeEffectSnapshotFadeFunction(layer, texture, &center, 1.0f, 0.0f, temp_f31, 0.0f);
+    center.param1 = 320.0f + temp_f28;
+    _fadeEffectSnapshotFadeFunction(layer, texture, &center, 1.0f, 0.0f, temp_f31, 0.5f);
+    if (GSgfxVFIsUsed(&_fadeEffectTrainer_vf) != 0) {
+        layer->setRenderStateAndSelect(&_fadeEffectTrainer_vf);
+        GSmtx44Ortho(projection, 0.0f, 480.0f, 0.0f, 640.0f, 0.0f, -30000.0f);
+        layer->fieldD54 = 1;
+        layer->fieldD58 = projection[0][0];
+        layer->fieldD5C = projection[0][3];
+        layer->fieldD60 = projection[1][1];
+        layer->fieldD64 = projection[1][3];
+        layer->fieldD68 = projection[2][2];
+        layer->fieldD6C = projection[2][3];
+        temp_r28 = layer->field19A0;
+        memcpy(temp_r28->state->matrix, mtxIdent, 0x30);
+        temp_r3_2 = &temp_r28->state->flags;
+        *temp_r3_2 |= 1;
+        layer->field1684 = 0.0f;
+        layer->field1688 = 30000.0f;
+        if ((u8) layer->field16A7 != 0) {
+            if ((u8) layer->field16A6 != 0) {
+                layer->field170C = (s32) (layer->field170C | 0x100);
+                layer->field17C4 = (s32) (layer->field17C4 | 0x100);
+            }
+            layer->field170C = (s32) (layer->field170C | 0x40);
+            layer->field16A8 = (s32) (layer->field16A8 | 0x40);
+            layer->field17C4 = (s32) (layer->field17C4 | 0x40);
+            layer->field1760 = (s32) (layer->field1760 | 0x40);
+        }
+        layer->field16AC = (s32) (layer->field16AC | 0x20);
+        layer->field16A8 = (s32) (layer->field16A8 | 1);
+        layer->field1764 = (s32) (layer->field1764 | 0x20);
+        layer->field1760 = (s32) (layer->field1760 | 1);
+        if ((s32) layer->field1994 != 1) {
+            layer->field1994 = 1;
+            layer->field1990 = (void*)((FadeLayerConfigView*)layer)->configs[layer->field1994];
+        }
+        layer->field1644 = 1;
+        layer->field1648 = 4;
+        layer->field164C = 5;
+        layer->field1650 = 5;
+        layer->field170C = (s32) (layer->field170C | 1);
+        layer->field16A8 = (s32) (layer->field16A8 | 0x40);
+        layer->field17C4 = (s32) (layer->field17C4 | 1);
+        layer->field1760 = (s32) (layer->field1760 | 0x40);
+        layer->field1656 = 1;
+        layer->field1657 = 1;
+        layer->field1658 = 0;
+        layer->field170C = (s32) (layer->field170C | 4);
+        layer->field16A8 = (s32) (layer->field16A8 | 0x40);
+        layer->field17C4 = (s32) (layer->field17C4 | 4);
+        layer->field1760 = (s32) (layer->field1760 | 0x40);
+        layer->field165C = 0;
+        layer->field1660 = 1;
+        layer->field170C = (s32) (layer->field170C | 8);
+        layer->field16A8 = (s32) (layer->field16A8 | 0x40);
+        layer->field17C4 = (s32) (layer->field17C4 | 8);
+        layer->field1760 = (s32) (layer->field1760 | 0x40);
+        layer->field1664 = 7;
+        layer->field1670 = 0;
+        layer->field1668 = 0;
+        layer->field166C = 7;
+        layer->field1671 = 0;
+        layer->field1672 = 1;
+        layer->field170C = (s32) (layer->field170C | 0x10);
+        layer->field16A8 = (s32) (layer->field16A8 | 0x40);
+        layer->field17C4 = (s32) (layer->field17C4 | 0x10);
+        temp_r10 = layer->field1760 | 0x40;
+        layer->field1760 = temp_r10;
+        layer->fieldD8C = 0;
+        layer->field16B8 = (s32) (layer->field16B8 | 2);
+        layer->field16A8 = (s32) (layer->field16A8 | 2);
+        layer->field1770 = (s32) (layer->field1770 | 2);
+        layer->field1760 = (s32) (layer->field1760 | 2);
+        layer->tgenFunc(0,(GSgfxTgenFunc)1,(GSgfxTgenSrc)4,0,false,0);
+        layer->tgenFunc(1,(GSgfxTgenFunc)1,(GSgfxTgenSrc)5,0,false,0);
+        FL(u8, 0xEAC) = 3;
+        FL(s32, 0x16CC) = (s32) (FL(s32, 0x16CC) | 1);
+        layer->field16A8 = (s32) (layer->field16A8 | 8);
+        FL(s32, 0x1784) = (s32) (FL(s32, 0x1784) | 1);
+        layer->field1760 = (s32) (layer->field1760 | 8);
+        GStexture* tex0=_fadeEffectWork.ballTexture;
+        if (((void *) layer->field1740 != (void *) tex0) || ((void *) layer->field17F8 != (void *) tex0) || ((u8) tex0->dirty != 0)) {
+            layer->field1740 = tex0;
+            layer->field173C = (s32) (layer->field173C | 1);
+            layer->field17F8 = tex0;
+            layer->field17F4 = (s32) (layer->field17F4 | 1);
+        }
+        FL(s32, 0xEB0) = 0;
+        FL(s32, 0xEB4) = 0;
+        FL(s32, 0xEB8) = 4;
+        FL(s32, 0x16D0) = (s32) (FL(s32, 0x16D0) | 1);
+        layer->field16A8 = (s32) (layer->field16A8 | 8);
+        FL(s32, 0x1788) = (s32) (FL(s32, 0x1788) | 1);
+        layer->field1760 = (s32) (layer->field1760 | 8);
+        FL(s32, 0x1170) = 8;
+        FL(s32, 0x1174) = 0;
+        FL(s32, 0x1178) = 0;
+        FL(u8, 0x117C) = 0;
+        FL(s32, 0x1180) = 0;
+        FL(s32, 0x16DC) = (s32) (FL(s32, 0x16DC) | 1);
+        layer->field16A8 = (s32) (layer->field16A8 | 8);
+        FL(s32, 0x1794) = (s32) (FL(s32, 0x1794) | 1);
+        layer->field1760 = (s32) (layer->field1760 | 8);
+        FL(s32, 0xF70) = 8;
+        FL(s32, 0xF74) = 0xD;
+        FL(s32, 0xF78) = 0xC;
+        FL(s32, 0xF7C) = 0xF;
+        FL(s32, 0x16D4) = (s32) (FL(s32, 0x16D4) | 1);
+        layer->field16A8 = (s32) (layer->field16A8 | 8);
+        FL(s32, 0x178C) = (s32) (FL(s32, 0x178C) | 1);
+        layer->field1760 = (s32) (layer->field1760 | 8);
+        FL(s32, 0x12B0) = 0;
+        FL(s32, 0x12B4) = 0;
+        FL(s32, 0x12B8) = 0;
+        FL(u8, 0x12BC) = 0;
+        FL(s32, 0x12C0) = 0;
+        FL(s32, 0x16E0) = (s32) (FL(s32, 0x16E0) | 1);
+        layer->field16A8 = (s32) (layer->field16A8 | 8);
+        FL(s32, 0x1798) = (s32) (FL(s32, 0x1798) | 1);
+        layer->field1760 = (s32) (layer->field1760 | 8);
+        FL(s32, 0x1070) = 7;
+        FL(s32, 0x1074) = 7;
+        FL(s32, 0x1078) = 7;
+        FL(s32, 0x107C) = 4;
+        FL(s32, 0x16D8) = (s32) (FL(s32, 0x16D8) | 1);
+        layer->field16A8 = (s32) (layer->field16A8 | 8);
+        FL(s32, 0x1790) = (s32) (FL(s32, 0x1790) | 1);
+        layer->field1760 = (s32) (layer->field1760 | 8);
+        GStexture* tex1=_fadeEffectWork.secondTexture;
+        if (((void *) FL(GStexture*, 0x1744) != (void *) tex1) || ((void *) FL(GStexture*, 0x17FC) != (void *) tex1) || ((u8) tex1->dirty != 0)) {
+            FL(GStexture*, 0x1744) = tex1;
+            layer->field173C = (s32) (layer->field173C | 2);
+            FL(GStexture*, 0x17FC) = tex1;
+            layer->field17F4 = (s32) (layer->field17F4 | 2);
+        }
+        FL(s32, 0xEBC) = 0;
+        FL(s32, 0xEC0) = 1;
+        FL(s32, 0xEC4) = 4;
+        FL(s32, 0x16D0) = (s32) (FL(s32, 0x16D0) | 2);
+        layer->field16A8 = (s32) (layer->field16A8 | 8);
+        FL(s32, 0x1788) = (s32) (FL(s32, 0x1788) | 2);
+        layer->field1760 = (s32) (layer->field1760 | 8);
+        FL(s32, 0x1184) = 0;
+        FL(s32, 0x1188) = 0;
+        FL(s32, 0x118C) = 0;
+        FL(u8, 0x1190) = 0;
+        FL(s32, 0x1194) = 0;
+        FL(s32, 0x16DC) = (s32) (FL(s32, 0x16DC) | 2);
+        layer->field16A8 = (s32) (layer->field16A8 | 8);
+        FL(s32, 0x1794) = (s32) (FL(s32, 0x1794) | 2);
+        layer->field1760 = (s32) (layer->field1760 | 8);
+        FL(s32, 0xF80) = 0xF;
+        FL(s32, 0xF84) = 0xF;
+        FL(s32, 0xF88) = 0xF;
+        FL(s32, 0xF8C) = 0;
+        FL(s32, 0x16D4) = (s32) (FL(s32, 0x16D4) | 2);
+        layer->field16A8 = (s32) (layer->field16A8 | 8);
+        FL(s32, 0x178C) = (s32) (FL(s32, 0x178C) | 2);
+        layer->field1760 = (s32) (layer->field1760 | 8);
+        FL(s32, 0x12C4) = 1;
+        FL(s32, 0x12C8) = 0;
+        FL(s32, 0x12CC) = 0;
+        FL(u8, 0x12D0) = 0;
+        FL(s32, 0x12D4) = 0;
+        FL(s32, 0x16E0) = (s32) (FL(s32, 0x16E0) | 2);
+        layer->field16A8 = (s32) (layer->field16A8 | 8);
+        FL(s32, 0x1798) = (s32) (FL(s32, 0x1798) | 2);
+        layer->field1760 = (s32) (layer->field1760 | 8);
+        FL(s32, 0x1080) = 4;
+        FL(s32, 0x1084) = 7;
+        FL(s32, 0x1088) = 7;
+        FL(s32, 0x108C) = 0;
+        FL(s32, 0x16D8) = (s32) (FL(s32, 0x16D8) | 2);
+        layer->field16A8 = (s32) (layer->field16A8 | 8);
+        FL(s32, 0x1790) = (s32) (FL(s32, 0x1790) | 2);
+        layer->field1760 = (s32) (layer->field1760 | 8);
+        if (((void *) FL(GStexture*, 0x1748) != texture) || ((void *) FL(GStexture*, 0x1800) != texture) || ((u8) texture->dirty != 0)) {
+            FL(GStexture*, 0x1748) = texture;
+            layer->field173C = (s32) (layer->field173C | 4);
+            FL(GStexture*, 0x1800) = texture;
+            layer->field17F4 = (s32) (layer->field17F4 | 4);
+        }
+        var_r4 = 1;
+        FL(s32, 0xEC8) = 1;
+        FL(s32, 0xECC) = 2;
+        FL(s32, 0xED0) = 4;
+        FL(s32, 0x16D0) = (s32) (FL(s32, 0x16D0) | 4);
+        layer->field16A8 = (s32) (layer->field16A8 | 8);
+        FL(s32, 0x1788) = (s32) (FL(s32, 0x1788) | 4);
+        layer->field1760 = (s32) (layer->field1760 | 8);
+        FL(s32, 0x1198) = 0;
+        FL(s32, 0x119C) = 0;
+        FL(s32, 0x11A0) = 0;
+        FL(u8, 0x11A4) = 0;
+        FL(s32, 0x11A8) = 0;
+        FL(s32, 0x16DC) = (s32) (FL(s32, 0x16DC) | 4);
+        layer->field16A8 = (s32) (layer->field16A8 | 8);
+        FL(s32, 0x1794) = (s32) (FL(s32, 0x1794) | 4);
+        layer->field1760 = (s32) (layer->field1760 | 8);
+        FL(s32, 0xF90) = 0xF;
+        FL(s32, 0xF94) = 8;
+        FL(s32, 0xF98) = 0;
+        FL(s32, 0xF9C) = 0xF;
+        FL(s32, 0x16D4) = (s32) (FL(s32, 0x16D4) | 4);
+        layer->field16A8 = (s32) (layer->field16A8 | 8);
+        FL(s32, 0x178C) = (s32) (FL(s32, 0x178C) | 4);
+        layer->field1760 = (s32) (layer->field1760 | 8);
+        FL(s32, 0x12D8) = 0;
+        FL(s32, 0x12DC) = 0;
+        FL(s32, 0x12E0) = 0;
+        FL(u8, 0x12E4) = 0;
+        FL(s32, 0x12E8) = 0;
+        FL(s32, 0x16E0) = (s32) (FL(s32, 0x16E0) | 4);
+        layer->field16A8 = (s32) (layer->field16A8 | 8);
+        FL(s32, 0x1798) = (s32) (FL(s32, 0x1798) | 4);
+        layer->field1760 = (s32) (layer->field1760 | 8);
+        FL(s32, 0x1090) = 7;
+        FL(s32, 0x1094) = 5;
+        FL(s32, 0x1098) = 0;
+        FL(s32, 0x109C) = 7;
+        FL(s32, 0x16D8) = (s32) (FL(s32, 0x16D8) | 4);
+        layer->field16A8 = (s32) (layer->field16A8 | 8);
+        FL(s32, 0x1790) = (s32) (FL(s32, 0x1790) | 4);
+        layer->field1760 = (s32) (layer->field1760 | 8);
+        FL(GSgfxVF*, 0x199C) = &_fadeEffectTrainer_vf;
+        layer->field1998 = 0x98;
+        center.param1 = 320.0f;
+        center.param2 = 240.0f;
+        center.param3 = 0.0f;
+        var_f2 = fadeSqrt(temp_f31);
+        temp_r28_2 = 255.0f * (1.0f - var_f2);
+        if (((s32) (u8) temp_r28_2 <= (s32) _fadeEffectWork.state) && ((u8) temp_r28_2 != 0)) {
+            f32 u0,v0,u1,v1;
+            _fadeEffectWork.state = temp_r28_2;
+            point.param1 = 1.9f;
+            point.param2 = 1.9f;
+            point.param3 = 1.9f;
+            PSMTXScale(transform, 1.9f, 1.9f, 1.9f);
+            PSMTXRotRad(rotation, 0x5A, 0.0f);
+            PSMTXConcat(rotation,transform,transform);
+            PSMTXTransApply(transform,transform, center.param1, center.param2, center.param3);
+            point.param1 = 128.0f;
+            point.param2 = 128.0f;
+            point.param3 = 0.0f;
+            PSMTXMultVec(transform,&point,&output);
+            temp_f7 = output.param1 - center.param1;
+            temp_f6 = output.param2 - center.param2;
+            temp_f5 = 320.0f - temp_f7;
+            temp_f3 = 320.0f + temp_f7;
+            temp_f2 = 240.0f - temp_f6;
+            output.param1 = temp_f7;
+            u0 = temp_f5 / 640.0f;
+            output.param2 = temp_f6;
+            u1 = temp_f3 / 640.0f;
+            v0 = temp_f2 / 480.0f;
+            v1 = (240.0f + temp_f6) / 480.0f;
+            layer->beginSurface(4);
+            point.param1 = -128.0f;
+            point.param2 = -128.0f;
+            point.param3 = 0.0f;
+            PSMTXMultVec(transform,&point,&output);
+            *(f32 *)0xCC008000 = output.param1;
+            *(f32 *)0xCC008000 = output.param2;
+            *(f32 *)0xCC008000 = output.param3;
+            *(u8 *)0xCC008000 = 0xFF;
+            *(u8 *)0xCC008000 = 0xFF;
+            *(u8 *)0xCC008000 = 0xFF;
+            *(u8 *)0xCC008000 = temp_r28_2;
+            *(f32 *)0xCC008000 = 0.01f;
+            *(f32 *)0xCC008000 = 0.01f;
+            *(f32 *)0xCC008000 = u0;
+            *(f32 *)0xCC008000 = v0;
+            point.param1 = 128.0f;
+            point.param2 = -128.0f;
+            point.param3 = 0.0f;
+            PSMTXMultVec(transform,&point,&output);
+            *(f32 *)0xCC008000 = output.param1;
+            *(f32 *)0xCC008000 = output.param2;
+            *(f32 *)0xCC008000 = output.param3;
+            *(u8 *)0xCC008000 = 0xFF;
+            *(u8 *)0xCC008000 = 0xFF;
+            *(u8 *)0xCC008000 = 0xFF;
+            *(u8 *)0xCC008000 = temp_r28_2;
+            *(f32 *)0xCC008000 = 0.99f;
+            *(f32 *)0xCC008000 = 0.01f;
+            *(f32 *)0xCC008000 = u1;
+            *(f32 *)0xCC008000 = v0;
+            point.param1 = -128.0f;
+            point.param2 = 128.0f;
+            point.param3 = 0.0f;
+            PSMTXMultVec(transform,&point,&output);
+            *(f32 *)0xCC008000 = output.param1;
+            *(f32 *)0xCC008000 = output.param2;
+            *(f32 *)0xCC008000 = output.param3;
+            *(u8 *)0xCC008000 = 0xFF;
+            *(u8 *)0xCC008000 = 0xFF;
+            *(u8 *)0xCC008000 = 0xFF;
+            *(u8 *)0xCC008000 = temp_r28_2;
+            *(f32 *)0xCC008000 = 0.01f;
+            *(f32 *)0xCC008000 = 0.99f;
+            *(f32 *)0xCC008000 = u0;
+            *(f32 *)0xCC008000 = v1;
+            point.param1 = 128.0f;
+            point.param2 = 128.0f;
+            point.param3 = 0.0f;
+            PSMTXMultVec(transform,&point,&output);
+            *(f32 *)0xCC008000 = output.param1;
+            *(f32 *)0xCC008000 = output.param2;
+            *(f32 *)0xCC008000 = output.param3;
+            *(u8 *)0xCC008000 = 0xFF;
+            *(u8 *)0xCC008000 = 0xFF;
+            *(u8 *)0xCC008000 = 0xFF;
+            *(u8 *)0xCC008000 = temp_r28_2;
+            *(f32 *)0xCC008000 = 0.99f;
+            *(f32 *)0xCC008000 = 0.99f;
+            *(f32 *)0xCC008000 = u1;
+            *(f32 *)0xCC008000 = v1;
+            layer->endSurface();
+        }
+    }
+    return active;
+}
+#pragma opt_common_subs reset
+
+static void _fadeDistortionStripInit(int columns, int rows) {
+    s32 count = columns * rows;
+    _fadeDistortionWork.columns = columns;
+    _fadeDistortionWork.rows = rows;
+    _fadeDistortionWork.width = 640;
+    _fadeDistortionWork.height = 480;
+    _fadeDistortionWork.points = (FadeGridPoint*)GSmemAllocAlign(count * 4, 32);
+    FadeUV* uv = (FadeUV*)GSmemAllocAlign(count * 8, 32);
+    _fadeDistortionWork.uv = uv;
+    f32 dx = 640.0f / (columns - 1);
+    f32 dy = 480.0f / (rows - 1);
+    f32 du = 1.0f / (columns - 1);
+    f32 dv = 1.0f / (rows - 1);
+    if (_fadeDistortionWork.points && uv) {
+        FadeGridPoint* point;
+        FadeUV* coord;
+        FadeGridPoint* points;
+        s32 x,y;
+        points = _fadeDistortionWork.points;
+        for (y = 0; y < rows; ++y) {
+            point = points;
+            coord = uv;
+            for (x = 0; x < columns; ++x) {
+                point->x = (s16)(dx * x);
+                point->y = (s16)(dy * y);
+                if (x == columns - 1 && rows > 2) ++point->x;
+                else if (y == rows - 1 && columns > 2) ++point->y;
+                coord->u = du * x;
+                coord->v = dv * y;
+                ++point; ++points; ++uv; ++coord;
+            }
+        }
+        u16 direction = ((HSD_Rand() << 16) | HSD_Rand()) & 3;
+        _fadeEffectWork.state = 0;
+        _fadeEffectWork.direction = direction;
+        _fadeEffectWork.frame = 0;
+    }
+}
+
+static void _fadeDistortionStripQuit() {
+    if ((u32) _fadeDistortionWork.points != 0U) {
+        GSmemFree(_fadeDistortionWork.points);
+        _fadeDistortionWork.points = 0U;
+    }
+    if ((u32) _fadeDistortionWork.uv != 0U) {
+        GSmemFree(_fadeDistortionWork.uv);
+        _fadeDistortionWork.uv = 0U;
+    }
+}
+
+static void _fadeDistortionStripDoTate() {
+    f32 width;
+    FadeUV* uv;
+    FadeGridPoint* point;
+    FadeUV* coord;
+    f32 height;
+    int sign;
+    FadeGridPoint* points;
+    FadeGridPoint* src;
+    FadeUV* dst;
+    bool forward;
+    int columns;
+    int rows;
+    s16 step;
+    int x;
+    int y;
+    columns = _fadeDistortionWork.columns;
+    rows = _fadeDistortionWork.rows;
+    points = _fadeDistortionWork.points;
+    uv = _fadeDistortionWork.uv;
+    if (!points || !uv) return;
+    forward = _fadeEffectWork.direction % 2 == 0 ? true : false;
+    step = _fadeEffectWork.direction < 2 ? 5 : -5;
+    src = points;
+    dst = uv;
+    width = _fadeDistortionWork.width;
+    height = _fadeDistortionWork.height;
+    for (y = 0; y < rows; ++y) {
+        point = src;
+        coord = dst;
+        for (x = 0; x < columns; ++x) {
+            if (forward) {
+                if (x % 2 == 0) { if (point->x < _fadeEffectWork.frame * 16) point->y += step; }
+                else if (point->x < _fadeEffectWork.frame * 24) point->y += step;
+            } else {
+                if (x % 2 == 0) { if (point->x > 640 - _fadeEffectWork.frame * 16) point->y += step; }
+                else if (point->x > 640 - _fadeEffectWork.frame * 24) point->y += step;
+            }
+            sign = FADE_UPDATE_RANDOM(2) != 0 ? -1 : 1;
+            coord->u = (0.5f / width) * sign + point->x / width;
+            coord->v = point->y / height;
+            ++point; ++coord; ++src; ++dst;
+        }
+    }
+}
+
+static inline u8 fadeStripTateForward(u16 direction) {if(direction<2)return 1;return 0;}
+static inline u8 fadeStripYokoForward(u16 direction) {if(direction%2==0)return 1;return 0;}
+static inline void fadeStripAlphas(f32 alpha,f32 scale,u8 forward,u8* first,u8* second) {
+ if(forward){*first=(u8)alpha;*second=(u8)(alpha*scale);}
+ else{*second=(u8)alpha;*first=(u8)(alpha*scale);}
+}
+bool fadeEffectHookFunction_distortion_strip_tate(GSgfxLayerID id, bool pending, f32 elapsed, f32 duration, f32 hookElapsed, f32 hookDuration, void* tex) {
+    GSgfxLayer* layer = GSgfxLayerFindByID(id);
+    if (layer == 0) {
+        return pending;
+    }
+    GStexture* t = (GStexture*)tex;
+    if (t == 0) {
+        return pending;
+    }
+    if (_fadeEffectFirstFlag == 1) {
+        _fadeEffectFirstFlag = 0;
+        GSgfxVideoSetLockFrameRate(1);
+        _fadeDistortionStripInit(320, 2);
+        GSgfxBeginBackFBCapture((GStexture*)tex, _myBackFB, 0);
+    }
+    if (_fadeEffectFirstFlag == 0 && !pending) {
+        _fadeDistortionStripQuit();
+        GSgfxEndBackFBCapture(t);
+        return pending;
+    }
+    f32 progress = elapsed / duration;
+    _fadeEffectMaskFunction(layer, progress);
+    if (timeGetLastFrameTime() != 0) {
+        if (progress < 0.00001f) {
+            _fadeDistortionStripDoTate();
+        }
+        _fadeEffectWork.frame++;
+        GSgfxBeginBackFBCapture(t, _myBackFB, 0);
+    } else {
+        GSgfxEndBackFBCapture(t);
+    }
+    f32 mtx[16];
+    GSmtx44Ortho((f32(*)[4])mtx, 0.0f, 480.0f, 0.0f, 640.0f, 0.0f, -30000.0f);
+    layer->fieldD54 = 1;
+    layer->fieldD58 = mtx[0];
+    layer->fieldD5C = mtx[3];
+    layer->fieldD60 = mtx[5];
+    layer->fieldD64 = mtx[7];
+    layer->fieldD68 = mtx[10];
+    layer->fieldD6C = mtx[11];
+    FadeMatrixSlot* cam = layer->field19A0;
+    memcpy(cam->state->matrix, &mtxIdent, 0x30);
+    cam->state->flags |= 1;
+    layer->field1684 = 0.0f;
+    layer->field1688 = 30000.0f;
+    if (layer->field16A7) {
+        if (layer->field16A6) {
+            layer->field170C |= 0x100;
+            layer->field17C4 |= 0x100;
+        }
+        layer->field170C |= 0x40;
+        layer->field16A8 |= 0x40;
+        layer->field17C4 |= 0x40;
+        layer->field1760 |= 0x40;
+    }
+    layer->field16AC |= 0x20;
+    layer->field16A8 |= 1;
+    layer->field1764 |= 0x20;
+    layer->field1760 |= 1;
+    if (layer->field1994 != 1) {
+        layer->field1994 = 1;
+        layer->field1990 = (void*)((FadeLayerConfigView*)layer)->configs[layer->field1994];
+    }
+    layer->field1644 = 1;
+    layer->field1648 = 4;
+    layer->field164C = 5;
+    layer->field1650 = 5;
+    layer->field170C |= 1;
+    layer->field16A8 |= 0x40;
+    layer->field17C4 |= 1;
+    layer->field1760 |= 0x40;
+    layer->field1656 = 1;
+    layer->field1657 = 1;
+    layer->field1658 = 0;
+    layer->field170C |= 4;
+    layer->field16A8 |= 0x40;
+    layer->field17C4 |= 4;
+    layer->field1760 |= 0x40;
+    layer->field165C = 0;
+    layer->field1660 = 1;
+    layer->field170C |= 8;
+    layer->field16A8 |= 0x40;
+    layer->field17C4 |= 8;
+    layer->field1760 |= 0x40;
+    layer->field1664 = 7;
+    layer->field1670 = 0;
+    layer->field1668 = 0;
+    layer->field166C = 7;
+    layer->field1671 = 0;
+    layer->field1672 = 1;
+    layer->field170C |= 0x10;
+    layer->field16A8 |= 0x40;
+    layer->field17C4 |= 0x10;
+    layer->field1760 |= 0x40;
+    layer->fieldD8C = 0;
+    layer->field16B8 |= 2;
+    layer->field16A8 |= 2;
+    layer->field1770 |= 2;
+    layer->field1760 |= 2;
+    layer->setRenderStateAndSelect(GSgfxVFBuildTemp(1, 3, 0, 0, 1, 5, 1, 1, 4));
+    layer->field1998 = 0x98;
+    if (layer->field1740 != t || layer->field17F8 != t || t->dirty != 0) {
+        layer->field1740 = t;
+        layer->field173C |= 1;
+        layer->field17F8 = t;
+        layer->field17F4 |= 1;
+    }
+    int cols = _fadeDistortionWork.columns;
+    int rows = _fadeDistortionWork.rows;
+    s16* pos = (s16*)_fadeDistortionWork.points;
+    f32* tp = (f32*)_fadeDistortionWork.uv;
+    if (pos == 0 || tp == 0) {
+        return false;
+    }
+    f32 fade;
+    if (progress < 0.00001f) {
+        f32 kc3557 = 1.0f;
+        fade = kc3557 - progress;
+    } else {
+        f32 kc3631 = 1.0f;
+        fade = kc3631 - fadeSqrt(progress);
+    }
+    f32 kc3709 = 255.0f;
+    f32 fa = kc3709 * fade;
+    int flag = _fadeEffectWork.direction < 2 ? 1 : 0;
+    u8 alphaB;
+    u8 alphaA;
+    if ((u8)flag) {
+        f32 kc3885 = 1.0f;
+        alphaB = fa * kc3885;
+        alphaA = fa;
+    } else {
+        alphaB = fa;
+        f32 kc3988 = 1.0f;
+        alphaA = fa * kc3988;
+    }
+    int y;
+    int x;
+    for (y = 1; y < rows; y++) {
+        layer->beginSurface((u16)(cols * 2));
+        for (x = 0; x < cols; x++) {
+            int a = y * cols + x;
+            int b = (y - 1) * cols + x;
+            GXPosition3s16(pos[a * 2], pos[a * 2 + 1], 0);
+            (*(PPCWGPipe*)GXFIFO_ADDR).u8 = 0xFF;
+            (*(PPCWGPipe*)GXFIFO_ADDR).u8 = 0xFF;
+            (*(PPCWGPipe*)GXFIFO_ADDR).u8 = 0xFF;
+            (*(PPCWGPipe*)GXFIFO_ADDR).u8 = alphaA;
+            GXPosition2f32(tp[a * 2], (u8)flag ? tp[a * 2 + 1] : 1.0f);
+            GXPosition3s16(pos[b * 2], pos[b * 2 + 1], 0);
+            (*(PPCWGPipe*)GXFIFO_ADDR).u8 = 0xFF;
+            (*(PPCWGPipe*)GXFIFO_ADDR).u8 = 0xFF;
+            (*(PPCWGPipe*)GXFIFO_ADDR).u8 = 0xFF;
+            (*(PPCWGPipe*)GXFIFO_ADDR).u8 = alphaB;
+            GXPosition2f32(tp[b * 2], (u8)flag ? 0.0f : tp[b * 2 + 1]);
+        }
+        layer->endSurface();
+    }
+    return pending;
+}
+
+static void _fadeDistortionStripDoYoko() {
+    f32 width;
+    FadeUV* uv;
+    FadeGridPoint* point;
+    FadeUV* coord;
+    f32 height;
+    int odd;
+    int sign;
+    FadeGridPoint* points;
+    FadeGridPoint* src;
+    FadeUV* dst;
+    bool forward;
+    int columns;
+    int rows;
+    s16 step;
+    int x;
+    int y;
+    columns = _fadeDistortionWork.columns;
+    rows = _fadeDistortionWork.rows;
+    points = _fadeDistortionWork.points;
+    uv = _fadeDistortionWork.uv;
+    if (!points || !uv) return;
+    forward = _fadeEffectWork.direction < 2 ? true : false;
+    step = _fadeEffectWork.direction % 2 == 0 ? 5 : -5;
+    src = points;
+    dst = uv;
+    width = _fadeDistortionWork.width;
+    height = _fadeDistortionWork.height;
+    for (y = 0; y < rows; ++y) {
+        odd = y % 2;
+        point = src;
+        coord = dst;
+        for (x = 0; x < columns; ++x) {
+            if (forward) {
+                if (odd == 0) { if (point->y < _fadeEffectWork.frame * 18) point->x += step; }
+                else if (point->y < _fadeEffectWork.frame * 27) point->x += step;
+            } else {
+                if (odd == 0) { if (point->y > 480 - _fadeEffectWork.frame * 18) point->x += step; }
+                else if (point->y > 480 - _fadeEffectWork.frame * 27) point->x += step;
+            }
+            coord->u = point->x / width;
+            sign = FADE_UPDATE_RANDOM(2) != 0 ? -1 : 1;
+            coord->v = (0.5f / height) * sign + point->y / height;
+            ++point; ++coord; ++src; ++dst;
+        }
+    }
+}
+
+bool fadeEffectHookFunction_distortion_strip_yoko(GSgfxLayerID id, bool pending, f32 elapsed, f32 duration, f32 hookElapsed, f32 hookDuration, void* tex) {
+    GSgfxLayer* layer = GSgfxLayerFindByID(id);
+    if (layer == 0) {
+        return pending;
+    }
+    GStexture* t = (GStexture*)tex;
+    if (t == 0) {
+        return pending;
+    }
+    if (_fadeEffectFirstFlag == 1) {
+        _fadeEffectFirstFlag = 0;
+        GSgfxVideoSetLockFrameRate(1);
+        _fadeDistortionStripInit(2, 240);
+        GSgfxBeginBackFBCapture((GStexture*)tex, _myBackFB, 0);
+    }
+    if (_fadeEffectFirstFlag == 0 && !pending) {
+        _fadeDistortionStripQuit();
+        GSgfxEndBackFBCapture(t);
+        return pending;
+    }
+    f32 progress = elapsed / duration;
+    _fadeEffectMaskFunction(layer, progress);
+    if (timeGetLastFrameTime() != 0) {
+        if (progress < 0.00001f) {
+            _fadeDistortionStripDoYoko();
+        }
+        _fadeEffectWork.frame++;
+        GSgfxBeginBackFBCapture(t, _myBackFB, 0);
+    } else {
+        GSgfxEndBackFBCapture(t);
+    }
+    f32 mtx[16];
+    GSmtx44Ortho((f32(*)[4])mtx, 0.0f, 480.0f, 0.0f, 640.0f, 0.0f, -30000.0f);
+    layer->fieldD54 = 1;
+    layer->fieldD58 = mtx[0];
+    layer->fieldD5C = mtx[3];
+    layer->fieldD60 = mtx[5];
+    layer->fieldD64 = mtx[7];
+    layer->fieldD68 = mtx[10];
+    layer->fieldD6C = mtx[11];
+    FadeMatrixSlot* cam = layer->field19A0;
+    memcpy(cam->state->matrix, &mtxIdent, 0x30);
+    cam->state->flags |= 1;
+    layer->field1684 = 0.0f;
+    layer->field1688 = 30000.0f;
+    if (layer->field16A7) {
+        if (layer->field16A6) {
+            layer->field170C |= 0x100;
+            layer->field17C4 |= 0x100;
+        }
+        layer->field170C |= 0x40;
+        layer->field16A8 |= 0x40;
+        layer->field17C4 |= 0x40;
+        layer->field1760 |= 0x40;
+    }
+    layer->field16AC |= 0x20;
+    layer->field16A8 |= 1;
+    layer->field1764 |= 0x20;
+    layer->field1760 |= 1;
+    if (layer->field1994 != 1) {
+        layer->field1994 = 1;
+        layer->field1990 = (void*)((FadeLayerConfigView*)layer)->configs[layer->field1994];
+    }
+    layer->field1644 = 1;
+    layer->field1648 = 4;
+    layer->field164C = 5;
+    layer->field1650 = 5;
+    layer->field170C |= 1;
+    layer->field16A8 |= 0x40;
+    layer->field17C4 |= 1;
+    layer->field1760 |= 0x40;
+    layer->field1656 = 1;
+    layer->field1657 = 1;
+    layer->field1658 = 0;
+    layer->field170C |= 4;
+    layer->field16A8 |= 0x40;
+    layer->field17C4 |= 4;
+    layer->field1760 |= 0x40;
+    layer->field165C = 0;
+    layer->field1660 = 1;
+    layer->field170C |= 8;
+    layer->field16A8 |= 0x40;
+    layer->field17C4 |= 8;
+    layer->field1760 |= 0x40;
+    layer->field1664 = 7;
+    layer->field1670 = 0;
+    layer->field1668 = 0;
+    layer->field166C = 7;
+    layer->field1671 = 0;
+    layer->field1672 = 1;
+    layer->field170C |= 0x10;
+    layer->field16A8 |= 0x40;
+    layer->field17C4 |= 0x10;
+    layer->field1760 |= 0x40;
+    layer->fieldD8C = 0;
+    layer->field16B8 |= 2;
+    layer->field16A8 |= 2;
+    layer->field1770 |= 2;
+    layer->field1760 |= 2;
+    layer->setRenderStateAndSelect(GSgfxVFBuildTemp(1, 3, 0, 0, 1, 5, 1, 1, 4));
+    layer->field1998 = 0x98;
+    if (layer->field1740 != t || layer->field17F8 != t || t->dirty != 0) {
+        layer->field1740 = t;
+        layer->field173C |= 1;
+        layer->field17F8 = t;
+        layer->field17F4 |= 1;
+    }
+    int cols = _fadeDistortionWork.columns;
+    int rows = _fadeDistortionWork.rows;
+    s16* pos = (s16*)_fadeDistortionWork.points;
+    f32* tp = (f32*)_fadeDistortionWork.uv;
+    if (pos == 0 || tp == 0) {
+        return false;
+    }
+    f32 fade;
+    if (progress < 0.00001f) {
+        f32 kc3557 = 1.0f;
+        fade = kc3557 - progress;
+    } else {
+        f32 kc3631 = 1.0f;
+        fade = kc3631 - fadeSqrt(progress);
+    }
+    f32 kc3709 = 255.0f;
+    f32 fa = kc3709 * fade;
+    u8 alphaB;
+    u8 alphaA;
+    int flag = _fadeEffectWork.direction % 2 == 0 ? 1 : 0;
+    if ((u8)flag) {
+        f32 kc3890 = 1.0f;
+        alphaB = fa * kc3890;
+        alphaA = fa;
+    } else {
+        alphaB = fa;
+        f32 kc3993 = 1.0f;
+        alphaA = fa * kc3993;
+    }
+    int y;
+    int x;
+    for (y = 1; y < cols; y++) {
+        layer->beginSurface((u16)(rows * 2));
+        for (x = 0; x < rows; x++) {
+            int a = y + x * cols;
+            GXPosition3s16(pos[a * 2], pos[a * 2 + 1], 0);
+            (*(PPCWGPipe*)GXFIFO_ADDR).u8 = 0xFF;
+            (*(PPCWGPipe*)GXFIFO_ADDR).u8 = 0xFF;
+            (*(PPCWGPipe*)GXFIFO_ADDR).u8 = 0xFF;
+            (*(PPCWGPipe*)GXFIFO_ADDR).u8 = alphaA;
+            GXPosition2f32((u8)flag ? tp[a * 2] : 1.0f, tp[a * 2 + 1]);
+            int b = (y - 1) + x * cols;
+            GXPosition3s16(pos[b * 2], pos[b * 2 + 1], 0);
+            (*(PPCWGPipe*)GXFIFO_ADDR).u8 = 0xFF;
+            (*(PPCWGPipe*)GXFIFO_ADDR).u8 = 0xFF;
+            (*(PPCWGPipe*)GXFIFO_ADDR).u8 = 0xFF;
+            (*(PPCWGPipe*)GXFIFO_ADDR).u8 = alphaB;
+            GXPosition2f32((u8)flag ? 0.0f : tp[b * 2], tp[b * 2 + 1]);
+        }
+        layer->endSurface();
+    }
+    return pending;
+}
+
+static void _fadeVirtualHexaDecayInit() {
+    f32 offset;
+    int i;
+    s16 y;
+    FadeHexaLine* line;
+    int side;
+    _fadeHexaLine[0] = GSmemAllocAlign(0x1514, 32);
+    _fadeHexaLine[1] = GSmemAllocAlign(0x1514, 32);
+    for (side = 0; side < 2; ++side) {
+        y = side == 0 ? 0 : 490;
+        offset = side == 0 ? 0.0f : hexHalfWidth.value;
+        for (i = 0; i < 19; ++i) {
+            line = (FadeHexaLine*)_fadeHexaLine[side] + i;
+            line->speed = 4.4f * HSD_Randf() + 0.1f;
+            line->count = 2;
+            line->points[0].u = hexWidth.value * i + offset;
+            line->points[0].v = y;
+            line->points[1].u = line->points[0].u;
+            line->points[1].v = line->points[0].v;
+            line->direction = FADE_UPDATE_RANDOM(2) + 1;
+            line->distance = 0;
+            line->active = 1;
+        }
+    }
+    _fadeHexaRibbon = GSmemAllocAlign(128, 32);
+    _fadeHexaRibbonNum = 0;
+    _fadeHexaDecayTime = 0.0f;
+    _fadeHexaTexture = GStextureCreate(8, 8, 0x40, 0, 0);
+    _fadeHexaNoiseVF = (GSgfxVF*)GSmemAllocAlign(0x440, 32);
+    if (_fadeHexaTexture) {
+        GStextureSetWrap(_fadeHexaTexture, 1, 1);
+        GStextureSetFilter(_fadeHexaTexture, 1, 1, 1);
+        u16* image = (u16*)GStextureLockImage(_fadeHexaTexture, 0);
+        for (int i = 0; i < 16; ++i) *image++ = (i / 2) % 2 == 0 ? 0xffff : 0x2222;
+        GStextureUnlockImage(_fadeHexaTexture);
+    }
+    if (_fadeHexaNoiseVF) {
+        GSgfxVFInit(_fadeHexaNoiseVF);
+        GSgfxVFCreate(_fadeHexaNoiseVF);
+        GSgfxVFSetElement(_fadeHexaNoiseVF, 9, 1, 4, 0);
+        GSgfxVFSetElement(_fadeHexaNoiseVF, 11, 1, 5, 0);
+        GSgfxVFSetElement(_fadeHexaNoiseVF, 13, 1, 4, 0);
+        GSgfxVFSetElement(_fadeHexaNoiseVF, 14, 1, 4, 0);
+    }
+}
+
+static void _fadeVirtualHexaDecayQuit() {
+    GSmemFree(_fadeHexaLine[0]); _fadeHexaLine[0] = 0;
+    GSmemFree(_fadeHexaLine[1]); _fadeHexaLine[1] = 0;
+    if (_fadeHexaRibbon) { GSmemFree(_fadeHexaRibbon); _fadeHexaRibbon = 0; }
+    _fadeHexaRibbonNum = 0;
+    if (_fadeHexaTexture) { GStextureFree(_fadeHexaTexture); _fadeHexaTexture = 0; }
+    if (_fadeHexaNoiseVF) { GSmemFree(_fadeHexaNoiseVF); _fadeHexaNoiseVF = 0; }
+}
+
+static void _fadeVirtualHexaDecayLineUpdate() {
+    f32 cos30 = 0.8660254f;
+    for (int side = 0; side < 2; ++side) {
+        int sign = side == 0 ? 1 : -1;
+        f32 diagonal = 0.5f * sign;
+        for (int i = 0; i < 19; ++i) {
+            FadeHexaLine* line = (FadeHexaLine*)_fadeHexaLine[side] + i;
+            if (line->count < 34) {
+                line->distance = (s16)(line->distance + line->speed);
+                int amount = line->distance < 20 ? line->distance : 20;
+                f32 distance = amount;
+                FadeUV* previous = &line->points[line->count - 2];
+                FadeUV* current = &line->points[line->count - 1];
+                switch (line->direction) {
+                case 0: current->v = sign * distance + previous->v; break;
+                case 1:
+                    current->u = distance * cos30 + previous->u;
+                    current->v = distance * diagonal + previous->v; break;
+                case 2:
+                    current->u = -(distance * cos30 - previous->u);
+                    current->v = distance * diagonal + previous->v; break;
+                }
+            }
+            while (line->distance > 20 && line->count < 34) {
+                ++line->count;
+                line->distance -= 20;
+                line->direction = line->direction == 0 ? FADE_UPDATE_RANDOM(2) + 1 : 0;
+                FadeUV* previous = &line->points[line->count - 2];
+                FadeUV* current = &line->points[line->count - 1];
+                f32 distance = line->distance;
+                switch (line->direction) {
+                case 0:
+                    current->u = previous->u;
+                    current->v = sign * distance + previous->v; break;
+                case 1:
+                    current->u = distance * cos30 + previous->u;
+                    current->v = distance * diagonal + previous->v; break;
+                case 2:
+                    current->u = -(distance * cos30 - previous->u);
+                    current->v = distance * diagonal + previous->v; break;
+                }
+            }
+            if (line->speed < 9.0f) line->speed += 0.2f;
+        }
+    }
+}
+
+static void _fadeVirtualHexaDecayRibbonUpdate() {
+    for (int i = 0; i < _fadeHexaRibbonNum; ++i) {
+        FadeHexaRibbon* ribbon = (FadeHexaRibbon*)_fadeHexaRibbon + i;
+        ++ribbon->y;
+        ribbon->width += 2;
+    }
+    if (_fadeHexaRibbonNum < 16 && _fadeEffectWork.frame % 5 == 0) {
+        FadeHexaRibbon* ribbon = (FadeHexaRibbon*)((u8*)_fadeHexaRibbon + (_fadeHexaRibbonNum * 8));
+        ribbon->x = 0;
+        ribbon->y = FADE_UPDATE_RANDOM(421) + 30;
+        ribbon->width = 640;
+        ribbon->height = 10;
+        ++_fadeHexaRibbonNum;
+    }
+}
+
+
+#pragma defer_codegen off
+static const FadeParameter distortionComplete = { 0.99999f };
+
+#pragma defer_codegen on
 extern "C" void fadeEffectInit() { _fadeEffectFirstFlag = 1; }
 
 static unsigned long _fadeEffectGetRandom(unsigned long range) {
@@ -1495,9 +2945,10 @@ bool fadeEffectHookFunction_carde(GSgfxLayerID id, bool active, f32 elapsed, f32
     return fadeEffectHookFunction_yoko(id, active, elapsed, duration, elapsedSecond, durationSecond, opaque);
 }
 
+
 bool fadeEffectHookFunction_Doku(GSgfxLayerID id, bool active, f32 elapsed, f32 duration, f32 elapsedSecond, f32 durationSecond, void*) {
     u8 alpha;
-    FadeColor color = { 0x1F, 0x08, 0x08, 0xFF };
+    FadeColor color = dokuColor;
     GSgfxLayer* layer = GSgfxLayerFindByID(id);
     if (!layer) return active;
     f32 progress = elapsedSecond / durationSecond;
@@ -2685,7 +4136,7 @@ bool fadeEffectHookFunction_distortion(GSgfxLayerID id, bool pending, f32 elapse
     f32 progress = elapsed / duration;
     f32 hprogress = hookElapsed / hookDuration;
     if (timeGetLastFrameTime() != 0) {
-        _fadeDistortionDo((u32)(10.0f - 3.0f * hprogress - 6.0f * progress));
+        _fadeDistortionDo((u32)(distortionStartRange.value - 3.0f * hprogress - 6.0f * progress));
         GSgfxBeginBackFBCapture(t, _myBackFB, 0);
     } else {
         GSgfxEndBackFBCapture(t);
@@ -3053,7 +4504,7 @@ bool fadeEffectHookFunction_distortion_zoom(GSgfxLayerID id, bool pending, f32 e
         c.param2 = c.param2 + dy;
         f32 scale = 1.0f - 0.4f * hh;
         f32 turn = _fadeEffectWork.direction != 0 ? 4.0f : -4.0f;
-        if (hprogress < 0.99999f) {
+        if (hprogress < distortionComplete.value) {
             _fadeEffectSnapshotFadeFunction(layer, t, &c, scale, turn, progress, 0.4f * hprogress + 0.6f);
         }
         if (progress > 0.00001f) {
@@ -3072,7 +4523,7 @@ bool fadeEffectHookFunction_distortion_zoom(GSgfxLayerID id, bool pending, f32 e
         c.param2 = c.param2 + dy;
         f32 scale = 1.0f + 0.4f * hh;
         f32 turn = _fadeEffectWork.direction != 0 ? 3.0f : -3.0f;
-        if (hprogress < 0.99999f) {
+        if (hprogress < distortionComplete.value) {
             GSvec sc;
             sc.param1 = c.param1 - 320.0f;
             sc.param2 = c.param2 - 240.0f;
@@ -3328,1419 +4779,3 @@ bool fadeEffectHookFunction_tear_off(GSgfxLayerID id, bool active, f32 elapsed, 
     _fadeTearOffDraw(layer, alpha, _fadeEffectWork.frame);
     return active;
 }
-
-static void _fadeEffectFunction_trainer_second_FirstInit() {
-    f32 temp_f1;
-    f32 temp_f2;
-    f32 var_f3;
-
-    _fadeEffectWork.ballTexture = (GStexture*) GSresGetResourceAllGroup(0x0EBC1200);
-    _fadeEffectWork.secondTexture = (GStexture*) GSresGetResourceAllGroup(0x0EBD1200);
-    _fadeEffectWork.frame = 0;
-    _fadeEffectWork.counter = 0;
-    _fadeEffectWork.direction = 0;
-    _fadeEffectWork.state = 0;
-    if ((u32) (((HSD_Rand() << 0x10) | HSD_Rand()) & 1) != 0) {
-        var_f3 = 1.0f;
-    } else {
-        var_f3 = -1.0f;
-    }
-    temp_f2 = 0.1f * var_f3;
-    temp_f1 = 24.0f * var_f3;
-    _fadeEffectWork.rotationStep = temp_f2;
-    _fadeEffectWork.distanceStep = temp_f1;
-    _fadeEffectWork.rotation = 0.0f;
-    GSgfxVFInit(&_fadeEffectTrainer_vf);
-    GSgfxVFCreate(&_fadeEffectTrainer_vf);
-    GSgfxVFSetElement(&_fadeEffectTrainer_vf, 9, 1, 4, 0);
-    GSgfxVFSetElement(&_fadeEffectTrainer_vf, 0xB, 1, 5, 0);
-    GSgfxVFSetElement(&_fadeEffectTrainer_vf, 0xD, 1, 4, 0);
-    GSgfxVFSetElement(&_fadeEffectTrainer_vf, 0xE, 1, 4, 0);
-}
-
-#pragma opt_common_subs off
-bool fadeEffectHookFunction_trainer_second(GSgfxLayerID id,bool active,f32 elapsed,f32 duration,f32,f32,void* opaque) {
-    FadeMtx transform;
-    f32 projection[4][4];
-    FadeMtx rotation;
-    GSvec center,point,output;
-    f32 temp_f31,temp_f28;
-    f32 temp_f1,temp_f2,temp_f3,temp_f5,temp_f6,temp_f7,var_f2;
-    u32* temp_r3_2;
-    s32 temp_r10,var_r4;
-    FadeMatrixSlot* temp_r28;
-    u8 temp_r28_2;
-    GStexture* texture;
-    GSgfxLayer* layer;
-    layer = GSgfxLayerFindByID(id);
-    if (layer == NULL) {
-        return active;
-    }
-    texture=(GStexture*)opaque;
-    if (opaque == NULL) {
-        return active;
-    }
-    if ((u8) _fadeEffectFirstFlag == 1) {
-        _fadeEffectFirstFlag = 0;
-        _fadeEffectFunction_trainer_second_FirstInit();
-        _fadeEffectWork.state = 0xFFU;
-        GSgfxBeginBackFBCapture((GStexture*)opaque, _myBackFB, 0);
-    }
-    if (((u8) _fadeEffectFirstFlag == 0) && (active == 0)) {
-        GSgfxVFFree(&_fadeEffectTrainer_vf);
-        GSgfxEndBackFBCapture(texture);
-        return active;
-    }
-    temp_f31 = elapsed / duration;
-    if (timeGetLastFrameTime() != 0U) {
-        f32 step,pos;
-        step=_fadeEffectWork.rotationStep;
-        _fadeEffectWork.frame++;
-        _fadeEffectWork.rotation += step;
-        pos = _fadeEffectWork.rotation;
-        if (step >= 0.0f) {
-            _fadeEffectWork.rotationStep = (f32) ((1.5f * temp_f31) + step);
-            f32 limit=_fadeEffectWork.distanceStep;
-            if (pos >= limit) {
-                _fadeEffectWork.rotation = limit;
-            }
-        } else {
-            _fadeEffectWork.rotationStep = (f32) -((1.5f * temp_f31) - step);
-            f32 limit=_fadeEffectWork.distanceStep;
-            if (pos <= limit) {
-                _fadeEffectWork.rotation = limit;
-            }
-        }
-        GSgfxBeginBackFBCapture(texture, _myBackFB, 0);
-    } else {
-        GSgfxEndBackFBCapture(texture);
-    }
-    center.param1 = 320.0f;
-    temp_f28 = _fadeEffectWork.rotation;
-    center.param2 = 240.0f;
-    center.param3 = 0.0f;
-    _fadeEffectSnapshotFadeFunction(layer, texture, &center, 1.0f, 0.0f, temp_f31, 0.0f);
-    center.param1 = 320.0f + temp_f28;
-    _fadeEffectSnapshotFadeFunction(layer, texture, &center, 1.0f, 0.0f, temp_f31, 0.5f);
-    if (GSgfxVFIsUsed(&_fadeEffectTrainer_vf) != 0) {
-        layer->setRenderStateAndSelect(&_fadeEffectTrainer_vf);
-        GSmtx44Ortho(projection, 0.0f, 480.0f, 0.0f, 640.0f, 0.0f, -30000.0f);
-        layer->fieldD54 = 1;
-        layer->fieldD58 = projection[0][0];
-        layer->fieldD5C = projection[0][3];
-        layer->fieldD60 = projection[1][1];
-        layer->fieldD64 = projection[1][3];
-        layer->fieldD68 = projection[2][2];
-        layer->fieldD6C = projection[2][3];
-        temp_r28 = layer->field19A0;
-        memcpy(temp_r28->state->matrix, mtxIdent, 0x30);
-        temp_r3_2 = &temp_r28->state->flags;
-        *temp_r3_2 |= 1;
-        layer->field1684 = 0.0f;
-        layer->field1688 = 30000.0f;
-        if ((u8) layer->field16A7 != 0) {
-            if ((u8) layer->field16A6 != 0) {
-                layer->field170C = (s32) (layer->field170C | 0x100);
-                layer->field17C4 = (s32) (layer->field17C4 | 0x100);
-            }
-            layer->field170C = (s32) (layer->field170C | 0x40);
-            layer->field16A8 = (s32) (layer->field16A8 | 0x40);
-            layer->field17C4 = (s32) (layer->field17C4 | 0x40);
-            layer->field1760 = (s32) (layer->field1760 | 0x40);
-        }
-        layer->field16AC = (s32) (layer->field16AC | 0x20);
-        layer->field16A8 = (s32) (layer->field16A8 | 1);
-        layer->field1764 = (s32) (layer->field1764 | 0x20);
-        layer->field1760 = (s32) (layer->field1760 | 1);
-        if ((s32) layer->field1994 != 1) {
-            layer->field1994 = 1;
-            layer->field1990 = (void*)((FadeLayerConfigView*)layer)->configs[layer->field1994];
-        }
-        layer->field1644 = 1;
-        layer->field1648 = 4;
-        layer->field164C = 5;
-        layer->field1650 = 5;
-        layer->field170C = (s32) (layer->field170C | 1);
-        layer->field16A8 = (s32) (layer->field16A8 | 0x40);
-        layer->field17C4 = (s32) (layer->field17C4 | 1);
-        layer->field1760 = (s32) (layer->field1760 | 0x40);
-        layer->field1656 = 1;
-        layer->field1657 = 1;
-        layer->field1658 = 0;
-        layer->field170C = (s32) (layer->field170C | 4);
-        layer->field16A8 = (s32) (layer->field16A8 | 0x40);
-        layer->field17C4 = (s32) (layer->field17C4 | 4);
-        layer->field1760 = (s32) (layer->field1760 | 0x40);
-        layer->field165C = 0;
-        layer->field1660 = 1;
-        layer->field170C = (s32) (layer->field170C | 8);
-        layer->field16A8 = (s32) (layer->field16A8 | 0x40);
-        layer->field17C4 = (s32) (layer->field17C4 | 8);
-        layer->field1760 = (s32) (layer->field1760 | 0x40);
-        layer->field1664 = 7;
-        layer->field1670 = 0;
-        layer->field1668 = 0;
-        layer->field166C = 7;
-        layer->field1671 = 0;
-        layer->field1672 = 1;
-        layer->field170C = (s32) (layer->field170C | 0x10);
-        layer->field16A8 = (s32) (layer->field16A8 | 0x40);
-        layer->field17C4 = (s32) (layer->field17C4 | 0x10);
-        temp_r10 = layer->field1760 | 0x40;
-        layer->field1760 = temp_r10;
-        layer->fieldD8C = 0;
-        layer->field16B8 = (s32) (layer->field16B8 | 2);
-        layer->field16A8 = (s32) (layer->field16A8 | 2);
-        layer->field1770 = (s32) (layer->field1770 | 2);
-        layer->field1760 = (s32) (layer->field1760 | 2);
-        layer->tgenFunc(0,(GSgfxTgenFunc)1,(GSgfxTgenSrc)4,0,false,0);
-        layer->tgenFunc(1,(GSgfxTgenFunc)1,(GSgfxTgenSrc)5,0,false,0);
-        FL(u8, 0xEAC) = 3;
-        FL(s32, 0x16CC) = (s32) (FL(s32, 0x16CC) | 1);
-        layer->field16A8 = (s32) (layer->field16A8 | 8);
-        FL(s32, 0x1784) = (s32) (FL(s32, 0x1784) | 1);
-        layer->field1760 = (s32) (layer->field1760 | 8);
-        GStexture* tex0=_fadeEffectWork.ballTexture;
-        if (((void *) layer->field1740 != (void *) tex0) || ((void *) layer->field17F8 != (void *) tex0) || ((u8) tex0->dirty != 0)) {
-            layer->field1740 = tex0;
-            layer->field173C = (s32) (layer->field173C | 1);
-            layer->field17F8 = tex0;
-            layer->field17F4 = (s32) (layer->field17F4 | 1);
-        }
-        FL(s32, 0xEB0) = 0;
-        FL(s32, 0xEB4) = 0;
-        FL(s32, 0xEB8) = 4;
-        FL(s32, 0x16D0) = (s32) (FL(s32, 0x16D0) | 1);
-        layer->field16A8 = (s32) (layer->field16A8 | 8);
-        FL(s32, 0x1788) = (s32) (FL(s32, 0x1788) | 1);
-        layer->field1760 = (s32) (layer->field1760 | 8);
-        FL(s32, 0x1170) = 8;
-        FL(s32, 0x1174) = 0;
-        FL(s32, 0x1178) = 0;
-        FL(u8, 0x117C) = 0;
-        FL(s32, 0x1180) = 0;
-        FL(s32, 0x16DC) = (s32) (FL(s32, 0x16DC) | 1);
-        layer->field16A8 = (s32) (layer->field16A8 | 8);
-        FL(s32, 0x1794) = (s32) (FL(s32, 0x1794) | 1);
-        layer->field1760 = (s32) (layer->field1760 | 8);
-        FL(s32, 0xF70) = 8;
-        FL(s32, 0xF74) = 0xD;
-        FL(s32, 0xF78) = 0xC;
-        FL(s32, 0xF7C) = 0xF;
-        FL(s32, 0x16D4) = (s32) (FL(s32, 0x16D4) | 1);
-        layer->field16A8 = (s32) (layer->field16A8 | 8);
-        FL(s32, 0x178C) = (s32) (FL(s32, 0x178C) | 1);
-        layer->field1760 = (s32) (layer->field1760 | 8);
-        FL(s32, 0x12B0) = 0;
-        FL(s32, 0x12B4) = 0;
-        FL(s32, 0x12B8) = 0;
-        FL(u8, 0x12BC) = 0;
-        FL(s32, 0x12C0) = 0;
-        FL(s32, 0x16E0) = (s32) (FL(s32, 0x16E0) | 1);
-        layer->field16A8 = (s32) (layer->field16A8 | 8);
-        FL(s32, 0x1798) = (s32) (FL(s32, 0x1798) | 1);
-        layer->field1760 = (s32) (layer->field1760 | 8);
-        FL(s32, 0x1070) = 7;
-        FL(s32, 0x1074) = 7;
-        FL(s32, 0x1078) = 7;
-        FL(s32, 0x107C) = 4;
-        FL(s32, 0x16D8) = (s32) (FL(s32, 0x16D8) | 1);
-        layer->field16A8 = (s32) (layer->field16A8 | 8);
-        FL(s32, 0x1790) = (s32) (FL(s32, 0x1790) | 1);
-        layer->field1760 = (s32) (layer->field1760 | 8);
-        GStexture* tex1=_fadeEffectWork.secondTexture;
-        if (((void *) FL(GStexture*, 0x1744) != (void *) tex1) || ((void *) FL(GStexture*, 0x17FC) != (void *) tex1) || ((u8) tex1->dirty != 0)) {
-            FL(GStexture*, 0x1744) = tex1;
-            layer->field173C = (s32) (layer->field173C | 2);
-            FL(GStexture*, 0x17FC) = tex1;
-            layer->field17F4 = (s32) (layer->field17F4 | 2);
-        }
-        FL(s32, 0xEBC) = 0;
-        FL(s32, 0xEC0) = 1;
-        FL(s32, 0xEC4) = 4;
-        FL(s32, 0x16D0) = (s32) (FL(s32, 0x16D0) | 2);
-        layer->field16A8 = (s32) (layer->field16A8 | 8);
-        FL(s32, 0x1788) = (s32) (FL(s32, 0x1788) | 2);
-        layer->field1760 = (s32) (layer->field1760 | 8);
-        FL(s32, 0x1184) = 0;
-        FL(s32, 0x1188) = 0;
-        FL(s32, 0x118C) = 0;
-        FL(u8, 0x1190) = 0;
-        FL(s32, 0x1194) = 0;
-        FL(s32, 0x16DC) = (s32) (FL(s32, 0x16DC) | 2);
-        layer->field16A8 = (s32) (layer->field16A8 | 8);
-        FL(s32, 0x1794) = (s32) (FL(s32, 0x1794) | 2);
-        layer->field1760 = (s32) (layer->field1760 | 8);
-        FL(s32, 0xF80) = 0xF;
-        FL(s32, 0xF84) = 0xF;
-        FL(s32, 0xF88) = 0xF;
-        FL(s32, 0xF8C) = 0;
-        FL(s32, 0x16D4) = (s32) (FL(s32, 0x16D4) | 2);
-        layer->field16A8 = (s32) (layer->field16A8 | 8);
-        FL(s32, 0x178C) = (s32) (FL(s32, 0x178C) | 2);
-        layer->field1760 = (s32) (layer->field1760 | 8);
-        FL(s32, 0x12C4) = 1;
-        FL(s32, 0x12C8) = 0;
-        FL(s32, 0x12CC) = 0;
-        FL(u8, 0x12D0) = 0;
-        FL(s32, 0x12D4) = 0;
-        FL(s32, 0x16E0) = (s32) (FL(s32, 0x16E0) | 2);
-        layer->field16A8 = (s32) (layer->field16A8 | 8);
-        FL(s32, 0x1798) = (s32) (FL(s32, 0x1798) | 2);
-        layer->field1760 = (s32) (layer->field1760 | 8);
-        FL(s32, 0x1080) = 4;
-        FL(s32, 0x1084) = 7;
-        FL(s32, 0x1088) = 7;
-        FL(s32, 0x108C) = 0;
-        FL(s32, 0x16D8) = (s32) (FL(s32, 0x16D8) | 2);
-        layer->field16A8 = (s32) (layer->field16A8 | 8);
-        FL(s32, 0x1790) = (s32) (FL(s32, 0x1790) | 2);
-        layer->field1760 = (s32) (layer->field1760 | 8);
-        if (((void *) FL(GStexture*, 0x1748) != texture) || ((void *) FL(GStexture*, 0x1800) != texture) || ((u8) texture->dirty != 0)) {
-            FL(GStexture*, 0x1748) = texture;
-            layer->field173C = (s32) (layer->field173C | 4);
-            FL(GStexture*, 0x1800) = texture;
-            layer->field17F4 = (s32) (layer->field17F4 | 4);
-        }
-        var_r4 = 1;
-        FL(s32, 0xEC8) = 1;
-        FL(s32, 0xECC) = 2;
-        FL(s32, 0xED0) = 4;
-        FL(s32, 0x16D0) = (s32) (FL(s32, 0x16D0) | 4);
-        layer->field16A8 = (s32) (layer->field16A8 | 8);
-        FL(s32, 0x1788) = (s32) (FL(s32, 0x1788) | 4);
-        layer->field1760 = (s32) (layer->field1760 | 8);
-        FL(s32, 0x1198) = 0;
-        FL(s32, 0x119C) = 0;
-        FL(s32, 0x11A0) = 0;
-        FL(u8, 0x11A4) = 0;
-        FL(s32, 0x11A8) = 0;
-        FL(s32, 0x16DC) = (s32) (FL(s32, 0x16DC) | 4);
-        layer->field16A8 = (s32) (layer->field16A8 | 8);
-        FL(s32, 0x1794) = (s32) (FL(s32, 0x1794) | 4);
-        layer->field1760 = (s32) (layer->field1760 | 8);
-        FL(s32, 0xF90) = 0xF;
-        FL(s32, 0xF94) = 8;
-        FL(s32, 0xF98) = 0;
-        FL(s32, 0xF9C) = 0xF;
-        FL(s32, 0x16D4) = (s32) (FL(s32, 0x16D4) | 4);
-        layer->field16A8 = (s32) (layer->field16A8 | 8);
-        FL(s32, 0x178C) = (s32) (FL(s32, 0x178C) | 4);
-        layer->field1760 = (s32) (layer->field1760 | 8);
-        FL(s32, 0x12D8) = 0;
-        FL(s32, 0x12DC) = 0;
-        FL(s32, 0x12E0) = 0;
-        FL(u8, 0x12E4) = 0;
-        FL(s32, 0x12E8) = 0;
-        FL(s32, 0x16E0) = (s32) (FL(s32, 0x16E0) | 4);
-        layer->field16A8 = (s32) (layer->field16A8 | 8);
-        FL(s32, 0x1798) = (s32) (FL(s32, 0x1798) | 4);
-        layer->field1760 = (s32) (layer->field1760 | 8);
-        FL(s32, 0x1090) = 7;
-        FL(s32, 0x1094) = 5;
-        FL(s32, 0x1098) = 0;
-        FL(s32, 0x109C) = 7;
-        FL(s32, 0x16D8) = (s32) (FL(s32, 0x16D8) | 4);
-        layer->field16A8 = (s32) (layer->field16A8 | 8);
-        FL(s32, 0x1790) = (s32) (FL(s32, 0x1790) | 4);
-        layer->field1760 = (s32) (layer->field1760 | 8);
-        FL(GSgfxVF*, 0x199C) = &_fadeEffectTrainer_vf;
-        layer->field1998 = 0x98;
-        center.param1 = 320.0f;
-        center.param2 = 240.0f;
-        center.param3 = 0.0f;
-        var_f2 = fadeSqrt(temp_f31);
-        temp_r28_2 = 255.0f * (1.0f - var_f2);
-        if (((s32) (u8) temp_r28_2 <= (s32) _fadeEffectWork.state) && ((u8) temp_r28_2 != 0)) {
-            f32 u0,v0,u1,v1;
-            _fadeEffectWork.state = temp_r28_2;
-            point.param1 = 1.9f;
-            point.param2 = 1.9f;
-            point.param3 = 1.9f;
-            PSMTXScale(transform, 1.9f, 1.9f, 1.9f);
-            PSMTXRotRad(rotation, 0x5A, 0.0f);
-            PSMTXConcat(rotation,transform,transform);
-            PSMTXTransApply(transform,transform, center.param1, center.param2, center.param3);
-            point.param1 = 128.0f;
-            point.param2 = 128.0f;
-            point.param3 = 0.0f;
-            PSMTXMultVec(transform,&point,&output);
-            temp_f7 = output.param1 - center.param1;
-            temp_f6 = output.param2 - center.param2;
-            temp_f5 = 320.0f - temp_f7;
-            temp_f3 = 320.0f + temp_f7;
-            temp_f2 = 240.0f - temp_f6;
-            output.param1 = temp_f7;
-            u0 = temp_f5 / 640.0f;
-            output.param2 = temp_f6;
-            u1 = temp_f3 / 640.0f;
-            v0 = temp_f2 / 480.0f;
-            v1 = (240.0f + temp_f6) / 480.0f;
-            layer->beginSurface(4);
-            point.param1 = -128.0f;
-            point.param2 = -128.0f;
-            point.param3 = 0.0f;
-            PSMTXMultVec(transform,&point,&output);
-            *(f32 *)0xCC008000 = output.param1;
-            *(f32 *)0xCC008000 = output.param2;
-            *(f32 *)0xCC008000 = output.param3;
-            *(u8 *)0xCC008000 = 0xFF;
-            *(u8 *)0xCC008000 = 0xFF;
-            *(u8 *)0xCC008000 = 0xFF;
-            *(u8 *)0xCC008000 = temp_r28_2;
-            *(f32 *)0xCC008000 = 0.01f;
-            *(f32 *)0xCC008000 = 0.01f;
-            *(f32 *)0xCC008000 = u0;
-            *(f32 *)0xCC008000 = v0;
-            point.param1 = 128.0f;
-            point.param2 = -128.0f;
-            point.param3 = 0.0f;
-            PSMTXMultVec(transform,&point,&output);
-            *(f32 *)0xCC008000 = output.param1;
-            *(f32 *)0xCC008000 = output.param2;
-            *(f32 *)0xCC008000 = output.param3;
-            *(u8 *)0xCC008000 = 0xFF;
-            *(u8 *)0xCC008000 = 0xFF;
-            *(u8 *)0xCC008000 = 0xFF;
-            *(u8 *)0xCC008000 = temp_r28_2;
-            *(f32 *)0xCC008000 = 0.99f;
-            *(f32 *)0xCC008000 = 0.01f;
-            *(f32 *)0xCC008000 = u1;
-            *(f32 *)0xCC008000 = v0;
-            point.param1 = -128.0f;
-            point.param2 = 128.0f;
-            point.param3 = 0.0f;
-            PSMTXMultVec(transform,&point,&output);
-            *(f32 *)0xCC008000 = output.param1;
-            *(f32 *)0xCC008000 = output.param2;
-            *(f32 *)0xCC008000 = output.param3;
-            *(u8 *)0xCC008000 = 0xFF;
-            *(u8 *)0xCC008000 = 0xFF;
-            *(u8 *)0xCC008000 = 0xFF;
-            *(u8 *)0xCC008000 = temp_r28_2;
-            *(f32 *)0xCC008000 = 0.01f;
-            *(f32 *)0xCC008000 = 0.99f;
-            *(f32 *)0xCC008000 = u0;
-            *(f32 *)0xCC008000 = v1;
-            point.param1 = 128.0f;
-            point.param2 = 128.0f;
-            point.param3 = 0.0f;
-            PSMTXMultVec(transform,&point,&output);
-            *(f32 *)0xCC008000 = output.param1;
-            *(f32 *)0xCC008000 = output.param2;
-            *(f32 *)0xCC008000 = output.param3;
-            *(u8 *)0xCC008000 = 0xFF;
-            *(u8 *)0xCC008000 = 0xFF;
-            *(u8 *)0xCC008000 = 0xFF;
-            *(u8 *)0xCC008000 = temp_r28_2;
-            *(f32 *)0xCC008000 = 0.99f;
-            *(f32 *)0xCC008000 = 0.99f;
-            *(f32 *)0xCC008000 = u1;
-            *(f32 *)0xCC008000 = v1;
-            layer->endSurface();
-        }
-    }
-    return active;
-}
-#pragma opt_common_subs reset
-
-static void _fadeDistortionStripInit(int columns, int rows) {
-    s32 count = columns * rows;
-    _fadeDistortionWork.columns = columns;
-    _fadeDistortionWork.rows = rows;
-    _fadeDistortionWork.width = 640;
-    _fadeDistortionWork.height = 480;
-    _fadeDistortionWork.points = (FadeGridPoint*)GSmemAllocAlign(count * 4, 32);
-    FadeUV* uv = (FadeUV*)GSmemAllocAlign(count * 8, 32);
-    _fadeDistortionWork.uv = uv;
-    f32 dx = 640.0f / (columns - 1);
-    f32 dy = 480.0f / (rows - 1);
-    f32 du = 1.0f / (columns - 1);
-    f32 dv = 1.0f / (rows - 1);
-    if (_fadeDistortionWork.points && uv) {
-        FadeGridPoint* point;
-        FadeUV* coord;
-        FadeGridPoint* points;
-        s32 x,y;
-        points = _fadeDistortionWork.points;
-        for (y = 0; y < rows; ++y) {
-            point = points;
-            coord = uv;
-            for (x = 0; x < columns; ++x) {
-                point->x = (s16)(dx * x);
-                point->y = (s16)(dy * y);
-                if (x == columns - 1 && rows > 2) ++point->x;
-                else if (y == rows - 1 && columns > 2) ++point->y;
-                coord->u = du * x;
-                coord->v = dv * y;
-                ++point; ++points; ++uv; ++coord;
-            }
-        }
-        u16 direction = ((HSD_Rand() << 16) | HSD_Rand()) & 3;
-        _fadeEffectWork.state = 0;
-        _fadeEffectWork.direction = direction;
-        _fadeEffectWork.frame = 0;
-    }
-}
-
-static void _fadeDistortionStripQuit() {
-    if ((u32) _fadeDistortionWork.points != 0U) {
-        GSmemFree(_fadeDistortionWork.points);
-        _fadeDistortionWork.points = 0U;
-    }
-    if ((u32) _fadeDistortionWork.uv != 0U) {
-        GSmemFree(_fadeDistortionWork.uv);
-        _fadeDistortionWork.uv = 0U;
-    }
-}
-
-static void _fadeDistortionStripDoTate() {
-    f32 width;
-    FadeUV* uv;
-    FadeGridPoint* point;
-    FadeUV* coord;
-    f32 height;
-    int sign;
-    FadeGridPoint* points;
-    FadeGridPoint* src;
-    FadeUV* dst;
-    bool forward;
-    int columns;
-    int rows;
-    s16 step;
-    int x;
-    int y;
-    columns = _fadeDistortionWork.columns;
-    rows = _fadeDistortionWork.rows;
-    points = _fadeDistortionWork.points;
-    uv = _fadeDistortionWork.uv;
-    if (!points || !uv) return;
-    forward = _fadeEffectWork.direction % 2 == 0 ? true : false;
-    step = _fadeEffectWork.direction < 2 ? 5 : -5;
-    src = points;
-    dst = uv;
-    width = _fadeDistortionWork.width;
-    height = _fadeDistortionWork.height;
-    for (y = 0; y < rows; ++y) {
-        point = src;
-        coord = dst;
-        for (x = 0; x < columns; ++x) {
-            if (forward) {
-                if (x % 2 == 0) { if (point->x < _fadeEffectWork.frame * 16) point->y += step; }
-                else if (point->x < _fadeEffectWork.frame * 24) point->y += step;
-            } else {
-                if (x % 2 == 0) { if (point->x > 640 - _fadeEffectWork.frame * 16) point->y += step; }
-                else if (point->x > 640 - _fadeEffectWork.frame * 24) point->y += step;
-            }
-            sign = FADE_UPDATE_RANDOM(2) != 0 ? -1 : 1;
-            coord->u = (0.5f / width) * sign + point->x / width;
-            coord->v = point->y / height;
-            ++point; ++coord; ++src; ++dst;
-        }
-    }
-}
-
-static inline u8 fadeStripTateForward(u16 direction) {if(direction<2)return 1;return 0;}
-static inline u8 fadeStripYokoForward(u16 direction) {if(direction%2==0)return 1;return 0;}
-static inline void fadeStripAlphas(f32 alpha,f32 scale,u8 forward,u8* first,u8* second) {
- if(forward){*first=(u8)alpha;*second=(u8)(alpha*scale);}
- else{*second=(u8)alpha;*first=(u8)(alpha*scale);}
-}
-bool fadeEffectHookFunction_distortion_strip_tate(GSgfxLayerID id, bool pending, f32 elapsed, f32 duration, f32 hookElapsed, f32 hookDuration, void* tex) {
-    GSgfxLayer* layer = GSgfxLayerFindByID(id);
-    if (layer == 0) {
-        return pending;
-    }
-    GStexture* t = (GStexture*)tex;
-    if (t == 0) {
-        return pending;
-    }
-    if (_fadeEffectFirstFlag == 1) {
-        _fadeEffectFirstFlag = 0;
-        GSgfxVideoSetLockFrameRate(1);
-        _fadeDistortionStripInit(320, 2);
-        GSgfxBeginBackFBCapture((GStexture*)tex, _myBackFB, 0);
-    }
-    if (_fadeEffectFirstFlag == 0 && !pending) {
-        _fadeDistortionStripQuit();
-        GSgfxEndBackFBCapture(t);
-        return pending;
-    }
-    f32 progress = elapsed / duration;
-    _fadeEffectMaskFunction(layer, progress);
-    if (timeGetLastFrameTime() != 0) {
-        if (progress < 0.00001f) {
-            _fadeDistortionStripDoTate();
-        }
-        _fadeEffectWork.frame++;
-        GSgfxBeginBackFBCapture(t, _myBackFB, 0);
-    } else {
-        GSgfxEndBackFBCapture(t);
-    }
-    f32 mtx[16];
-    GSmtx44Ortho((f32(*)[4])mtx, 0.0f, 480.0f, 0.0f, 640.0f, 0.0f, -30000.0f);
-    layer->fieldD54 = 1;
-    layer->fieldD58 = mtx[0];
-    layer->fieldD5C = mtx[3];
-    layer->fieldD60 = mtx[5];
-    layer->fieldD64 = mtx[7];
-    layer->fieldD68 = mtx[10];
-    layer->fieldD6C = mtx[11];
-    FadeMatrixSlot* cam = layer->field19A0;
-    memcpy(cam->state->matrix, &mtxIdent, 0x30);
-    cam->state->flags |= 1;
-    layer->field1684 = 0.0f;
-    layer->field1688 = 30000.0f;
-    if (layer->field16A7) {
-        if (layer->field16A6) {
-            layer->field170C |= 0x100;
-            layer->field17C4 |= 0x100;
-        }
-        layer->field170C |= 0x40;
-        layer->field16A8 |= 0x40;
-        layer->field17C4 |= 0x40;
-        layer->field1760 |= 0x40;
-    }
-    layer->field16AC |= 0x20;
-    layer->field16A8 |= 1;
-    layer->field1764 |= 0x20;
-    layer->field1760 |= 1;
-    if (layer->field1994 != 1) {
-        layer->field1994 = 1;
-        layer->field1990 = (void*)((FadeLayerConfigView*)layer)->configs[layer->field1994];
-    }
-    layer->field1644 = 1;
-    layer->field1648 = 4;
-    layer->field164C = 5;
-    layer->field1650 = 5;
-    layer->field170C |= 1;
-    layer->field16A8 |= 0x40;
-    layer->field17C4 |= 1;
-    layer->field1760 |= 0x40;
-    layer->field1656 = 1;
-    layer->field1657 = 1;
-    layer->field1658 = 0;
-    layer->field170C |= 4;
-    layer->field16A8 |= 0x40;
-    layer->field17C4 |= 4;
-    layer->field1760 |= 0x40;
-    layer->field165C = 0;
-    layer->field1660 = 1;
-    layer->field170C |= 8;
-    layer->field16A8 |= 0x40;
-    layer->field17C4 |= 8;
-    layer->field1760 |= 0x40;
-    layer->field1664 = 7;
-    layer->field1670 = 0;
-    layer->field1668 = 0;
-    layer->field166C = 7;
-    layer->field1671 = 0;
-    layer->field1672 = 1;
-    layer->field170C |= 0x10;
-    layer->field16A8 |= 0x40;
-    layer->field17C4 |= 0x10;
-    layer->field1760 |= 0x40;
-    layer->fieldD8C = 0;
-    layer->field16B8 |= 2;
-    layer->field16A8 |= 2;
-    layer->field1770 |= 2;
-    layer->field1760 |= 2;
-    layer->setRenderStateAndSelect(GSgfxVFBuildTemp(1, 3, 0, 0, 1, 5, 1, 1, 4));
-    layer->field1998 = 0x98;
-    if (layer->field1740 != t || layer->field17F8 != t || t->dirty != 0) {
-        layer->field1740 = t;
-        layer->field173C |= 1;
-        layer->field17F8 = t;
-        layer->field17F4 |= 1;
-    }
-    int cols = _fadeDistortionWork.columns;
-    int rows = _fadeDistortionWork.rows;
-    s16* pos = (s16*)_fadeDistortionWork.points;
-    f32* tp = (f32*)_fadeDistortionWork.uv;
-    if (pos == 0 || tp == 0) {
-        return false;
-    }
-    f32 fade;
-    if (progress < 0.00001f) {
-        f32 kc3557 = 1.0f;
-        fade = kc3557 - progress;
-    } else {
-        f32 kc3631 = 1.0f;
-        fade = kc3631 - fadeSqrt(progress);
-    }
-    f32 kc3709 = 255.0f;
-    f32 fa = kc3709 * fade;
-    int flag = _fadeEffectWork.direction < 2 ? 1 : 0;
-    u8 alphaB;
-    u8 alphaA;
-    if ((u8)flag) {
-        f32 kc3885 = 1.0f;
-        alphaB = fa * kc3885;
-        alphaA = fa;
-    } else {
-        alphaB = fa;
-        f32 kc3988 = 1.0f;
-        alphaA = fa * kc3988;
-    }
-    int y;
-    int x;
-    for (y = 1; y < rows; y++) {
-        layer->beginSurface((u16)(cols * 2));
-        for (x = 0; x < cols; x++) {
-            int a = y * cols + x;
-            int b = (y - 1) * cols + x;
-            GXPosition3s16(pos[a * 2], pos[a * 2 + 1], 0);
-            (*(PPCWGPipe*)GXFIFO_ADDR).u8 = 0xFF;
-            (*(PPCWGPipe*)GXFIFO_ADDR).u8 = 0xFF;
-            (*(PPCWGPipe*)GXFIFO_ADDR).u8 = 0xFF;
-            (*(PPCWGPipe*)GXFIFO_ADDR).u8 = alphaA;
-            GXPosition2f32(tp[a * 2], (u8)flag ? tp[a * 2 + 1] : 1.0f);
-            GXPosition3s16(pos[b * 2], pos[b * 2 + 1], 0);
-            (*(PPCWGPipe*)GXFIFO_ADDR).u8 = 0xFF;
-            (*(PPCWGPipe*)GXFIFO_ADDR).u8 = 0xFF;
-            (*(PPCWGPipe*)GXFIFO_ADDR).u8 = 0xFF;
-            (*(PPCWGPipe*)GXFIFO_ADDR).u8 = alphaB;
-            GXPosition2f32(tp[b * 2], (u8)flag ? 0.0f : tp[b * 2 + 1]);
-        }
-        layer->endSurface();
-    }
-    return pending;
-}
-
-static void _fadeDistortionStripDoYoko() {
-    f32 width;
-    FadeUV* uv;
-    FadeGridPoint* point;
-    FadeUV* coord;
-    f32 height;
-    int odd;
-    int sign;
-    FadeGridPoint* points;
-    FadeGridPoint* src;
-    FadeUV* dst;
-    bool forward;
-    int columns;
-    int rows;
-    s16 step;
-    int x;
-    int y;
-    columns = _fadeDistortionWork.columns;
-    rows = _fadeDistortionWork.rows;
-    points = _fadeDistortionWork.points;
-    uv = _fadeDistortionWork.uv;
-    if (!points || !uv) return;
-    forward = _fadeEffectWork.direction < 2 ? true : false;
-    step = _fadeEffectWork.direction % 2 == 0 ? 5 : -5;
-    src = points;
-    dst = uv;
-    width = _fadeDistortionWork.width;
-    height = _fadeDistortionWork.height;
-    for (y = 0; y < rows; ++y) {
-        odd = y % 2;
-        point = src;
-        coord = dst;
-        for (x = 0; x < columns; ++x) {
-            if (forward) {
-                if (odd == 0) { if (point->y < _fadeEffectWork.frame * 18) point->x += step; }
-                else if (point->y < _fadeEffectWork.frame * 27) point->x += step;
-            } else {
-                if (odd == 0) { if (point->y > 480 - _fadeEffectWork.frame * 18) point->x += step; }
-                else if (point->y > 480 - _fadeEffectWork.frame * 27) point->x += step;
-            }
-            coord->u = point->x / width;
-            sign = FADE_UPDATE_RANDOM(2) != 0 ? -1 : 1;
-            coord->v = (0.5f / height) * sign + point->y / height;
-            ++point; ++coord; ++src; ++dst;
-        }
-    }
-}
-
-bool fadeEffectHookFunction_distortion_strip_yoko(GSgfxLayerID id, bool pending, f32 elapsed, f32 duration, f32 hookElapsed, f32 hookDuration, void* tex) {
-    GSgfxLayer* layer = GSgfxLayerFindByID(id);
-    if (layer == 0) {
-        return pending;
-    }
-    GStexture* t = (GStexture*)tex;
-    if (t == 0) {
-        return pending;
-    }
-    if (_fadeEffectFirstFlag == 1) {
-        _fadeEffectFirstFlag = 0;
-        GSgfxVideoSetLockFrameRate(1);
-        _fadeDistortionStripInit(2, 240);
-        GSgfxBeginBackFBCapture((GStexture*)tex, _myBackFB, 0);
-    }
-    if (_fadeEffectFirstFlag == 0 && !pending) {
-        _fadeDistortionStripQuit();
-        GSgfxEndBackFBCapture(t);
-        return pending;
-    }
-    f32 progress = elapsed / duration;
-    _fadeEffectMaskFunction(layer, progress);
-    if (timeGetLastFrameTime() != 0) {
-        if (progress < 0.00001f) {
-            _fadeDistortionStripDoYoko();
-        }
-        _fadeEffectWork.frame++;
-        GSgfxBeginBackFBCapture(t, _myBackFB, 0);
-    } else {
-        GSgfxEndBackFBCapture(t);
-    }
-    f32 mtx[16];
-    GSmtx44Ortho((f32(*)[4])mtx, 0.0f, 480.0f, 0.0f, 640.0f, 0.0f, -30000.0f);
-    layer->fieldD54 = 1;
-    layer->fieldD58 = mtx[0];
-    layer->fieldD5C = mtx[3];
-    layer->fieldD60 = mtx[5];
-    layer->fieldD64 = mtx[7];
-    layer->fieldD68 = mtx[10];
-    layer->fieldD6C = mtx[11];
-    FadeMatrixSlot* cam = layer->field19A0;
-    memcpy(cam->state->matrix, &mtxIdent, 0x30);
-    cam->state->flags |= 1;
-    layer->field1684 = 0.0f;
-    layer->field1688 = 30000.0f;
-    if (layer->field16A7) {
-        if (layer->field16A6) {
-            layer->field170C |= 0x100;
-            layer->field17C4 |= 0x100;
-        }
-        layer->field170C |= 0x40;
-        layer->field16A8 |= 0x40;
-        layer->field17C4 |= 0x40;
-        layer->field1760 |= 0x40;
-    }
-    layer->field16AC |= 0x20;
-    layer->field16A8 |= 1;
-    layer->field1764 |= 0x20;
-    layer->field1760 |= 1;
-    if (layer->field1994 != 1) {
-        layer->field1994 = 1;
-        layer->field1990 = (void*)((FadeLayerConfigView*)layer)->configs[layer->field1994];
-    }
-    layer->field1644 = 1;
-    layer->field1648 = 4;
-    layer->field164C = 5;
-    layer->field1650 = 5;
-    layer->field170C |= 1;
-    layer->field16A8 |= 0x40;
-    layer->field17C4 |= 1;
-    layer->field1760 |= 0x40;
-    layer->field1656 = 1;
-    layer->field1657 = 1;
-    layer->field1658 = 0;
-    layer->field170C |= 4;
-    layer->field16A8 |= 0x40;
-    layer->field17C4 |= 4;
-    layer->field1760 |= 0x40;
-    layer->field165C = 0;
-    layer->field1660 = 1;
-    layer->field170C |= 8;
-    layer->field16A8 |= 0x40;
-    layer->field17C4 |= 8;
-    layer->field1760 |= 0x40;
-    layer->field1664 = 7;
-    layer->field1670 = 0;
-    layer->field1668 = 0;
-    layer->field166C = 7;
-    layer->field1671 = 0;
-    layer->field1672 = 1;
-    layer->field170C |= 0x10;
-    layer->field16A8 |= 0x40;
-    layer->field17C4 |= 0x10;
-    layer->field1760 |= 0x40;
-    layer->fieldD8C = 0;
-    layer->field16B8 |= 2;
-    layer->field16A8 |= 2;
-    layer->field1770 |= 2;
-    layer->field1760 |= 2;
-    layer->setRenderStateAndSelect(GSgfxVFBuildTemp(1, 3, 0, 0, 1, 5, 1, 1, 4));
-    layer->field1998 = 0x98;
-    if (layer->field1740 != t || layer->field17F8 != t || t->dirty != 0) {
-        layer->field1740 = t;
-        layer->field173C |= 1;
-        layer->field17F8 = t;
-        layer->field17F4 |= 1;
-    }
-    int cols = _fadeDistortionWork.columns;
-    int rows = _fadeDistortionWork.rows;
-    s16* pos = (s16*)_fadeDistortionWork.points;
-    f32* tp = (f32*)_fadeDistortionWork.uv;
-    if (pos == 0 || tp == 0) {
-        return false;
-    }
-    f32 fade;
-    if (progress < 0.00001f) {
-        f32 kc3557 = 1.0f;
-        fade = kc3557 - progress;
-    } else {
-        f32 kc3631 = 1.0f;
-        fade = kc3631 - fadeSqrt(progress);
-    }
-    f32 kc3709 = 255.0f;
-    f32 fa = kc3709 * fade;
-    u8 alphaB;
-    u8 alphaA;
-    int flag = _fadeEffectWork.direction % 2 == 0 ? 1 : 0;
-    if ((u8)flag) {
-        f32 kc3890 = 1.0f;
-        alphaB = fa * kc3890;
-        alphaA = fa;
-    } else {
-        alphaB = fa;
-        f32 kc3993 = 1.0f;
-        alphaA = fa * kc3993;
-    }
-    int y;
-    int x;
-    for (y = 1; y < cols; y++) {
-        layer->beginSurface((u16)(rows * 2));
-        for (x = 0; x < rows; x++) {
-            int a = y + x * cols;
-            GXPosition3s16(pos[a * 2], pos[a * 2 + 1], 0);
-            (*(PPCWGPipe*)GXFIFO_ADDR).u8 = 0xFF;
-            (*(PPCWGPipe*)GXFIFO_ADDR).u8 = 0xFF;
-            (*(PPCWGPipe*)GXFIFO_ADDR).u8 = 0xFF;
-            (*(PPCWGPipe*)GXFIFO_ADDR).u8 = alphaA;
-            GXPosition2f32((u8)flag ? tp[a * 2] : 1.0f, tp[a * 2 + 1]);
-            int b = (y - 1) + x * cols;
-            GXPosition3s16(pos[b * 2], pos[b * 2 + 1], 0);
-            (*(PPCWGPipe*)GXFIFO_ADDR).u8 = 0xFF;
-            (*(PPCWGPipe*)GXFIFO_ADDR).u8 = 0xFF;
-            (*(PPCWGPipe*)GXFIFO_ADDR).u8 = 0xFF;
-            (*(PPCWGPipe*)GXFIFO_ADDR).u8 = alphaB;
-            GXPosition2f32((u8)flag ? 0.0f : tp[b * 2], tp[b * 2 + 1]);
-        }
-        layer->endSurface();
-    }
-    return pending;
-}
-
-static void _fadeVirtualHexaDecayInit() {
-    f32 offset;
-    int i;
-    s16 y;
-    FadeHexaLine* line;
-    int side;
-    _fadeHexaLine[0] = GSmemAllocAlign(0x1514, 32);
-    _fadeHexaLine[1] = GSmemAllocAlign(0x1514, 32);
-    for (side = 0; side < 2; ++side) {
-        y = side == 0 ? 0 : 490;
-        offset = side == 0 ? 0.0f : 17.320507f;
-        for (i = 0; i < 19; ++i) {
-            line = (FadeHexaLine*)_fadeHexaLine[side] + i;
-            line->speed = 4.4f * HSD_Randf() + 0.1f;
-            line->count = 2;
-            line->points[0].u = 34.641014f * i + offset;
-            line->points[0].v = y;
-            line->points[1].u = line->points[0].u;
-            line->points[1].v = line->points[0].v;
-            line->direction = FADE_UPDATE_RANDOM(2) + 1;
-            line->distance = 0;
-            line->active = 1;
-        }
-    }
-    _fadeHexaRibbon = GSmemAllocAlign(128, 32);
-    _fadeHexaRibbonNum = 0;
-    _fadeHexaDecayTime = 0.0f;
-    _fadeHexaTexture = GStextureCreate(8, 8, 0x40, 0, 0);
-    _fadeHexaNoiseVF = (GSgfxVF*)GSmemAllocAlign(0x440, 32);
-    if (_fadeHexaTexture) {
-        GStextureSetWrap(_fadeHexaTexture, 1, 1);
-        GStextureSetFilter(_fadeHexaTexture, 1, 1, 1);
-        u16* image = (u16*)GStextureLockImage(_fadeHexaTexture, 0);
-        for (int i = 0; i < 16; ++i) *image++ = (i / 2) % 2 == 0 ? 0xffff : 0x2222;
-        GStextureUnlockImage(_fadeHexaTexture);
-    }
-    if (_fadeHexaNoiseVF) {
-        GSgfxVFInit(_fadeHexaNoiseVF);
-        GSgfxVFCreate(_fadeHexaNoiseVF);
-        GSgfxVFSetElement(_fadeHexaNoiseVF, 9, 1, 4, 0);
-        GSgfxVFSetElement(_fadeHexaNoiseVF, 11, 1, 5, 0);
-        GSgfxVFSetElement(_fadeHexaNoiseVF, 13, 1, 4, 0);
-        GSgfxVFSetElement(_fadeHexaNoiseVF, 14, 1, 4, 0);
-    }
-}
-
-static void _fadeVirtualHexaDecayQuit() {
-    GSmemFree(_fadeHexaLine[0]); _fadeHexaLine[0] = 0;
-    GSmemFree(_fadeHexaLine[1]); _fadeHexaLine[1] = 0;
-    if (_fadeHexaRibbon) { GSmemFree(_fadeHexaRibbon); _fadeHexaRibbon = 0; }
-    _fadeHexaRibbonNum = 0;
-    if (_fadeHexaTexture) { GStextureFree(_fadeHexaTexture); _fadeHexaTexture = 0; }
-    if (_fadeHexaNoiseVF) { GSmemFree(_fadeHexaNoiseVF); _fadeHexaNoiseVF = 0; }
-}
-
-static void _fadeVirtualHexaDecayLineUpdate() {
-    f32 cos30 = 0.8660254f;
-    for (int side = 0; side < 2; ++side) {
-        int sign = side == 0 ? 1 : -1;
-        f32 diagonal = 0.5f * sign;
-        for (int i = 0; i < 19; ++i) {
-            FadeHexaLine* line = (FadeHexaLine*)_fadeHexaLine[side] + i;
-            if (line->count < 34) {
-                line->distance = (s16)(line->distance + line->speed);
-                int amount = line->distance < 20 ? line->distance : 20;
-                f32 distance = amount;
-                FadeUV* previous = &line->points[line->count - 2];
-                FadeUV* current = &line->points[line->count - 1];
-                switch (line->direction) {
-                case 0: current->v = sign * distance + previous->v; break;
-                case 1:
-                    current->u = distance * cos30 + previous->u;
-                    current->v = distance * diagonal + previous->v; break;
-                case 2:
-                    current->u = -(distance * cos30 - previous->u);
-                    current->v = distance * diagonal + previous->v; break;
-                }
-            }
-            while (line->distance > 20 && line->count < 34) {
-                ++line->count;
-                line->distance -= 20;
-                line->direction = line->direction == 0 ? FADE_UPDATE_RANDOM(2) + 1 : 0;
-                FadeUV* previous = &line->points[line->count - 2];
-                FadeUV* current = &line->points[line->count - 1];
-                f32 distance = line->distance;
-                switch (line->direction) {
-                case 0:
-                    current->u = previous->u;
-                    current->v = sign * distance + previous->v; break;
-                case 1:
-                    current->u = distance * cos30 + previous->u;
-                    current->v = distance * diagonal + previous->v; break;
-                case 2:
-                    current->u = -(distance * cos30 - previous->u);
-                    current->v = distance * diagonal + previous->v; break;
-                }
-            }
-            if (line->speed < 9.0f) line->speed += 0.2f;
-        }
-    }
-}
-
-static void _fadeVirtualHexaDecayRibbonUpdate() {
-    for (int i = 0; i < _fadeHexaRibbonNum; ++i) {
-        FadeHexaRibbon* ribbon = (FadeHexaRibbon*)_fadeHexaRibbon + i;
-        ++ribbon->y;
-        ribbon->width += 2;
-    }
-    if (_fadeHexaRibbonNum < 16 && _fadeEffectWork.frame % 5 == 0) {
-        FadeHexaRibbon* ribbon = (FadeHexaRibbon*)((u8*)_fadeHexaRibbon + (_fadeHexaRibbonNum * 8));
-        ribbon->x = 0;
-        ribbon->y = FADE_UPDATE_RANDOM(421) + 30;
-        ribbon->width = 640;
-        ribbon->height = 10;
-        ++_fadeHexaRibbonNum;
-    }
-}
-
-#pragma opt_common_subs off
-#pragma opt_loop_invariants off
-void _fadeVirtualHexaDecayLineDraw(GSgfxLayer* input,f32 opacity) {
-    FadeMatrixSlot* slot;
-    GSgfxLayer* layer;
-    FadeHexaLine* line;
-    u8 alpha;
-    s32 side;
-    s32 i;
-    s16 u;
-    s16 v;
-    s32 index;
-    FadeHexaLine* point;
-    s32 vertex;
-    s16 count;
-    register s32 middle;
-    layer=input;
-    if(opacity<0.00001f)return;
-    alpha=255.0f*opacity;
-    f32 matrix[4][4];
-    u32* flags;
-    FADE_LAYER_SETUP_STATE
-    layer->field1998=0xB0;
-    layer->setRenderStateAndSelect(GSgfxVFBuildTemp(0,3,0,0,1,5,0,0,0));
-    u8 red[3]={50,200,0};
-    u8 green[3]={60,240,0};
-    u8 blue[3]={255,255,0};
-    FL(u8,0xD34)=6;
-    FL(s32,0xD38)=0;
-    layer->field16AC |=4;
-    layer->field16A8 |=1;
-    layer->field1764 |=4;
-    layer->field1760 |=1;
-    for(side=0;side<2;side++) {
-        for(i=0;i<19;i++) {
-            line=(FadeHexaLine*)_fadeHexaLine[side]+i;
-            count=line->count;
-            if(count>=2) {
-                middle=count/2;
-                layer->beginSurface(count);
-                point=line;
-                for(vertex=0;vertex<count;vertex++) {
-                    if(vertex==middle)index=1;
-                    else if(vertex<count-1)index=0;
-                    else index=2;
-                    u=point->points[0].u;
-                    v=point->points[0].v;
-                    *(s16*)0xCC008000=u;
-                    *(s16*)0xCC008000=v;
-                    *(u8*)0xCC008000=red[index];
-                    *(u8*)0xCC008000=green[index];
-                    *(u8*)0xCC008000=blue[index];
-                    *(u8*)0xCC008000=alpha;
-                    point=(FadeHexaLine*)((char*)point+8);
-                }
-                layer->endSurface();
-            }
-        }
-    }
-    FL(u8,0xD34)=6;
-    FL(s32,0xD38)=0;
-    layer->field16AC |=4;
-    layer->field16A8 |=1;
-    layer->field1764 |=4;
-    layer->field1760 |=1;
-}
-#pragma opt_common_subs reset
-#pragma opt_loop_invariants reset
-
-void _fadeVirtualHexaDecayNoiseDraw(GSgfxLayer* layer,GStexture* texture,f32 opacity) {
-    if(_fadeHexaTexture && texture) {
-    u8 alpha=255.0f*opacity;
-    layer->setRenderStateAndSelect(_fadeHexaNoiseVF);
-    FADE_LAYER_SETUP
-        layer->tgenFunc(0,(GSgfxTgenFunc)1,(GSgfxTgenSrc)4,0,false,0);
-        layer->tgenFunc(1,(GSgfxTgenFunc)1,(GSgfxTgenSrc)5,0,false,0);
-        FL(u8, 0xEAC) = 2;
-        FL(s32, 0x16CC) = (s32) (FL(s32, 0x16CC) | 1);
-        FL(s32, 0x16A8) = (s32) (FL(s32, 0x16A8) | 8);
-        FL(s32, 0x1784) = (s32) (FL(s32, 0x1784) | 1);
-        FL(s32, 0x1760) = (s32) (FL(s32, 0x1760) | 8);
-        if (((void *) FL(GStexture*, 0x1740) != texture) || ((void *) FL(GStexture*, 0x17F8) != texture) || ((u8) texture->dirty != 0)) {
-            FL(GStexture*, 0x1740) = texture;
-            FL(s32, 0x173C) = (s32) (FL(s32, 0x173C) | 1);
-            FL(GStexture*, 0x17F8) = texture;
-            FL(s32, 0x17F4) = (s32) (FL(s32, 0x17F4) | 1);
-        }
-        FL(s32, 0xEB0) = 0;
-        FL(s32, 0xEB4) = 0;
-        FL(s32, 0xEB8) = 4;
-        FL(s32, 0x16D0) = (s32) (FL(s32, 0x16D0) | 1);
-        FL(s32, 0x16A8) = (s32) (FL(s32, 0x16A8) | 8);
-        FL(s32, 0x1788) = (s32) (FL(s32, 0x1788) | 1);
-        FL(s32, 0x1760) = (s32) (FL(s32, 0x1760) | 8);
-        FL(s32, 0x1170) = 0;
-        FL(s32, 0x1174) = 0;
-        FL(s32, 0x1178) = 0;
-        FL(u8, 0x117C) = 0;
-        FL(s32, 0x1180) = 1;
-        FL(s32, 0x16DC) = (s32) (FL(s32, 0x16DC) | 1);
-        FL(s32, 0x16A8) = (s32) (FL(s32, 0x16A8) | 8);
-        FL(s32, 0x1794) = (s32) (FL(s32, 0x1794) | 1);
-        FL(s32, 0x1760) = (s32) (FL(s32, 0x1760) | 8);
-        FL(s32, 0xF70) = 0xF;
-        FL(s32, 0xF74) = 8;
-        FL(s32, 0xF78) = 0xA;
-        FL(s32, 0xF7C) = 0xF;
-        FL(s32, 0x16D4) = (s32) (FL(s32, 0x16D4) | 1);
-        FL(s32, 0x16A8) = (s32) (FL(s32, 0x16A8) | 8);
-        FL(s32, 0x178C) = (s32) (FL(s32, 0x178C) | 1);
-        FL(s32, 0x1760) = (s32) (FL(s32, 0x1760) | 8);
-        FL(s32, 0x12B0) = 0;
-        FL(s32, 0x12B4) = 0;
-        FL(s32, 0x12B8) = 0;
-        FL(u8, 0x12BC) = 0;
-        FL(s32, 0x12C0) = 1;
-        FL(s32, 0x16E0) = (s32) (FL(s32, 0x16E0) | 1);
-        FL(s32, 0x16A8) = (s32) (FL(s32, 0x16A8) | 8);
-        FL(s32, 0x1798) = (s32) (FL(s32, 0x1798) | 1);
-        FL(s32, 0x1760) = (s32) (FL(s32, 0x1760) | 8);
-        FL(s32, 0x1070) = 7;
-        FL(s32, 0x1074) = 4;
-        FL(s32, 0x1078) = 5;
-        FL(s32, 0x107C) = 7;
-        FL(s32, 0x16D8) = (s32) (FL(s32, 0x16D8) | 1);
-        FL(s32, 0x16A8) = (s32) (FL(s32, 0x16A8) | 8);
-        FL(s32, 0x1790) = (s32) (FL(s32, 0x1790) | 1);
-        FL(s32, 0x1760) = (s32) (FL(s32, 0x1760) | 8);
-        GStexture* noiseTexture=_fadeHexaTexture;
-        if (((void *) FL(GStexture*, 0x1744) != (void *) noiseTexture) || ((void *) FL(GStexture*, 0x17FC) != (void *) noiseTexture) || ((u8) noiseTexture->dirty != 0)) {
-            FL(GStexture*, 0x1744) = noiseTexture;
-            FL(s32, 0x173C) = (s32) (FL(s32, 0x173C) | 2);
-            FL(GStexture*, 0x17FC) = noiseTexture;
-            FL(s32, 0x17F4) = (s32) (FL(s32, 0x17F4) | 2);
-        }
-        FL(s32, 0xEBC) = 1;
-        FL(s32, 0xEC0) = 1;
-        FL(s32, 0xEC4) = 4;
-        FL(s32, 0x16D0) = (s32) (FL(s32, 0x16D0) | 2);
-        FL(s32, 0x16A8) = (s32) (FL(s32, 0x16A8) | 8);
-        FL(s32, 0x1788) = (s32) (FL(s32, 0x1788) | 2);
-        FL(s32, 0x1760) = (s32) (FL(s32, 0x1760) | 8);
-        FL(s32, 0x1184) = 0;
-        FL(s32, 0x1188) = 0;
-        FL(s32, 0x118C) = 0;
-        FL(u8, 0x1190) = 0;
-        FL(s32, 0x1194) = 0;
-        FL(s32, 0x16DC) = (s32) (FL(s32, 0x16DC) | 2);
-        FL(s32, 0x16A8) = (s32) (FL(s32, 0x16A8) | 8);
-        FL(s32, 0x1794) = (s32) (FL(s32, 0x1794) | 2);
-        FL(s32, 0x1760) |= 8;
-        FL(s32, 0xF80) = 0xF;
-        FL(s32, 0xF84) = 8;
-        FL(s32, 0xF88) = 2;
-        FL(s32, 0xF8C) = 0xF;
-        FL(s32, 0x16D4) = (s32) (FL(s32, 0x16D4) | 2);
-        FL(s32, 0x16A8) = (s32) (FL(s32, 0x16A8) | 8);
-        FL(s32, 0x178C) = (s32) (FL(s32, 0x178C) | 2);
-        FL(s32, 0x1760) = (s32) (FL(s32, 0x1760) | 8);
-        FL(s32, 0x12C4) = 0;
-        FL(s32, 0x12C8) = 0;
-        FL(s32, 0x12CC) = 0;
-        FL(u8, 0x12D0) = 0;
-        FL(s32, 0x12D4) = 0;
-        FL(s32, 0x16E0) = (s32) (FL(s32, 0x16E0) | 2);
-        FL(s32, 0x16A8) = (s32) (FL(s32, 0x16A8) | 8);
-        FL(s32, 0x1798) = (s32) (FL(s32, 0x1798) | 2);
-        FL(s32, 0x1760) = (s32) (FL(s32, 0x1760) | 8);
-        FL(s32, 0x1080) = 7;
-        FL(s32, 0x1084) = 7;
-        FL(s32, 0x1088) = 7;
-        FL(s32, 0x108C) = 1;
-        FL(s32, 0x16D8) = (s32) (FL(s32, 0x16D8) | 2);
-        FL(s32, 0x16A8) = (s32) (FL(s32, 0x16A8) | 8);
-        FL(s32, 0x1790) = (s32) (FL(s32, 0x1790) | 2);
-        FL(s32, 0x1760) = (s32) (FL(s32, 0x1760) | 8);
-        FL(GSgfxVF*, 0x199C) = _fadeHexaNoiseVF;
-        FL(s32, 0x1998) = 0x98;
-        layer->beginSurface(4);
-        *(f32 *)0xCC008000 = 0.0f;
-        *(f32 *)0xCC008000 = 0.0f;
-        *(f32 *)0xCC008000 = 0.0f;
-        *(u8 *)0xCC008000 = 0xFF;
-        *(u8 *)0xCC008000 = 0xFF;
-        *(u8 *)0xCC008000 = 0xFF;
-        *(u8 *)0xCC008000 = alpha;
-        *(f32 *)0xCC008000 = 0.0f;
-        *(f32 *)0xCC008000 = 0.0f;
-        *(f32 *)0xCC008000 = 0.0f;
-        *(f32 *)0xCC008000 = 0.0f;
-        *(f32 *)0xCC008000 = 641.0f;
-        *(f32 *)0xCC008000 = 0.0f;
-        *(f32 *)0xCC008000 = 0.0f;
-        *(u8 *)0xCC008000 = 0xFF;
-        *(u8 *)0xCC008000 = 0xFF;
-        *(u8 *)0xCC008000 = 0xFF;
-        *(u8 *)0xCC008000 = alpha;
-        *(f32 *)0xCC008000 = 1.0f;
-        *(f32 *)0xCC008000 = 0.0f;
-        *(f32 *)0xCC008000 = 1.0f;
-        *(f32 *)0xCC008000 = 0.0f;
-        *(f32 *)0xCC008000 = 0.0f;
-        *(f32 *)0xCC008000 = 481.0f;
-        *(f32 *)0xCC008000 = 0.0f;
-        *(u8 *)0xCC008000 = 0xFF;
-        *(u8 *)0xCC008000 = 0xFF;
-        *(u8 *)0xCC008000 = 0xFF;
-        *(u8 *)0xCC008000 = alpha;
-        *(f32 *)0xCC008000 = 0.0f;
-        *(f32 *)0xCC008000 = 1.0f;
-        *(f32 *)0xCC008000 = 0.0f;
-        *(f32 *)0xCC008000 = 15.0f;
-        *(f32 *)0xCC008000 = 641.0f;
-        *(f32 *)0xCC008000 = 481.0f;
-        *(f32 *)0xCC008000 = 0.0f;
-        *(u8 *)0xCC008000 = 0xFF;
-        *(u8 *)0xCC008000 = 0xFF;
-        *(u8 *)0xCC008000 = 0xFF;
-        *(u8 *)0xCC008000 = alpha;
-        *(f32 *)0xCC008000 = 1.0f;
-        *(f32 *)0xCC008000 = 1.0f;
-        *(f32 *)0xCC008000 = 1.0f;
-        *(f32 *)0xCC008000 = 15.0f;
-        layer->endSurface();
-    }
-}
-
-
-
-void _fadeVirtualHexaDecayRibbonDraw(GSgfxLayer* layer,GStexture* texture,f32 opacity) {
-    u8 shade=255.0f*opacity;
-    FADE_LAYER_SETUP
-    layer->field1998=0x80;
-    layer->setRenderStateAndSelect(GSgfxVFBuildTemp(0,3,0,0,1,5,1,1,4));
-    FADE_LAYER_BIND_TEXTURE(texture)
-    if(_fadeHexaRibbonNum>0) {
-        layer->beginSurface(_fadeHexaRibbonNum*4);
-        FadeHexaRibbon* ribbon=(FadeHexaRibbon*)_fadeHexaRibbon;
-        s32 count=_fadeHexaRibbonNum;
-        for(s32 i=0;i<count;i++) {
-            s16 x0=ribbon->x,y0=ribbon->y;
-            s16 x1=x0+ribbon->width,y1=y0+ribbon->height;
-            f32 u0=(f32)(x0+21)/640.0f;
-            f32 v0=(f32)y0/480.0f;
-            f32 u1=(f32)(x1-19)/640.0f;
-            f32 v1=(f32)y1/480.0f;
-            *(s16*)0xCC008000=x0;
-            *(s16*)0xCC008000=y0;
-            *(u8*)0xCC008000=shade;
-            *(u8*)0xCC008000=shade;
-            *(u8*)0xCC008000=shade;
-            *(u8*)0xCC008000=255;
-            *(f32*)0xCC008000=u0;
-            *(f32*)0xCC008000=v0;
-            *(s16*)0xCC008000=x1;
-            *(s16*)0xCC008000=y0;
-            *(u8*)0xCC008000=shade;
-            *(u8*)0xCC008000=shade;
-            *(u8*)0xCC008000=shade;
-            *(u8*)0xCC008000=255;
-            *(f32*)0xCC008000=u1;
-            *(f32*)0xCC008000=v0;
-            *(s16*)0xCC008000=x1;
-            *(s16*)0xCC008000=y1;
-            *(u8*)0xCC008000=shade;
-            *(u8*)0xCC008000=shade;
-            *(u8*)0xCC008000=shade;
-            *(u8*)0xCC008000=255;
-            *(f32*)0xCC008000=u1;
-            *(f32*)0xCC008000=v1;
-            *(s16*)0xCC008000=x0;
-            *(s16*)0xCC008000=y1;
-            *(u8*)0xCC008000=shade;
-            *(u8*)0xCC008000=shade;
-            *(u8*)0xCC008000=shade;
-            *(u8*)0xCC008000=255;
-            *(f32*)0xCC008000=u0;
-            *(f32*)0xCC008000=v1;
-            ribbon++;
-        }
-        layer->endSurface();
-    }
-}
-
-bool fadeEffectHookFunction_virtual_hexa_decay(GSgfxLayerID id,bool active,f32 elapsed,f32 duration,f32 elapsedSecond,f32 durationSecond,void* opaque) {
-    GSvec center;
-    f32 amount;
-    f32 progressSecond;
-    f32 progress;
-    f32 remaining;
-    f32 decay;
-    f32 opacity;
-    f32 square;
-    GSgfxLayer* layer;
-    GStexture* texture;
-    layer=GSgfxLayerFindByID(id);
-    if(!layer)return active;
-    progressSecond=elapsedSecond/durationSecond;
-    square=progressSecond*progressSecond;
-    progress=elapsed/duration;
-    decay=square*square;
-    _fadeEffectMaskFunction(layer,0.0f);
-    texture=(GStexture*)opaque;
-    if(!texture)return active;
-    if(_fadeEffectFirstFlag==1) {
-        GSgfxVideoSetLockFrameRate(true);
-        _fadeEffectFirstFlag=0;
-        _fadeEffectWork.direction=((u32)((HSD_Rand()<<16)|HSD_Rand())&1)!=0?1:0;
-        _fadeEffectWork.frame=0;
-        _fadeVirtualHexaDecayInit();
-        GSgfxBeginBackFBCapture(texture,_myBackFB,0);
-    }
-    if(_fadeEffectFirstFlag==0&&!active) {
-        _fadeVirtualHexaDecayQuit();
-        GSgfxEndBackFBCapture(texture);
-        return active;
-    }
-    if(timeGetLastFrameTime()!=0)GSgfxBeginBackFBCapture(texture,_myBackFB,0);
-    else GSgfxEndBackFBCapture(texture);
-    if(progress<=0.4f)amount=0.0f;
-    else amount=1.6666666f*(progress-0.4f);
-    remaining=(1.0f-amount)*(1.0f-decay);
-    opacity=1.0f-remaining;
-    if(opacity<0.00001f)opacity=0.0f;
-    else if(opacity>1.0f)opacity=1.0f;
-    center.param1=320.0f;center.param2=240.0f;center.param3=0.0f;
-    _fadeEffectSnapshotFadeFunction(layer,texture,&center,1.0f,0.0f,opacity,0.0f);
-    center.param1=320.0f-6.0f*progressSecond;
-    _fadeEffectSnapshotFadeFunction(layer,texture,&center,1.0f,0.0f,opacity,0.5f);
-    center.param1=320.0f+6.0f*progressSecond;
-    _fadeEffectSnapshotFadeFunction(layer,texture,&center,1.0f,0.0f,opacity,0.666f);
-    if(timeGetLastFrameTime()!=0) {
-        _fadeEffectWork.frame++;
-        _fadeVirtualHexaDecayRibbonUpdate();
-        _fadeVirtualHexaDecayLineUpdate();
-    }
-    _fadeVirtualHexaDecayNoiseDraw(layer,texture,0.2f*(remaining*progressSecond));
-    _fadeVirtualHexaDecayRibbonDraw(layer,texture,remaining*(1.8333334f+((0.16666667f*remaining*remaining)-remaining)));
-    _fadeVirtualHexaDecayLineDraw(layer,remaining);
-    _fadeHexaDecayTime=progressSecond;
-    return active;
-}
-
-extern "C" void fadeEffectHookFunction_yoko_Init() { fadeSetFunctionOnly(fadeEffectHookFunction_yoko); }
-
-extern "C" void fadeEffectHookFunction_tate_Init() { fadeSetFunctionOnly(fadeEffectHookFunction_tate); }
-
-extern "C" void fadeEffectHookFunction_yoko_or_tate_Init() {
-    switch ((s32)_fadeEffectGetRandom(2)) {
-    case 0: fadeSetFunctionOnly(fadeEffectHookFunction_yoko); break;
-    case 1:
-    default: fadeSetFunctionOnly(fadeEffectHookFunction_tate); break;
-    }
-}
-
-extern "C" void fadeEffectHookFunction_ball_Init() { fadeSetFunctionOnly(fadeEffectHookFunction_ball); }
-
-extern "C" void fadeEffectHookFunction_yoko_or_tate_or_ball_Init() {
-    switch ((s32)_fadeEffectGetRandom(3)) {
-    case 0: fadeSetFunctionOnly(fadeEffectHookFunction_yoko); break;
-    case 1: fadeSetFunctionOnly(fadeEffectHookFunction_tate); break;
-    case 2:
-    default: fadeSetFunctionOnly(fadeEffectHookFunction_ball); break;
-    }
-}
-
-extern "C" void fadeEffectHookFunction_boss_Init() { fadeSetFunctionOnly(fadeEffectHookFunction_boss); }
-
-extern "C" void fadeEffectHookFunction_carde_Init() { fadeSetFunctionOnly(fadeEffectHookFunction_carde); }
-
-extern "C" void fadeEffectHookFunction_fadeout_in_Init() { fadeSetFunctionOnly(fadeEffectHookFunction_fadeout_in); }
-
-extern "C" void fadeEffectHookFunction_fadein_Init() { fadeSetFunctionOnly(fadeEffectHookFunction_fadein); }
-
-extern "C" void fadeEffectHookFunction_trainer_Init() { fadeSetFunctionOnly(fadeEffectHookFunction_trainer); }
-
-extern "C" void fadeEffectHookFunction_Doku_Init() { fadeSetFunctionOnly(fadeEffectHookFunction_Doku); }
-
-extern "C" void fadeEffectHookFunction_distortion_Init() { fadeSetFunctionOnly(fadeEffectHookFunction_distortion); }
-
-extern "C" void fadeEffectHookFunction_boss_second_Init() { fadeSetFunctionOnly(fadeEffectHookFunction_boss_second); }
-
-extern "C" void fadeEffectHookFunction_dist_ball_Init() { fadeSetFunctionOnly(fadeEffectHookFunction_dist_ball); }
-
-extern "C" void fadeEffectHookFunction_bound_ball_Init() { fadeSetFunctionOnly(fadeEffectHookFunction_bound_ball); }
-
-extern "C" void fadeEffectHookFunction_ball_second_Init() { fadeSetFunctionOnly(fadeEffectHookFunction_ball_second); }
-
-extern "C" void fadeEffectHookFunction_tear_off_Init() { fadeSetFunctionOnly(fadeEffectHookFunction_tear_off); }
-
-extern "C" void fadeEffectHookFunction_blur_ball_Init() { fadeSetFunctionOnly(fadeEffectHookFunction_blur_ball); }
-
-extern "C" void fadeEffectHookFunction_dist_zoom_in_Init() { fadeSetFunctionOnly(fadeEffectHookFunction_distortion_zoom_in); }
-
-extern "C" void fadeEffectHookFunction_dist_zoom_out_Init() { fadeSetFunctionOnly(fadeEffectHookFunction_distortion_zoom_out); }
-
-extern "C" void fadeEffectHookFunction_dist_yoko_Init() { fadeSetFunctionOnly(fadeEffectHookFunction_distortion_yoko); }
-
-extern "C" void fadeEffectHookFunction_distortion_strip_tate_Init() { fadeSetFunctionOnly(fadeEffectHookFunction_distortion_strip_tate); }
-
-extern "C" void fadeEffectHookFunction_distortion_strip_yoko_Init() { fadeSetFunctionOnly(fadeEffectHookFunction_distortion_strip_yoko); }
-
-extern "C" void fadeEffectHookFunction_four_ball_Init() { fadeSetFunctionOnly(fadeEffectHookFunction_four_ball); }
-
-extern "C" void fadeEffectHookFunction_slide_ball_Init() { fadeSetFunctionOnly(fadeEffectHookFunction_slide_ball); }
-
-
-extern "C" void fadeEffectHookFunction_trainer_second_Init() { fadeSetFunctionOnly(fadeEffectHookFunction_trainer_second); }
-
-extern "C" void fadeEffectHookFunction_virtual_end_Init() { fadeSetFunctionOnly(fadeEffectHookFunction_virtual_hexa_decay); }
