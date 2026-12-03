@@ -1,6 +1,8 @@
 #include "game/maximum/GSAPI/particle/psdisp.h"
 #include <dolphin/os/OSFastCast.h>
+#define HSD_SQRT_CLASSIFY_LOCAL
 #include "game/maximum/GSAPI/baselib/math_support.h"
+#undef HSD_SQRT_CLASSIFY_LOCAL
 #undef PS_FIXED6
 #define PS_FIXED6(value) __OSf32tos16_q6(value)
 #define NULL ((void*)0)
@@ -827,12 +829,13 @@ static inline void getClrTrail(PSParticle* pp, GXColor* color)
 
 #define psPosition3(x, y, z) GXPosition3s16(PS_FIXED6(x), PS_FIXED6(y), PS_FIXED6(z))
 
+#pragma push
+#pragma optimization_level 3
 __declspec(weak) void psDispSubMakePolygon(PSParticle* pp, const PSForm* form, f32 x, f32 y, f32 z,
                           f32 vx, f32 vy, f32 vz, f32 rx, f32 ry, f32 rz,
                           f32 ux, f32 uy, f32 uz)
 {
     GXColor color;
-    const u8* cursor = (const u8*)form;
 
     psSetCurrentMtx(GX_PNMTX0);
     if (pp->kind & Trail) {
@@ -908,14 +911,14 @@ __declspec(weak) void psDispSubMakePolygon(PSParticle* pp, const PSForm* form, f
                 uy *= ratio;
                 uz *= ratio;
                 num = form->primitiveCount;
-                cursor += sizeof(PSForm);
+                form++;
                 for (; num != 0; num--) {
-                    const PSFormPrimitive* primitive = (const PSFormPrimitive*)cursor;
+                    const PSFormPrimitive* primitive = (const PSFormPrimitive*)form;
                     GXPrimitive prim = (GXPrimitive)primitive->type;
                     s32 count = primitive->vertexCount;
                     s32 i;
 
-                    cursor = (const u8*)primitive->vertices;
+                    form = (const PSForm*)primitive->vertices;
                     if (pp->kind & DispTexture) {
                         setVtxDesc(5);
                         GXBegin(prim, GX_VTXFMT5, count);
@@ -924,7 +927,7 @@ __declspec(weak) void psDispSubMakePolygon(PSParticle* pp, const PSForm* form, f
                         GXBegin(prim, GX_VTXFMT3, count);
                     }
                     for (i = 0; i < count; i++) {
-                        const PSFormVertex* vertex = (const PSFormVertex*)cursor;
+                        const PSFormVertex* vertex = (const PSFormVertex*)form;
                         f32 s;
                         f32 t;
                         f32 sx;
@@ -937,7 +940,7 @@ __declspec(weak) void psDispSubMakePolygon(PSParticle* pp, const PSForm* form, f
                             s = 1.0f - s;
                         }
                         t = vertex->v;
-                        cursor += sizeof(PSFormVertex);
+                        form = (const PSForm*)((const u8*)form + sizeof(PSFormVertex));
                         alpha = 255.0f - t * trail_alpha;
                         if (alpha < 0) {
                             alpha = 0;
@@ -988,14 +991,14 @@ __declspec(weak) void psDispSubMakePolygon(PSParticle* pp, const PSForm* form, f
     } else {
         u32 num = form->primitiveCount;
 
-        cursor += sizeof(PSForm);
+        form++;
         for (; num != 0; num--) {
-            const PSFormPrimitive* primitive = (const PSFormPrimitive*)cursor;
+            const PSFormPrimitive* primitive = (const PSFormPrimitive*)form;
             GXPrimitive prim = (GXPrimitive)primitive->type;
             s32 count = primitive->vertexCount;
             s32 i;
 
-            cursor = (const u8*)primitive->vertices;
+            form = (const PSForm*)primitive->vertices;
             if (pp->kind & DispTexture) {
                 setVtxDesc(4);
                 GXBegin(prim, GX_VTXFMT4, count);
@@ -1004,7 +1007,7 @@ __declspec(weak) void psDispSubMakePolygon(PSParticle* pp, const PSForm* form, f
                 GXBegin(prim, GX_VTXFMT1, count);
             }
             for (i = 0; i < count; i++) {
-                const PSFormVertex* vertex = (const PSFormVertex*)cursor;
+                const PSFormVertex* vertex = (const PSFormVertex*)form;
                 f32 s;
                 f32 t;
                 f32 sx;
@@ -1016,7 +1019,7 @@ __declspec(weak) void psDispSubMakePolygon(PSParticle* pp, const PSForm* form, f
                     s = 1.0f - s;
                 }
                 t = vertex->v;
-                cursor += sizeof(PSFormVertex);
+                form = (const PSForm*)((const u8*)form + sizeof(PSFormVertex));
                 tx = 2.0f * (t - 0.5f);
                 if (pp->kind & TexFlipT) {
                     t = 1.0f - t;
@@ -1031,6 +1034,7 @@ __declspec(weak) void psDispSubMakePolygon(PSParticle* pp, const PSForm* form, f
         }
     }
 }
+#pragma pop
 #undef psPosition3
 
 __declspec(weak) void psDispSub(PSParticle* pp, const PSForm* texform)
