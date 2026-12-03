@@ -293,17 +293,9 @@ bool GsShapeRender::LoadShapeRender(void* file) {
 }
 
 void GsShapeRender::Update(f32 time,s16 id) {
-    if(!active) return;
-    GsShapeFileAnimation* sequence=animation;
-    if(!sequence) return;
-    u32 nextFrame;
-    if(!sequence) nextFrame=0;
-    else {
-        nextFrame=(u32)(time*(f32)sequence->frameRate);
-        if(sequence->loop==1) nextFrame%=sequence->frameCount-1;
-        else if(sequence->loop==2 && nextFrame>sequence->frameCount-1) nextFrame=sequence->frameCount-1;
-    }
-    frame=nextFrame;
+    if (!active) return;
+    if (!animation) return;
+    frame = GetFrameId(time);
     if(frame>=animation->frameCount) return;
     if(id>=0 && id<256 && tokens[currentBuffer][id]) {
         GSgfxTokenWaitForClear(tokens[currentBuffer][id]);
@@ -582,6 +574,15 @@ void GsShapeRender::FreeShapeRenderDrawBuffer(s16 id) {
     }
     freeInstances[next][counters->freeCount[0]]=id;
     counters->freeCount[0]++;
+}
+
+u32 GsShapeRender::GetFrameId(f32 time) const {
+    const GsShapeFileAnimation* sequence = animation;
+    if (!sequence) return 0;
+    u32 result = (u32)(time * (f32)sequence->frameRate);
+    if (sequence->loop == 1) result %= sequence->frameCount - 1;
+    else if (sequence->loop == 2 && result > sequence->frameCount - 1) result = sequence->frameCount - 1;
+    return result;
 }
 
 u32 GsShapeRender::GetUsedMemorySizeAll() { return usedMemory; }
