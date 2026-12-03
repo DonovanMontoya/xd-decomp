@@ -1307,6 +1307,8 @@ static inline void psSetupVtxFormat(GXVtxFmt format, BOOL has_color,
     }
 }
 
+#pragma push
+#pragma optimization_level 3
 static void _psDispParticlesSub(u32 linkMask, s32 pass, PSGenerator *generator, void *camera) {
     typedef struct _HSD_TlutDesc {
         u16* lut;
@@ -1683,6 +1685,8 @@ static void _psDispParticlesSub(u32 linkMask, s32 pass, PSGenerator *generator, 
         HSD_StateInvalidate(-1);
     }
 }
+
+#pragma pop
 
 void psDispSetProjection(const PSProjection *projection) {
     memcpy(prj, projection, sizeof(prj));
