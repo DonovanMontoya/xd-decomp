@@ -678,7 +678,7 @@ extern "C" s32 GBAMakeFromGSchar(u8* destination, const u16* source, s32 languag
 }
 #pragma dont_inline off
 
-static inline u16 _msgNextCode(MsgTask* task) {
+static u16 _msgGetNextCode(MsgTask* task) {
     u32 code;
     for (;;) {
         const u16* cursor = task->textCursor;
@@ -734,7 +734,7 @@ u32 _msgGetSize(const u16* text) {
     GSmsgSetFontInfo(task);
     u16 code;
     for (;;) {
-        code = _msgNextCode(task);
+        code = _msgGetNextCode(task);
         if (!code) break;
         if (code == 0xffff) {
             u32 command = _msgNextByte(task);
@@ -798,7 +798,7 @@ extern "C" void GSmsgInitRuby(MsgTask* task) {
     task->rubyState = 1;
     while (phase < 2) {
         for (;;) {
-            u16 code = _msgNextCode(task);
+            u16 code = _msgGetNextCode(task);
             if (!code) break;
             if (code == 0xffff) {
                 u32 command = _msgNextByte(task);
@@ -945,7 +945,7 @@ s32 _msgMainSub__FP13MSG_TASK_WORKUcUlb(MsgTask *task,u8 mode,u32 buttons,bool p
  if(!paused) {
   for(s32 i=0;i<frames*(s8)multiplier;++i) {
    for(;;) {
-    u16 code=_msgNextCode(task);
+    u16 code=_msgGetNextCode(task);
     if(!code){task->state=2;break;}
     if(code==0xffff)stop=_msgCallCtrlFunc(task,_msgNextByte(task));
     else if(task->rubyState!=2){stop=1;if(mode)stop=0;speaking=1;}
@@ -957,7 +957,7 @@ s32 _msgMainSub__FP13MSG_TASK_WORKUcUlb(MsgTask *task,u8 mode,u32 buttons,bool p
  task->measuring=1;task->cursorX=task->originX;task->cursorY=task->originY;task->textCursor=task->textBase;task->textDepth=0;task->rubyState=0;
  for(;;) {
   if(task->textCursor==end){s32 i=0;for(;i<(s8)task->textDepth;++i)if(task->returnText[i]!=savedReturns[i])break;if(i==(s8)task->textDepth)break;}
-  u16 code=_msgNextCode(task);if(!code)break;
+  u16 code=_msgGetNextCode(task);if(!code)break;
   if(code==0xffff){_msgCallCtrlFunc(task,_msgNextByte(task));if(quote&&task->cursorX==task->originX)task->cursorX+=(s32)task->glyphWidth;}
   else if(task->rubyState!=2){_msgSetChar(task,code);task->cursorX+=task->charWidth;if(!task->quoteMode){if(code==0x300c)quote=1;if(code==0x300d)quote=0;}if(task->rubyState==1)_msgDispRuby(task);}
  }
@@ -1121,7 +1121,7 @@ extern "C" s32 GSprint(u32 layer,s32 x,s32 y,u32 color,const char *format,...) {
  if((GStexture*)msgLayerWord(layer,0x1740)!=texture||(GStexture*)msgLayerWord(layer,0x17f8)!=texture||texture->dirty){msgLayerWord(layer,0x1740)=(u32)texture;msgLayerWord(layer,0x173c)|=1;msgLayerWord(layer,0x17f8)=(u32)texture;msgLayerWord(layer,0x17f4)|=1;}
  }
  _pMw->image=(u8*)GStextureLockImage(_pMw->textures[_pMw->textureIndex],0);task->cursorX=task->originX;task->cursorY=task->originY;
- for(;;){u16 code=_msgNextCode(task);if(code==0)break;if(code==10||code==13)continue;_msgSetChar__FP13MSG_TASK_WORKUs(task,code);task->cursorX+=task->charWidth;}
+ for(;;){u16 code=_msgGetNextCode(task);if(code==0)break;if(code==10||code==13)continue;_msgSetChar__FP13MSG_TASK_WORKUs(task,code);task->cursorX+=task->charWidth;}
  GStextureUnlockImage(_pMw->textures[_pMw->textureIndex]);return 0;
 }
 extern "C" u32 GSmsgGetRect(u32 identifier) {
@@ -1141,7 +1141,7 @@ extern "C" u32 GSmsgGetRect(u32 identifier) {
     GSmsgSetFontInfo(task);
     u16 code;
     for (;;) {
-        code = _msgNextCode(task);
+        code = _msgGetNextCode(task);
         if (!code) break;
         if (code == 0xffff) {
             u32 command = _msgNextByte(task);
@@ -1189,7 +1189,7 @@ extern "C" u16* GSmsgMakeGScharStr(u16* destination, s32 capacity, u32 identifie
     for (;;) {
         u8* savedOutput = output;
         u32 savedBytes = bytes;
-        u16 code = _msgNextCode(task);
+        u16 code = _msgGetNextCode(task);
         if (!code) break;
         bytes += 2;
         if (limit < bytes) break;
