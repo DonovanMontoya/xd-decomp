@@ -375,12 +375,12 @@ u8 fightTrainerAiWazaDoWazaHitFunc(void *trainer,void *attacker,u16 move,void *d
 }
 
 u8 _fightTrainerAiWazaDoWazaHitFuncPre__FP13FIGHT_TRAINERP15FightOutPokemonUsP15FightOutPokemon(void *arg0, void *arg1, u16 arg2, void *arg3) {
-    s16 temp_r25;
+    u16 movePower;
     s32 temp_r27;
     u16 temp_r26;
     u8 var_r31;
 
-    temp_r25 = fightTrainerAiGetWazaIryoku(arg0,arg2);
+    movePower = fightTrainerAiGetWazaIryoku(arg0,arg2);
     temp_r26 = fightTrainerAiGetWazaZokuseiDataId(arg0, arg2, arg1);
     temp_r27 = fightTrainerAiGetWazaRangeId(arg0, arg2);
     var_r31 = 1;
@@ -388,10 +388,10 @@ u8 _fightTrainerAiWazaDoWazaHitFuncPre__FP13FIGHT_TRAINERP15FightOutPokemonUsP15
         return 0U;
     }
     if ((arg2 != 0) && (arg2 != 0x176) && ((u8) temp_r27 != 7) && ((u8) temp_r27 != 5)) {
-        if ((fightTrainerAiIsFightOutPokemonTokuseiDataId(arg0, arg3, 0xA) == 1) && (temp_r26 == 0xD) && (temp_r25 != 0)) {
+        if ((fightTrainerAiIsFightOutPokemonTokuseiDataId(arg0, arg3, 0xA) == 1) && (temp_r26 == 0xD) && ((s16)movePower != 0)) {
             var_r31 = 0;
         }
-        if ((fightTrainerAiIsFightOutPokemonTokuseiDataId(arg0, arg3, 0xB) == 1) && (temp_r26 == 0xB) && (temp_r25 != 0)) {
+        if ((fightTrainerAiIsFightOutPokemonTokuseiDataId(arg0, arg3, 0xB) == 1) && (temp_r26 == 0xB) && ((s16)movePower != 0)) {
             var_r31 = 0;
         }
         if ((fightTrainerAiIsFightOutPokemonTokuseiDataId(arg0, arg3, 0x12) == 1) && (temp_r26 == 0xA) && (fightTrainerAiIsFightOutPokemonJoutaiDataId(arg0, arg3, 7) == 0)) {
