@@ -970,32 +970,125 @@ s32 _msgMainSub__FP13MSG_TASK_WORKUcUlb(MsgTask *task,u8 mode,u32 buttons,bool p
  task->textCursor=end;task->textDepth=depth;task->returnText[0]=savedReturns[0];task->returnText[1]=savedReturns[1];task->returnText[2]=savedReturns[2];GStextureUnlockImage(_pMw->textures[_pMw->textureIndex]);return 0;
 }
 #pragma dont_inline off
-static inline void msgShadowVertex(s16 x,s16 y,u8 alpha,f32 u,f32 v) {
- *(volatile s16*)0xcc008000=x;*(volatile s16*)0xcc008000=y;
- *(volatile u8*)0xcc008000=0;*(volatile u8*)0xcc008000=0;*(volatile u8*)0xcc008000=0;*(volatile u8*)0xcc008000=alpha;
- *(volatile f32*)0xcc008000=u;*(volatile f32*)0xcc008000=v;
+static inline u8* msgGlyphTexelPair(u8* image, s32 x, s32 tileRow, s32 rowInTile) {
+    s32 tileOffset = ((x >> 3) + tileRow) << 5;
+    s32 byteInTile = ((x & 7) + rowInTile) >> 1;
+    return (u8*)(tileOffset + byteInTile + image);
 }
-static inline void msgShadowQuad(s16 x0,s16 y0,s16 x1,s16 y1,u8 alpha,f32 u0,f32 v0,f32 u1,f32 v1) {
- msgShadowVertex(x0,y0,alpha,u0,v0);msgShadowVertex(x1,y0,alpha,u1,v0);msgShadowVertex(x0,y1,alpha,u0,v1);msgShadowVertex(x1,y1,alpha,u1,v1);
+
+static inline void msgShadowVertex(s16 x, s16 y, u8 alpha, f32 u, f32 v) {
+    *(s16*)0xCC008000 = x;
+    *(s16*)0xCC008000 = y;
+    *(u8*)0xCC008000 = 0;
+    *(u8*)0xCC008000 = 0;
+    *(u8*)0xCC008000 = 0;
+    *(u8*)0xCC008000 = alpha;
+    *(f32*)0xCC008000 = u;
+    *(f32*)0xCC008000 = v;
 }
-static inline void msgColorVertex(s16 x,s16 y,MSG_TASK_WORK* task,f32 u,f32 v) {
- *(volatile s16*)0xcc008000=x;*(volatile s16*)0xcc008000=y;*(volatile u32*)0xcc008000=task->color;*(volatile f32*)0xcc008000=u;*(volatile f32*)0xcc008000=v;
+
+static inline void msgShadowQuad(s16 x0, s16 y0, s16 x1, s16 y1, u8 alpha, f32 u0, f32 v0, f32 u1, f32 v1) {
+    msgShadowVertex(x0, y0, alpha, u0, v0);
+    msgShadowVertex(x1, y0, alpha, u1, v0);
+    msgShadowVertex(x0, y1, alpha, u0, v1);
+    msgShadowVertex(x1, y1, alpha, u1, v1);
 }
+
+static inline void msgColorVertex(s16 x, s16 y, MSG_TASK_WORK* task, f32 u, f32 v) {
+    *(s16*)0xCC008000 = x;
+    *(s16*)0xCC008000 = y;
+    *(u32*)0xCC008000 = task->color;
+    *(f32*)0xCC008000 = u;
+    *(f32*)0xCC008000 = v;
+}
+
 #pragma dont_inline off
-void _msgMakeTexture(MSG_TASK_WORK *task,u8 *pixels,s16 width,s16 height,s16 bearing) {
- if(_pMw->textureX+width+2>=512){_pMw->textureY+=_pMw->rowHeight+2;_pMw->textureX=2;_pMw->rowHeight=task->glyphHeight+2;if(_pMw->textureY+_pMw->rowHeight>=512)_pMw->textureY=1;}
- if(_pMw->rowHeight<height)_pMw->rowHeight=task->glyphHeight;
- s32 bytes=((width+1)&~1)/2;u8 *image=_pMw->image;
- for(s32 y=-1;y<height+1;++y){s32 row=_pMw->textureY+y;for(s32 x=-2;x<width+2;x+=2){s32 column=_pMw->textureX+x;(image+(((column>>3)+((row>>3)<<6))<<5))[(((column&7)+(row&7)*8)>>1)]=0;}}
- for(s32 y=0;y<height;++y){u8 *source=pixels+y*bytes;s32 row=_pMw->textureY+y;for(s32 x=0;x<width;x+=2){s32 column=_pMw->textureX+x;(image+(((column>>3)+((row>>3)<<6))<<5))[(((column&7)+(row&7)*8)>>1)]=*source++;}}
- s16 x0=task->cursorX;s16 y0=task->reserved43+(bearing*task->scaleY+task->cursorY);s16 x1=width*task->scaleX+x0;s16 y1=height*task->scaleY+y0;
- f32 u0=_pMw->textureX*0.001953125f,u1=(_pMw->textureX+width)*0.001953125f,v0=_pMw->textureY*0.001953125f,v1=(_pMw->textureY+height)*0.001953125f;
- u8 alpha=(u32)(u8)task->color*0xc0/255;msgLayerWord(0x1998)=0x98;
- switch(task->immediate){case 0:default:beginSurface__10GSgfxLayerFUs(_TargetLayer,4);break;
- case 1:beginSurface__10GSgfxLayerFUs(_TargetLayer,8);msgShadowQuad(x0+1,(s16)(y0-2)+1,x1+1,(s16)(y1-2)+1,alpha,u0,v0,u1,v1);break;
- case 2:beginSurface__10GSgfxLayerFUs(_TargetLayer,20);s32 top=y0-2,bottom=y1-2;msgShadowQuad(x0-1,top,x1-1,bottom,alpha,u0,v0,u1,v1);msgShadowQuad(x0+1,top,x1+1,bottom,alpha,u0,v0,u1,v1);msgShadowQuad(x0,top-1,x1,bottom-1,alpha,u0,v0,u1,v1);msgShadowQuad(x0,top+1,x1,bottom+1,alpha,u0,v0,u1,v1);break;
- }
- msgColorVertex(x0,y0-2,task,u0,v0);msgColorVertex(x1,y0-2,task,u1,v0);msgColorVertex(x0,y1-2,task,u0,v1);msgColorVertex(x1,y1-2,task,u1,v1);endSurface__10GSgfxLayerFv(_TargetLayer);_pMw->textureX+=bytes*2+2;
+void _msgMakeTexture(MSG_TASK_WORK* task, u8* pixels, s16 width, s16 height, s16 bearing) {
+    s32 x;
+    s32 rowBytes;
+    u8 shadowAlpha;
+    s16 x0, x1, y0, y1;
+    s32 y;
+    u8* image;
+    s32 row;
+    s32 sourceOffset;
+    s32 column;
+    s32 tileRow, rowInTile;
+    u8* source;
+    f32 u0, u1, v0, v1;
+
+    if (_pMw->textureX + width + 2 >= 512) {
+        _pMw->textureY += _pMw->rowHeight + 2;
+        _pMw->textureX = 2;
+        _pMw->rowHeight = task->glyphHeight + 2;
+        if (_pMw->textureY + _pMw->rowHeight >= 512) {
+            _pMw->textureY = 1;
+        }
+    }
+    if (_pMw->rowHeight < height) {
+        _pMw->rowHeight = task->glyphHeight;
+    }
+
+    image = _pMw->image;
+    rowBytes = ((width + 1) & ~1) / 2;
+    // I4 tiles hold 8 by 8 texels, with two texels in each byte.
+    for (y = -1; y < height + 1; ++y) {
+        row = _pMw->textureY + y;
+        tileRow = (row >> 3) * 64;
+        rowInTile = (row & 7) << 3;
+        for (x = -2; x < width + 2; x += 2) {
+            sourceOffset = _pMw->textureX + x;
+            *msgGlyphTexelPair(image, sourceOffset, tileRow, rowInTile) = 0;
+        }
+    }
+    for (y = 0, sourceOffset = 0; y < height; ++y) {
+        row = _pMw->textureY + y;
+        tileRow = (row >> 3) * 64;
+        rowInTile = (row & 7) << 3;
+        source = pixels + sourceOffset;
+        for (x = 0; x < width; x += 2) {
+            column = _pMw->textureX + x;
+            *msgGlyphTexelPair(image, column, tileRow, rowInTile) = *source++;
+        }
+        sourceOffset = sourceOffset + rowBytes;
+    }
+
+    x0 = task->cursorX;
+    y0 = task->reserved43 + (bearing * task->scaleY + task->cursorY);
+    x1 = width * task->scaleX + x0;
+    y1 = height * task->scaleY + y0;
+    u0 = _pMw->textureX / 512.0f;
+    v0 = _pMw->textureY / 512.0f;
+    u1 = (_pMw->textureX + width) / 512.0f;
+    v1 = (_pMw->textureY + height) / 512.0f;
+    shadowAlpha = (u32)(u8)task->color * 0xC0 / 255;
+
+    y0 -= 2;
+    y1 -= 2;
+    msgLayerWord(0x1998) = 0x98;
+    switch (task->immediate) {
+    case 0:
+    default:
+        beginSurface__10GSgfxLayerFUs(_TargetLayer, 4);
+        break;
+    case 1:
+        beginSurface__10GSgfxLayerFUs(_TargetLayer, 8);
+        msgShadowQuad(x0 + 1, y0 + 1, x1 + 1, y1 + 1, shadowAlpha, u0, v0, u1, v1);
+        break;
+    case 2:
+        beginSurface__10GSgfxLayerFUs(_TargetLayer, 20);
+        msgShadowQuad(x0 - 1, y0, x1 - 1, y1, shadowAlpha, u0, v0, u1, v1);
+        msgShadowQuad(x0 + 1, y0, x1 + 1, y1, shadowAlpha, u0, v0, u1, v1);
+        msgShadowQuad(x0, y0 - 1, x1, y1 - 1, shadowAlpha, u0, v0, u1, v1);
+        msgShadowQuad(x0, y0 + 1, x1, y1 + 1, shadowAlpha, u0, v0, u1, v1);
+        break;
+    }
+    msgColorVertex(x0, y0, task, u0, v0);
+    msgColorVertex(x1, y0, task, u1, v0);
+    msgColorVertex(x0, y1, task, u0, v1);
+    msgColorVertex(x1, y1, task, u1, v1);
+    endSurface__10GSgfxLayerFv(_TargetLayer);
+    _pMw->textureX += rowBytes * 2 + 2;
 }
 #pragma dont_inline off
 static inline void msgMissingVertex(s16 x,s16 y) {

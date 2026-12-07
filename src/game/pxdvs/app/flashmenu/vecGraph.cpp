@@ -9,7 +9,12 @@ extern "C" {
 struct GStexture;
 struct VEC_GRAPH_DATA {
     s32 fill[2],shift[2],previous[2];
-    s16 minX,minY,maxX,maxY,centerX,centerY,width,height;
+    struct Bounds {
+        s16 minX, minY;
+        s16 maxX, maxY;
+        s16 centerX, centerY;
+        s16 width, height;
+    } bounds;
     u32 color;
     FLASHCXFORM* colorTransform;
     u32 lineColor,styleCount;
@@ -17,7 +22,11 @@ struct VEC_GRAPH_DATA {
     void* lineStyles;
     VecGradient* gradient;
     s32 originX,originY;
-    f32 scale,angle,sinAngle,cosAngle,inverseSin,inverseCos;
+    struct GradientTransform {
+        f32 scale, angle;
+        f32 sinAngle, cosAngle;
+        f32 inverseSin, inverseCos;
+    } transform;
     u32 gradientColors[256];
     s16 crossPoints[256][8];
 };
@@ -220,11 +229,11 @@ void getCrossPoint(long column,short y,short x1,short x2,short originX,short ori
     s32 dy0 = x1 - originY;
     s32 dy1 = x2 - originY;
     s32 dx = y - originX;
-    f32 cosine = data->cosAngle;
-    s16 leftX = __fmsubs(cosine, (f32)dx, data->sinAngle * (f32)dy0);
-    s16 leftY = __fmadds(data->sinAngle, (f32)dx, cosine * (f32)dy0);
-    s16 rightX = __fmsubs(cosine, (f32)dx, data->sinAngle * (f32)dy1);
-    s16 rightY = __fmadds(data->sinAngle, (f32)dx, cosine * (f32)dy1);
+    f32 cosine = data->transform.cosAngle;
+    s16 leftX = __fmsubs(cosine, (f32)dx, data->transform.sinAngle * (f32)dy0);
+    s16 leftY = __fmadds(data->transform.sinAngle, (f32)dx, cosine * (f32)dy0);
+    s16 rightX = __fmsubs(cosine, (f32)dx, data->transform.sinAngle * (f32)dy1);
+    s16 rightY = __fmadds(data->transform.sinAngle, (f32)dx, cosine * (f32)dy1);
     vecRect.x0 = leftX;
     vecRect.y0 = leftY;
     vecRect.x1 = rightX;
@@ -361,7 +370,7 @@ extern "C" void vectorGraph(u32 id,_FILLSTYLEARRAY* fills,_LINESTYLEARRAY* lines
         ((VEC_GRAPH_DATA*)gVecDat)->styleCount=fills->count;((VEC_GRAPH_DATA*)gVecDat)->colorTransform=colors;
         ((VEC_GRAPH_DATA*)gVecDat)->lineColor=flcalcMultiTransformColor(colors,0xffffffff);
         ((VEC_GRAPH_DATA*)gVecDat)->fillStyles=fills->styles;((VEC_GRAPH_DATA*)gVecDat)->lineStyles=lines->styles;
-        ((VEC_GRAPH_DATA*)gVecDat)->minY=0x7fff;((VEC_GRAPH_DATA*)gVecDat)->minX=0x7fff;((VEC_GRAPH_DATA*)gVecDat)->maxY=-0x8000;((VEC_GRAPH_DATA*)gVecDat)->maxX=-0x8000;
+        ((VEC_GRAPH_DATA*)gVecDat)->bounds.minY=0x7fff;((VEC_GRAPH_DATA*)gVecDat)->bounds.minX=0x7fff;((VEC_GRAPH_DATA*)gVecDat)->bounds.maxY=-0x8000;((VEC_GRAPH_DATA*)gVecDat)->bounds.maxX=-0x8000;
         memset(scanline_buffer,0,sizeof(scanline_buffer));
         vecExec(id,fills,lines,shapes,matrix,textureMatrix,colors);
     }
@@ -465,30 +474,52 @@ static inline void vecLineVertex(s16 x,s16 y,u32 color) {
     ++lList[0];
 }
 static void SBscan() {
-    VEC_GRAPH_DATA* data=(VEC_GRAPH_DATA*)gVecDat;
-    if(data->styleCount>4) {printf("ERROR:style count %d\n",data->styleCount);return;}
-    if(debugstep==0x174B || debugstep==0x77F)return;
-    GSprimSetLineWidth(1.0f);
-    lList[0]=0;
-    for(u32 style=0;style<data->styleCount;++style) {
-        calcVecRect(&vecRect,data,style);
-        lPoint[style].data=*data;
+    u32* bits;
+    u32 styleIndex;
+    s32 pointIndex;
+    s16 y;
+    s16 block;
+    VEC_GRAPH_DATA* data = (VEC_GRAPH_DATA*)gVecDat;
+    if (data->styleCount > 4) {
+        printf("ERROR:style count %d\n", data->styleCount);
+        return;
     }
-    s16 y=vecRect.y0;
-    u32* row=(u32*)(scanline_buffer+y*0x140);
-    for(;y<=vecRect.y1;++y,row+=0x50) {
-        lPoint[3].count=0;lPoint[2].count=0;lPoint[1].count=0;lPoint[0].count=0;
-        s16 block=vecRect.x0/8;
-        u32* bits=row+block;
-        for(;block<=vecRect.x1/8;++block,++bits)if(*bits)SBdec(*bits,block,data->styleCount);
-        for(u32 style=0;style<data->styleCount;++style) {
-            SBRow* points=&lPoint[style];
-            if(points->count%2==0)for(s32 i=0;i<points->count;i+=2) {
-                s16 right=points->pts[i+1];
-                if(points->data.gradient)gradientline(points->pts[i],right,y,&points->data);
-                else {
-                    vecLineVertex(points->pts[i],y,points->data.color);
-                    vecLineVertex(right,y,points->data.color);
+    if (debugstep == 0x174B || debugstep == 0x77F) return;
+
+    GSprimSetLineWidth(1.0f);
+    lList[0] = 0;
+    for (u32 style = 0; style < data->styleCount; ++style) {
+        calcVecRect(&vecRect, data, style);
+        lPoint[style].data = *data;
+    }
+
+    y = vecRect.y0;
+    u32* row = (u32*)(scanline_buffer + y * 0x140);
+    for (; y <= vecRect.y1; row += 0x50, ++y) {
+        lPoint[3].count = 0;
+        lPoint[2].count = 0;
+        lPoint[1].count = 0;
+        lPoint[0].count = 0;
+        block = vecRect.x0 / 8;
+        bits = row + block;
+        for (; block <= vecRect.x1 / 8; ++bits, ++block) {
+            if (*bits) SBdec(*bits, block, data->styleCount);
+        }
+        for (styleIndex = 0; styleIndex < data->styleCount; ++styleIndex) {
+            SBRow* points = &lPoint[styleIndex];
+            if (points->count % 2 == 0) {
+                VecGradient** gradient = &points->data.gradient;
+                VEC_GRAPH_DATA* styleData = &points->data;
+                u32* color = &points->data.color;
+                for (pointIndex = 0; pointIndex < points->count; pointIndex += 2) {
+                    s16 right = points->pts[pointIndex + 1];
+                    s16 left = points->pts[pointIndex];
+                    if (*gradient) {
+                        gradientline(left, right, y, styleData);
+                    } else {
+                        vecLineVertex(left, y, *color);
+                        vecLineVertex(right, y, *color);
+                    }
                 }
             }
         }
@@ -504,10 +535,10 @@ f64 cos(f64);
 }
 static inline void vecBounds(const GSvec2* point,VEC_GRAPH_DATA* data) {
     s16 x=__OSf32tos16(point->x),y=__OSf32tos16(point->y);
-    if(x<data->minX)data->minX=x;
-    if(x>data->maxX)data->maxX=x;
-    if(y<data->minY)data->minY=y;
-    if(y>data->maxY)data->maxY=y;
+    if(x<data->bounds.minX)data->bounds.minX=x;
+    if(x>data->bounds.maxX)data->bounds.maxX=x;
+    if(y<data->bounds.minY)data->bounds.minY=y;
+    if(y>data->bounds.maxY)data->bounds.maxY=y;
 }
 #pragma push
 #pragma pool_strings off
@@ -552,7 +583,7 @@ static void vecExec(u32 id,_FILLSTYLEARRAY* fills,_LINESTYLEARRAY* lines,_SHAPER
             }
             if((change->flags&16) && change->fills.styles) {
                 SBscan();
-                ((VEC_GRAPH_DATA*)gVecDat)->minY=0x7fff;((VEC_GRAPH_DATA*)gVecDat)->minX=0x7fff;((VEC_GRAPH_DATA*)gVecDat)->maxY=-0x8000;((VEC_GRAPH_DATA*)gVecDat)->maxX=-0x8000;
+                ((VEC_GRAPH_DATA*)gVecDat)->bounds.minY=0x7fff;((VEC_GRAPH_DATA*)gVecDat)->bounds.minX=0x7fff;((VEC_GRAPH_DATA*)gVecDat)->bounds.maxY=-0x8000;((VEC_GRAPH_DATA*)gVecDat)->bounds.maxX=-0x8000;
                 memset(scanline_buffer,0,sizeof(scanline_buffer));
                 ((VEC_GRAPH_DATA*)gVecDat)->fillStyles=change->fills.styles;
                 ((VEC_GRAPH_DATA*)gVecDat)->shift[1]=0;((VEC_GRAPH_DATA*)gVecDat)->shift[0]=0;((VEC_GRAPH_DATA*)gVecDat)->fill[1]=0;((VEC_GRAPH_DATA*)gVecDat)->fill[0]=0;
@@ -633,10 +664,10 @@ static void vecExec(u32 id,_FILLSTYLEARRAY* fills,_LINESTYLEARRAY* lines,_SHAPER
 #pragma pop
 
 static void calcVecRect(VEC_RECT* rect,VEC_GRAPH_DATA* data,long style) {
-    data->centerX=(data->maxX+data->minX)/2;
-    data->centerY=(data->maxY+data->minY)/2;
-    data->width=data->maxX-data->minX;
-    data->height=data->maxY-data->minY;
+    data->bounds.centerX=(data->bounds.maxX+data->bounds.minX)/2;
+    data->bounds.centerY=(data->bounds.maxY+data->bounds.minY)/2;
+    data->bounds.width=data->bounds.maxX-data->bounds.minX;
+    data->bounds.height=data->bounds.maxY-data->bounds.minY;
     if(data->fillStyles) {
         VecFillStyle* fill;
         if(style) {
@@ -645,10 +676,10 @@ static void calcVecRect(VEC_RECT* rect,VEC_GRAPH_DATA* data,long style) {
             case 0:data->color=flcalcMultiTransformColor(data->colorTransform,fill->color);data->gradient=0;return;
             case 16: {
                     data->gradient=&fill->gradient;
-                    if(data->scale==0.0f)data->scale=1.0f;
+                    if(data->transform.scale==0.0f)data->transform.scale=1.0f;
                     for(s16 i=0;i<data->gradient->count;++i) {
                         f32 distance=(f32)(data->gradient->stops[i].ratio-128);
-                        getCrossPoint(i,data->originX+(s16)(distance*data->scale+128.0f),-256,512,data->originX+128,128,data);
+                        getCrossPoint(i,data->originX+(s16)(distance*data->transform.scale+128.0f),-256,512,data->originX+128,128,data);
                     }
 
                     u32 oldColor;
@@ -691,23 +722,23 @@ static void calcVecRect(VEC_RECT* rect,VEC_GRAPH_DATA* data,long style) {
         fill=&((VecFillStyle*)data->fillStyles)[style];
         f32 first=(f32)fill->matrix.m[0];
         f32 second=(f32)fill->matrix.m[1];
-        data->originX=fill->matrix.m[4]/20-data->centerX;
-        data->originY=((VecFillStyle*)data->fillStyles)[style].matrix.m[5]/20-data->centerY;
+        data->originX=fill->matrix.m[4]/20-data->bounds.centerX;
+        data->originY=((VecFillStyle*)data->fillStyles)[style].matrix.m[5]/20-data->bounds.centerY;
         f32 magnitude=vecSqrt(first*first+second*second);
-        data->angle=(f32)acos((f32)first/magnitude);
-        if(second<0.0f)data->angle=-data->angle;
-        if(data->width-1)data->scale=(1638.4f*(magnitude/65536.0f))/(f32)(data->width-1);
-        else data->scale=1638.4f*(magnitude/65536.0f);
-        data->sinAngle=(f32)sin(data->angle);data->cosAngle=(f32)cos(data->angle);
-        data->inverseSin=(f32)sin(-data->angle);data->inverseCos=(f32)cos(-data->angle);
+        data->transform.angle=(f32)acos((f32)first/magnitude);
+        if(second<0.0f)data->transform.angle=-data->transform.angle;
+        if(data->bounds.width-1)data->transform.scale=(1638.4f*(magnitude/65536.0f))/(f32)(data->bounds.width-1);
+        else data->transform.scale=1638.4f*(magnitude/65536.0f);
+        data->transform.sinAngle=(f32)sin(data->transform.angle);data->transform.cosAngle=(f32)cos(data->transform.angle);
+        data->transform.inverseSin=(f32)sin(-data->transform.angle);data->transform.inverseCos=(f32)cos(-data->transform.angle);
         switch(fill->type) {
         case 0:data->color=flcalcMultiTransformColor(data->colorTransform,fill->color);data->gradient=0;break;
         case 16: {
                 data->gradient=&fill->gradient;
-                if(data->scale==0.0f)data->scale=1.0f;
+                if(data->transform.scale==0.0f)data->transform.scale=1.0f;
                 for(s16 i=0;i<data->gradient->count;++i) {
                     f32 distance=(f32)(data->gradient->stops[i].ratio-128);
-                    getCrossPoint(i,data->originX+(s16)(distance*data->scale+128.0f),-256,512,data->originX+128,128,data);
+                    getCrossPoint(i,data->originX+(s16)(distance*data->transform.scale+128.0f),-256,512,data->originX+128,128,data);
                 }
 
                 u32 oldColor;
@@ -746,28 +777,28 @@ static void calcVecRect(VEC_RECT* rect,VEC_GRAPH_DATA* data,long style) {
             }
         }
     }else {
-        data->originY=0;data->originX=0;data->scale=0.0f;data->angle=0.0f;
-        data->sinAngle=(f32)sin(data->angle);data->cosAngle=(f32)cos(data->angle);
-        data->inverseSin=(f32)sin(-data->angle);data->inverseCos=(f32)cos(-data->angle);
+        data->originY=0;data->originX=0;data->transform.scale=0.0f;data->transform.angle=0.0f;
+        data->transform.sinAngle=(f32)sin(data->transform.angle);data->transform.cosAngle=(f32)cos(data->transform.angle);
+        data->transform.inverseSin=(f32)sin(-data->transform.angle);data->transform.inverseCos=(f32)cos(-data->transform.angle);
     }
-    rect->y0=data->minY<0?0:data->minY;
-    rect->y1=data->maxY>=480?479:data->maxY;
-    rect->x0=data->minX<0?0:data->minX;
-    rect->x1=data->maxX>=640?639:data->maxX;
+    rect->y0=data->bounds.minY<0?0:data->bounds.minY;
+    rect->y1=data->bounds.maxY>=480?479:data->bounds.maxY;
+    rect->x0=data->bounds.minX<0?0:data->bounds.minX;
+    rect->x1=data->bounds.maxX>=640?639:data->bounds.maxX;
 }
 
 static inline u32 getGradientColor(s16 x, s16 y, VEC_GRAPH_DATA* data) {
-    s32 vertical = data->originY + ((y - data->minY) * 256) / data->height;
-    s32 horizontal = ((x - data->minX) * 256) / data->width - data->originX;
-    s16 index = __OSf32tos16(128.0f + (((f32)horizontal - 128.0f) * data->inverseCos -
-                                      ((f32)vertical - 128.0f) * data->inverseSin) / data->scale);
+    s32 vertical = data->originY + ((y - data->bounds.minY) * 256) / data->bounds.height;
+    s32 horizontal = ((x - data->bounds.minX) * 256) / data->bounds.width - data->originX;
+    s16 index = __OSf32tos16(128.0f + (((f32)horizontal - 128.0f) * data->transform.inverseCos -
+                                      ((f32)vertical - 128.0f) * data->transform.inverseSin) / data->transform.scale);
     if (index < 0) index = 0;
     if (index >= 256) index = 255;
     return data->gradientColors[index % 256];
 }
 
 static inline s16 ratio2pos(long stop, s16 y, VEC_GRAPH_DATA* data) {
-    return data->minX + (data->crossPoints[((y - data->minY) * 256) / data->height][stop] * data->width) / 256;
+    return data->bounds.minX + (data->crossPoints[((y - data->bounds.minY) * 256) / data->bounds.height][stop] * data->bounds.width) / 256;
 }
 
 static void gradientline(s16 left, s16 right, s16 y, VEC_GRAPH_DATA* data) {
