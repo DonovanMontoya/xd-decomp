@@ -155,6 +155,7 @@ struct GsShapeRender {
     void FreeShapeRenderDrawBuffer(s16);
     s16 CreateShapeRenderDrawBuffer();
     void Render(s16, GSgfxLayerID);
+    u32 GetFrameId(f32 time) const;
     void Update(f32, s16);
     bool LoadShapeRender(void*);
     void FreeShapeRender();
