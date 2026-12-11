@@ -119,22 +119,29 @@ static inline u16* _msgFindText(u32 key, MsgBundle** outBank)
 {
     if (!key) return 0;
     MsgBundle* bank;
+    MsgDirectoryEntry* entries;
+    u32 lo;
+    u32 hi;
+    u32 mid;
+    u32 k;
     u32 sub;
     u32 group;
     bank = _pMw->bundles;
     group = key >> 20;
     sub = key & 0xFFFFF;
     for (; bank != 0; bank = bank->next) {
-        if (key < 60000 && fn_8010B208(bank) != pokecoloGetLanguage()) {
-            continue;
+        if (key < 60000) {
+            s32 language = pokecoloGetLanguage();
+            s32 country = fn_8010B208(bank);
+            if (country != language) continue;
         }
         if (bank->group == group) {
-            MsgDirectoryEntry* entries = bank->entries;
-            u32 lo = 0;
-            u32 hi = bank->count;
+            entries = bank->entries;
+            lo = 0;
+            hi = bank->count;
             while (lo < hi) {
-                u32 mid = (lo + hi) >> 1;
-                u32 k = entries[mid].identifier;
+                mid = (lo + hi) >> 1;
+                k = entries[mid].identifier;
                 if (k == sub) {
                     if (outBank) {
                         *outBank = bank;
@@ -353,55 +360,20 @@ inline MsgTask* _msgFindTask(u32 identifier) {
     return 0;
 }
 extern "C" s32 GSmsgExec(u32 identifier, u8 fontSelection, u8 soundClass) {
-    MsgBundle* bundle;
+    MsgSystem* mw = _pMw;
     MsgTask* task;
-    u32 group;
-    u32 textID;
     MsgBundle* found;
-    u16* text;
+    s32 count = mw->taskCount;
     s32 i = 0;
-    u16 count = _pMw->taskCount;
     for (; i < count; ++i) {
-        task = _pMw->tasks + i;
+        task = mw->tasks + i;
         if (task->state == 0) break;
     }
     if (i == count) {
         GSlogWrite("GSmsgExec(%08x) 失敗（ワーク不足）\n", identifier);
         return -1;
     }
-    if (identifier == 0) {
-        text = 0;
-    } else {
-        group = identifier >> 20;
-        textID = identifier & 0xfffff;
-        bundle = _pMw->bundles;
-        while (bundle) {
-            if (identifier < 60000) {
-                s32 language = pokecoloGetLanguage();
-                if (fn_8010B208(bundle) != language) goto nextBundle;
-            }
-            if (bundle->group == group) {
-                u32 upper = bundle->count;
-                MsgDirectoryEntry* directory = bundle->entries;
-                u32 lower = 0;
-                while (lower < upper) {
-                    u32 middle = (lower + upper) >> 1;
-                    u32 candidate = directory[middle].identifier;
-                    if (candidate == textID) {
-                        if (&found != 0) found = bundle;
-                        text = (u16*)((u8*)bundle + directory[middle].textOffset);
-                        goto searched;
-                    }
-                    if (candidate < textID) lower = middle + 1;
-                    else upper = middle;
-                }
-            }
-nextBundle:
-            bundle = bundle->next;
-        }
-        text = 0;
-    }
-searched:
+    u16* text = _msgFindText(identifier, &found);
     if (!text) {
         GSlogWrite("GSmsgExec(%08x) 失敗（データが無い）\n", identifier);
         return -1;
@@ -1125,6 +1097,7 @@ extern "C" s32 GSprint(u32 layer,s32 x,s32 y,u32 color,const char *format,...) {
  GStextureUnlockImage(_pMw->textures[_pMw->textureIndex]);return 0;
 }
 extern "C" u32 GSmsgGetRect(u32 identifier) {
+    MsgTask* task;
     s16 width = 0;
     s16 height = 0;
     u8 quote = 0;
@@ -1133,7 +1106,7 @@ extern "C" u32 GSmsgGetRect(u32 identifier) {
     u16* text = _msgFindText(identifier, &bundle);
     if (!text) return 0;
     static MsgTask Task;
-    MsgTask* task = &Task;
+    task = &Task;
     _msgInitTask(task, text);
     task->fontID = bundle->font;
     task->messageID = identifier;
@@ -1168,26 +1141,35 @@ extern "C" u32 GSmsgGetRect(u32 identifier) {
         if (width < task->cursorX) width = task->cursorX;
         if (height < task->cursorY) height = task->cursorY;
     }
-    return ((width - 1) << 16) | (s16)(height + (task->glyphHeight * task->scaleY + 1.0f));
+    height += task->glyphHeight * task->scaleY + 1.0f;
+    return ((width - 1) << 16) | height;
 }
 extern "C" u16* GSmsgMakeGScharStr(u16* destination, s32 capacity, u32 identifier) {
+    MsgTask* task;
+    MsgBundle* bundle;
+    u16* text;
+    u8* output;
+    u8* savedOutput;
+    const u8* argument;
+    s8 depth;
+    u32 limit;
     u32 bytes = 0;
     if (!identifier) return 0;
     if (!destination) return 0;
     if (capacity <= 0) return 0;
-    u8* output = (u8*)destination;
-    u32 limit = (capacity - 1) * 2;
-    MsgBundle* bundle;
-    u16* text = _msgFindText(identifier, &bundle);
+    output = (u8*)destination;
+    limit = (capacity - 1) * 2;
+
+    text = _msgFindText(identifier, &bundle);
     if (!text) return 0;
     static MsgTask Task;
-    MsgTask* task = &Task;
+    task = &Task;
     _msgInitTask(task, text);
     task->fontID = bundle->font;
     task->messageID = identifier;
     task->measuring = 1;
     for (;;) {
-        u8* savedOutput = output;
+        savedOutput = output;
         u32 savedBytes = bytes;
         u16 code = _msgGetNextCode(task);
         if (!code) break;
@@ -1200,8 +1182,8 @@ extern "C" u16* GSmsgMakeGScharStr(u16* destination, s32 capacity, u32 identifie
         ++bytes;
         if (limit >= bytes) *output++ = command;
         else { output = savedOutput; break; }
-        const u8* argument = (const u8*)task->textCursor;
-        s8 depth = task->textDepth;
+        argument = (const u8*)task->textCursor;
+        depth = task->textDepth;
         _msgCallCtrlFunc(task, command);
         if (depth == task->textDepth) {
             bytes += (const u8*)task->textCursor - argument;
