@@ -6261,7 +6261,6 @@ void menuTool_Rule00_Ctrl(MenuDBWindow* window) {
     s32 temp_r8;
     s32 *var_r3;
     s32 var_ctr;
-    u8 *rowFlags;
     u32 var_r5;
     u8 temp_r6_2;
     u8 temp_r7_2;
@@ -6323,9 +6322,13 @@ void menuTool_Rule00_Ctrl(MenuDBWindow* window) {
                         return;
                     }
                     menuCB_SE_Play(0x11);
-                    rowFlags = (u8*) _CB.unk9C78;
-                    rowFlags += _CB.unkB02C + offsetof(MenuCBRule, itemFlags);
-                    rowFlags[_CB.unkB028] ^= 1;
+                    {
+                        const volatile s32* page = &_CB.unkB028;
+                        s32 scroll = *page;
+                        u32 rowAddress = (u32)_CB.unk9C78;
+                        rowAddress += _CB.unkB02C + offsetof(MenuCBRule, itemFlags);
+                        *(u8*)(scroll + rowAddress) ^= 1;
+                    }
                     goto block_27;
                 }
                 block_27:
