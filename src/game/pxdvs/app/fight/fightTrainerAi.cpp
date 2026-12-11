@@ -3007,9 +3007,9 @@ s16 fightAi_ThreatEnemyValue(FIGHT_TRAINER *trainer,FightOutPokemon *attacker,Fi
     u16 move;
     s16 value=0;
     u8 highestLevel=0;
-    u8 trainers=fightFloor_GetFightTypeTrainerNum(0);
-    u8 entries=fightFloor_GetFightTypeEntryPokemonNum(0);
-    u8 outCount=fightFloor_GetFightTypeFightoutPokemonNum(0);
+    u8 trainers=((u32 (*)(void *))fightFloor_GetFightTypeTrainerNum)(0);
+    u8 entries=((u32 (*)(void *))fightFloor_GetFightTypeEntryPokemonNum)(0);
+    u8 outCount=((u32 (*)(void *))fightFloor_GetFightTypeFightoutPokemonNum)(0);
     if(!attacker)return 0;
     if(!defender)return 0;
     FightPokemon *attackFight=fightOutPokemon_GetFightPokemonPtr(attacker);
@@ -3018,7 +3018,7 @@ s16 fightAi_ThreatEnemyValue(FIGHT_TRAINER *trainer,FightOutPokemon *attacker,Fi
     Pokemon *defendPokemon=fightPokemon_GetPokemonBuffPtr(defendFight);
     fightFloorGetFightPokemonPtrToFightTrainerPtr(0,attackFight);
     FIGHT_TRAINER *enemyTrainer=fightFloorGetFightPokemonPtrToFightTrainerPtr(0,defendFight);
-    u32 level=pokemon_GetLevel(defendPokemon);
+    u32 level=((u32 (*)(Pokemon *))pokemon_GetLevel)(defendPokemon);
     void *side=fightTargetGetPtrAsNowFightType(2,(FightOutPokemon*)trainer);
     u32 attackSpeed=pokemon_GetNimbleness(attackPokemon);
     u32 defendSpeed=pokemon_GetNimbleness(defendPokemon);
@@ -3044,27 +3044,27 @@ s16 fightAi_ThreatEnemyValue(FIGHT_TRAINER *trainer,FightOutPokemon *attacker,Fi
     }
     fightSideGetHikaeFightPokemonNum(side,trainers,entries,outCount);
     for(u8 i=0;i<8;i++){
-        u8 flag=fightAi_GetEnemyWazaAndFlag(trainer,defendFight,&move,i);
+        u32 flag=((u32 (*)(FIGHT_TRAINER *,FightPokemon *,u16 *,u8))fightAi_GetEnemyWazaAndFlag)(trainer,defendFight,&move,i);
         if(move&&fightAi_AppointWazaKoukaFlag(attacker,defender,fightAi_GetWazaZokuseiData_ThinkWeatherBall(move,(u16)weather))==0x41){
-            if(flag==2)value=fightTrainerAiAddValueByAddsubDataId(value,trainer,0x288);
-            if(flag==1)value=fightTrainerAiAddValueByAddsubDataId(value,trainer,0x289);
+            if((u8)flag==2)value=fightTrainerAiAddValueByAddsubDataId(value,trainer,0x288);
+            if((u8)flag==1)value=fightTrainerAiAddValueByAddsubDataId(value,trainer,0x289);
         }
     }
     for(u8 i=0;i<4;i++){
         move=pokemon_GetPokemonWazaDataId(attackPokemon,i);
         if(move&&fightAi_AppointWazaKoukaFlag(attacker,defender,fightAi_GetWazaZokuseiData_ThinkWeatherBall(move,(u16)weather))==0x41)value=fightTrainerAiAddValueByAddsubDataId(value,trainer,0x28A);
     }
-    value=value+(s16)(((u8)level-highestLevel)*fightTrainerAiValueAddsubDB_GetValue(0x28B));
+    value+=(s16)(((u8)level-highestLevel)*fightTrainerAiValueAddsubDB_GetValue(0x28B));
     for(u8 i=3;i<12;i++){
         fightAi_GetEnemyWazaAndFlag(trainer,defendFight,&move,i);
         if(move==0x78||move==0x99)value=fightTrainerAiAddValueByAddsubDataId(value,trainer,0x28C);
         if(move==0x59)value=fightTrainerAiAddValueByAddsubDataId(value,trainer,0x28E);
     }
     for(u8 i=0;i<12;i++){
-        u8 flag=fightAi_GetEnemyWazaAndFlag(trainer,defendFight,&move,i);
+        u32 flag=((u32 (*)(FIGHT_TRAINER *,FightPokemon *,u16 *,u8))fightAi_GetEnemyWazaAndFlag)(trainer,defendFight,&move,i);
         if(fightAi_DamageKizetsuFlag(allies,fightTrainerAiWazaDoWazaDamageFunc(trainer,defender,move,attacker,0))==1){
-            if(flag==2)value=fightTrainerAiAddValueByAddsubDataId(value,trainer,0x28F);
-            if(flag==1)value=fightTrainerAiAddValueByAddsubDataId(value,trainer,0x290);
+            if((u8)flag==2)value=fightTrainerAiAddValueByAddsubDataId(value,trainer,0x28F);
+            if((u8)flag==1)value=fightTrainerAiAddValueByAddsubDataId(value,trainer,0x290);
         }
     }
     if((u16)attackSpeed<(u16)defendSpeed)value=fightTrainerAiAddValueByAddsubDataId(value,trainer,0x291);

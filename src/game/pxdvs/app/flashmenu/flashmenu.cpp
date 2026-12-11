@@ -619,7 +619,7 @@ void FlashMenu::DrawSprite(_DEFINESPRITE* sprite,FLASHMATRIXF* parent,FLASHCXFOR
     FlashHeader* hdr=header;
     s32 inherited=flags;
     s32 offset=0;
-    for(u32 i=0;i<hdr->itemCount;i++,offset+=0x40) {
+    for(u32 i=0;i<hdr->itemCount;offset+=0x40,i++) {
         FlashItem* item=(FlashItem*)((u8*)layers[sprite->id].items+offset);
         if(item->placement != 0) {
             FlashDataPointer* entry=&memory[item->frame];
@@ -628,7 +628,7 @@ void FlashMenu::DrawSprite(_DEFINESPRITE* sprite,FLASHMATRIXF* parent,FLASHCXFOR
             f32 ratio=((FlashItem*)((u8*)layers[sprite->id].items+offset))->depth;
             flcalcMulMatrixf(&combined,&local,parent);
             flcalcMulCxform(&combinedColor,&item->cxform,parentColor);
-            item->flag = inherited | item->flag | item->placement->flags;
+            item->flag = inherited | (item->flag | item->placement->flags);
             if(entry->type&1) {
                 u8 drawFlags=item->flag;
                 _DEFINEMORPHSHAPE* morph=(_DEFINEMORPHSHAPE*)entry->data;
@@ -667,9 +667,13 @@ void FlashMenu::DrawSprite(_DEFINESPRITE* sprite,FLASHMATRIXF* parent,FLASHCXFOR
                 if(child!=sprite) {
                     u32 frame=playFrame;
                     if(header->frameCount>frame) {
-                        pos=start;frameStart=frame;field14=0;
+                        pos=start;frameStart=frame;
                         FlashTag* tag=(FlashTag*)((u8*)header+pos);
-                        while(!ParseTag(tag->type,tag->size,false,false,false)) tag=(FlashTag*)((u8*)header+pos);
+                        field14=0;
+                        for(;;) {
+                            if(ParseTag(tag->type,tag->size,false,false,false)) break;
+                            tag=(FlashTag*)((u8*)header+pos);
+                        }
                     }
                     FlashItem* current=(FlashItem*)((u8*)layers[sprite->id].items+offset);
                     flcalcConvFlashMatrix(&local,&current->matrix);
@@ -679,8 +683,9 @@ void FlashMenu::DrawSprite(_DEFINESPRITE* sprite,FLASHMATRIXF* parent,FLASHCXFOR
                 }
             }
             if(entry->type&2) {
+                u8 shapeFlags=item->flag;
                 _DEFINESHAPE* shape=(_DEFINESHAPE*)entry->data;
-                if(_drawflag) vectorGraph(field34,&shape->fills,&shape->lines,shape->records,parent,&local,&combinedColor,item->flag);
+                if(_drawflag) vectorGraph(field34,&shape->fills,&shape->lines,shape->records,parent,&local,&combinedColor,shapeFlags);
                 field20++;
             }
             if(entry->type&0x10) {
@@ -713,7 +718,7 @@ void FlashMenu::DrawSprite(_DEFINESPRITE* sprite,FLASHMATRIXF* parent,FLASHCXFOR
             FlashHeader* hdr=header;
             FlashLayer* layer=&layers[id];
             s32 offset=0;
-            for(u32 i=0;i<hdr->itemCount;i++,offset+=0x40) {
+            for(u32 i=0;i<hdr->itemCount;offset+=0x40,i++) {
                 ((FlashItem*)((u8*)layer->items+offset))->depth=0.0f;
                 ((FlashItem*)((u8*)layer->items+offset))->field30=0;
                 ((FlashItem*)((u8*)layer->items+offset))->placement=0;
@@ -1146,7 +1151,7 @@ void FlashMenu::ParseDefineShapeSub(_DEFINESHAPE* shape) {
             SRecordLine* line;
             if(header->relocated==0 && field1E!=0) {line=(SRecordLine*)((u32)shape+(u32)record->data);record->data=line;}
             else line=(SRecordLine*)record->data;
-            if(line->x!=0 && line->y==0) {}
+            { s32 x=line->x; s32 y=line->y; if(x!=0 && y==0) record=(_SHAPERECORD*)(void*)record; }
             break;
         }
         case 3:

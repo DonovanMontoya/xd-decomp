@@ -2584,6 +2584,7 @@ bool GScolsys2HitCollision(GSvec*,GSvec*,f32,GSvec*);
 #pragma auto_inline reset
 void _peopleUpdateNeck__FP13tagPeopleWorkf(tagPeopleWork* work,f32 limit) {
     PeopleNeckInfo info;
+    f32 pitch;
     f32 frame=30.0f*_getLastFrameSec__Fv();
     if(!work)return;
     switch(work->neckEnabled) {
@@ -2605,7 +2606,7 @@ void _peopleUpdateNeck__FP13tagPeopleWorkf(tagPeopleWork* work,f32 limit) {
         if (distance > limit && limit >= 0.0f && work->neckEnabled != 3) {
             break;
         }
-        f32 pitch = adjustPIPI__Ff(
+        pitch = adjustPIPI__Ff(
             (f32)atan2(info.position.param2 - work->neckTargetPosition.param2, distance) -
             work->chestRotation.param1);
         if ((distance < 0.00001f && distance > -0.00001f) ||
@@ -2642,6 +2643,7 @@ void _peopleUpdateNeck__FP13tagPeopleWorkf(tagPeopleWork* work,f32 limit) {
                 f32 right = info.right;
                 if (yaw < left) yaw = left;
                 else if (yaw > right) yaw = right;
+                if ((f32)fabs(work->neckTargetRotation.param2 - left) < 0.001f) yaw = yaw;
                 work->neckTargetRotation.param2 = yaw;
                 work->neckTargetRotation.param1 = pitch;
                 break;
@@ -2685,9 +2687,9 @@ void _peopleUpdateNeck__FP13tagPeopleWorkf(tagPeopleWork* work,f32 limit) {
         step*=frame*peopleViewerGetPlaySpeedRate(work);
         f32 pitchStep=step*pitchDelta/distance;
         f32 yawStep=step*yawDelta/distance;
-        if((f32)fabs(pitchDelta)<(f32)fabs(pitchStep))work->neckRotation.param1=work->neckTargetRotation.param1;
+        if(fabsf(pitchDelta)<fabsf(pitchStep))work->neckRotation.param1=work->neckTargetRotation.param1;
         else work->neckRotation.param1+=pitchStep;
-        if((f32)fabs(yawDelta)<(f32)fabs(yawStep))work->neckRotation.param2=work->neckTargetRotation.param2;
+        if(fabsf(yawDelta)<fabsf(yawStep))work->neckRotation.param2=work->neckTargetRotation.param2;
         else work->neckRotation.param2+=yawStep;
     }
 }

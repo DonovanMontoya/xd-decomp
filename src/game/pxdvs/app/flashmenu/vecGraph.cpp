@@ -249,7 +249,7 @@ void getCrossPoint(long column,short y,short x1,short x2,short originX,short ori
             s16 position = i + data->originY - originY;
             s16 distance = position > vecRect.y0 ? position - vecRect.y0 : vecRect.y0 - position;
             f32 fraction = (f32)distance / (f32)vecRect.dy;
-            s32 value;
+            s16 value;
             if (vecRect.x0 < vecRect.x1) {
                 f32 interpolated = (f32)vecRect.dx * fraction + (f32)vecRect.x0;
                 value = interpolated;
@@ -259,7 +259,8 @@ void getCrossPoint(long column,short y,short x1,short x2,short originX,short ori
                 value = interpolated;
                 if (vecRect.x1 > (s16)interpolated) value = vecRect.x1;
             }
-            data->crossPoints[i][column] = value + originX;
+            value += originX;
+            data->crossPoints[i][column] = value;
         }
     }
 }

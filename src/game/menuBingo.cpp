@@ -378,8 +378,9 @@ static inline int findPokemonOrder(u32 n) {
 }
 
 static inline int findPokemonNo(u32 i) {
+    i++;
     for (int j = 0; j < 14; j++) {
-        if (mPokemon[j].order == i + 1) return j;
+        if (mPokemon[j].order == i) return j;
     }
     return -1;
 }
@@ -455,7 +456,7 @@ static inline bool hasGrid1() {
     return false;
 }
 
-static inline u16 faceKey(cBingo* self, BingoPanel* p, u32 n) {
+static inline u32 faceKey(cBingo* self, BingoPanel* p, u32 n) {
     void* pdata = mPokemon[p->idx].pkm.getPokemonDataPtr();
     u8 type = ((bingo_bios*)self)->getPanelType(self->sheet, self->panel[(u16)n].idx);
     return cBingo::ClosePanelIdx[pokemonDataBiosGetZokuseiDataId(pdata, (u16)(type % 18))];
@@ -555,7 +556,7 @@ s32 menuBingoPokemonDraw(tagWINDOW_WORK* w, tagSPRITE_WORK* sp) {
     case 0x88B: {
         u32 cnt = countPokemon();
         if (n < cnt) {
-            int i = findPokemonOrder(n + 1);
+            int i = findPokemonNo((u8)n);
             u32 waza = wazaGetStatus(0, BIOS->getPanelWaza(gBingo.sheet, i), 1, 0);
             if (waza != 0) {
                 msgctrlSetValue(0x37, (u32)GSmsgGetGSchar(0xDB44));
@@ -576,7 +577,7 @@ s32 menuBingoPokemonDraw(tagWINDOW_WORK* w, tagSPRITE_WORK* sp) {
         u32 cnt = countPokemon();
         if (n < cnt) {
             findPokemonOrder(n + 1);
-            int i = findPokemonOrder(n + 1);
+            int i = findPokemonNo((u8)n);
             u32 key = zokuseiBiosGetSpriteID(wazaDB_GetZokuseiDataId(BIOS->getPanelWaza(gBingo.sheet, i)));
             if (key != 0) {
                 windowDrawSprite(0, 0, w, key, 0, layer);
@@ -598,7 +599,7 @@ s32 menuBingoPokemonDraw(tagWINDOW_WORK* w, tagSPRITE_WORK* sp) {
             if ((s16)n < 0) {
                 tok = BIOS->getPanelTokusei(gBingo.sheet, findPokemonNo(gBingo.f12c));
             } else {
-                tok = BIOS->getPanelTokusei(gBingo.sheet, findPokemonOrder((s16)n + 1));
+                tok = BIOS->getPanelTokusei(gBingo.sheet, findPokemonNo((s16)n));
             }
             u32 id = pokemonDB_GetTokuseiDataId(pokemon_GetPokemonDataId(q), tok);
             if (id != 0) {
@@ -1064,7 +1065,7 @@ s32 menuBingoPkmDraw(tagWINDOW_WORK* w, tagSPRITE_WORK* sp) {
     case 0x53E:
         k++;
     case 0x53D: {
-        int j = findPokemonOrder(k + 2);
+        int j = findPokemonNo(k + 1);
         winSpriteSetDisp(sp, false);
         if (j < 0) {
             int limit = hasGrid1() ? 4 : 3;

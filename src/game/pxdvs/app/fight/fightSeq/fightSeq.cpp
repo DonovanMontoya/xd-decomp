@@ -1896,7 +1896,7 @@ s32 fightSeqCheckDarkPokemonJoutaiHyperAct(FightOutPokemon *arg0, u8 arg1) {
         if (HSD_Rand() % 256 != 0) {
             return 0;
         }
-        fightOutPokemonIsJoutaiDataId(arg0, 8U);
+        if (fightOutPokemonIsJoutaiDataId(arg0, 8U) == 1) temp_r31 = (u8)temp_r31;
         fightOutPokemonDarkPokemonKaijoEffect(arg0, 1U, 1U, 0U, 0, 0U);
         temp_r29_4 = fightFloor_GetAttackPokemonPtr(NULL);
         fightFloor_SetAttackPokemonPtr(NULL, (u8 *) arg0);

@@ -826,11 +826,14 @@ void GSprimWriteChar(float,float,char);
 void GSmtx44Ortho(Mtx44,float,float,float,float,float,float);
 }
 extern Mtx mtxIdent;
-extern "C" inline GXColor* GSgfxPerfColorToGSgfxCol(u32 packed) {
+extern "C" inline GXColor GSgfxPerfColorToGSgfxCol(u32 packed)
+{
     static GXColor c;
-    c.b=static_cast<u8>(packed); c.g=static_cast<u8>(packed>>8);
-    c.r=static_cast<u8>(packed>>16); c.a=255;
-    return &c;
+    c.b = packed & 0xff;
+    c.g = (packed >> 8) & 0xff;
+    c.r = (packed >> 16) & 0xff;
+    c.a = 255;
+    return c;
 }
 struct LayerStatsRedirect { char marker; u8 pad[3]; LayerNode* target; s32 pass,order; };
 ABI_SIZE(LayerStatsRedirect,0x10);
@@ -955,7 +958,7 @@ extern "C" void GSgfxLayerRenderStats__FP10GSgfxLayer(void* layer) {
         next=p->next;
         y=12.0f*row+47.0f;
         u32 packed=id<8 ? _layerPerfColor[id] : _layerPerfUserColor;
-        GSprimDraw2DQuadWH(20.0f,y-1.0f,50.0f,12.0f,*GSgfxPerfColorToGSgfxCol(packed));
+        GSprimDraw2DQuadWH(20.0f,y-1.0f,50.0f,12.0f,GSgfxPerfColorToGSgfxCol(packed));
         GSprimSetTextColor(white);
         GSprimWriteStr(25.0f,y,"%d",row); GSprimWriteStr(55.0f,y,"%d",id);
         bool opaqueVisible,xlucVisible;
