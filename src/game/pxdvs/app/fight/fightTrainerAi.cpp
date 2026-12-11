@@ -3350,10 +3350,36 @@ void fightAi_CreateAllWazaValid(FIGHT_TRAINER *trainer,FightOutPokemon **attacke
     }
 }
 
+static inline void assignStrokeAction(AiWazaCandidate& best, u32 fightType, u8 slot, u8& actionCount) {
+    if (best.attackers[slot] && best.moves[slot] && best.moves[slot] != 0x176 && best.moves[slot] != 0x163) {
+        FightOutPokemon *target;
+        switch (best.eligible[slot]) {
+        case 0:
+            target = fightTargetGetPtr(0xF, best.attackers[slot], fightType);
+            break;
+        case 1:
+            target = fightTargetGetPtr(0x10, best.attackers[slot], fightType);
+            break;
+        default:
+            target = fightTargetGetPtr(0xF, best.attackers[slot], fightType);
+            break;
+        }
+        u32 relative = fightTargetGetTragetPtrToRelativeHostSideFightTargetId(target, fightType);
+        fightOutPokemonCreateFightActionAttackWaza(best.attackers[slot], 0, 0x13, 0, fight_action_data_waza,
+                                                  best.moves[slot], relative, best.slots[slot], 0);
+        actionCount++;
+    }
+}
+
 void fightAi_CheckDoFightActionStroke(FIGHT_TRAINER *trainer) {
+    u8 fallbackProbability;
     const u8 *combination;
     AiWazaCandidate *entry;
+    FightActionBuff *fallbackFirst;
     u8 probability;
+    u8 present;
+    FightActionBuff *second;
+    s32 total;
     AiWazaCandidate *other;
     u8 j;
     u8 i;
@@ -3384,7 +3410,7 @@ void fightAi_CheckDoFightActionStroke(FIGHT_TRAINER *trainer) {
 
             fightAi_InitAllWazaValidSub(&best);
             for (i = 0; i < 64; i++) {
-                u8 present = 0;
+                present = 0;
                 probability = 0;
                 entry = &ai_allwaza_valid_tbl[i];
                 for (j = 0; j < 2; j++) {
@@ -3398,7 +3424,7 @@ void fightAi_CheckDoFightActionStroke(FIGHT_TRAINER *trainer) {
                 }
                 FightActionBuff *first = fightOutPokemon_GetFightActionBuffPtr(entry->attackers[0]);
                 if (first) {
-                    FightActionBuff *second = fightOutPokemon_GetFightActionBuffPtr(entry->attackers[1]);
+                    second = fightOutPokemon_GetFightActionBuffPtr(entry->attackers[1]);
                     if (second &&
                         fightActionCheckValid(first) != 1 &&
                         fightActionCheckValid(second) != 1 &&
@@ -3406,7 +3432,7 @@ void fightAi_CheckDoFightActionStroke(FIGHT_TRAINER *trainer) {
                         entry->result[1] == 3 &&
                         _fightAi_CheckDoFightActionStrokeCheckIgnoreWaza__FUs(entry->moves[0]) == 0 &&
                         _fightAi_CheckDoFightActionStrokeCheckIgnoreWaza__FUs(entry->moves[1]) == 0) {
-                        s32 total = probability + stroke;
+                        total = probability + stroke;
                         if (total >= 100 && bestScore < total) {
                             fightAi_CopyAllWazaValidTable(&best, entry);
                             bestScore = total;
@@ -3414,106 +3440,38 @@ void fightAi_CheckDoFightActionStroke(FIGHT_TRAINER *trainer) {
                     }
                 }
             }
-            if (best.attackers[0] && best.moves[0] && best.moves[0] != 0x176 && best.moves[0] != 0x163) {
-                FightOutPokemon *target;
-                switch (best.eligible[0]) {
-                case 0:
-                    target = fightTargetGetPtr(0xF, best.attackers[0], fightType);
-                    break;
-                case 1:
-                    target = fightTargetGetPtr(0x10, best.attackers[0], fightType);
-                    break;
-                default:
-                    target = fightTargetGetPtr(0xF, best.attackers[0], fightType);
-                    break;
-                }
-                u32 relative = fightTargetGetTragetPtrToRelativeHostSideFightTargetId(target, fightType);
-                fightOutPokemonCreateFightActionAttackWaza(best.attackers[0], 0, 0x13, 0, fight_action_data_waza,
-                                                          best.moves[0], relative, best.slots[0], 0);
-                actionCount++;
-            }
-            if (best.attackers[1] && best.moves[1] && best.moves[1] != 0x176 && best.moves[1] != 0x163) {
-                FightOutPokemon *target;
-                switch (best.eligible[1]) {
-                case 0:
-                    target = fightTargetGetPtr(0xF, best.attackers[1], fightType);
-                    break;
-                case 1:
-                    target = fightTargetGetPtr(0x10, best.attackers[1], fightType);
-                    break;
-                default:
-                    target = fightTargetGetPtr(0xF, best.attackers[1], fightType);
-                    break;
-                }
-                u32 relative = fightTargetGetTragetPtrToRelativeHostSideFightTargetId(target, fightType);
-                fightOutPokemonCreateFightActionAttackWaza(best.attackers[1], 0, 0x13, 0, fight_action_data_waza,
-                                                          best.moves[1], relative, best.slots[1], 0);
-                actionCount++;
-            }
+            assignStrokeAction(best, fightType, 0, actionCount);
+            assignStrokeAction(best, fightType, 1, actionCount);
 
             if (actionCount == 0) {
                 fightAi_InitAllWazaValidSub(&best);
                 actionCount = 0;
                 for (i = 0; i < 64; i++) {
-                    u8 present = 0;
-                    probability = 0;
+                    present = 0;
+                    fallbackProbability = 0;
                     entry = &ai_allwaza_valid_tbl[i];
                     for (j = 0; j < 2; j++) {
                         if (entry->attackers[j]) {
                             present++;
-                            probability += entry->probability[j];
+                            fallbackProbability += entry->probability[j];
                         }
                     }
                     if (present == ai_allwaza_valid_work.count) {
-                        probability = (s32)probability / (s32)ai_allwaza_valid_work.count;
+                        fallbackProbability = (s32)fallbackProbability / (s32)ai_allwaza_valid_work.count;
                     }
-                    FightActionBuff *first = fightOutPokemon_GetFightActionBuffPtr(entry->attackers[0]);
-                    if (first) {
-                        FightActionBuff *second = fightOutPokemon_GetFightActionBuffPtr(entry->attackers[1]);
+                    fallbackFirst = fightOutPokemon_GetFightActionBuffPtr(entry->attackers[0]);
+                    if (fallbackFirst) {
+                        second = fightOutPokemon_GetFightActionBuffPtr(entry->attackers[1]);
                         if (second &&
-                            fightActionCheckValid(first) != 1 &&
+                            fightActionCheckValid(fallbackFirst) != 1 &&
                             fightActionCheckValid(second) != 1 &&
                             (entry->result[0] == 3 || entry->result[1] == 3) &&
                             _fightAi_CheckDoFightActionStrokeCheckIgnoreWaza__FUs(entry->moves[0]) == 0 &&
                             _fightAi_CheckDoFightActionStrokeCheckIgnoreWaza__FUs(entry->moves[1]) == 0 &&
-                            probability + stroke >= 100) {
+                            fallbackProbability + stroke >= 100) {
                             fightAi_CopyAllWazaValidTable(&best, entry);
-                            if (best.attackers[0] && best.moves[0] && best.moves[0] != 0x176 && best.moves[0] != 0x163) {
-                                FightOutPokemon *target;
-                                switch (best.eligible[0]) {
-                                case 0:
-                                    target = fightTargetGetPtr(0xF, best.attackers[0], fightType);
-                                    break;
-                                case 1:
-                                    target = fightTargetGetPtr(0x10, best.attackers[0], fightType);
-                                    break;
-                                default:
-                                    target = fightTargetGetPtr(0xF, best.attackers[0], fightType);
-                                    break;
-                                }
-                                u32 relative = fightTargetGetTragetPtrToRelativeHostSideFightTargetId(target, fightType);
-                                fightOutPokemonCreateFightActionAttackWaza(best.attackers[0], 0, 0x13, 0, fight_action_data_waza,
-                                                                          best.moves[0], relative, best.slots[0], 0);
-                                actionCount++;
-                            }
-                            if (best.attackers[1] && best.moves[1] && best.moves[1] != 0x176 && best.moves[1] != 0x163) {
-                                FightOutPokemon *target;
-                                switch (best.eligible[1]) {
-                                case 0:
-                                    target = fightTargetGetPtr(0xF, best.attackers[1], fightType);
-                                    break;
-                                case 1:
-                                    target = fightTargetGetPtr(0x10, best.attackers[1], fightType);
-                                    break;
-                                default:
-                                    target = fightTargetGetPtr(0xF, best.attackers[1], fightType);
-                                    break;
-                                }
-                                u32 relative = fightTargetGetTragetPtrToRelativeHostSideFightTargetId(target, fightType);
-                                fightOutPokemonCreateFightActionAttackWaza(best.attackers[1], 0, 0x13, 0, fight_action_data_waza,
-                                                                          best.moves[1], relative, best.slots[1], 0);
-                                actionCount++;
-                            }
+                            assignStrokeAction(best, fightType, 0, actionCount);
+                            assignStrokeAction(best, fightType, 1, actionCount);
                             break;
                         }
                     }
