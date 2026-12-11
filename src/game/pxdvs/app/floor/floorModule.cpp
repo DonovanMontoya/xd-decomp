@@ -60,27 +60,33 @@ struct FloorModuleStateHeader {
     u32 size;
 };
 
+#pragma push
+#pragma opt_propagation off
 void FloorModuleList::restorePopState(void* buffer, FloorStateMode mode, bool freeBuffer) {
+    u8* cursor;
     u8* start = (u8*)buffer;
     if (start) {
+        FloorModuleEntry* entry;
         dumpModule();
-        u32* words = (u32*)start;
-        u32 id = *words++;
-        u32 recordSize = *words++;
-        u8* cursor = (u8*)words;
-        u8* end = start + recordSize;
-        if (id != 'FLOR') return;
+        FloorModuleStateHeader* next = (FloorModuleStateHeader*)start;
+        FloorModuleStateHeader* header = next++;
+        u32 magic = header->id;
+        cursor = (u8*)next;
+        u8* end = start + header->size;
+        if (magic != 'FLOR') return;
 
         while (cursor < end) {
-            words = (u32*)cursor;
-            id = *words++;
-            recordSize = *words++;
-            cursor = (u8*)words;
-            for (FloorModuleEntry* entry = head; entry; entry = entry->getNext()) {
+            next = (FloorModuleStateHeader*)cursor;
+            FloorModuleStateHeader* record = next++;
+            u32 id = record->id;
+            u32 recordSize = record->size;
+            cursor = (u8*)next;
+            for (entry = head; entry; entry = entry->getNext()) {
                 FloorModuleInterface* module = entry->getModuleInterface();
                 if (module && module->getStateSize && id == module->getStateID()) {
-                    module->loadState(mode, cursor, recordSize - sizeof(FloorModuleStateHeader));
-                    cursor += recordSize - sizeof(FloorModuleStateHeader);
+                    void (*load)(FloorStateMode, void*, u32) = module->loadState;
+                    load(mode, cursor, recordSize - sizeof(*record));
+                    cursor += recordSize - sizeof(*record);
                     break;
                 }
             }
@@ -88,6 +94,7 @@ void FloorModuleList::restorePopState(void* buffer, FloorStateMode mode, bool fr
         if (freeBuffer) GSmemFree(start);
     }
 }
+#pragma pop
 
 void* FloorModuleList::makePushState(FloorStateMode mode) {
     FloorModuleEntry* entry;
