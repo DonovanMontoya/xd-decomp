@@ -103,7 +103,8 @@ static VideoBuffer* _videoFindFreeXFB(bool wait) {
 
 inline VideoBuffer* freeBuffer(bool wait) {
     if (_videoState.count == 3) {
-        _videoFindXFBByStatus(XfbCopying);
+        bool copying = _videoFindXFBByStatus(XfbCopying) != 0;
+        (void)copying;
     }
     return _videoFindFreeXFB(wait);
 }
@@ -181,6 +182,7 @@ static inline void readyForRetrace() {
 }
 #pragma push
 #pragma opt_common_subs off
+#pragma opt_dead_assignments off
 void *GSgfxVideoCopyEFBToXFB__Fv() {
     if (_videoState.count == 1) {
         readyForRetrace();
@@ -216,10 +218,13 @@ u8 GSgfxVideoSetXFBReady__FPv(void* pointer) {
     OSRestoreInterrupts(interrupts);
     return 1;
 }
+#pragma push
+#pragma opt_dead_assignments off
 void* GSgfxVideoFindFreeXFB__Fb(bool wait) {
     VideoBuffer* buffer = freeBuffer(wait);
     return buffer == 0 ? 0 : buffer->ptr;
 }
+#pragma pop
 #pragma opt_common_subs reset
 u8 GSgfxVideoGetXFBCount() { return _videoState.count; }
 u8 GSgfxVideoGetLockFrameActive() { return _videoState.lockActive; }
