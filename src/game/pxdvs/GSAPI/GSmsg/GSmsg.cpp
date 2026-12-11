@@ -125,6 +125,7 @@ static inline u16* _msgFindText(u32 key, MsgBundle** outBank)
     u32 mid;
     u32 k;
     u32 sub;
+    u16* result;
     u32 group;
     bank = _pMw->bundles;
     group = key >> 20;
@@ -146,7 +147,11 @@ static inline u16* _msgFindText(u32 key, MsgBundle** outBank)
                     if (outBank) {
                         *outBank = bank;
                     }
-                    return (u16*)((u8*)bank + entries[mid].textOffset);
+                    u32 offset = entries[mid].textOffset;
+                    // MWCC needs a direct return for text-only lookups and a shared exit for bank lookups.
+                    if (!outBank) return (u16*)((u8*)bank + offset);
+                    result = (u16*)((u8*)bank + offset);
+                    goto done;
                 }
                 if (k < sub) {
                     lo = mid + 1;
@@ -156,7 +161,9 @@ static inline u16* _msgFindText(u32 key, MsgBundle** outBank)
             }
         }
     }
-    return 0;
+    result = 0;
+done:
+    return result;
 }
 u16* GSmsgGetGSchar(u32 identifier) { return _msgFindText(identifier, 0); }
 u32 GSmsgGetLength(u32 identifier) {
