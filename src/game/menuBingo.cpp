@@ -456,7 +456,7 @@ static inline bool hasGrid1() {
     return false;
 }
 
-static inline u16 faceKey(cBingo* self, BingoPanel* p, u32 n) {
+static inline u32 faceKey(cBingo* self, BingoPanel* p, u32 n) {
     void* pdata = mPokemon[p->idx].pkm.getPokemonDataPtr();
     u8 type = ((bingo_bios*)self)->getPanelType(self->sheet, self->panel[(u16)n].idx);
     return cBingo::ClosePanelIdx[pokemonDataBiosGetZokuseiDataId(pdata, (u16)(type % 18))];

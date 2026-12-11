@@ -1146,7 +1146,7 @@ void FlashMenu::ParseDefineShapeSub(_DEFINESHAPE* shape) {
             SRecordLine* line;
             if(header->relocated==0 && field1E!=0) {line=(SRecordLine*)((u32)shape+(u32)record->data);record->data=line;}
             else line=(SRecordLine*)record->data;
-            if(line->x!=0 && line->y==0) {}
+            { s32 x=line->x; s32 y=line->y; if(x!=0 && y==0) record=(_SHAPERECORD*)(void*)record; }
             break;
         }
         case 3:
