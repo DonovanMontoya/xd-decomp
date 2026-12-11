@@ -49,7 +49,7 @@ void WazaSequence_Free(WazaSequence*);
 u8 WazaSequence_IsActive(WazaSequence*);
 void WazaSequence_Start(WazaSequence*, u32);
 void battleGridStoreModelVisibilityFlags();
-u32 fightAbicntDoKakeWaru(u8, u32);
+u32 fightAbicntDoKakeWaru(u16, u32);
 void fightAi_FixedActIrekaeInit(u8 *);
 u16 fightFloorCheckFightOutPokemonPtrAryJoutaiDataId(void *, s32);
 u16 fightFloorCheckFightOutPokemonPtrAryPokemonTokuseiDataId(void *,u16,u8,FightOutPokemon *);
@@ -62,7 +62,7 @@ void * fightFloorGetFightOutPokemonPtrToHeroPtr(void *,FightOutPokemon *);
 FIGHT_TRAINER * fightFloorGetFightPokemonPtrToFightTrainerPtr(void *, FightPokemon *);
 s8 fightFloorGetKaisuuJoutaiDataId(void *, s32);
 s8 fightFloorGetNowKaisuuJoutaiDataId(void *, s32);
-u8 fightFloorGetNowTenkouDataId(void *, u8);
+u32 fightFloorGetNowTenkouDataId(void *, u8);
 u16 fightFloorGetValidFightOutPokemonCount(void *,u8,FightOutPokemon *,u8);
 FightSide * fightFloorGetValidFightSidePtr(void *,u8);
 void fightFloorInitJoutaiDataId(void *, s32);
@@ -2706,7 +2706,7 @@ void fightSeqFloorJoutaiCheck(void) {
 
 
     if (fightGetFightResultId() == 0) {
-        temp_r30 = ((u32 (*)(void *, u8))fightFloorGetNowTenkouDataId)(NULL, 0U);
+        temp_r30 = fightFloorGetNowTenkouDataId(NULL, 0U);
         fightFloorCreateFightOutPokemonPtrAry(NULL);
         fightFloorSortFightOutPokemonPtrAry(NULL, 1);
         sp8 = NULL;
@@ -3025,27 +3025,27 @@ s32 fightSeqWazaDamageCalcHikaePokemon(FightOutPokemon *arg0, FightPokemon *arg1
     u32 sp1C;
     s32 sp18;
     s32 sp14;
-    u16 sp10;
+    u16 defenderAbility;
     Hero *spC;
     FightSide *sp8;
     const SeqItemTypePower *temp_r6;
     s32 var_r5;
-    u16 var_r3;
+    u32 physicalDefense;
     Pokemon *temp_r3;
     u16 temp_r31;
     u32 temp_r30;
-    u16 var_r3_2;
+    u32 specialDefense;
     u16 temp_r29;
     u8 temp_r28;
     u32 var_r27;
-    u8 temp_r26;
+    u32 weather;
     Hero *temp_r25;
-    u8 temp_r24;
-    u16 var_r23;
-    u16 var_r22;
-    u16 var_r21;
-    u16 var_r20;
-    u16 var_r19;
+    u8 checkBadges;
+    u16 power;
+    u16 physicalAttack;
+    u16 basePhysicalDefense;
+    u16 specialAttack;
+    u16 baseSpecialDefense;
     u16 temp_r18;
     s32 var_r14;
     u16 temp_r14;
@@ -3053,18 +3053,14 @@ s32 fightSeqWazaDamageCalcHikaePokemon(FightOutPokemon *arg0, FightPokemon *arg1
     u32 var_r14_3;
     s32 temp_r14_2;
     s32 temp_r14_3;
-    u16 var_r0;
+    u16 basePower;
 
     sp8 = arg2;
-    temp_r26 = fightFloorGetNowTenkouDataId(NULL, 1U);
-    temp_r24 = fightFloor_GetFightKindDoBadgeCheckFlag(NULL);
+    weather = fightFloorGetNowTenkouDataId(NULL, 1U);
+    checkBadges = fightFloor_GetFightKindDoBadgeCheckFlag(NULL);
     sp14 = fightFloor_GetFightKindDoItemSoubiTokukoutokubouupFlag(NULL);
-    if (arg4 == 0) {
-        var_r0 = wazaDB_GetIryoku(arg3);
-    } else {
-        var_r0 = arg4;
-    }
-    var_r23 = var_r0;
+    basePower = arg4 == 0 ? wazaDB_GetIryoku(arg3) : arg4;
+    power = (u16)basePower;
     if (arg5 < 0) {
         var_r27 = wazaDB_GetZokuseiDataId(arg3);
     } else {
@@ -3082,129 +3078,129 @@ s32 fightSeqWazaDamageCalcHikaePokemon(FightOutPokemon *arg0, FightPokemon *arg1
     sp1C = figthOutPokemonGetSoubiItemBuff(arg0);
     temp_r31 = figthOutPokemonGetPokemonDataId(arg0);
     temp_r3 = fightOutPokemonGetPokemonPtr(arg0);
-    var_r22 = pokemon_GetPhyAtk(temp_r3);
-    var_r20 = pokemon_GetSpeAtk(temp_r3);
+    physicalAttack = pokemon_GetPhyAtk(temp_r3);
+    specialAttack = pokemon_GetSpeAtk(temp_r3);
     spC = (Hero *)fightFloorGetFightOutPokemonPtrToHeroPtr(NULL, arg0);
     sp20 = ((u32 (*)(FightOutPokemon *))fightOutPokemon_GetAbicntPhyAtk)(arg0);
     sp24 = ((u32 (*)(FightOutPokemon *))fightOutPokemon_GetAbicntSpeAtk)(arg0);
     sp28 = ((u32 (*)(FightOutPokemon *))figthOutPokemonGetLevel)(arg0);
     temp_r18 = pokemon_GetPokemonDataId(fightPokemon_GetPokemonBuffPtr(arg1));
-    sp10 = (u16) pokemonDB_GetTokuseiDataId(temp_r18, pokemon_GetTokuseiFlag(fightPokemon_GetPokemonBuffPtr(arg1)));
+    defenderAbility = (u16) pokemonDB_GetTokuseiDataId(temp_r18, (u8)pokemon_GetTokuseiFlag(fightPokemon_GetPokemonBuffPtr(arg1)));
     temp_r14 = pokemonGetSoubiItemSoubiDataId(fightPokemon_GetPokemonBuffPtr(arg1));
     pokemonGetSoubiItemBuff(fightPokemon_GetPokemonBuffPtr(arg1));
-    var_r21 = pokemon_GetPhyDef(fightPokemon_GetPokemonBuffPtr(arg1));
-    var_r19 = pokemon_GetSpeDef(fightPokemon_GetPokemonBuffPtr(arg1));
+    basePhysicalDefense = pokemon_GetPhyDef(fightPokemon_GetPokemonBuffPtr(arg1));
+    baseSpecialDefense = pokemon_GetSpeDef(fightPokemon_GetPokemonBuffPtr(arg1));
     temp_r25 = fightTrainer_GetHeroPtr(fightFloorGetFightPokemonPtrToFightTrainerPtr(NULL, arg1));
     if ((temp_r29 == 0x25) || (temp_r29 == 0x4A)) {
-        var_r22 = (var_r22 * 2) & 0xFFFE;
+        physicalAttack = (physicalAttack * 2) & 0xFFFE;
     }
-    if ((temp_r24 == 1) && ((u8) (heroGetStatus(spC, 0xFU, 0U) != 0) == 1)) {
-        var_r22 = (u16) ((s32) ((u16) var_r22 * 0x6E) / 100);
+    if ((checkBadges == 1) && ((u8) (heroGetStatus(spC, 0xFU, 0U) != 0) == 1)) {
+        physicalAttack = (u16) ((s32) ((u16) physicalAttack * 0x6E) / 100);
     }
-    if ((temp_r24 == 1) && ((u8) (heroGetStatus(temp_r25, 0x13U, 0U) != 0) == 1)) {
-        var_r21 = (u16) ((s32) ((u16) var_r21 * 0x6E) / 100);
+    if ((checkBadges == 1) && ((u8) (heroGetStatus(temp_r25, 0x13U, 0U) != 0) == 1)) {
+        basePhysicalDefense = (u16) ((s32) ((u16) basePhysicalDefense * 0x6E) / 100);
     }
-    if ((temp_r24 == 1) && ((u8) (heroGetStatus(spC, 0x15U, 0U) != 0) == 1)) {
-        var_r20 = (u16) ((s32) ((u16) var_r20 * 0x6E) / 100);
+    if ((checkBadges == 1) && ((u8) (heroGetStatus(spC, 0x15U, 0U) != 0) == 1)) {
+        specialAttack = (u16) ((s32) ((u16) specialAttack * 0x6E) / 100);
     }
-    if ((temp_r24 == 1) && ((u8) (heroGetStatus(temp_r25, 0x15U, 0U) != 0) == 1)) {
-        var_r19 = (u16) ((s32) ((u16) var_r19 * 0x6E) / 100);
+    if ((checkBadges == 1) && ((u8) (heroGetStatus(temp_r25, 0x15U, 0U) != 0) == 1)) {
+        baseSpecialDefense = (u16) ((s32) ((u16) baseSpecialDefense * 0x6E) / 100);
     }
     for (var_r5 = 0; var_r5 < 0x11; var_r5++) {
         temp_r6 = &SoubiItemWazaTypePowUpTbl[var_r5];
         if (((s32) (u16) temp_r30 == (s32) temp_r6->item) && ((s32) (u16) var_r27 == (s32) temp_r6->type)) {
             switch ((s32) (u8) sp18) {              /* switch 1; irregular */
             case 1:                                 /* switch 1 */
-                var_r22 = (u16) ((s32) ((u16) var_r22 * (sp1C + 0x64)) / 100);
+                physicalAttack = (u16) ((s32) ((u16) physicalAttack * (sp1C + 0x64)) / 100);
                 break;
             case 2:                                 /* switch 1 */
-                var_r20 = (u16) ((s32) ((u16) var_r20 * (sp1C + 0x64)) / 100);
+                specialAttack = (u16) ((s32) ((u16) specialAttack * (sp1C + 0x64)) / 100);
                 break;
             }
         }
     }
     if ((u16) temp_r30 == 0x1D) {
-        var_r22 = (u16) ((s32) ((u16) var_r22 * 0x96) / 100);
+        physicalAttack = (u16) ((s32) ((u16) physicalAttack * 0x96) / 100);
     }
     if (((u8) sp14 == 1) && ((u16) temp_r30 == 0x22) && ((temp_r31 == 0x198) || (temp_r31 == 0x197))) {
-        var_r20 = (u16) ((s32) ((u16) var_r20 * 0x96) / 100);
+        specialAttack = (u16) ((s32) ((u16) specialAttack * 0x96) / 100);
     }
     if (((u8) sp14 == 1) && (temp_r14 == 0x22) && ((temp_r18 == 0x198) || (temp_r18 == 0x197))) {
-        var_r19 = (u16) ((s32) ((u16) var_r19 * 0x96) / 100);
+        baseSpecialDefense = (u16) ((s32) ((u16) baseSpecialDefense * 0x96) / 100);
     }
     if (((u16) temp_r30 == 0x23) && (temp_r31 == 0x175)) {
-        var_r20 = (var_r20 * 2) & 0xFFFE;
+        specialAttack = (specialAttack * 2) & 0xFFFE;
     }
     if ((temp_r14 == 0x24) && (temp_r18 == 0x175)) {
-        var_r19 = (var_r19 * 2) & 0xFFFE;
+        baseSpecialDefense = (baseSpecialDefense * 2) & 0xFFFE;
     }
     if (((u16) temp_r30 == 0x2D) && (temp_r31 == 0x19)) {
-        var_r20 = (var_r20 * 2) & 0xFFFE;
+        specialAttack = (specialAttack * 2) & 0xFFFE;
     }
     if ((temp_r14 == 0x40) && (temp_r18 == 0x84)) {
-        var_r21 = (var_r21 * 2) & 0xFFFE;
+        basePhysicalDefense = (basePhysicalDefense * 2) & 0xFFFE;
     }
     if (((u16) temp_r30 == 0x41) && ((temp_r31 == 0x68) || (temp_r31 == 0x69))) {
-        var_r22 = (var_r22 * 2) & 0xFFFE;
+        physicalAttack = (physicalAttack * 2) & 0xFFFE;
     }
-    if ((sp10 == 0x2F) && (((u16) var_r27 == 0xA) || ((u16) var_r27 == 0xF))) {
-        var_r20 = (u16) ((s32) (u16) var_r20 / 2);
+    if ((defenderAbility == 0x2F) && (((u16) var_r27 == 0xA) || ((u16) var_r27 == 0xF))) {
+        specialAttack = (u16) ((specialAttack & 0xffff) / 2);
     }
     if (temp_r29 == 0x37) {
-        var_r22 = (u16) ((s32) ((u16) var_r22 * 0x96) / 100);
+        physicalAttack = (u16) ((s32) ((u16) physicalAttack * 0x96) / 100);
     }
     if ((temp_r29 == 0x39) && (fightFloorCheckFightOutPokemonPtrAryPokemonTokuseiDataId(NULL, 0x3AU, 0U, NULL) != 0)) {
-        var_r20 = (u16) ((s32) ((u16) var_r20 * 0x96) / 100);
+        specialAttack = (u16) ((s32) ((u16) specialAttack * 0x96) / 100);
     }
     if ((temp_r29 == 0x3A) && (fightFloorCheckFightOutPokemonPtrAryPokemonTokuseiDataId(NULL, 0x39U, 0U, NULL) != 0)) {
-        var_r20 = (u16) ((s32) ((u16) var_r20 * 0x96) / 100);
+        specialAttack = (u16) ((s32) ((u16) specialAttack * 0x96) / 100);
     }
     if ((temp_r29 == 0x3E) && (fightOutPokemonIsJoutaiNormal(arg0) == 0)) {
-        var_r22 = (u16) ((s32) ((u16) var_r22 * 0x96) / 100);
+        physicalAttack = (u16) ((s32) ((u16) physicalAttack * 0x96) / 100);
     }
-    if ((sp10 == 0x3F) && (pokemonIsJoutaiNormal(fightPokemon_GetPokemonBuffPtr(arg1)) == 0)) {
-        var_r21 = (u16) ((s32) ((u16) var_r21 * 0x96) / 100);
+    if ((defenderAbility == 0x3F) && (pokemonIsJoutaiNormal(fightPokemon_GetPokemonBuffPtr(arg1)) == 0)) {
+        basePhysicalDefense = (u16) ((s32) ((u16) basePhysicalDefense * 0x96) / 100);
     }
     if (((u16) var_r27 == 0xD) && (fightFloorCheckFightOutPokemonPtrAryJoutaiDataId(NULL, 0x38) != 0)) {
-        var_r23 = (u16) ((s32) var_r23 / 2);
+        power = (u16) ((power & 0xffff) / 2);
     }
     if (((u16) var_r27 == 0xA) && (fightFloorCheckFightOutPokemonPtrAryJoutaiDataId(NULL, 0x39) != 0)) {
-        var_r23 = (u16) ((s32) var_r23 / 2);
+        power = (u16) ((power & 0xffff) / 2);
     }
     if (((u16) var_r27 == 0xC) && (temp_r29 == 0x41) && (fightOutPokemonIsNokoriHpFollowing(arg0, 3U) != 0)) {
-        var_r23 = (u16) ((s32) (var_r23 * 0x96) / 100);
+        power = (u16) ((s32) (power * 0x96) / 100);
     }
     if (((u16) var_r27 == 0xA) && (temp_r29 == 0x42) && (fightOutPokemonIsNokoriHpFollowing(arg0, 3U) != 0)) {
-        var_r23 = (u16) ((s32) (var_r23 * 0x96) / 100);
+        power = (u16) ((s32) (power * 0x96) / 100);
     }
     if (((u16) var_r27 == 0xB) && (temp_r29 == 0x43) && (fightOutPokemonIsNokoriHpFollowing(arg0, 3U) != 0)) {
-        var_r23 = (u16) ((s32) (var_r23 * 0x96) / 100);
+        power = (u16) ((s32) (power * 0x96) / 100);
     }
     if (((u16) var_r27 == 6) && (temp_r29 == 0x44) && (fightOutPokemonIsNokoriHpFollowing(arg0, 3U) != 0)) {
-        var_r23 = (u16) ((s32) (var_r23 * 0x96) / 100);
+        power = (u16) ((s32) (power * 0x96) / 100);
     }
     if (wazaDB_GetSeqId(arg3) == 7) {
-        var_r21 = (var_r21 >> 1U) & 0x7FFF;
+        basePhysicalDefense = (basePhysicalDefense >> 1U) & 0x7FFF;
     }
     switch ((s32) (u8) sp18) {                      /* switch 2; irregular */
     case 1:                                         /* switch 2 */
         if (temp_r28 == 2) {
             if ((u8) sp20 > 6U) {
-                var_r14_2 = fightAbicntDoKakeWaru((u8) sp20, (u32) (u16) var_r22);
+                var_r14_2 = fightAbicntDoKakeWaru((u8) sp20, (u32) (u16) physicalAttack);
             } else {
-                var_r14_2 = (u16) var_r22;
+                var_r14_2 = physicalAttack;
             }
         } else {
-            var_r14_2 = fightAbicntDoKakeWaru((u8) sp20, (u32) (u16) var_r22);
+            var_r14_2 = fightAbicntDoKakeWaru((u8) sp20, (u32) (u16) physicalAttack);
         }
-        var_r14_2 *= (u16)var_r23;
+        var_r14_2 *= (u16)power;
         var_r14_2 *= ((s32)((sp28*2)&0x1FE)/5)+2;
         if (temp_r28 == 2) {
-            var_r3 = (u16) var_r21;
+            physicalDefense = (u16) basePhysicalDefense;
         } else {
-            var_r3 = fightAbicntDoKakeWaru(6U, (u32) (u16) var_r21);
+            physicalDefense = fightAbicntDoKakeWaru(6U, (u32) (u16) basePhysicalDefense);
         }
-        temp_r14_2 = (s32)var_r14_2 / (s32)var_r3;
+        temp_r14_2 = (s32)var_r14_2 / (s32)physicalDefense;
         var_r14 = temp_r14_2 / 50;
         if ((fightOutPokemonIsJoutaiDataId(arg0, 6U) == 1) && (temp_r29 != 0x3E)) {
             var_r14 = (temp_r14_2 / 50) / 2;
@@ -3221,28 +3217,28 @@ s32 fightSeqWazaDamageCalcHikaePokemon(FightOutPokemon *arg0, FightPokemon *arg1
     case 2:                                         /* switch 2 */
         if (temp_r28 == 2) {
             if ((u8) sp24 > 6U) {
-                var_r14_3 = fightAbicntDoKakeWaru((u8) sp24, (u32) (u16) var_r20);
+                var_r14_3 = fightAbicntDoKakeWaru((u8) sp24, (u32) (u16) specialAttack);
             } else {
-                var_r14_3 = (u16) var_r20;
+                var_r14_3 = specialAttack;
             }
         } else {
-            var_r14_3 = fightAbicntDoKakeWaru((u8) sp24, (u32) (u16) var_r20);
+            var_r14_3 = fightAbicntDoKakeWaru((u8) sp24, (u32) (u16) specialAttack);
         }
-        var_r14_3 *= (u16)var_r23;
+        var_r14_3 *= (u16)power;
         var_r14_3 *= ((s32)((sp28*2)&0x1FE)/5)+2;
         if (temp_r28 == 2) {
-            var_r3_2 = (u16) var_r19;
+            specialDefense = (u16) baseSpecialDefense;
         } else {
-            var_r3_2 = fightAbicntDoKakeWaru(6U, (u32) (u16) var_r19);
+            specialDefense = fightAbicntDoKakeWaru(6U, (u32) (u16) baseSpecialDefense);
         }
-        temp_r14_3 = (s32)var_r14_3 / (s32)var_r3_2;
+        temp_r14_3 = (s32)var_r14_3 / (s32)specialDefense;
         var_r14 = temp_r14_3 / 50;
         if ((fightSideIsJoutaiDataId(sp8, 0x49U) == 1) && (temp_r28 == 1)) {
             fightFloor_GetFightSideFightOutPokemonSideMax(NULL);
             var_r14 = (temp_r14_3 / 50) / 2;
         }
         fightFloor_GetFightSideFightOutPokemonSideMax(NULL);
-        if (temp_r26 == 2) {
+        if ((u8)weather == 2) {
             switch ((s32) (u16) var_r27) {          /* switch 3; irregular */
             case 10:                                /* switch 3 */
                 var_r14 = var_r14 / 2;
@@ -3252,10 +3248,10 @@ s32 fightSeqWazaDamageCalcHikaePokemon(FightOutPokemon *arg0, FightPokemon *arg1
                 break;
             }
         }
-        if ((tenkouDataBiosGetSolarFlag(temp_r26) == 0) && (arg3 == 0x4C)) {
+        if ((tenkouDataBiosGetSolarFlag((u8)weather) == 0) && (arg3 == 0x4C)) {
             var_r14 = var_r14 / 2;
         }
-        if (temp_r26 == 1) {
+        if ((u8)weather == 1) {
             switch ((s32) (u16) var_r27) {          /* switch 4; irregular */
             case 10:                                /* switch 4 */
                 var_r14 = (s32) (var_r14 * 0xF) / 10;
@@ -3319,7 +3315,7 @@ s32 fightSeqWazaDamageCalc(FightOutPokemon *arg0, FightOutPokemon *arg1, u32 arg
     u32 var_r0;
 
     sp8 = (FightSide *) arg2;
-    sp10 = ((u32 (*)(void *, u8))fightFloorGetNowTenkouDataId)(NULL, 1U);
+    sp10 = fightFloorGetNowTenkouDataId(NULL, 1U);
     temp_r23 = fightFloor_GetFightKindDoBadgeCheckFlag(NULL);
     sp14 = fightFloor_GetFightKindDoItemSoubiTokukoutokubouupFlag(NULL);
     if ((u16) arg4 == 0) {
