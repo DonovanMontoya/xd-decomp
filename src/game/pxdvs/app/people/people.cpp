@@ -1977,15 +1977,17 @@ void _peopleRegisterChestPart__FP13tagPeopleWork(tagPeopleWork* work) {
 }
 u8 peopleViewerIsCheckNpc(tagPeopleWork*);
 s32 peopleViewerDisplayMoveRotInfo(tagPeopleWork*,f32);
+#pragma push
+#pragma opt_propagation off
 void _peopleMoveRotate__FP13tagPeopleWork(tagPeopleWork* work) {
     GSvec rotation;
     f32 diff;
+    f32 speed;
     f32 original;
     f32 second;
     f32 first;
     f32 rateStep;
     f32 signedStep;
-    f32 frame;
     peopleBiosGetRot(work, &rotation);
     rotation.param2 = adjustPIPI__Ff(rotation.param2);
     work->targetRotation = adjustPIPI__Ff(work->targetRotation);
@@ -1994,13 +1996,14 @@ void _peopleMoveRotate__FP13tagPeopleWork(tagPeopleWork* work) {
         if (work->unknown0E) {
             diff = adjustPIPI__Ff(_peopleGetDiffAngleFixForNeck__FffP13tagPeopleWork(work->targetRotation, rotation.param2, work));
             rateStep = 0.03f * work->rotationRate;
-            first = (f32)fabs(_peopleGetDiffAngleFixForNeck__FffP13tagPeopleWork(work->initialRotation, rotation.param2, work));
-            second = (f32)fabs(_peopleGetDiffAngleFixForNeck__FffP13tagPeopleWork(work->targetRotation, rotation.param2, work));
-            work->rotationProgress = work->rotationProgress + (first < second ? rateStep : -rateStep);
+            first = fabsf(_peopleGetDiffAngleFixForNeck__FffP13tagPeopleWork(work->initialRotation, rotation.param2, work));
+            second = fabsf(_peopleGetDiffAngleFixForNeck__FffP13tagPeopleWork(work->targetRotation, rotation.param2, work));
+            f32 increment = first < second ? rateStep : -rateStep;
+            work->rotationProgress += increment;
             if (work->rotationProgress < rateStep) work->rotationProgress = rateStep;
             _peopleRegisterChestPart__FP13tagPeopleWork(work);
-            frame = 30.0f * (f32)timeGetLastFrameTime() / (f32)GSgfxVideoGetVsyncRate();
-            if (work->rotationProgress * peopleViewerGetPlaySpeedRate(work) * frame > second) {
+            if (work->rotationProgress * peopleViewerGetPlaySpeedRate(work) *
+                    (30.0f * (f32)timeGetLastFrameTime() / (f32)GSgfxVideoGetVsyncRate()) > second) {
                 rotation.param2 = work->targetRotation;
                 work->unknown0E = 0;
                 work->rotationProgress = 0.0f;
@@ -2010,9 +2013,9 @@ void _peopleMoveRotate__FP13tagPeopleWork(tagPeopleWork* work) {
             } else {
                 if (diff > 0.0f) signedStep = work->rotationProgress;
                 else signedStep = -work->rotationProgress;
-                frame = 30.0f * (f32)timeGetLastFrameTime() / (f32)GSgfxVideoGetVsyncRate();
-                rateStep = signedStep * (peopleViewerGetPlaySpeedRate(work) * frame);
-                rotation.param2 = rotation.param2 + rateStep;
+                signedStep *= peopleViewerGetPlaySpeedRate(work) *
+                              (30.0f * (f32)timeGetLastFrameTime() / (f32)GSgfxVideoGetVsyncRate());
+                rotation.param2 = rotation.param2 + signedStep;
             }
         }
     } else if (work->group == 0 && work->resource == 0x64) {
@@ -2020,11 +2023,14 @@ void _peopleMoveRotate__FP13tagPeopleWork(tagPeopleWork* work) {
             _peopleUnregisterChestPart__FP13tagPeopleWork(work);
         } else {
             if (rotation.param2 - work->targetRotation > 3.2986722f) rotation.param2 = rotation.param2 - 6.2831855f;
-            else if (work->targetRotation - rotation.param2 > 3.2986722f) rotation.param2 = rotation.param2 + 6.2831855f;
-            f32 speed = (work->targetRotation - rotation.param2) / (10.0f * (2.3f - work->rotationRate));
+            else if (work->targetRotation - rotation.param2 > 3.2986722f) rotation.param2 += 6.2831855f;
+            f32 target = work->targetRotation;
+            f32 current = rotation.param2;
+            speed = (target - current) / (10.0f * (2.3f - work->rotationRate));
             _peopleRegisterChestPart__FP13tagPeopleWork(work);
-            frame = 30.0f * (f32)timeGetLastFrameTime() / (f32)GSgfxVideoGetVsyncRate();
-            rotation.param2 = speed * peopleViewerGetPlaySpeedRate(work) * frame + rotation.param2;
+            rotation.param2 = speed * peopleViewerGetPlaySpeedRate(work) *
+                                  (30.0f * (f32)timeGetLastFrameTime() / (f32)GSgfxVideoGetVsyncRate()) +
+                              rotation.param2;
         }
     }
     if (work->attachIndex < 0) {
@@ -2035,6 +2041,7 @@ void _peopleMoveRotate__FP13tagPeopleWork(tagPeopleWork* work) {
         peopleBiosSetRot(work, &rotation);
     }
 }
+#pragma pop
 void peopleUpdateShadow() {
     tagPeopleWork* work;
     s32 index = peopleBiosGetMaxNum();
@@ -2582,8 +2589,12 @@ extern "C" {
 u32 getFlags__13tagPeopleWorkCFv(tagPeopleWork*);
 bool GScolsys2HitCollision(GSvec*,GSvec*,f32,GSvec*);
 #pragma auto_inline reset
+#pragma push
+#pragma opt_propagation off
 void _peopleUpdateNeck__FP13tagPeopleWorkf(tagPeopleWork* work,f32 limit) {
     PeopleNeckInfo info;
+    f32 left;
+    f32 right;
     f32 pitch;
     f32 frame=30.0f*_getLastFrameSec__Fv();
     if(!work)return;
@@ -2639,11 +2650,13 @@ void _peopleUpdateNeck__FP13tagPeopleWorkf(tagPeopleWork* work,f32 limit) {
                 break;
             }
             if (peopleBiosCheckFlag(work, 2)) {
-                f32 left = info.left;
-                f32 right = info.right;
+                left = info.left;
+                right = info.right;
                 if (yaw < left) yaw = left;
                 else if (yaw > right) yaw = right;
-                if ((f32)fabs(work->neckTargetRotation.param2 - left) < 0.001f) yaw = yaw;
+                f32 previous = work->neckTargetRotation.param2;
+                // The comparison survives in retail even though both paths keep the clamped yaw.
+                if ((f32)fabs(previous - left) < 0.001f) yaw = yaw;
                 work->neckTargetRotation.param2 = yaw;
                 work->neckTargetRotation.param1 = pitch;
                 break;
@@ -2685,14 +2698,18 @@ void _peopleUpdateNeck__FP13tagPeopleWorkf(tagPeopleWork* work,f32 limit) {
             else step=work->neckMaxStep;
         }
         step*=frame*peopleViewerGetPlaySpeedRate(work);
-        f32 pitchStep=step*pitchDelta/distance;
-        f32 yawStep=step*yawDelta/distance;
-        if(fabsf(pitchDelta)<fabsf(pitchStep))work->neckRotation.param1=work->neckTargetRotation.param1;
+        f32 scaledPitch = step * pitchDelta;
+        f32 pitchStep = scaledPitch / distance;
+        f32 yawStep = step * yawDelta / distance;
+        f32 pitchMagnitude = fabsf(pitchDelta);
+        if (pitchMagnitude < fabsf(pitchStep)) work->neckRotation.param1 = work->neckTargetRotation.param1;
         else work->neckRotation.param1+=pitchStep;
         if(fabsf(yawDelta)<fabsf(yawStep))work->neckRotation.param2=work->neckTargetRotation.param2;
         else work->neckRotation.param2+=yawStep;
     }
 }
+#pragma pop
+
 #pragma auto_inline off
 }
 
