@@ -1,6 +1,7 @@
 // Needs extra cflags: -opt nopeephole
 extern "C" {
 #include <dolphin/types.h>
+#include <libc/stddef.h>
 #include <dolphin/os/OSFastCast.h>
 }
 
@@ -474,6 +475,32 @@ static inline void vecLineVertex(s16 x,s16 y,u32 color) {
     ((GSvec2*)((u8*)lList+lList[0]*sizeof(GSvec2)+0x804))->y=__OSs16tof32(&y);
     ++lList[0];
 }
+
+// Keeping the index in SBscan and the byte cursor here preserves MWCC register allocation.
+static inline void vecDrawScanline(SBRow* points, s16 y, s32& pointIndex) {
+    u32* color;
+    VEC_GRAPH_DATA* styleData;
+    VecGradient** gradient;
+    u8* pair;
+    s16 right;
+    if (points->count % 2 == 0) {
+        pair = (u8*)points;
+        gradient = &points->data.gradient;
+        styleData = &points->data;
+        color = &points->data.color;
+        for (pointIndex = 0; pointIndex < points->count; pair += 2 * sizeof(s16), pointIndex += 2) {
+            right = ((s16*)(pair + offsetof(SBRow, pts)))[1];
+            s16 left = ((s16*)(pair + offsetof(SBRow, pts)))[0];
+            if (*gradient) {
+                gradientline(left, right, y, styleData);
+            } else {
+                vecLineVertex(left, y, *color);
+                vecLineVertex(right, y, *color);
+            }
+        }
+    }
+}
+
 static void SBscan() {
     u32* bits;
     u32 styleIndex;
@@ -508,21 +535,7 @@ static void SBscan() {
         }
         for (styleIndex = 0; styleIndex < data->styleCount; ++styleIndex) {
             SBRow* points = &lPoint[styleIndex];
-            if (points->count % 2 == 0) {
-                VecGradient** gradient = &points->data.gradient;
-                VEC_GRAPH_DATA* styleData = &points->data;
-                u32* color = &points->data.color;
-                for (pointIndex = 0; pointIndex < points->count; pointIndex += 2) {
-                    s16 right = points->pts[pointIndex + 1];
-                    s16 left = points->pts[pointIndex];
-                    if (*gradient) {
-                        gradientline(left, right, y, styleData);
-                    } else {
-                        vecLineVertex(left, y, *color);
-                        vecLineVertex(right, y, *color);
-                    }
-                }
-            }
+            vecDrawScanline(points, y, pointIndex);
         }
     }
     vecFlushLines();
