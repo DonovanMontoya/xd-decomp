@@ -3122,89 +3122,133 @@ s32 _fightTrainerAiSortFirstSelectPokemonArySubSelect__FP13FIGHT_TRAINERP4HeroPP
     return count;
 }
 
-void fightTrainerAiSortFirstSelectPokemonAry(FIGHT_TRAINER *trainer,Hero *hero,Pokemon **out,u16 count,u16 aceCount) {
-    AiFightPokemonRecord first,second;
+void fightTrainerAiSortFirstSelectPokemonAry(FIGHT_TRAINER *trainer, Hero *hero, Pokemon **out, u16 count, u16 aceCount) {
+    u16 selected;
+    AiFightPokemonRecord first, second;
     Pokemon *candidates[6];
     u8 flags[6];
-    s32 ai=fightTrainerDB_GetAiDataId(fightTrainer_GetFightTrainerDataId(trainer));
-    u8 hasCombo=0;
-    u8 comboCount=0;
-    FightPokemon *firstFight=fightTrainer_GetFightPokemonPtr(trainer,0);
-    if(firstFight){
-        FightPokemon *secondFight=fightTrainer_GetFightPokemonPtr(trainer,1);
-        if(secondFight){
+    u16 i;
+    s32 ai = fightTrainerDB_GetAiDataId(fightTrainer_GetFightTrainerDataId(trainer));
+    u8 hasCombo = 0;
+    FightPokemon *firstFight;
+    u8 comboCount = 0;
+    firstFight = fightTrainer_GetFightPokemonPtr(trainer, 0);
+    if (firstFight) {
+        FightPokemon *secondFight = fightTrainer_GetFightPokemonPtr(trainer, 1);
+        if (secondFight) {
             first = *(AiFightPokemonRecord*)firstFight;
             second = *(AiFightPokemonRecord*)secondFight;
-            for(u16 i=0;i<count;i++)out[i]=0;
-            for(u16 i=0;i<6;i++)flags[i]=0;
-            u16 selected=0;
-            u16 limit=1;
-            if(fightTrainerAiDB_GetPokemonDataOrderAceBossFlag(ai)!=1)limit=aceCount;
-            void *deck=getDeckTrainerObj__11DeckTrainerFUl(fightTrainer_GetFightTrainerDataId(trainer));
-            for(u16 i=0;i<4;i++)if(getComboID__11DeckTrainerCFUc(deck,(u8)i)!=0){hasCombo=1;break;}
-            if(fightTrainerAiDB_GetPokemonSelectRandomFlag(ai)==1){
-                while(1){
-                    if(selected>=count)break;
-                    u32 available=_fightTrainerAiSortFirstSelectPokemonArySubSelect__FP13FIGHT_TRAINERP4HeroPP7PokemonUsUcPP7Pokemon(trainer,hero,out,(u8)count,0,candidates);
-                    if(!(u16)available)break;
-                    out[selected]=candidates[(u16)(HSD_Rand()%(u16)available)];
-                    fightPokemonCreate(trainer,firstFight,out[selected],fightFloorGetFightPokemonEntryCntInc(0));
-                    flags[selected]=fightTrainerAiGetFightPokemonKeyPlayerFlag(trainer,firstFight);
+            for (i = 0; i < count; i++) out[i] = 0;
+            selected = 0;
+            for (i = 0; i < 6; i++) flags[i] = 0;
+            u8 order = fightTrainerAiDB_GetPokemonDataOrderAceBossFlag(ai);
+            u16 limit = 1;
+            if (order != 1) limit = aceCount;
+            void *deck = getDeckTrainerObj__11DeckTrainerFUl(fightTrainer_GetFightTrainerDataId(trainer));
+            for (i = 0; i < 4; i++) {
+                if (getComboID__11DeckTrainerCFUc(deck, (u8)i) != 0) {
+                    hasCombo = 1;
+                    break;
+                }
+            }
+            if (fightTrainerAiDB_GetPokemonSelectRandomFlag(ai) == 1) {
+                while (1) {
+                    if (selected >= count) break;
+                    u32 available =
+                        _fightTrainerAiSortFirstSelectPokemonArySubSelect__FP13FIGHT_TRAINERP4HeroPP7PokemonUsUcPP7Pokemon(
+                            trainer, hero, out, (u8)count, 0, candidates);
+                    if (!(u16)available) break;
+                    out[selected] = candidates[(u16)(HSD_Rand() % (u16)available)];
+                    fightPokemonCreate(trainer, firstFight, out[selected], fightFloorGetFightPokemonEntryCntInc(0));
+                    flags[selected] = fightTrainerAiGetFightPokemonKeyPlayerFlag(trainer, firstFight);
                     selected++;
                 }
-            }else{
-                if(hasCombo==1){comboCount=fightTrainerAi_SelComboPartner(candidates,out,_fightTrainerAiSortFirstSelectPokemonArySubSelect__FP13FIGHT_TRAINERP4HeroPP7PokemonUsUcPP7Pokemon(trainer,hero,out,(u8)count,0,candidates),trainer);selected=comboCount;}
-                u16 aceIndex=0;
-                while(1){
-                    if(aceIndex>=limit)break;
-                    u32 available=_fightTrainerAiSortFirstSelectPokemonArySubSelect__FP13FIGHT_TRAINERP4HeroPP7PokemonUsUcPP7Pokemon(trainer,hero,out,(u8)count,1,candidates);
-                    if(!(u16)available)break;
-                    u16 randomIndex=HSD_Rand()%(u16)available;
-                    flags[selected]=2;out[selected]=candidates[randomIndex];
+            } else {
+                if (hasCombo == 1) {
+                    u32 available =
+                        _fightTrainerAiSortFirstSelectPokemonArySubSelect__FP13FIGHT_TRAINERP4HeroPP7PokemonUsUcPP7Pokemon(
+                            trainer, hero, out, count, 0, candidates);
+                    comboCount = fightTrainerAi_SelComboPartner(candidates, out, available, trainer);
+                    selected = comboCount;
+                }
+                u16 aceIndex = 0;
+                while (1) {
+                    if (aceIndex >= limit) break;
+                    u32 available =
+                        _fightTrainerAiSortFirstSelectPokemonArySubSelect__FP13FIGHT_TRAINERP4HeroPP7PokemonUsUcPP7Pokemon(
+                            trainer, hero, out, count, 1, candidates);
+                    if (!(u16)available) break;
+                    u16 randomIndex = HSD_Rand() % (u16)available;
+                    out[selected] = candidates[randomIndex];
+                    flags[selected] = 2;
                     selected++;
                     aceIndex++;
                 }
-                u16 bossIndex=0;
-                while(1){
-                    if(bossIndex>=limit)break;
-                    u32 available=_fightTrainerAiSortFirstSelectPokemonArySubSelect__FP13FIGHT_TRAINERP4HeroPP7PokemonUsUcPP7Pokemon(trainer,hero,out,(u8)count,2,candidates);
-                    if(!(u16)available)break;
-                    u16 randomIndex=HSD_Rand()%(u16)available;
-                    flags[selected]=3;out[selected]=candidates[randomIndex];
+                u16 bossIndex = 0;
+                while (1) {
+                    if (bossIndex >= limit) break;
+                    u32 available =
+                        _fightTrainerAiSortFirstSelectPokemonArySubSelect__FP13FIGHT_TRAINERP4HeroPP7PokemonUsUcPP7Pokemon(
+                            trainer, hero, out, count, 2, candidates);
+                    if (!(u16)available) break;
+                    u16 randomIndex = HSD_Rand() % (u16)available;
+                    out[selected] = candidates[randomIndex];
+                    flags[selected] = 3;
                     selected++;
                     bossIndex++;
                 }
-                while(1){
-                    if(selected>=count)break;
-                    u32 available=_fightTrainerAiSortFirstSelectPokemonArySubSelect__FP13FIGHT_TRAINERP4HeroPP7PokemonUsUcPP7Pokemon(trainer,hero,out,(u8)count,3,candidates);
-                    if(!(u16)available)break;
-                    out[selected]=candidates[(u16)(HSD_Rand()%(u16)available)];
-                    fightPokemonCreate(trainer,firstFight,out[selected],fightFloorGetFightPokemonEntryCntInc(0));
-                    flags[selected]=fightTrainerAiGetFightPokemonKeyPlayerFlag(trainer,firstFight);
+                while (1) {
+                    if (selected >= count) break;
+                    u32 available =
+                        _fightTrainerAiSortFirstSelectPokemonArySubSelect__FP13FIGHT_TRAINERP4HeroPP7PokemonUsUcPP7Pokemon(
+                            trainer, hero, out, count, 3, candidates);
+                    if (!(u16)available) break;
+                    out[selected] = candidates[(u16)(HSD_Rand() % (u16)available)];
+                    fightPokemonCreate(trainer, firstFight, out[selected], fightFloorGetFightPokemonEntryCntInc(0));
+                    flags[selected] = fightTrainerAiGetFightPokemonKeyPlayerFlag(trainer, firstFight);
                     selected++;
                 }
-                while(1){
-                    if(selected>=count)break;
-                    u32 available=_fightTrainerAiSortFirstSelectPokemonArySubSelect__FP13FIGHT_TRAINERP4HeroPP7PokemonUsUcPP7Pokemon(trainer,hero,out,(u8)count,0,candidates);
-                    if(!(u16)available)break;
-                    out[selected]=candidates[(u16)(HSD_Rand()%(u16)available)];
-                    fightPokemonCreate(trainer,firstFight,out[selected],fightFloorGetFightPokemonEntryCntInc(0));
-                    flags[selected]=fightTrainerAiGetFightPokemonKeyPlayerFlag(trainer,firstFight);
-                    if(flags[selected]==2)flags[selected]=3;
+                while (1) {
+                    if (selected >= count) break;
+                    u32 available =
+                        _fightTrainerAiSortFirstSelectPokemonArySubSelect__FP13FIGHT_TRAINERP4HeroPP7PokemonUsUcPP7Pokemon(
+                            trainer, hero, out, count, 0, candidates);
+                    if (!(u16)available) break;
+                    out[selected] = candidates[(u16)(HSD_Rand() % (u16)available)];
+                    fightPokemonCreate(trainer, firstFight, out[selected], fightFloorGetFightPokemonEntryCntInc(0));
+                    flags[selected] = fightTrainerAiGetFightPokemonKeyPlayerFlag(trainer, firstFight);
+                    if (flags[selected] == 2) flags[selected] = 3;
                     selected++;
                 }
             }
-            if(fightTrainerAiDB_GetPokemonSelectRandomFlag(ai)!=1){
-                if(fightTrainerAiDB_GetPokemonDataOrderOutFlag(ai)==1){
-                    for(u16 i=0;i<count;i++)if(out[i]){
-                        for(u16 j=i+1;j<count;j++)if(out[j]){
-                            u16 data=pokemon_GetFightTrainerPokemonDataId(out[i]);
-                            if(data>pokemon_GetFightTrainerPokemonDataId(out[j])){Pokemon *old=out[i];out[i]=out[j];u8 flag=flags[i];flags[i]=flags[j];out[j]=old;flags[j]=flag;}
+            if (fightTrainerAiDB_GetPokemonSelectRandomFlag(ai) != 1) {
+                if (fightTrainerAiDB_GetPokemonDataOrderOutFlag(ai) == 1) {
+                    for (i = 0; i < count; i++) if (out[i]) {
+                        for (u16 j = i + 1; j < count; j++) if (out[j]) {
+                            u16 data = pokemon_GetFightTrainerPokemonDataId(out[i]);
+                            u16 otherData = pokemon_GetFightTrainerPokemonDataId(out[j]);
+                            if (data > otherData) {
+                                Pokemon *old = out[i];
+                                out[i] = out[j];
+                                u8 flag = flags[i];
+                                flags[i] = flags[j];
+                                out[j] = old;
+                                flags[j] = flag;
+                            }
                         }
                     }
-                }else{
-                    for(u16 i=comboCount;i<count;i++)if(out[i]){
-                        for(u16 j=i+1;j<count;j++)if(out[j]&&flags[i]!=2&&flags[j]==2){Pokemon *old=out[i];u8 flag=flags[i];flags[i]=flags[j];out[i]=out[j];out[j]=old;flags[j]=flag;}
+                } else {
+                    for (i = comboCount; i < count; i++) if (out[i]) {
+                        for (u16 j = i + 1; j < count; j++) {
+                            if (out[j] && flags[i] != 2 && flags[j] == 2) {
+                                Pokemon *old = out[i];
+                                out[i] = out[j];
+                                out[j] = old;
+                                u8 flag = flags[i];
+                                flags[i] = flags[j];
+                                flags[j] = flag;
+                            }
+                        }
                     }
                 }
             }
@@ -3306,101 +3350,176 @@ void fightAi_CreateAllWazaValid(FIGHT_TRAINER *trainer,FightOutPokemon **attacke
     }
 }
 
-void fightAi_CheckDoFightActionStroke(FIGHT_TRAINER *trainer){
-    u8 bestScore=0;
-    u8 fightType=fightFloor_GetFightType(0);
-    u8 actionCount=0;
-    if(trainer){
-        u8 stroke=fightTrainerAiDB_GetStrokeValue(fightTrainerDB_GetAiDataId(fightTrainer_GetFightTrainerDataId(trainer)));
-        if(stroke){
+void fightAi_CheckDoFightActionStroke(FIGHT_TRAINER *trainer) {
+    const u8 *combination;
+    AiWazaCandidate *entry;
+    u8 probability;
+    AiWazaCandidate *other;
+    u8 j;
+    u8 i;
+    u8 row;
+
+    u8 bestScore = 0;
+    u32 fightType = fightFloor_GetFightType(0);
+    u8 actionCount = 0;
+    if (trainer) {
+        u8 stroke = fightTrainerAiDB_GetStrokeValue(
+            fightTrainerDB_GetAiDataId(fightTrainer_GetFightTrainerDataId(trainer)));
+        if (stroke) {
             AiWazaCandidate best;
             fightAi_InitAllWazaValidSub(&best);
-            for(u8 i=0;i<63;i++){
-                AiWazaCandidate *first=&ai_allwaza_valid_tbl[i];
-                for(u8 j=i+1;j<64;j++){
-                    AiWazaCandidate *second=&ai_allwaza_valid_tbl[j];
-                    if(first->combination<second->combination){
-                        fightAi_CopyAllWazaValidTable(&best,first);
-                        fightAi_CopyAllWazaValidTable(first,second);
-                        fightAi_CopyAllWazaValidTable(second,&best);
+            for (row = 0; row < 63; row++) {
+                j = row + 1;
+                entry = &ai_allwaza_valid_tbl[row];
+                combination = &entry->combination;
+                for (; j < 64; j++) {
+                    other = &ai_allwaza_valid_tbl[j];
+                    if (*combination < other->combination) {
+                        fightAi_CopyAllWazaValidTable(&best, entry);
+                        fightAi_CopyAllWazaValidTable(entry, other);
+                        fightAi_CopyAllWazaValidTable(other, &best);
                     }
                 }
             }
+
             fightAi_InitAllWazaValidSub(&best);
-            for(u8 i=0;i<64;i++){
-                u8 present=0,probability=0;
-                AiWazaCandidate *entry=&ai_allwaza_valid_tbl[i];
-                for(u8 j=0;j<2;j++)if(entry->attackers[j]){present++;probability+=entry->probability[j];}
-                if(present==ai_allwaza_valid_work.count)probability=(s32)probability/(s32)ai_allwaza_valid_work.count;
-                FightActionBuff *first=fightOutPokemon_GetFightActionBuffPtr(entry->attackers[0]);
-                if(first){
-                    FightActionBuff *second=fightOutPokemon_GetFightActionBuffPtr(entry->attackers[1]);
-                    if(second && fightActionCheckValid(first)!=1 && fightActionCheckValid(second)!=1 && entry->result[0]==3 && entry->result[1]==3 && _fightAi_CheckDoFightActionStrokeCheckIgnoreWaza__FUs(entry->moves[0])==0 && _fightAi_CheckDoFightActionStrokeCheckIgnoreWaza__FUs(entry->moves[1])==0){
-                        s32 total=probability+stroke;
-                        if(total>=100 && bestScore<total){fightAi_CopyAllWazaValidTable(&best,entry);bestScore=total;}
+            for (i = 0; i < 64; i++) {
+                u8 present = 0;
+                probability = 0;
+                entry = &ai_allwaza_valid_tbl[i];
+                for (j = 0; j < 2; j++) {
+                    if (entry->attackers[j]) {
+                        present++;
+                        probability += entry->probability[j];
+                    }
+                }
+                if (present == ai_allwaza_valid_work.count) {
+                    probability = (s32)probability / (s32)ai_allwaza_valid_work.count;
+                }
+                FightActionBuff *first = fightOutPokemon_GetFightActionBuffPtr(entry->attackers[0]);
+                if (first) {
+                    FightActionBuff *second = fightOutPokemon_GetFightActionBuffPtr(entry->attackers[1]);
+                    if (second &&
+                        fightActionCheckValid(first) != 1 &&
+                        fightActionCheckValid(second) != 1 &&
+                        entry->result[0] == 3 &&
+                        entry->result[1] == 3 &&
+                        _fightAi_CheckDoFightActionStrokeCheckIgnoreWaza__FUs(entry->moves[0]) == 0 &&
+                        _fightAi_CheckDoFightActionStrokeCheckIgnoreWaza__FUs(entry->moves[1]) == 0) {
+                        s32 total = probability + stroke;
+                        if (total >= 100 && bestScore < total) {
+                            fightAi_CopyAllWazaValidTable(&best, entry);
+                            bestScore = total;
+                        }
                     }
                 }
             }
-            if(best.attackers[0] && best.moves[0] && best.moves[0]!=0x176 && best.moves[0]!=0x163){
+            if (best.attackers[0] && best.moves[0] && best.moves[0] != 0x176 && best.moves[0] != 0x163) {
                 FightOutPokemon *target;
-                switch(best.eligible[0]){
-                case 0:target=fightTargetGetPtr(0xF,best.attackers[0],fightType);break;
-                case 1:target=fightTargetGetPtr(0x10,best.attackers[0],fightType);break;
-                default:target=fightTargetGetPtr(0xF,best.attackers[0],fightType);break;
+                switch (best.eligible[0]) {
+                case 0:
+                    target = fightTargetGetPtr(0xF, best.attackers[0], fightType);
+                    break;
+                case 1:
+                    target = fightTargetGetPtr(0x10, best.attackers[0], fightType);
+                    break;
+                default:
+                    target = fightTargetGetPtr(0xF, best.attackers[0], fightType);
+                    break;
                 }
-                u32 relative=fightTargetGetTragetPtrToRelativeHostSideFightTargetId(target,fightType);
-                fightOutPokemonCreateFightActionAttackWaza(best.attackers[0],0,0x13,0,fight_action_data_waza,best.moves[0],relative,best.slots[0],0);
+                u32 relative = fightTargetGetTragetPtrToRelativeHostSideFightTargetId(target, fightType);
+                fightOutPokemonCreateFightActionAttackWaza(best.attackers[0], 0, 0x13, 0, fight_action_data_waza,
+                                                          best.moves[0], relative, best.slots[0], 0);
                 actionCount++;
             }
-            if(best.attackers[1] && best.moves[1] && best.moves[1]!=0x176 && best.moves[1]!=0x163){
+            if (best.attackers[1] && best.moves[1] && best.moves[1] != 0x176 && best.moves[1] != 0x163) {
                 FightOutPokemon *target;
-                switch(best.eligible[1]){
-                case 0:target=fightTargetGetPtr(0xF,best.attackers[1],fightType);break;
-                case 1:target=fightTargetGetPtr(0x10,best.attackers[1],fightType);break;
-                default:target=fightTargetGetPtr(0xF,best.attackers[1],fightType);break;
+                switch (best.eligible[1]) {
+                case 0:
+                    target = fightTargetGetPtr(0xF, best.attackers[1], fightType);
+                    break;
+                case 1:
+                    target = fightTargetGetPtr(0x10, best.attackers[1], fightType);
+                    break;
+                default:
+                    target = fightTargetGetPtr(0xF, best.attackers[1], fightType);
+                    break;
                 }
-                u32 relative=fightTargetGetTragetPtrToRelativeHostSideFightTargetId(target,fightType);
-                fightOutPokemonCreateFightActionAttackWaza(best.attackers[1],0,0x13,0,fight_action_data_waza,best.moves[1],relative,best.slots[1],0);
+                u32 relative = fightTargetGetTragetPtrToRelativeHostSideFightTargetId(target, fightType);
+                fightOutPokemonCreateFightActionAttackWaza(best.attackers[1], 0, 0x13, 0, fight_action_data_waza,
+                                                          best.moves[1], relative, best.slots[1], 0);
                 actionCount++;
             }
-            if(actionCount==0){
+
+            if (actionCount == 0) {
                 fightAi_InitAllWazaValidSub(&best);
-                for(u8 i=0;i<64;i++){
-                    u8 present=0,probability=0;
-                    AiWazaCandidate *entry=&ai_allwaza_valid_tbl[i];
-                    for(u8 j=0;j<2;j++)if(entry->attackers[j]){present++;probability+=entry->probability[j];}
-                    if(present==ai_allwaza_valid_work.count)probability=(s32)probability/(s32)ai_allwaza_valid_work.count;
-                    FightActionBuff *first=fightOutPokemon_GetFightActionBuffPtr(entry->attackers[0]);
-                    if(first){
-                        FightActionBuff *second=fightOutPokemon_GetFightActionBuffPtr(entry->attackers[1]);
-                        if(second && fightActionCheckValid(first)!=1 && fightActionCheckValid(second)!=1 && (entry->result[0]==3 || entry->result[1]==3) && _fightAi_CheckDoFightActionStrokeCheckIgnoreWaza__FUs(entry->moves[0])==0 && _fightAi_CheckDoFightActionStrokeCheckIgnoreWaza__FUs(entry->moves[1])==0 && probability+stroke>=100){
-                            fightAi_CopyAllWazaValidTable(&best,entry);
-            if(best.attackers[0] && best.moves[0] && best.moves[0]!=0x176 && best.moves[0]!=0x163){
-                FightOutPokemon *target;
-                switch(best.eligible[0]){
-                case 0:target=fightTargetGetPtr(0xF,best.attackers[0],fightType);break;
-                case 1:target=fightTargetGetPtr(0x10,best.attackers[0],fightType);break;
-                default:target=fightTargetGetPtr(0xF,best.attackers[0],fightType);break;
-                }
-                u32 relative=fightTargetGetTragetPtrToRelativeHostSideFightTargetId(target,fightType);
-                fightOutPokemonCreateFightActionAttackWaza(best.attackers[0],0,0x13,0,fight_action_data_waza,best.moves[0],relative,best.slots[0],0);
-                actionCount++;
-            }
-            if(best.attackers[1] && best.moves[1] && best.moves[1]!=0x176 && best.moves[1]!=0x163){
-                FightOutPokemon *target;
-                switch(best.eligible[1]){
-                case 0:target=fightTargetGetPtr(0xF,best.attackers[1],fightType);break;
-                case 1:target=fightTargetGetPtr(0x10,best.attackers[1],fightType);break;
-                default:target=fightTargetGetPtr(0xF,best.attackers[1],fightType);break;
-                }
-                u32 relative=fightTargetGetTragetPtrToRelativeHostSideFightTargetId(target,fightType);
-                fightOutPokemonCreateFightActionAttackWaza(best.attackers[1],0,0x13,0,fight_action_data_waza,best.moves[1],relative,best.slots[1],0);
-                actionCount++;
-            }
+                actionCount = 0;
+                for (i = 0; i < 64; i++) {
+                    u8 present = 0;
+                    probability = 0;
+                    entry = &ai_allwaza_valid_tbl[i];
+                    for (j = 0; j < 2; j++) {
+                        if (entry->attackers[j]) {
+                            present++;
+                            probability += entry->probability[j];
+                        }
+                    }
+                    if (present == ai_allwaza_valid_work.count) {
+                        probability = (s32)probability / (s32)ai_allwaza_valid_work.count;
+                    }
+                    FightActionBuff *first = fightOutPokemon_GetFightActionBuffPtr(entry->attackers[0]);
+                    if (first) {
+                        FightActionBuff *second = fightOutPokemon_GetFightActionBuffPtr(entry->attackers[1]);
+                        if (second &&
+                            fightActionCheckValid(first) != 1 &&
+                            fightActionCheckValid(second) != 1 &&
+                            (entry->result[0] == 3 || entry->result[1] == 3) &&
+                            _fightAi_CheckDoFightActionStrokeCheckIgnoreWaza__FUs(entry->moves[0]) == 0 &&
+                            _fightAi_CheckDoFightActionStrokeCheckIgnoreWaza__FUs(entry->moves[1]) == 0 &&
+                            probability + stroke >= 100) {
+                            fightAi_CopyAllWazaValidTable(&best, entry);
+                            if (best.attackers[0] && best.moves[0] && best.moves[0] != 0x176 && best.moves[0] != 0x163) {
+                                FightOutPokemon *target;
+                                switch (best.eligible[0]) {
+                                case 0:
+                                    target = fightTargetGetPtr(0xF, best.attackers[0], fightType);
+                                    break;
+                                case 1:
+                                    target = fightTargetGetPtr(0x10, best.attackers[0], fightType);
+                                    break;
+                                default:
+                                    target = fightTargetGetPtr(0xF, best.attackers[0], fightType);
+                                    break;
+                                }
+                                u32 relative = fightTargetGetTragetPtrToRelativeHostSideFightTargetId(target, fightType);
+                                fightOutPokemonCreateFightActionAttackWaza(best.attackers[0], 0, 0x13, 0, fight_action_data_waza,
+                                                                          best.moves[0], relative, best.slots[0], 0);
+                                actionCount++;
+                            }
+                            if (best.attackers[1] && best.moves[1] && best.moves[1] != 0x176 && best.moves[1] != 0x163) {
+                                FightOutPokemon *target;
+                                switch (best.eligible[1]) {
+                                case 0:
+                                    target = fightTargetGetPtr(0xF, best.attackers[1], fightType);
+                                    break;
+                                case 1:
+                                    target = fightTargetGetPtr(0x10, best.attackers[1], fightType);
+                                    break;
+                                default:
+                                    target = fightTargetGetPtr(0xF, best.attackers[1], fightType);
+                                    break;
+                                }
+                                u32 relative = fightTargetGetTragetPtrToRelativeHostSideFightTargetId(target, fightType);
+                                fightOutPokemonCreateFightActionAttackWaza(best.attackers[1], 0, 0x13, 0, fight_action_data_waza,
+                                                                          best.moves[1], relative, best.slots[1], 0);
+                                actionCount++;
+                            }
                             break;
                         }
                     }
                 }
+                // Retail tests the fallback count even though both paths return.
+                if (actionCount == 0) return;
             }
         }
     }
