@@ -49,54 +49,71 @@ static inline void writeScaledVertexColor(tagGScol4ub* out, u8 red, u8 green, u8
     out->a = opacity;
 }
 
-void GsShapeObject::SetVertexColorAlpha(int mode,int shape,f32 alpha,bool) {
-    void* array=vertexArrays[1];
-    if(!array) return;
+void GsShapeObject::SetVertexColorAlpha(int mode, int shape, f32 alpha, bool) {
+    void* array = vertexArrays[1];
+    if (!array) return;
     int column;
     int row;
     int columns;
     int rows;
     const tagGScol4ub* colors;
     tagGScol4ub* out;
-    columns=entry->segmentsU+1;
-    rows=entry->segmentsV+1;
-    colors=entry->colors;
-    out=(tagGScol4ub*)array;
-    if(mode==0) {
-        if(shape!=5) {
-            u8 value=255.0f*alpha;
-            for(row=0;row<rows;row++) {
-                for(column=0;column<columns;column++) {
-                    out->r=colors->r; out->g=colors->g; out->b=colors->b; out->a=value;
-                    colors++; out++;
+    columns = entry->segmentsU + 1;
+    rows = entry->segmentsV + 1;
+    colors = entry->colors;
+    out = (tagGScol4ub*)array;
+    if (mode == 0) {
+        if (shape != 5) {
+            u8 value = 255.0f * alpha;
+            for (row = 0; row < rows; row++) {
+                for (column = 0; column < columns; column++) {
+                    out->r = colors->r;
+                    out->g = colors->g;
+                    out->b = colors->b;
+                    out->a = value;
+                    colors++;
+                    out++;
                 }
             }
             return;
         }
-        for(row=0;row<rows;row++) {
-            for(column=0;column<columns;column++) {
-                out->r=colors->r*alpha; out->g=colors->g*alpha; out->b=colors->b*alpha; out->a=255;
-                colors++; out++;
+        for (row = 0; row < rows; row++) {
+            for (column = 0; column < columns; column++) {
+                const tagGScol4ub& src = *colors++;
+                tagGScol4ub& dst = *out++;
+                u8 red = src.r;
+                dst.r = red * alpha;
+                u8 green = src.g;
+                dst.g = green * alpha;
+                u8 blue = src.b;
+                dst.b = blue * alpha;
+                dst.a = 255;
             }
         }
         return;
     }
-    if(shape!=5) {
-        for(row=0;row<rows;row++) {
-            for(column=0;column<columns;column++) {
-                out->r=colors->r; out->g=colors->g; out->b=colors->b; out->a=colors->a*alpha;
-                colors++; out++;
+    if (shape != 5) {
+        for (row = 0; row < rows; row++) {
+            for (column = 0; column < columns; column++) {
+                const tagGScol4ub& src = *colors++;
+                tagGScol4ub& dst = *out++;
+                dst.r = src.r;
+                dst.g = src.g;
+                dst.b = src.b;
+                dst.a = src.a * alpha;
             }
         }
         return;
     }
-    for(row=0;row<rows;row++) {
-        for(column=0;column<columns;column++) {
+    for (row = 0; row < rows; row++) {
+        for (column = 0; column < columns; column++) {
             writeScaledVertexColor(out, colors->r, colors->g, colors->b, colors->a, alpha);
-            colors++; out++;
+            colors++;
+            out++;
         }
     }
 }
+
 void GsShapeObject::SetVertexColorGradation(u8 axis,const tagGScol4ub* colors,int shape,f32 alpha,bool) {
     int column;
     int columns;
