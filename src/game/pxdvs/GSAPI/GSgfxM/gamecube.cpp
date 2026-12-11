@@ -2052,33 +2052,37 @@ void GSgfx_GCWriteCopyDisp(GCCopyDisplayInfo* info, void* destination, u32 color
 }
 
 u8 *GSgfx_GCWriteCopyFilterDirect(u8 *destination, u8 antialias, const u8 samples[12][2], u8 verticalFilter, const u8 filter[7]) {
-    if (antialias == 0) samples = _gcDefaultAASample;
-    if (verticalFilter == 0) filter = _gcDefaultVFilt;
     GCAASampleRegister sample;
     GCCopyFilterRegister coefficients;
-    for (s32 i = 0; i < 4; ++i) {
-        const u8 (*group)[2] = samples + i * 3;
+    s32 offset, i;
+    u8* next;
+    const u8* positions = reinterpret_cast<const u8*>(samples);
+    if (!antialias) positions = reinterpret_cast<const u8*>(_gcDefaultAASample);
+    if (!verticalFilter) filter = _gcDefaultVFilt;
+    for (offset = 0, i = 0; i < 4; offset += 6, ++i) {
+        const u8* group = positions + offset;
         sample.fields.address = i + 1;
-        sample.fields.sample0 = group[0][0];
-        sample.fields.sample1 = group[0][1];
-        sample.fields.sample2 = group[1][0];
-        sample.fields.sample3 = group[1][0];
-        sample.fields.sample4 = group[2][0];
-        sample.fields.sample5 = group[2][0];
-        destination = GCAppendBP(destination, &sample);
+        sample.fields.sample0 = group[0];
+        sample.fields.sample2 = group[2];
+        sample.fields.sample4 = group[4];
+        sample.fields.sample1 = group[1];
+        sample.fields.sample3 = group[2];
+        sample.fields.sample5 = group[4];
+        next = GCAppendBP(destination, &sample);
+        destination = next;
     }
-    coefficients.fields.address = 0x53;
     coefficients.fields.coefficient0 = filter[0];
+    coefficients.fields.address = 0x53;
     coefficients.fields.coefficient1 = filter[1];
     coefficients.fields.coefficient2 = filter[2];
     coefficients.fields.coefficient3 = filter[3];
-    destination = GCAppendBP(destination, &coefficients);
-    coefficients.fields.address = 0x54;
+    next = GCAppendBP(next, &coefficients);
     coefficients.fields.coefficient0 = filter[4];
+    coefficients.fields.address = 0x54;
     coefficients.fields.coefficient1 = filter[5];
     coefficients.fields.coefficient2 = filter[6];
     coefficients.fields.coefficient3 = 0;
-    return GCAppendBP(destination, &coefficients);
+    return GCAppendBP(next, &coefficients);
 }
 
 u8* GSgfx_GCWriteCopyDispDirect(u8* output, GCCopyDisplayInfo* info, void* destination, u32 colorUpdate, u32 alphaUpdate, u32 depthUpdate) {
@@ -2140,11 +2144,11 @@ u8* GSgfx_GCWriteCopyDispDirect(u8* output, GCCopyDisplayInfo* info, void* desti
     scale.copyScale.scale = scaleValue;
     size.copyRectangle.x = info->width - 1;
     control.copyControl.frameToField = (u8)info->frameToField;
-    control.copyControl.clear = info->clear;
     source.copyRectangle.y = info->y;
     size.copyRectangle.y = info->height - 1;
     stride.copyStride.stride = (u16)((s32)info->stride >> 4);
     address.tlutSource.source = reinterpret_cast<u32>(destination) >> 5;
+    control.copyControl.clear = info->clear;
     if (scale.copyScale.scale == 256) control.copyControl.scale = 0;
     else control.copyControl.scale = 1;
     GCAppendBP(output + 15, &scale);
