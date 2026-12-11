@@ -41,12 +41,12 @@ static inline bool _tokenPassed(u16 token, u16 gpu) {
 }
 
 static inline bool _tokenIsCleared(u16 token) {
-    u16 sync;
+    s16 sync;
     if (_tokenPassed(token, _tokenLastGPU)) {
         return true;
     }
     sync = GXReadDrawSync();
-    if (sync >= _tokenMaximum) {
+    if ((u16)sync >= _tokenMaximum) {
         return false;
     }
     if (_tokenPassed(token, sync)) {
@@ -106,9 +106,8 @@ void GSgfxTokenWaitForClearAndReset(u16* tokenPtr) {
 }
 
 void GSgfxTokenIfClearedReset(u16* tokenPtr) {
-    s16 token = *tokenPtr;
-    u16 timer = token;
-    if (timer == 0) {
+    u16 token = *tokenPtr;
+    if (token == 0) {
         return;
     }
     if (_tokenCleared(token) == true) {
