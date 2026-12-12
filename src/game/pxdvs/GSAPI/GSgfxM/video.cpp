@@ -229,7 +229,7 @@ void* GSgfxVideoFindFreeXFB__Fb(bool wait) {
 u8 GSgfxVideoGetXFBCount() { return _videoState.count; }
 u8 GSgfxVideoGetLockFrameActive() { return _videoState.lockActive; }
 s32 GSgfxVideoGetLockFrameRate() { return _videoState.lockRate; }
-void GSgfxVideoSetLockFrameActive(u8 active) { _videoState.lockActive=active; }
+void GSgfxVideoSetLockFrameActive(bool active) { _videoState.lockActive=active; }
 void GSgfxVideoSetLockFrameRate(s32 rate) { if(_videoState.lockRate!=rate) { _videoState.lockRate=rate;_videoState.lockCount=_videoState.lockRate; } }
 void GSgfxVideoSetFilter(u8 *filter) { VideoState *state=&_videoState; if(!filter) { memcpy(state->mode.filter,_videoDefaultFilter,7);return; } memcpy(state->mode.filter,filter,7); }
 void GSgfxVideoGetClearColor(GXColor *color) { VideoState *state=&_videoState; u8 r=state->color.r; u8 g=state->color.g; u8 b=state->color.b; u8 a=state->color.a; color->r=r;color->g=g;color->b=b;color->a=a; }

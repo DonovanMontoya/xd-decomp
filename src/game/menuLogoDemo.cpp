@@ -100,7 +100,7 @@ void* memcpy(void*, const void*, u32);
 extern f32 mtxIdent[3][4];
 u8 GSgfxVideoGetVsyncRate(void);
 f32 GSgfxVideoGetLastRenderTime(void);
-void GSgfxVideoSetFilter(void*);
+void GSgfxVideoSetFilter(u8*);
 void GSgfxVideoSetMode(s32, s32, s32, s32, s32);
 void GSinputReadEnd(void);
 void GSinputReadStart(void);

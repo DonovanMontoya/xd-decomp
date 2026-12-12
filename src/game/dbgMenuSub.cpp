@@ -17,7 +17,7 @@ u32 GSfloorGetCurrent(void);
 s32 GSgfxPerfbarGetRenderMode(void);
 void GSgfxPerfbarSetRenderMode(s32);
 u8 GSgfxVideoGetLockFrameActive(void);
-void GSgfxVideoSetFilter(DbgScreenFilter*);
+void GSgfxVideoSetFilter(u8*);
 void GSgfxVideoSetLockFrameActive(bool);
 void GSgfxVideoSetLockFrameRate(s32);
 void GSgfxVideoSetMode(s32, s32, s32, s32, s32);
@@ -414,35 +414,35 @@ s32 dbgMenuFrameLockToggle(void) {
 s32 dbgMenuScreenFilterOff(void) {
     const DbgScreenFilter filter = {{0, 0, 0x15, 0x16, 0x15, 0, 0}};
     DbgScreenFilter copy = filter;
-    GSgfxVideoSetFilter(&copy);
+    GSgfxVideoSetFilter(copy.v);
     return 0;
 }
 
 s32 dbgMenuScreenFilterDefault(void) {
     const DbgScreenFilter filter = {{0x08, 0x08, 0x0A, 0x0C, 0x0A, 0x08, 0x08}};
     DbgScreenFilter copy = filter;
-    GSgfxVideoSetFilter(&copy);
+    GSgfxVideoSetFilter(copy.v);
     return 0;
 }
 
 s32 dbgMenuScreenFilterLow(void) {
     const DbgScreenFilter filter = {{0x04, 0x06, 0x0E, 0x10, 0x0E, 0x06, 0x04}};
     DbgScreenFilter copy = filter;
-    GSgfxVideoSetFilter(&copy);
+    GSgfxVideoSetFilter(copy.v);
     return 0;
 }
 
 s32 dbgMenuScreenFilterMed(void) {
     const DbgScreenFilter filter = {{9, 9, 9, 10, 9, 9, 9}};
     DbgScreenFilter copy = filter;
-    GSgfxVideoSetFilter(&copy);
+    GSgfxVideoSetFilter(copy.v);
     return 0;
 }
 
 s32 dbgMenuScreenFilterHi(void) {
     const DbgScreenFilter filter = {{0x0D, 0x09, 0x07, 0x06, 0x07, 0x09, 0x0D}};
     DbgScreenFilter copy = filter;
-    GSgfxVideoSetFilter(&copy);
+    GSgfxVideoSetFilter(copy.v);
     return 0;
 }
 

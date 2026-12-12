@@ -573,7 +573,7 @@ extern "C" {
 
 
 u16 HSD_Rand();
-void GSgfxVideoSetLockFrameRate(u32);
+void GSgfxVideoSetLockFrameRate(s32);
 void GSmodelSetShadowFlags(void *,u32);
 void GSmodelSetShadowLight(void *,void *);
 void GSmodelSetShadowSurface(void *,u32,void **);
