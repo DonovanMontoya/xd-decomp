@@ -1185,16 +1185,26 @@ void FlashMenu::ParsePlaceObject2Sub(_PLACEOBJECT2* object) {
 }
 
 void FlashMenu::ParseDefineShapeSub(_DEFINESHAPE* shape) {
+    s32 gradient;
+    s32 stopCount;
+    VecFillStyle* fill;
+    s32 fillCount;
+    s32 fillIndex;
     VecFillStyle* fills;
-    s32 fillCount=shape->fills.count;
-    if(header->relocated==0 && field1E!=0) {fills=(VecFillStyle*)((u32)shape+(u32)shape->fills.styles);shape->fills.styles=fills;}
-    else fills=shape->fills.styles;
-    VecFillStyle* fill=fills;
-    s32 gradient=fills->type&0x10;
-    for(s32 i=0;i<fillCount;fill++,i++) {
-        if(gradient) {
-            s32 count=fill->gradient.count;
-            for(s32 j=0;j<count;j++) {}
+
+    fillCount = shape->fills.count;
+    if (header->relocated == 0 && field1E != 0) {
+        fills = (VecFillStyle*)((u32)shape + (u32)shape->fills.styles);
+        shape->fills.styles = fills;
+    } else {
+        fills = shape->fills.styles;
+    }
+    fill = fills;
+    gradient = fills->type & 0x10;
+    for (fillIndex = 0; fillIndex < fillCount; ++fill, ++fillIndex) {
+        if (gradient) {
+            stopCount = fill->gradient.count;
+            for (s32 j = 0; j < stopCount; ++j) {}
         }
     }
     s32 lineCount=shape->lines.count;
@@ -1222,8 +1232,9 @@ void FlashMenu::ParseDefineShapeSub(_DEFINESHAPE* shape) {
                 s32 fillsRemaining = change->fills.count;
                 if (header->relocated == 0 && field1E != 0)
                     change->fills.styles = (VecFillStyle*)((u32)shape + (u32)change->fills.styles);
-                while (fillsRemaining > 0) {
-                    --fillsRemaining;
+                fill = change->fills.styles;
+                for (s32 remaining = fillsRemaining; remaining > 0; --remaining) {
+                    ++fill;
                 }
                 s32 count = change->lines.count;
                 if (header->relocated == 0 && field1E != 0)
