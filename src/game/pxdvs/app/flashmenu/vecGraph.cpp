@@ -372,75 +372,104 @@ void GSprimDraw2DLineListC(const GSvec2*,u32,const GXColor*);
 static void calcVecRect(VEC_RECT*,VEC_GRAPH_DATA*,long);
 static void gradientline(s16,s16,s16,VEC_GRAPH_DATA*);
 
-static inline void vecTogglePoint(s16 x,s16 y,u32* row,VEC_GRAPH_DATA* data) {
-    if(x<0)x=0;
-    if(x>=640)x=639;
-    if(y>=0 && y<480) {
-        u32* bits=row+x/8;
-        if(data->fill[0]) {
-            u32 mask=bit_value[data->shift[0]+(x%8)*4];
-            if(*bits&mask)*bits^=mask;else *bits|=mask;
+static inline void vecTogglePoint(s16 x, s16 y, u32* row, VEC_GRAPH_DATA* data, bool calculateRow = false) {
+    if (x < 0)
+        x = 0;
+    if (x >= 640)
+        x = 639;
+    s32 rowIndex = y;
+    if (rowIndex >= 0 && rowIndex < 480) {
+        u32* bits = (calculateRow ? (u32*)(scanline_buffer + rowIndex * 0x140) : row) + x / 8;
+        if (data->fill[0]) {
+            u32 mask = bit_value[data->shift[0] + (x % 8) * 4];
+            if (*bits & mask)
+                *bits ^= mask;
+            else
+                *bits |= mask;
         }
-        if(data->fill[1]) {
-            u32 mask=bit_value[data->shift[1]+(x%8)*4];
-            if(*bits&mask)*bits^=mask;else *bits|=mask;
+        if (data->fill[1]) {
+            u32 mask = bit_value[data->shift[1] + (x % 8) * 4];
+            if (*bits & mask)
+                *bits ^= mask;
+            else
+                *bits |= mask;
         }
-        if(debugstep==0)printf("x = %3d\t\ty = %3d\n",x,y);
+        if (debugstep == 0)
+            printf("x = %3d\t\ty = %3d\n", x, y);
     }
 }
 
-static void SBline(GSvec2* first,GSvec2* second) {
-    s16 previousY=-1;
-    if(debugstep==0x77F)return;
-    if(first->y<second->y) {
-        vecRect.x0=__OSf32tos16(first->x);vecRect.y0=__OSf32tos16(first->y);
-        vecRect.x1=__OSf32tos16(second->x);vecRect.y1=__OSf32tos16(second->y);
-    }else if(first->y>second->y) {
-        vecRect.x0=__OSf32tos16(second->x);vecRect.y0=__OSf32tos16(second->y);
-        vecRect.x1=__OSf32tos16(first->x);vecRect.y1=__OSf32tos16(first->y);
-    }else return;
-    vecRect.dy=vecRect.y1-vecRect.y0;
-    if(vecRect.dy==0)return;
-    s16 direction=vecRect.x1>vecRect.x0?1:-1;
-    s16 width=vecRect.x1>vecRect.x0?vecRect.x1-vecRect.x0:vecRect.x0-vecRect.x1;
-    vecRect.dx=width;
-    s16 x=vecRect.x0,y=vecRect.y0;
-    vecRect.twiceX=width*2;vecRect.twiceY=vecRect.dy*2;
-    if(vecRect.dx==0) {
-        for(s16 i=0;i<vecRect.dy;++i) {
-            s32 row=y++;
-            vecTogglePoint(x,row,(u32*)(scanline_buffer+row*0x140),(VEC_GRAPH_DATA*)gVecDat);
+static void SBline(GSvec2* first, GSvec2* second) {
+    s16 error;
+    s16 i;
+    u32* row;
+    s16 x;
+    s16 y;
+    s16 previousY = -1;
+    if (debugstep == 0x77F)
+        return;
+    if (first->y < second->y) {
+        vecRect.x0 = __OSf32tos16(first->x);
+        vecRect.y0 = __OSf32tos16(first->y);
+        vecRect.x1 = __OSf32tos16(second->x);
+        vecRect.y1 = __OSf32tos16(second->y);
+    } else if (first->y > second->y) {
+        vecRect.x0 = __OSf32tos16(second->x);
+        vecRect.y0 = __OSf32tos16(second->y);
+        vecRect.x1 = __OSf32tos16(first->x);
+        vecRect.y1 = __OSf32tos16(first->y);
+    } else
+        return;
+    vecRect.dy = vecRect.y1 - vecRect.y0;
+    if (vecRect.dy == 0)
+        return;
+    s16 direction = vecRect.x1 > vecRect.x0 ? 1 : -1;
+    s16 width = vecRect.x1 > vecRect.x0 ? vecRect.x1 - vecRect.x0 : vecRect.x0 - vecRect.x1;
+    vecRect.dx = width;
+    x = vecRect.x0;
+    y = vecRect.y0;
+    vecRect.twiceX = width * 2;
+    vecRect.twiceY = vecRect.dy * 2;
+    if (vecRect.dx == 0) {
+        for (s16 step = 0; step < vecRect.dy; ++step) {
+            vecTogglePoint(x, y++, 0, (VEC_GRAPH_DATA*)gVecDat, true);
         }
         return;
     }
-    if(vecRect.dy<2) {
-        vecTogglePoint(x,y,(u32*)(scanline_buffer+y*0x140),(VEC_GRAPH_DATA*)gVecDat);
+    if (vecRect.dy < 2) {
+        vecTogglePoint(x, y, 0, (VEC_GRAPH_DATA*)gVecDat, true);
         return;
     }
-    if(vecRect.dx>=vecRect.dy) {
-        s16 error=-width;
-        u32* row=(u32*)(scanline_buffer+y*0x140);
-        for(s16 i=0;i<=vecRect.dx;++i) {
-            if(y==vecRect.y1)return;
-            if(previousY!=y) {
-                vecTogglePoint(x,y,row,(VEC_GRAPH_DATA*)gVecDat);
-                previousY=y;
+    if (vecRect.dx >= vecRect.dy) {
+        error = -width;
+        row = (u32*)(scanline_buffer + y * 0x140);
+        for (i = 0; i <= vecRect.dx; ++i) {
+            if (y == vecRect.y1)
+                return;
+            if (previousY != y) {
+                vecTogglePoint(x, y, row, (VEC_GRAPH_DATA*)gVecDat);
+                previousY = y;
             }
-            x+=direction;
-            error+=vecRect.twiceY;
-            if(error>=0) {
-                row+=0x50;++y;
-                error-=vecRect.twiceX;
+            x += direction;
+            error += vecRect.twiceY;
+            if (error >= 0) {
+                row += 0x50;
+                ++y;
+                error -= vecRect.twiceX;
             }
         }
-    }else {
-        s16 error=-vecRect.dy;
-        u32* row=(u32*)(scanline_buffer+y*0x140);
-        for(s16 i=0;i<vecRect.dy;++i) {
-            vecTogglePoint(x,y,row,(VEC_GRAPH_DATA*)gVecDat);
-            row+=0x50;++y;
-            error+=vecRect.twiceX;
-            if(error>=0) {x+=direction;error-=vecRect.twiceY;}
+    } else {
+        error = -vecRect.dy;
+        row = (u32*)(scanline_buffer + y * 0x140);
+        for (i = 0; i < vecRect.dy; ++i) {
+            vecTogglePoint(x, y, row, (VEC_GRAPH_DATA*)gVecDat);
+            row += 0x50;
+            ++y;
+            error += vecRect.twiceX;
+            if (error >= 0) {
+                x += direction;
+                error -= vecRect.twiceY;
+            }
         }
     }
 }
