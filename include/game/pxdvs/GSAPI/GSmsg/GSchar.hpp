@@ -9,6 +9,7 @@ s32 GScharCmp(const u16*, const u16*);
 s32 GScharMakeFromSJIS(u16*, char*);
 u32 GSmsgGetCharLength(const u16*);
 u16* GSmsgGetGSchar(u32);
+u16* GSmsgMakeGScharStr(u16* destination, s32 capacity, u32 identifier);
 s32 GSmsgIsCheck(u32);
 s32 GSmsgSetCtrlFunc(void*);
 }
