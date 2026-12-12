@@ -115,6 +115,12 @@ s32 fn_8010B208(const MsgBundle* bundle) {
     return 1;
 }
 #pragma dont_inline off
+static inline bool _msgLanguageMatches(MsgBundle* bank) {
+    s32 language = pokecoloGetLanguage();
+    s32 country = fn_8010B208(bank);
+    return country == language;
+}
+
 static inline u16* _msgFindText(u32 key, MsgBundle** outBank)
 {
     if (!key) return 0;
@@ -131,11 +137,7 @@ static inline u16* _msgFindText(u32 key, MsgBundle** outBank)
     group = key >> 20;
     sub = key & 0xFFFFF;
     for (; bank != 0; bank = bank->next) {
-        if (key < 60000) {
-            s32 language = pokecoloGetLanguage();
-            s32 country = fn_8010B208(bank);
-            if (country != language) continue;
-        }
+        if (key < 60000 && !_msgLanguageMatches(bank)) continue;
         if (bank->group == group) {
             entries = bank->entries;
             lo = 0;
@@ -165,6 +167,44 @@ static inline u16* _msgFindText(u32 key, MsgBundle** outBank)
 done:
     return result;
 }
+
+// The rectangle pass resolves nested messages without returning a bundle.
+// MWCC assigns the group before the entry ID in this inlined search.
+static inline u16* _msgFindRectText(u32 key)
+{
+    if (!key) return 0;
+    MsgBundle* bank;
+    MsgDirectoryEntry* entries;
+    u32 lo;
+    u32 hi;
+    u32 mid;
+    u32 k;
+    bank = _pMw->bundles;
+    u32 group = key >> 20;
+    u32 sub = key & 0xFFFFF;
+    for (; bank != 0; bank = bank->next) {
+        if (key < 60000 && !_msgLanguageMatches(bank)) continue;
+        if (bank->group == group) {
+            entries = bank->entries;
+            lo = 0;
+            hi = bank->count;
+            while (lo < hi) {
+                mid = (lo + hi) >> 1;
+                k = entries[mid].identifier;
+                if (k == sub) {
+                    return (u16*)((u8*)bank + entries[mid].textOffset);
+                }
+                if (k < sub) {
+                    lo = mid + 1;
+                } else {
+                    hi = mid;
+                }
+            }
+        }
+    }
+    return 0;
+}
+
 u16* GSmsgGetGSchar(u32 identifier) { return _msgFindText(identifier, 0); }
 u32 GSmsgGetLength(u32 identifier) {
     if (!identifier) return 0;
@@ -677,7 +717,7 @@ static inline u32 _msgNextByte(MsgTask* task) {
     task->textCursor = (const u16*)(cursor + 1);
     return *cursor;
 }
-static inline u8 _msgCallCtrlFunc(MsgTask* task, u32 code)
+static inline u8 _msgCallCtrlFunc(MsgTask* task, u32 code, bool measuringRect = false)
 {
     MsgControl* controls = _pMw->controls;
     if (!controls) return 0;
@@ -697,7 +737,7 @@ static inline u8 _msgCallCtrlFunc(MsgTask* task, u32 code)
                 text = (const u16*)result;
                 break;
             case 2:
-                text = GSmsgGetGSchar(result);
+                text = measuringRect ? _msgFindRectText(result) : GSmsgGetGSchar(result);
                 break;
             }
             if ((s8)task->textDepth >= 3) {
@@ -720,6 +760,10 @@ static inline void _msgInitTask(MsgTask* task, const u16* text) {
     task->textBase = text;
     task->textCursor = text;
 }
+
+// Inline control dispatch so each caller retains only its own lookup.
+#pragma push
+#pragma inline_max_size(800)
 u32 _msgGetSize(const u16* text) {
     if (!text) { GSlogWrite("_msgGetSize() failed.\n"); return 0; }
     static MsgTask Task;
@@ -1169,7 +1213,7 @@ extern "C" u32 GSmsgGetRect(u32 identifier) {
                 task->cursorX += task->glyphWidth;
                 if (width < task->cursorX) width = task->cursorX;
             }
-            _msgCallCtrlFunc(task, command);
+            _msgCallCtrlFunc(task, command, true);
             if (quote && task->cursorX == task->originX) task->cursorX += (s32)task->glyphWidth;
         } else {
             if (task->rubyState == 2) continue;
@@ -1242,3 +1286,5 @@ extern "C" u16* GSmsgMakeGScharStr(u16* destination, s32 capacity, u32 identifie
     *(u16*)output = 0;
     return destination;
 }
+
+#pragma pop
