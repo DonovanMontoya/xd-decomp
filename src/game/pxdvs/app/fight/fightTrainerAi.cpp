@@ -2043,9 +2043,11 @@ void fightTrainerAiSortFirstSelectPokemonAry(FIGHT_TRAINER *trainer, Hero *hero,
                         _fightTrainerAiSortFirstSelectPokemonArySubSelect__FP13FIGHT_TRAINERP4HeroPP7PokemonUsUcPP7Pokemon(
                             trainer, hero, out, count, 2, candidates);
                     if (!available) break;
-                    u16 randomIndex = HSD_Rand() % available;
-                    out[selected] = candidates[randomIndex];
-                    flags[selected] = 3;
+                    s32 roll = HSD_Rand();
+                    u32 slot = selected;
+                    u16 randomIndex = roll % available;
+                    out[slot] = candidates[randomIndex];
+                    flags[slot] = 3;
                     selected++;
                     bossIndex++;
                 }
