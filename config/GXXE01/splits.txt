@@ -37,7 +37,7 @@ game/dbgMenuFlag.cpp:
 	.rodata     start:0x802EA040 end:0x802EA06D
 	.bss        start:0x80420640 end:0x804206C0
 	.sdata      start:0x804E7E38 end:0x804E7E3C
-	.sdata2     start:0x804EBDC8 end:0x804EBDD8
+	.sdata2     start:0x804EBDC8 end:0x804EBDD2
 
 game/dbgMenuPokemon.cpp:
 	.text       start:0x80008998 end:0x8000AD7C
@@ -50,7 +50,7 @@ game/dbgMenuPokemon.cpp:
 game/dbgMenuHero.cpp:
 	.text       start:0x8000AD7C end:0x8000B15C
 	.bss        start:0x804206C0 end:0x80420784
-	.sdata      start:0x804E7E40 end:0x804E7E48
+	.sdata      start:0x804E7E40 end:0x804E7E41
 
 game/dbgMenuFloor.cpp:
 	.text       start:0x8000B15C end:0x8000B344
@@ -256,7 +256,7 @@ game/floorRead.cpp:
 	.text       start:0x8002D8C0 end:0x8002F1F0
 	.text       start:0x8002F1F0 end:0x8002F308
 	.ctors      start:0x802E9F84 end:0x802E9F88
-	.rodata     start:0x802EA898 end:0x802EA8A8
+	.rodata     start:0x802EA898 end:0x802EA8A3
 	.bss        start:0x804290D0 end:0x80429170
 	.sbss       start:0x804EA790 end:0x804EA791
 
@@ -298,7 +298,7 @@ game/menuSaveLoad.cpp:
 
 game/menuPda.cpp:
 	.text       start:0x80038104 end:0x8003AA1C
-	.rodata     start:0x802EAA18 end:0x802EAA58
+	.rodata     start:0x802EAA18 end:0x802EAA51
 	.data       start:0x8032E508 end:0x8032E544
 	.bss        start:0x80429900 end:0x80429978
 	.sdata      start:0x804E7F00 end:0x804E7F28
@@ -341,7 +341,7 @@ game/menuColosseumBattle.cpp:
 	.rodata     start:0x802EAA70 end:0x802EAAD4
 	.data       start:0x8032EA68 end:0x8032EADC
 	.bss        start:0x804299F8 end:0x80434FF0
-	.sdata      start:0x804E7F38 end:0x804E7F40
+	.sdata      start:0x804E7F38 end:0x804E7F39
 	.sbss       start:0x804EA818 end:0x804EA828
 	.sdata2     start:0x804EC380 end:0x804EC3A4
 
@@ -370,7 +370,7 @@ game/menuCB_Common.cpp:
 
 game/menuCB_Debug.cpp:
 	.text       start:0x8004A090 end:0x8004A0A8
-	.sdata      start:0x804E7F50 end:0x804E7F58
+	.sdata      start:0x804E7F50 end:0x804E7F51
 
 game/menuCB_ItemList.cpp:
 	.text       start:0x8004A0A8 end:0x8004A0A8
@@ -428,7 +428,7 @@ game/menuPdaMemoXD.cpp:
 	.text       start:0x800531DC end:0x80055428
 	.rodata     start:0x802EB0E0 end:0x802EB148
 	.bss        start:0x804354F8 end:0x80435510
-	.sbss       start:0x804EA858 end:0x804EA868
+	.sbss       start:0x804EA858 end:0x804EA861
 	.sdata2     start:0x804EC438 end:0x804EC4A4
 
 game/menuPdaMemoListXD.cpp:
@@ -464,9 +464,9 @@ game/menuScript.cpp:
 	.text       start:0x8005CC74 end:0x8005F524
 	.rodata     start:0x802EB230 end:0x802EB320
 	.data       start:0x803C2418 end:0x803C2594
-	.bss        start:0x80435528 end:0x80435570
+	.bss        start:0x80435528 end:0x8043556A
 	.sdata      start:0x804E7FA8 end:0x804E7FB0
-	.sbss       start:0x804EA8D8 end:0x804EA8F0
+	.sbss       start:0x804EA8D8 end:0x804EA8EE
 	.sdata2     start:0x804EC560 end:0x804EC578
 
 game/menuReliveMeter.cpp:
@@ -480,14 +480,14 @@ game/menuShop.cpp:
 	.rodata     start:0x802EB320 end:0x802EB330
 	.data       start:0x803C2598 end:0x803C25DC
 	.sdata      start:0x804E7FB8 end:0x804E7FC0
-	.sbss       start:0x804EA8F8 end:0x804EA928
+	.sbss       start:0x804EA8F8 end:0x804EA921
 	.sdata2     start:0x804EC588 end:0x804EC5C0
 	.sbss2      start:0x804EFCC0 end:0x804EFCC8
 
 game/menuPocketCologne.cpp:
 	.text       start:0x80063560 end:0x80063D1C
 	.rodata     start:0x802EB330 end:0x802EB350
-	.sbss       start:0x804EA928 end:0x804EA938
+	.sbss       start:0x804EA928 end:0x804EA931
 	.sdata2     start:0x804EC5C0 end:0x804EC5CC
 	.sbss2      start:0x804EFCC8 end:0x804EFCD0
 
@@ -515,7 +515,7 @@ game/menuInterrupt.cpp:
 
 game/dbgMenuSub.cpp:
 	.text       start:0x80066C48 end:0x80068264
-	.rodata     start:0x802EB350 end:0x802EB5C0
+	.rodata     start:0x802EB350 end:0x802EB5B9
 	.data       start:0x803C58A0 end:0x803C5960
 	.bss        start:0x804355A0 end:0x804355E0
 	.sbss       start:0x804EA950 end:0x804EA97D
@@ -631,7 +631,7 @@ game/menuPokemonChange.cpp:
 	.data       start:0x803CD1C0 end:0x803CD264
 	.bss        start:0x8043A318 end:0x8043B06C
 	.sdata      start:0x804E80A8 end:0x804E80B4
-	.sbss       start:0x804EAA10 end:0x804EAA18
+	.sbss       start:0x804EAA10 end:0x804EAA12
 	.sdata2     start:0x804EC8E8 end:0x804EC934
 
 game/menuWorldMapMoveDemo.cpp:
@@ -655,7 +655,7 @@ game/menuBattleDisk.cpp:
 	.ctors      start:0x802E9FA8 end:0x802E9FAC
 	.data       start:0x803CD3D0 end:0x803CD504
 	.bss        start:0x8043B070 end:0x8043C930
-	.sdata2     start:0x804EC960 end:0x804EC998
+	.sdata2     start:0x804EC960 end:0x804EC994
 
 game/menuItemXD.c:
 	.data       start:0x803CD508 end:0x803CE730
@@ -711,7 +711,7 @@ game/pxdvs/GSAPI/GSmemman/memOverride.cpp:
 
 game/pxdvs/GSAPI/GSmemman/OSAlloc.cpp:
 	.text       start:0x800A7CD8 end:0x800A8E7C
-	.rodata     start:0x802EBD60 end:0x802EC1A8
+	.rodata     start:0x802EBD60 end:0x802EC1A3
 	.sdata      start:0x804E80F8 end:0x804E80FC
 	.sbss       start:0x804EAA80 end:0x804EAA92
 
@@ -749,7 +749,7 @@ dolphin/os/OSAudioSystem.c:
 
 dolphin/os/OSCache.c:
 	.text       start:0x800AAC30 end:0x800AB2B4
-	.data       start:0x803D0AA0 end:0x803D0CD0
+	.data       start:0x803D0AA0 end:0x803D0CCA
 
 dolphin/os/OSContext.c:
 	.text       start:0x800AB2B4 end:0x800ABC80
@@ -763,8 +763,8 @@ dolphin/os/OSError.c:
 
 dolphin/os/OSExec.c:
 	.text       start:0x800AC200 end:0x800ACB60
-	.data       start:0x803D11C8 end:0x803D11D8
-	.sdata      start:0x804E8120 end:0x804E8128
+	.data       start:0x803D11C8 end:0x803D11D3
+	.sdata      start:0x804E8120 end:0x804E8123
 	.sbss       start:0x804EAAF8 end:0x804EAB00
 
 dolphin/os/OSFatal.c:
@@ -775,8 +775,8 @@ dolphin/os/OSFatal.c:
 
 dolphin/os/OSFont.c:
 	.text       start:0x800AD7F0 end:0x800AE37C
-	.data       start:0x803D11D8 end:0x803D1CE8
-	.sdata      start:0x804E8130 end:0x804E8138
+	.data       start:0x803D11D8 end:0x803D1CE2
+	.sdata      start:0x804E8130 end:0x804E8132
 	.sbss       start:0x804EAB00 end:0x804EAB10
 	.sdata2     start:0x804ECAE0 end:0x804ECAE8
 
@@ -828,7 +828,7 @@ dolphin/os/OSTime.c:
 
 dolphin/os/__start.c:
 	.init       start:0x80003100 end:0x80003400
-	.sbss       start:0x804EAB70 end:0x804EAB78
+	.sbss       start:0x804EAB70 end:0x804EAB71
 
 dolphin/os/__ppc_eabi_init.c:
 	.init       start:0x80003400 end:0x80003458
@@ -902,14 +902,14 @@ dolphin/dvd/fstload.c:
 	.text       start:0x800B8348 end:0x800B8588
 	.data       start:0x803D2550 end:0x803D25C0
 	.bss        start:0x8043E638 end:0x8043E6A8
-	.sdata      start:0x804E8178 end:0x804E8188
+	.sdata      start:0x804E8178 end:0x804E8183
 	.sbss       start:0x804EAC40 end:0x804EAC4C
 
 dolphin/vi/vi.c:
 	.text       start:0x800B8588 end:0x800BA75C
 	.data       start:0x803D25C0 end:0x803D29A4
 	.bss        start:0x8043E6A8 end:0x8043E7F0
-	.sdata      start:0x804E8188 end:0x804E8198
+	.sdata      start:0x804E8188 end:0x804E8191
 	.sbss       start:0x804EAC50 end:0x804EACB4
 
 dolphin/pad/Pad.c:
@@ -948,7 +948,7 @@ dolphin/dsp/dsp_debug.c:
 
 dolphin/dsp/dsp_task.c:
 	.text       start:0x800BEAC4 end:0x800BF348
-	.data       start:0x803D2B58 end:0x803D2C98
+	.data       start:0x803D2B58 end:0x803D2C93
 	.sbss       start:0x804EAD78 end:0x804EAD90
 
 dolphin/card/CARDBios.c:
@@ -1005,7 +1005,7 @@ dolphin/card/CARDStatEx.c:
 
 dolphin/card/CARDNet.c:
 	.text       start:0x800C5F58 end:0x800C6140
-	.sdata      start:0x804E81E8 end:0x804E81F0
+	.sdata      start:0x804E81E8 end:0x804E81EB
 
 dolphin/gx/GXInit.c:
 	.text       start:0x800C6140 end:0x800C74CC
@@ -1126,14 +1126,14 @@ runtime_libs/debugger/embedded/MetroTRK/Os/dolphin/usr_put.c:
 
 runtime_libs/debugger/embedded/MetroTRK/Portable/dispatch.c:
 	.text       start:0x800D4A4C end:0x800D4BC4
-	.rodata     start:0x802EC3D8 end:0x802EC418
+	.rodata     start:0x802EC3D8 end:0x802EC411
 	.data       start:0x803D4320 end:0x803D438C
 
 runtime_libs/debugger/embedded/MetroTRK/Portable/msghndlr.c:
 	.text       start:0x800D4BC4 end:0x800D5C34
 	.rodata     start:0x802EC418 end:0x802EC600
 	.data       start:0x803D4390 end:0x803D43C8
-	.bss        start:0x804413C0 end:0x804413C8
+	.bss        start:0x804413C0 end:0x804413C4
 
 runtime_libs/debugger/embedded/MetroTRK/Portable/support.c:
 	.text       start:0x800D5C34 end:0x800D6348
@@ -1256,7 +1256,7 @@ PowerPC_EABI_Support/MSL_C/MSL_Common/Src/alloc.c:
 	.text       start:0x800DAB0C end:0x800DAFC0
 	.rodata     start:0x802ECAA8 end:0x802ECAC0
 	.bss        start:0x804427B8 end:0x804427F0
-	.sbss       start:0x804EAE70 end:0x804EAE78
+	.sbss       start:0x804EAE70 end:0x804EAE71
 
 PowerPC_EABI_Support/MSL_C/MSL_Common/Src/errno.c:
 	.sbss       start:0x804EAE78 end:0x804EAE7C
@@ -1315,7 +1315,7 @@ PowerPC_EABI_Support/MSL_C/MSL_Common/Src/printf.c:
 	.text       start:0x800DF790 end:0x800E1890
 	.rodata     start:0x802ECBA8 end:0x802ECBD0
 	.data       start:0x803D4A40 end:0x803D4C6C
-	.sdata      start:0x804E82D8 end:0x804E82E0
+	.sdata      start:0x804E82D8 end:0x804E82DA
 	.sdata2     start:0x804ECD58 end:0x804ECD60
 
 PowerPC_EABI_Support/MSL_C/MSL_Common/Src/float.c:
@@ -1482,12 +1482,12 @@ dolphin/odenotstub/odenotstub.c:
 
 dolphin/OdemuExi2Lib/DebuggerDriver.c:
 	.text       start:0x800E7040 end:0x800E7AC0
-	.sdata      start:0x804E8318 end:0x804E8320
+	.sdata      start:0x804E8318 end:0x804E8319
 	.sbss       start:0x804EAE90 end:0x804EAEA8
 
 dolphin/exi/EXIBios.c:
 	.text       start:0x800E7AC0 end:0x800E949C
-	.data       start:0x803D4CB8 end:0x803D4DC8
+	.data       start:0x803D4CB8 end:0x803D4DC2
 	.bss        start:0x80442AF0 end:0x80442BB0
 	.sdata      start:0x804E8320 end:0x804E8328
 	.sbss       start:0x804EAEA8 end:0x804EAEAC
@@ -1498,14 +1498,14 @@ dolphin/exi/EXIUart.c:
 
 dolphin/si/SIBios.c:
 	.text       start:0x800E9A54 end:0x800EB2B4
-	.data       start:0x803D4DC8 end:0x803D4EE0
+	.data       start:0x803D4DC8 end:0x803D4ED9
 	.bss        start:0x80442BB0 end:0x80442DB0
 	.sdata      start:0x804E8328 end:0x804E8330
 	.sbss       start:0x804EAEC0 end:0x804EAECC
 
 dolphin/si/SISamplingRate.c:
 	.text       start:0x800EB2B4 end:0x800EB3BC
-	.data       start:0x803D4EE0 end:0x803D4F78
+	.data       start:0x803D4EE0 end:0x803D4F73
 	.sbss       start:0x804EAED0 end:0x804EAED4
 
 game/pxdvs/GSAPI/GScamera/GScamera.cpp:
@@ -1513,7 +1513,7 @@ game/pxdvs/GSAPI/GScamera/GScamera.cpp:
 	.rodata     start:0x802ECF50 end:0x802ECF6C
 	.bss        start:0x80442DB0 end:0x80442DF0
 	.sbss       start:0x804EAED8 end:0x804EAEEC
-	.sdata2     start:0x804ED2F0 end:0x804ED358
+	.sdata2     start:0x804ED2F0 end:0x804ED351
 
 game/pxdvs/GSAPI/GSlight/GSlight.cpp:
 	.text       start:0x800EDC50 end:0x800EEC3C
@@ -1565,13 +1565,13 @@ game/pxdvs/GSAPI/GSmath/GSvec.cpp:
 
 game/pxdvs/GSAPI/GSmodel/effects.cpp:
 	.text       start:0x800EFFCC end:0x800F0EE0
-	.data       start:0x803D5028 end:0x803D5040
+	.data       start:0x803D5028 end:0x803D5039
 	.sbss       start:0x804EAF00 end:0x804EAF01
 	.sdata2     start:0x804ED3D8 end:0x804ED3E8
 
 game/pxdvs/GSAPI/GSmodel/blend.cpp:
 	.text       start:0x800F0EE0 end:0x800F1BD0
-	.sdata2     start:0x804ED3E8 end:0x804ED400
+	.sdata2     start:0x804ED3E8 end:0x804ED3F9
 
 game/pxdvs/GSAPI/GSmodel/bound.cpp:
 	.text       start:0x800F1BD0 end:0x800F1E74
@@ -1581,7 +1581,7 @@ game/pxdvs/GSAPI/GSmodel/bound.cpp:
 
 game/pxdvs/GSAPI/GSmodel/animation.cpp:
 	.text       start:0x800F1E74 end:0x800F6E30
-	.rodata     start:0x802ED068 end:0x802ED0A0
+	.rodata     start:0x802ED068 end:0x802ED099
 	.data       start:0x803D5058 end:0x803D507C
 	.sdata2     start:0x804ED408 end:0x804ED468
 
@@ -1593,7 +1593,7 @@ game/pxdvs/GSAPI/GSmodel/GSmodel.cpp:
 
 game/pxdvs/GSAPI/GSmodel/GSmodelExt.cpp:
 	.text       start:0x800F8998 end:0x800FB3A4
-	.rodata     start:0x802ED0C0 end:0x802ED0F8
+	.rodata     start:0x802ED0C0 end:0x802ED0F1
 	.sbss       start:0x804EAF20 end:0x804EAF21
 	.sdata2     start:0x804ED498 end:0x804ED4CC
 
@@ -1647,7 +1647,7 @@ game/pxdvs/GSAPI/GStexture/GStexture.cpp:
 
 game/pxdvs/GSAPI/GSthread/GSthread.cpp:
 	.text       start:0x8010315C end:0x80103F70
-	.rodata     start:0x802ED240 end:0x802ED2A0
+	.rodata     start:0x802ED240 end:0x802ED29A
 	.bss        start:0x80444A70 end:0x80444AF8
 	.sbss       start:0x804EAFC0 end:0x804EAFF4
 
@@ -1667,7 +1667,7 @@ game/pxdvs/GSAPI/GSmsg/GSmsg.cpp:
 	.text       start:0x80105FEC end:0x8010B458
 	.rodata     start:0x802ED348 end:0x802F2E73
 	.data       start:0x803D5130 end:0x803D5190
-	.bss        start:0x80444D08 end:0x80445450
+	.bss        start:0x80444D08 end:0x8044544C
 	.sdata      start:0x804E8348 end:0x804E8350
 	.sbss       start:0x804EB010 end:0x804EB021
 	.sdata2     start:0x804ED5C8 end:0x804ED618
@@ -1715,7 +1715,7 @@ game/pxdvs/app/menu/menuFace.cpp:
 
 game/pxdvs/app/menu/menuFaceBios.cpp:
 	.text       start:0x80112114 end:0x801121E8
-	.rodata     start:0x802F2F00 end:0x802F2F20
+	.rodata     start:0x802F2F00 end:0x802F2F19
 	.data       start:0x803FC020 end:0x803FC034
 
 game/pxdvs/app/menu/menuModel.cpp:
@@ -1751,7 +1751,7 @@ game/pxdvs/app/menu/winMsg.cpp:
 	.text       start:0x80116BD4 end:0x80117614
 	.data       start:0x803FC070 end:0x803FC098
 	.sdata      start:0x804E8380 end:0x804E8384
-	.sbss       start:0x804EB0B8 end:0x804EB0C0
+	.sbss       start:0x804EB0B8 end:0x804EB0B9
 
 game/pxdvs/app/zokusei/zokusei.cpp:
 	.text       start:0x80117614 end:0x80117A5C
@@ -1920,7 +1920,7 @@ game/pxdvs/GSAPI/GSparticle/peBank.cpp:
 	.rodata     start:0x802F3718 end:0x802F3723
 	.data       start:0x803FC258 end:0x803FC274
 	.bss        start:0x804470A0 end:0x804470E8
-	.sbss       start:0x804EB180 end:0x804EB1A0
+	.sbss       start:0x804EB180 end:0x804EB199
 	.sdata2     start:0x804ED9F0 end:0x804EDA24
 
 game/pxdvs/GSAPI/GSparticle/peEmitter.cpp:
@@ -1992,7 +1992,7 @@ game/pxdvs/app/pokemon/pokemonTokuseiData.c:
 	.sdata      start:0x804E83B8 end:0x804E83BC
 
 game/pxdvs/app/pokemon/pokemonFriendFilterData.c:
-	.data       start:0x803FFFF8 end:0x80400018
+	.data       start:0x803FFFF8 end:0x80400013
 	.sdata      start:0x804E83C0 end:0x804E83C4
 
 game/pxdvs/app/pokemon/pokemonNakigoeData.c:
@@ -2010,7 +2010,7 @@ game/pxdvs/app/waza/wazaDB.cpp:
 
 game/pxdvs/app/pokemon/pokemon.cpp:
 	.text       start:0x8013E90C end:0x8014418C
-	.rodata     start:0x802F3728 end:0x802F37C0
+	.rodata     start:0x802F3728 end:0x802F37B9
 	.data       start:0x80403B00 end:0x80404418
 	.sdata2     start:0x804EDB48 end:0x804EDB80
 
@@ -2056,7 +2056,7 @@ game/pxdvs/app/hero/hero.cpp:
 	.rodata     start:0x802F37F0 end:0x802F37FD
 	.data       start:0x804045E8 end:0x804046D8
 	.bss        start:0x804479C0 end:0x804479EC
-	.sbss       start:0x804EB1C8 end:0x804EB1D8
+	.sbss       start:0x804EB1C8 end:0x804EB1D1
 	.sdata2     start:0x804EDBA0 end:0x804EDBB0
 
 game/pxdvs/app/hero/heroBios.cpp:
@@ -2284,7 +2284,7 @@ musyx/runtime/s_data.c:
 musyx/runtime/hw_dspctrl.c:
 	.text       start:0x801771DC end:0x8017A84C
 	.rodata     start:0x802F3B28 end:0x802F3B60
-	.data       start:0x80406B20 end:0x80408578
+	.data       start:0x80406B20 end:0x80408572
 	.bss        start:0x804696C8 end:0x80469DA8
 	.sbss       start:0x804EB410 end:0x804EB450
 
@@ -2296,7 +2296,7 @@ musyx/runtime/hw_volconv.c:
 musyx/runtime/snd3d.c:
 	.text       start:0x8017AF3C end:0x8017D260
 	.bss        start:0x80469DA8 end:0x8046AFF8
-	.sbss       start:0x804EB450 end:0x804EB470
+	.sbss       start:0x804EB450 end:0x804EB469
 	.sdata2     start:0x804EDE40 end:0x804EDE90
 
 musyx/runtime/snd_init.c:
@@ -2316,7 +2316,7 @@ musyx/runtime/snd_midictrl.c:
 musyx/runtime/snd_service.c:
 	.text       start:0x8017FAA4 end:0x8017FD78
 	.rodata     start:0x802F3C70 end:0x802F3C9C
-	.data       start:0x80408830 end:0x80409040
+	.data       start:0x80408830 end:0x80409030
 	.sdata      start:0x804E8448 end:0x804E844C
 	.sdata2     start:0x804EDEB0 end:0x804EDEB8
 
@@ -2329,17 +2329,17 @@ musyx/runtime/hardware.c:
 	.sdata2     start:0x804EDEB8 end:0x804EDEE0
 
 musyx/runtime/dsp_import.c:
-	.data       start:0x80409040 end:0x8040AF00
-	.sdata      start:0x804E8460 end:0x804E8468
+	.data       start:0x80409040 end:0x8040AF00 align:32
+	.sdata      start:0x804E8460 end:0x804E8462
 
 musyx/runtime/hw_aramdma.c:
 	.text       start:0x80180E58 end:0x80181BE0
-	.bss        start:0x80471E08 end:0x80472720
+	.bss        start:0x80471E08 end:0x80472710
 	.sbss       start:0x804EB480 end:0x804EB49C
 
 musyx/runtime/hw_dolphin.c:
 	.text       start:0x80181BE0 end:0x80182130
-	.bss        start:0x80472720 end:0x80474780
+	.bss        start:0x80472720 end:0x80474780 align:32
 	.sbss       start:0x804EB4A0 end:0x804EB4D0
 
 musyx/runtime/hw_memory.c:
@@ -2375,11 +2375,11 @@ game/pxdvs/GSAPI/GSsnd/sndStream.cpp:
 
 game/pxdvs/GSAPI/GSdvd/GSdvd.cpp:
 	.text       start:0x801879A4 end:0x8018838C
-	.rodata     start:0x802F3E40 end:0x802F3E88
+	.rodata     start:0x802F3E40 end:0x802F3E83
 	.data       start:0x8040AF80 end:0x8040AFE0
 	.sdata      start:0x804E8470 end:0x804E84A0
 	.sbss       start:0x804EB520 end:0x804EB53C
-	.sdata2     start:0x804EDF90 end:0x804EDFB0
+	.sdata2     start:0x804EDF90 end:0x804EDFA9
 
 game/pxdvs/GSAPI/GSfilter/GSfilter.cpp:
 	.text       start:0x8018838C end:0x80188B50
@@ -2396,7 +2396,7 @@ game/maximum/GSAPI/particle/pslist.cpp:
 
 game/maximum/GSAPI/particle/particle.cpp:
 	.text       start:0x80189250 end:0x8018A868
-	.rodata     start:0x802F3F10 end:0x802F3FA8
+	.rodata     start:0x802F3F10 end:0x802F3FA2
 	.data       start:0x8040AFE0 end:0x8040B020
 	.bss        start:0x80474E80 end:0x804754A0
 	.sbss       start:0x804EB550 end:0x804EB55E
@@ -2412,7 +2412,7 @@ game/maximum/GSAPI/particle/psdisp.cpp:
 	.rodata     start:0x802F3FA8 end:0x802F408B
 	.data       start:0x8040B020 end:0x8040B040
 	.bss        start:0x804754A0 end:0x8047557C
-	.sdata      start:0x804E84A0 end:0x804E84A8
+	.sdata      start:0x804E84A0 end:0x804E84A1
 	.sbss       start:0x804EB568 end:0x804EB5AC
 	.sdata2     start:0x804EDFE0 end:0x804EE040
 
@@ -2429,9 +2429,9 @@ game/maximum/GSAPI/particle/psinterpret.cpp:
 
 game/maximum/GSAPI/particle/generator.cpp:
 	.text       start:0x80193B94 end:0x801964F4
-	.rodata     start:0x802F40A0 end:0x802F40F0
+	.rodata     start:0x802F40A0 end:0x802F40E9
 	.data       start:0x8040B240 end:0x8040B2A8
-	.sdata      start:0x804E84A8 end:0x804E84B0
+	.sdata      start:0x804E84A8 end:0x804E84AA
 	.sbss       start:0x804EB5C0 end:0x804EB5DC
 	.sdata2     start:0x804EE0C8 end:0x804EE138
 
@@ -2463,7 +2463,7 @@ game/pxdvs/GSAPI/GSfsys/fsysCache.cpp:
 
 game/pxdvs/GSAPI/GSfsys/fsysRead.cpp:
 	.text       start:0x8019C130 end:0x8019D10C
-	.rodata     start:0x802F44B8 end:0x802F44C8
+	.rodata     start:0x802F44B8 end:0x802F44C1
 
 game/pxdvs/GSAPI/GSfsys/fsysAlloc.cpp:
 	.text       start:0x8019D10C end:0x8019D5F4
@@ -2595,8 +2595,8 @@ game/pxdvs/app/memcard/memcard.cpp:
 	.rodata     start:0x802F4D08 end:0x802F876D
 	.data       start:0x8040C298 end:0x8040C4F8
 	.bss        start:0x80478B00 end:0x80478D20
-	.sbss       start:0x804EB6E0 end:0x804EB6F8
-	.sdata2     start:0x804EE7A0 end:0x804EE7C0
+	.sbss       start:0x804EB6E0 end:0x804EB6F2
+	.sdata2     start:0x804EE7A0 end:0x804EE7B9
 
 game/pxdvs/app/memcard/savedata.cpp:
 	.text       start:0x801CE8FC end:0x801CF11C
@@ -2604,7 +2604,7 @@ game/pxdvs/app/memcard/savedata.cpp:
 	.data       start:0x8040C4F8 end:0x8040C56C
 	.bss        start:0x80478D20 end:0x804A14F0
 	.sbss       start:0x804EB6F8 end:0x804EB6FC
-	.sdata2     start:0x804EE7C0 end:0x804EE7C8
+	.sdata2     start:0x804EE7C0 end:0x804EE7C3
 
 game/pxdvs/app/memcard/savedataBios.cpp:
 	.text       start:0x801CF11C end:0x801CF348
@@ -2639,7 +2639,7 @@ game/pxdvs/app/wazaSequence/pokemonPKXData.c:
 	.sdata      start:0x804E84F8 end:0x804E84FC
 
 game/pxdvs/app/wazaSequence/wazaGenericWZXData.c:
-	.data       start:0x8040DDC0 end:0x8040E048
+	.data       start:0x8040DDC0 end:0x8040E042
 	.sdata      start:0x804E8500 end:0x804E8504
 
 game/pxdvs/app/wazaSequence/wazaExtWZXData.c:
@@ -2734,7 +2734,7 @@ game/pxdvs/GSAPI/GSvtr/GSvtr.cpp:
 	.text       start:0x801E01A8 end:0x801E07B8
 	.bss        start:0x804A1578 end:0x804A15A0
 	.sbss       start:0x804EB730 end:0x804EB74D
-	.sdata2     start:0x804EE930 end:0x804EE988
+	.sdata2     start:0x804EE930 end:0x804EE981
 
 game/pxdvs/GSAPI/GSmovie/movieStream.cpp:
 	.text       start:0x801E07B8 end:0x801E21E0
@@ -2743,15 +2743,15 @@ game/pxdvs/GSAPI/GSmovie/movieStream.cpp:
 
 game/pxdvs/GSAPI/GSmovie/GSmovie.cpp:
 	.text       start:0x801E21E0 end:0x801E425C
-	.rodata     start:0x802F88A0 end:0x802F88D0
+	.rodata     start:0x802F88A0 end:0x802F88CA
 	.data       start:0x80413000 end:0x8041302C
 	.sdata      start:0x804E8538 end:0x804E853C
 	.sbss       start:0x804EB750 end:0x804EB780
-	.sdata2     start:0x804EE998 end:0x804EE9B8
+	.sdata2     start:0x804EE998 end:0x804EE9B2
 
 game/pxdvs/GSAPI/GSmovie/THPDraw.cpp:
 	.text       start:0x801E425C end:0x801E51CC
-	.sbss       start:0x804EB780 end:0x804EB7A0
+	.sbss       start:0x804EB780 end:0x804EB784
 	.sdata2     start:0x804EE9B8 end:0x804EE9E0
 
 game/pxdvs/GSAPI/GSmovie/THPDec.cpp:
@@ -2760,7 +2760,7 @@ game/pxdvs/GSAPI/GSmovie/THPDec.cpp:
 	.data       start:0x80413030 end:0x80413078
 	.bss        start:0x804A15A0 end:0x804A16D0
 	.sdata      start:0x804E8540 end:0x804E8544
-	.sbss       start:0x804EB7A0 end:0x804EB8B8
+	.sbss       start:0x804EB7A0 end:0x804EB8B8 align:32
 	.sdata2     start:0x804EE9E0 end:0x804EE9FC
 
 game/pxdvs/GSAPI/GSmovie/THPAudio.cpp:
@@ -2782,8 +2782,8 @@ game/pxdvs/app/fight/fightMain.cpp:
 	.text       start:0x801EEBE4 end:0x801EF640
 	.data       start:0x80413078 end:0x804130CC
 	.bss        start:0x804A16E0 end:0x804A1710
-	.sdata      start:0x804E8548 end:0x804E8550
-	.sbss       start:0x804EB8C8 end:0x804EB8D0
+	.sdata      start:0x804E8548 end:0x804E854A
+	.sbss       start:0x804EB8C8 end:0x804EB8CA
 	.sdata2     start:0x804EEA58 end:0x804EEA6C
 
 game/pxdvs/app/fight/fightKind.cpp:
@@ -2840,12 +2840,12 @@ game/pxdvs/app/fight/fightSideDB.cpp:
 
 game/pxdvs/app/fight/fightTrainer.cpp:
 	.text       start:0x801F8DDC end:0x801FD794
-	.rodata     start:0x802F89B8 end:0x802F89F0
+	.rodata     start:0x802F89B8 end:0x802F89EA
 	.data       start:0x80413448 end:0x8041370C
 	.sdata      start:0x804E8558 end:0x804E8559
 	.sbss       start:0x804EB8D8 end:0x804EB8DC
 	.sdata2     start:0x804EEA88 end:0x804EEAA8
-	.sbss2      start:0x804EFD28 end:0x804EFD30
+	.sbss2      start:0x804EFD28 end:0x804EFD2A
 
 game/pxdvs/app/fight/fightTrainerBios.cpp:
 	.text       start:0x801FD794 end:0x801FDA48
@@ -2887,7 +2887,7 @@ game/pxdvs/app/fight/fightAction.cpp:
 game/pxdvs/app/fight/fightActionFlow.cpp:
 	.text       start:0x80208C54 end:0x8020BF78
 	.data       start:0x80413750 end:0x8041375A
-	.sdata      start:0x804E8560 end:0x804E8568
+	.sdata      start:0x804E8560 end:0x804E8561
 	.sbss       start:0x804EB8F0 end:0x804EB904
 	.sdata2     start:0x804EEAC0 end:0x804EEACC
 
@@ -2913,7 +2913,7 @@ game/pxdvs/app/fight/fightAbicnt.cpp:
 game/pxdvs/app/fight/fight.cpp:
 	.text       start:0x8020C9B0 end:0x8020D858
 	.ctors      start:0x802E9FE0 end:0x802E9FE4
-	.rodata     start:0x802F8A98 end:0x802F8AF8
+	.rodata     start:0x802F8A98 end:0x802F8AF2
 	.data       start:0x80413780 end:0x804137C0
 	.bss        start:0x804B0048 end:0x804B0A1C
 	.sbss       start:0x804EB908 end:0x804EB918
@@ -2969,10 +2969,10 @@ game/pxdvs/app/fight/fightWazaHitKakurituData.c:
 	.sdata      start:0x804E85B8 end:0x804E85BC
 
 game/pxdvs/app/fight/fightTrainerAi_ComboId.c:
-	.data       start:0x80413CE0 end:0x80413F40
+	.data       start:0x80413CE0 end:0x80413F38
 
 game/pxdvs/app/fight/fightSeq/fightSeqItem.c:
-	.data       start:0x80413F40 end:0x80414090
+	.data       start:0x80413F40 end:0x80414090 align:16
 
 game/pxdvs/app/fight/fightSeq/fightSeqWaza.c:
 	.data       start:0x80414090 end:0x80418248
@@ -3011,7 +3011,7 @@ game/pxdvs/app/fight/fightSeq/fightSeq.cpp:
 	.text       start:0x8022364C end:0x8022B1F4
 	.rodata     start:0x802F9110 end:0x802F926C
 	.data       start:0x804184B0 end:0x80418790
-	.bss        start:0x804B0A20 end:0x804B0A40
+	.bss        start:0x804B0A20 end:0x804B0A2E
 	.sdata      start:0x804E85C0 end:0x804E85DC
 	.sbss       start:0x804EB918 end:0x804EB974
 	.sdata2     start:0x804EEB98 end:0x804EEBB4
@@ -3041,7 +3041,7 @@ game/pxdvs/app/pokemon/pokemonRelive.cpp:
 	.text       start:0x802327CC end:0x80233B20
 	.ctors      start:0x802E9FE4 end:0x802E9FE8
 	.sdata      start:0x804E85E8 end:0x804E85FC
-	.sbss       start:0x804EB988 end:0x804EB9A8
+	.sbss       start:0x804EB988 end:0x804EB9A1
 	.sdata2     start:0x804EEBC8 end:0x804EEBDC
 
 game/pxdvs/app/pokemon/pokemonWazaSequenceDisplay.cpp:
@@ -3051,7 +3051,7 @@ game/pxdvs/app/pokemon/pokemonWazaSequenceDisplay.cpp:
 gba/GBA.c:
 	.text       start:0x80233C8C end:0x80233F7C
 	.data       start:0x804187A8 end:0x804187B8
-	.bss        start:0x804B0A40 end:0x804B0F40
+	.bss        start:0x804B0A40 end:0x804B0F40 align:32
 	.sbss       start:0x804EB9A8 end:0x804EB9AC
 
 gba/GBARead.c:
@@ -3084,7 +3084,7 @@ game/pxdvs/app/fight/fightGSfloor.cpp:
 game/pxdvs/app/fight/fightMenu.cpp:
 	.text       start:0x80236A04 end:0x80239504
 	.data       start:0x804187D0 end:0x804187E0
-	.sbss       start:0x804EB9B0 end:0x804EB9B8
+	.sbss       start:0x804EB9B0 end:0x804EB9B2
 	.sdata2     start:0x804EEC38 end:0x804EEC50
 
 game/pxdvs/app/fight/fightTimer/fightTimer.cpp:
@@ -3111,7 +3111,7 @@ game/pxdvs/GSAPI/GSScript/tvariant.cpp:
 	.rodata     start:0x802F93C8 end:0x802F9748
 	.data       start:0x80418980 end:0x80418A0C
 	.bss        start:0x804B0F80 end:0x804B1D98
-	.sbss       start:0x804EB9C8 end:0x804EB9D8
+	.sbss       start:0x804EB9C8 end:0x804EB9D1
 	.sdata2     start:0x804EED18 end:0x804EED60
 
 game/pxdvs/GSAPI/GSScript/chank.cpp:
@@ -3135,11 +3135,11 @@ game/maximum/GSAPI/baselib/wobj.cpp:
 	.rodata     start:0x802F9770 end:0x802F97AD
 	.data       start:0x80418B08 end:0x80418B4C
 	.sbss       start:0x804EB9D8 end:0x804EB9DC
-	.sdata2     start:0x804EED80 end:0x804EEDB0
+	.sdata2     start:0x804EED80 end:0x804EEDAB
 
 game/maximum/GSAPI/baselib/archive.cpp:
 	.text       start:0x80243E38 end:0x80244048
-	.rodata     start:0x802F97B0 end:0x802F97F8
+	.rodata     start:0x802F97B0 end:0x802F97F1
 
 game/maximum/GSAPI/baselib/bytecode.cpp:
 	.text       start:0x80244048 end:0x80245688
@@ -3316,7 +3316,7 @@ game/maximum/GSAPI/baselib/tev.cpp:
 
 game/maximum/GSAPI/baselib/texp.cpp:
 	.text       start:0x80262808 end:0x80265A84
-	.rodata     start:0x802FA580 end:0x802FA7C8
+	.rodata     start:0x802FA580 end:0x802FA7C1
 	.data       start:0x80419568 end:0x8041968C
 	.sdata2     start:0x804EF2C8 end:0x804EF2FA
 
@@ -3420,7 +3420,7 @@ game/pxdvs/GSAPI/GSshape/shapeRender.cpp:
 game/pxdvs/GSAPI/GSshape/GSshape.cpp:
 	.text       start:0x8028A1D4 end:0x8028ABF4
 	.rodata     start:0x802FACC8 end:0x802FACE4
-	.sdata      start:0x804E8670 end:0x804E8678
+	.sdata      start:0x804E8670 end:0x804E8672
 	.sbss       start:0x804EBB48 end:0x804EBB58
 	.sdata2     start:0x804EF630 end:0x804EF658
 
@@ -3441,7 +3441,7 @@ game/pxdvs/app/deck/deckDataVirtualBios.cpp:
 game/pxdvs/app/reliveHall/reliveHall.cpp:
 	.text       start:0x8028C400 end:0x8028E7E4
 	.rodata     start:0x802FAD00 end:0x802FAD34
-	.data       start:0x8041A7B0 end:0x8041A890
+	.data       start:0x8041A7B0 end:0x8041A88A
 	.sdata      start:0x804E8680 end:0x804E86A0
 	.sbss       start:0x804EBB80 end:0x804EBB88
 	.sdata2     start:0x804EF690 end:0x804EF6A0
@@ -3517,7 +3517,7 @@ game/pxdvs/app/people/peopleViewer.cpp:
 	.data       start:0x8041A8F0 end:0x8041C77C
 	.bss        start:0x804E0A98 end:0x804E0CC8
 	.sdata      start:0x804E86B8 end:0x804E86BC
-	.sbss       start:0x804EBC18 end:0x804EBC60
+	.sbss       start:0x804EBC18 end:0x804EBC59
 	.sdata2     start:0x804EF8B0 end:0x804EF904
 
 game/pxdvs/app/mewwaza/mewwazadata.c:
@@ -3533,7 +3533,7 @@ game/pxdvs/app/people/peopleSave.cpp:
 
 game/pxdvs/app/people/peopleTalk.cpp:
 	.text       start:0x802A2E58 end:0x802A3820
-	.rodata     start:0x802FBA88 end:0x802FBAC8
+	.rodata     start:0x802FBA88 end:0x802FBAC2
 	.sbss       start:0x804EBC60 end:0x804EBC6C
 	.sdata2     start:0x804EF928 end:0x804EF950
 
@@ -3569,11 +3569,11 @@ game/pxdvs/GSAPI/GSlogM/GSlog.cpp:
 game/pxdvs/GSAPI/GSgfxM/backfb.cpp:
 	.text       start:0x802A6E90 end:0x802A72F8
 	.bss        start:0x804E0E58 end:0x804E0EA8
-	.sbss       start:0x804EBC90 end:0x804EBC98
+	.sbss       start:0x804EBC90 end:0x804EBC91
 
 game/pxdvs/GSAPI/GSgfxM/GSgfx.cpp:
 	.text       start:0x802A72F8 end:0x802A74BC
-	.rodata     start:0x802FBB68 end:0x802FBBA0
+	.rodata     start:0x802FBB68 end:0x802FBB9A
 	.bss        start:0x804E0EA8 end:0x804E1B0C
 	.sbss       start:0x804EBC98 end:0x804EBC9C
 	.sdata2     start:0x804EF988 end:0x804EF98D
@@ -3583,7 +3583,7 @@ game/pxdvs/GSAPI/GSgfxM/layer.cpp:
 	.rodata     start:0x802FBBA0 end:0x802FBC97
 	.data       start:0x8041CC28 end:0x8041CC58
 	.bss        start:0x804E1B10 end:0x804E1B50
-	.sdata      start:0x804E86C8 end:0x804E86E0
+	.sdata      start:0x804E86C8 end:0x804E86DC
 	.sbss       start:0x804EBCA0 end:0x804EBCB0
 	.sdata2     start:0x804EF990 end:0x804EFA80
 
@@ -3705,7 +3705,7 @@ game/pxdvs/GSAPI/GSgfxM/reset.cpp:
 
 game/pxdvs/app/fight/fightTrainerAi.cpp:
 	.text       start:0x802C0710 end:0x802C93D4
-	.rodata     start:0x802FBDB8 end:0x802FBEC8
+	.rodata     start:0x802FBDB8 end:0x802FBEC2
 	.data       start:0x8041F808 end:0x8041F828
 	.bss        start:0x804E7310 end:0x804E7E10
 	.sbss       start:0x804EBDB0 end:0x804EBDB4
@@ -3731,7 +3731,7 @@ game/pxdvs/app/fight/fightTrainerAiComboFunc.cpp:
 
 game/pxdvs/app/fight/fightTrainerAiWaza.cpp:
 	.text       start:0x802D8AA8 end:0x802DA554
-	.rodata     start:0x802FBEE0 end:0x802FBEF8
+	.rodata     start:0x802FBEE0 end:0x802FBEF6
 	.data       start:0x8041F9A0 end:0x8041FA00
 	.sdata2     start:0x804EFC58 end:0x804EFC60
 
