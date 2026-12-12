@@ -3205,7 +3205,7 @@ s32 fightSeqWazaDamageCalcHikaePokemon(FightOutPokemon *attacker, FightPokemon *
             damage = 1;
         }
         break;
-    case 2:
+    case 2: {
         if (critical == 2) {
             if ((u8) specialAttackStage > 6U) {
                 specialNumerator = fightAbicntDoKakeWaru((u8) specialAttackStage, (u32) (u16) specialAttack);
@@ -3229,7 +3229,8 @@ s32 fightSeqWazaDamageCalcHikaePokemon(FightOutPokemon *attacker, FightPokemon *
             damage = (specialQuotient / 50) / 2;
         }
         fightFloor_GetFightSideFightOutPokemonSideMax(NULL);
-        if ((u8)weather == 2) {
+        const u32 weatherId = (u8)weather;
+        if (weatherId == 2) {
             switch ((s32) (u16) moveType) {
             case 10:
                 damage = damage / 2;
@@ -3239,10 +3240,10 @@ s32 fightSeqWazaDamageCalcHikaePokemon(FightOutPokemon *attacker, FightPokemon *
                 break;
             }
         }
-        if ((tenkouDataBiosGetSolarFlag((u8)weather) == 0) && (moveId == 0x4C)) {
+        if ((tenkouDataBiosGetSolarFlag(weatherId) == 0) && (moveId == 0x4C)) {
             damage = damage / 2;
         }
-        if ((u8)weather == 1) {
+        if (weatherId == 1) {
             switch ((s32) (u16) moveType) {
             case 10:
                 damage = (s32) (damage * 0xF) / 10;
@@ -3256,6 +3257,7 @@ s32 fightSeqWazaDamageCalcHikaePokemon(FightOutPokemon *attacker, FightPokemon *
             damage = (s32) (damage * 0xF) / 10;
         }
         break;
+    }
     default:
         damage = 0;
         break;
@@ -3429,7 +3431,7 @@ s32 fightSeqWazaDamageCalc(FightOutPokemon *attacker, FightOutPokemon *defender,
         basePhysicalDefense = (basePhysicalDefense >> 1U) & 0x7FFF;
     }
     switch ((s32) (u8) moveKind) {
-    case 1:
+    case 1: {
         if (critical == 2) {
             if ((u8) physicalAttackStage > 6U) {
                 physicalNumerator = fightAbicntDoKakeWaru((u8) physicalAttackStage, (u32) (u16) physicalAttack);
@@ -3455,21 +3457,24 @@ s32 fightSeqWazaDamageCalc(FightOutPokemon *attacker, FightOutPokemon *defender,
         if ((fightOutPokemonIsJoutaiDataId(attacker, 6U) == 1) && (attackerAbility != 0x3E)) {
             damage = (physicalQuotient / 50) / 2;
         }
-        if ((fightSideIsJoutaiDataId(side, 0x48U) == 1) && (critical == 1)) {
-            if ((fightFloor_GetFightSideFightOutPokemonSideMax(NULL) >= 2U) && (validCount >= 2U)) {
+        const u8 sideStatus = fightSideIsJoutaiDataId(side, 0x48U);
+        const u32 targetCount = validCount;
+        if ((sideStatus == 1) && (critical == 1)) {
+            if ((fightFloor_GetFightSideFightOutPokemonSideMax(NULL) >= 2U) && (targetCount >= 2U)) {
                 damage = (damage / 3) * 2;
             } else {
                 damage = damage / 2;
             }
         }
-        if ((fightFloor_GetFightSideFightOutPokemonSideMax(NULL) >= 2U) && ((u8) range == 4) && (validCount >= 2U)) {
+        if ((fightFloor_GetFightSideFightOutPokemonSideMax(NULL) >= 2U) && ((u8) range == 4) && (targetCount >= 2U)) {
             damage = damage / 2;
         }
         if (damage == 0) {
             damage = 1;
         }
         break;
-    case 2:
+    }
+    case 2: {
         if (critical == 2) {
             if ((u8) specialAttackStage > 6U) {
                 specialNumerator = fightAbicntDoKakeWaru((u8) specialAttackStage, (u32) (u16) specialAttack);
@@ -3492,14 +3497,16 @@ s32 fightSeqWazaDamageCalc(FightOutPokemon *attacker, FightOutPokemon *defender,
         }
         specialQuotient = (s32)specialNumerator / (s32)specialDefense;
         damage = specialQuotient / 50;
-        if ((fightSideIsJoutaiDataId(side, 0x49U) == 1) && (critical == 1)) {
-            if ((fightFloor_GetFightSideFightOutPokemonSideMax(NULL) >= 2U) && (validCount >= 2U)) {
+        const u8 sideStatus = fightSideIsJoutaiDataId(side, 0x49U);
+        const u32 targetCount = validCount;
+        if ((sideStatus == 1) && (critical == 1)) {
+            if ((fightFloor_GetFightSideFightOutPokemonSideMax(NULL) >= 2U) && (targetCount >= 2U)) {
                 damage = (damage / 3) * 2;
             } else {
                 damage = (specialQuotient / 50) / 2;
             }
         }
-        if ((fightFloor_GetFightSideFightOutPokemonSideMax(NULL) >= 2U) && ((u8) range == 4) && (validCount >= 2U)) {
+        if ((fightFloor_GetFightSideFightOutPokemonSideMax(NULL) >= 2U) && ((u8) range == 4) && (targetCount >= 2U)) {
             damage = damage / 2;
         }
         if ((u8) weather == 2) {
@@ -3529,6 +3536,7 @@ s32 fightSeqWazaDamageCalc(FightOutPokemon *attacker, FightOutPokemon *defender,
             damage = (s32) (damage * 0xF) / 10;
         }
         break;
+    }
     default:
         damage = 0;
         break;
