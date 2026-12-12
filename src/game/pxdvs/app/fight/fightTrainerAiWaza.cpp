@@ -136,7 +136,6 @@ block_50:
 
 s32 _fightTrainerAiWazaSubWaza__FP13FIGHT_TRAINERP15FightOutPokemonUsPUsPsP15FightOutPokemonUs(
     void *trainer, void *pokemon, u16 count, u16 *moves, s16 *slots, void *defender, u16 fightType) {
-    u16 j, k;
     s32 scores[8], damageByMove[8], remainingByMove[8], averages[8];
 
     void *side = fightTargetGetPtrAsNowFightType(3, trainer);
@@ -161,7 +160,8 @@ s32 _fightTrainerAiWazaSubWaza__FP13FIGHT_TRAINERP15FightOutPokemonUsPUsPsP15Fig
     s32 bestRemaining = -65535;
     s32 bestAverage = 0;
 
-    for (u16 i = 0; i < count; i++) {
+    u16 i, j, k;
+    for (i = 0; i < count; i++) {
         u16 move = moves[i];
         if (move && move != 0x176) {
             damageByMove[i] = fightTrainerAiWazaDoWazaDamageFunc(trainer, pokemon, move, defender, 0);
@@ -182,7 +182,7 @@ s32 _fightTrainerAiWazaSubWaza__FP13FIGHT_TRAINERP15FightOutPokemonUsPUsPsP15Fig
         }
     }
 
-    for (u16 i = 0; i < count; i++) {
+    for (i = 0; i < count; i++) {
         u16 move = moves[i];
         if (move) {
             s32 slot = slots[i];
