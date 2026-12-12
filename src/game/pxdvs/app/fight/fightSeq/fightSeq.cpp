@@ -478,9 +478,11 @@ __declspec(section ".rodata") u16 YubihuriNGTbl[] = {
 const u16 fight_seq_status_id[7] = {0xe6,0xe7,0xe8,0xe9,0xea,0xeb,0xec};
 
 struct ReplacementConditions { u16 values[11]; };
+struct EffectSporeStatuses { u8 values[3]; };
 struct ItemCandidates { s32 values[5]; };
 
 static const ReplacementConditions replacementConditions = {{15, 22, 9, 24, 20, 28, 29, 30, 37, 56, 57}};
+static const EffectSporeStatuses effectSporeChoices = {{1, 2, 5}};
 static const ItemCandidates emptyItemCandidates = {{-1, -1, -1, -1, -1}};
 
 u8 *TSUIKASeqTbl[0x27] = {
@@ -1246,7 +1248,7 @@ extern "C" u8 fightSeqFightOutPokemonTokuseiCheckWazaHitAfter(FightOutPokemon *a
     FightWaza *waza = fightOutPokemon_GetFightWazaPtr(attacker);
     u8 hit = fightWazaIsHit(waza);
     u8 selfAttack = fightOutPokemon_GetKonranMyselfAttackFlag(attacker);
-    u8 effectSporeStatuses[3] = {1, 2, 5};
+    EffectSporeStatuses effectSporeStatuses = effectSporeChoices;
     u8 result = 0;
     u8 attackerSex = fightOutPokemonGetSex(attacker);
     u8 defenderSex = fightOutPokemonGetSex(defender);
@@ -1278,7 +1280,7 @@ extern "C" u8 fightSeqFightOutPokemonTokuseiCheckWazaHitAfter(FightOutPokemon *a
             (physicalDamage || specialDamage) && contact && (u16)HSD_Rand() % 10 == 0) {
             u8 choice = (u16)HSD_Rand() % 3U;
             ServerStatusFlag |= 8192;
-            ServerWork.flags[3] = effectSporeStatuses[choice];
+            ServerWork.flags[3] = effectSporeStatuses.values[choice];
             ServerWork.flags[3] += 64;
             fightSeq_CallWazaSeq(WAZA_Honoonokarada);
             result = 1;
