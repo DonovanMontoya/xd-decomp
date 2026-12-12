@@ -2003,20 +2003,11 @@ void WS_GET_EXP(void) {
     u32 gain;
     FightOutPokemon *levelUpActive;
     FightOutPokemon *expActive;
-    s32 shareCount;
-    s32 participantCount;
     Pokemon *pokemon;
     u32 cur;
     u32 next;
     s32 menuId;
-    u32 bgm;
-    u16 giveExp;
     u32 msgId;
-    u16 shareExp;
-    u8 level;
-    u16 partExp;
-    u16 exp;
-    s32 pool;
     // The defeated species stays in a halfword stack slot across the award loop.
     volatile u16 species;
 
@@ -2031,13 +2022,13 @@ void WS_GET_EXP(void) {
     state.foe = fightTargetGetPtrAsNowFightType(fightSeq_GetWazaSeq()[1], NULL);
     u16 foeSpecies = figthOutPokemonGetPokemonDataId(state.foe);
     species = foeSpecies;
-    giveExp = pokemonDB_GetGiveExp(foeSpecies);
-    level = figthOutPokemonGetLevel(state.foe);
+    u16 giveExp = pokemonDB_GetGiveExp(foeSpecies);
+    u8 level = figthOutPokemonGetLevel(state.foe);
     if (fightOutPokemonIsGcHeroFightOutPokemon(state.foe) != 1 && fightFloor_GetFightKindGetExpFlag(0) != 0) {
         state.side = (FightSide *)fightTargetGetPtrAsNowFightType(3U, state.foe);
         if (fightSideCheckValid(state.side) != 0 && fn_80148688(state.foe) != 1) {
-            participantCount = 0;
-            shareCount = 0;
+            s32 participantCount = 0;
+            s32 shareCount = 0;
             state.trainerCount = fightFloor_GetFightTypeTrainerNum(0);
             FIGHT_TRAINER *eligibleTrainer;
             Hero *owner;
@@ -2062,9 +2053,11 @@ void WS_GET_EXP(void) {
                 }
             }
             if (participantCount != 0 || shareCount != 0) {
-                exp = (giveExp * level) / 7;
+                u16 partExp;
+                u16 shareExp;
+                u16 exp = (giveExp * level) / 7;
                 if (shareCount != 0) {
-                    pool = exp / 2;
+                    s32 pool = exp / 2;
                     partExp = pool / participantCount;
                     if (partExp == 0) {
                         partExp = 1;
@@ -2081,7 +2074,7 @@ void WS_GET_EXP(void) {
                     shareExp = 0;
                 }
                 if (fightFloor_GetFightKind(NULL) == 0xC || fightFloor_GetFightKind(NULL) == 0xD) {
-                    bgm = soundPauseBGMEX(0x32, 1);
+                    u32 bgm = soundPauseBGMEX(0x32, 1);
                     GSsndPlayVolume(0x36AU, 0U, 0xFFU, 0U);
                     soundPlayWait(0x36A);
                     if (bgm != 0) {
