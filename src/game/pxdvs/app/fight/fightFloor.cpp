@@ -275,12 +275,12 @@ extern "C" {
 }
 
 extern "C" {
-struct PokemonTokuseiData;
+struct PokemonTokuseiDataBios;
 u8 fightOutPokemonCheckValid(FightOutPokemon*);
-u32 fightOutPokemonGetTokuseiDataId(FightOutPokemon*);
+u16 fightOutPokemonGetTokuseiDataId(FightOutPokemon*);
 u16 fightOutPokemonGetSoubiItemDataId(FightOutPokemon*);
-PokemonTokuseiData* pokemonTokuseiDataBiosGetPtr(u32);
-u32 pokemonTokuseiDataBiosGetName(PokemonTokuseiData*);
+PokemonTokuseiDataBios* pokemonTokuseiDataBiosGetPtr(u16);
+u32 pokemonTokuseiDataBiosGetName(PokemonTokuseiDataBios*);
 u32 GSmsgGetGSchar(u32);
 void fightMsgctrlSetValue(u32, u32);
 u32 itemDB_GetName(u16);
@@ -953,7 +953,7 @@ u8 fightFloorCheckFightActionFightOutPokemonIrekaeSelect(FIGHT_FLOOR* floor, Fig
     shadow = fightFloorGetFightOutPokemonPtrAryPokemonTokuseiDataIdFirst(floor, 0x17, 0, 2, pokemon);
     arena = fightFloorGetFightOutPokemonPtrAryPokemonTokuseiDataIdFirst(floor, 0x47, 0, 2, pokemon);
     magnet = fightFloorGetFightOutPokemonPtrAryPokemonTokuseiDataIdFirst(floor, 0x2a, 0, 0, pokemon);
-    if (fightOutPokemonIsZokuseiDataId(pokemon, 2) == 1 || static_cast<u16>(fightOutPokemonGetTokuseiDataId(pokemon)) == 0x1a) airborne = 1;
+    if (fightOutPokemonIsZokuseiDataId(pokemon, 2) == 1 || fightOutPokemonGetTokuseiDataId(pokemon) == 0x1a) airborne = 1;
     if (fightOutPokemonIsZokuseiDataId(pokemon, 8) == 1) steel = 1;
     if (fightOutPokemonIsJoutaiDataId(pokemon, 0x16) == 1 || fightOutPokemonIsJoutaiDataId(pokemon, 0xe) == 1 || fightOutPokemonIsJoutaiDataId(pokemon, 0x25) == 1) return 1;
     if (shadow != nullptr) {
@@ -1443,7 +1443,7 @@ static u8 _fightFloorGetFightOutPokemonPtrAryPokemonTokuseiDataIdFirstSub(void* 
     } else if (search->relation == 1 || search->relation == 2) {
         if (side != ownSide) return 1;
     } else return 1;
-    u32 ability = static_cast<u16>(fightOutPokemonGetTokuseiDataId(pokemon));
+    u32 ability = fightOutPokemonGetTokuseiDataId(pokemon);
     if (static_cast<u16>(search->ability) == ability) {
         search->countOrPokemon = reinterpret_cast<u32>(pokemon);
         return 0;
@@ -1480,7 +1480,7 @@ static u8 _fightFloorCheckFightOutPokemonPtrAryPokemonTokuseiDataIdSub(void* obj
     } else if (search->relation == 1 || search->relation == 2) {
         if (side != ownSide) return 1;
     } else return 1;
-    u32 ability = static_cast<u16>(fightOutPokemonGetTokuseiDataId(pokemon));
+    u32 ability = fightOutPokemonGetTokuseiDataId(pokemon);
     if (static_cast<u16>(search->ability) == ability) search->countOrPokemon++;
     return 1;
 }

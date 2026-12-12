@@ -1,16 +1,16 @@
 #include <game/pxdvs/app/fight/fightFloorDBLayout.hpp>
 #pragma dont_inline on
 extern "C" {
-struct AbilityData;
-AbilityData* pokemonTokuseiDataBiosGetPtr(u32);
-u32 pokemonTokuseiDataBiosGetName(AbilityData*);
+struct PokemonTokuseiDataBios;
+PokemonTokuseiDataBios* pokemonTokuseiDataBiosGetPtr(u16);
+u32 pokemonTokuseiDataBiosGetName(PokemonTokuseiDataBios*);
 u32 itemDB_GetName(u32);
 void* GSmsgGetGSchar(u32);
 void fightMsgctrlSetValue(u32, u32);
 u8 fightOutPokemonCheckValid(FightOutPokemon*);
-u32 fightOutPokemonGetTokuseiDataId(FightOutPokemon*);
+u16 fightOutPokemonGetTokuseiDataId(FightOutPokemon*);
 u32 fightOutPokemonGetSoubiItemDataId(FightOutPokemon*);
-void fightFloorBiosSetAppointTokuseiDataId(FIGHT_FLOOR*, u32);
+void fightFloorBiosSetAppointTokuseiDataId(FIGHT_FLOOR*, u16);
 void fightFloorBiosSetAppointItemDataId(FIGHT_FLOOR*, u32);
 void fightFloorBiosSetItemPokemonPtr(FIGHT_FLOOR*, FightOutPokemon*);
 u32 fightTargetGetTragetPtrToRelativeHostSideFightTargetId(FightOutPokemon*, u32);
@@ -145,7 +145,7 @@ void fightFloor_SetfightPokemonEntryCnt(FIGHT_FLOOR* floor, u32 value) {
     fightFloorBiosSetFightPokemonEntryCnt(floor, value);
 }
 
-void fightFloor_SetAppointTokuseiDataId(FIGHT_FLOOR* floor, u32 ability) {
+void fightFloor_SetAppointTokuseiDataId(FIGHT_FLOOR* floor, u16 ability) {
     if (!floor) floor = fightFloorBiosGetFightFloorPtr();
     fightMsgctrlSetValue(0x1c, (u32)GSmsgGetGSchar(pokemonTokuseiDataBiosGetName(pokemonTokuseiDataBiosGetPtr(ability))));
     fightFloorBiosSetAppointTokuseiDataId(floor, ability);

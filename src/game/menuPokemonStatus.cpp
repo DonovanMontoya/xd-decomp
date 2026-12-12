@@ -90,7 +90,7 @@ u32 pokemonSeikakuDataBiosGetName(void*);
 u32 floorGetPlaceName(u32);
 u8 fightKind_CheckFightKind(s32);
 u32 pokemonGetLevelToExp(Pokemon*, u8);
-u32 pokemonGetTokuseiDataId(Pokemon*);
+u16 pokemonGetTokuseiDataId(Pokemon*);
 void* pokemonTokuseiDataBiosGetPtr(u16);
 void* pokemonTokuseiDataBiosGetDoc(void*);
 void* pokemonTokuseiDataBiosGetName(void*);

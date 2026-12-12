@@ -23,7 +23,7 @@ extern "C" {
 // Functions defined in this unit that other functions here call before their definition.
 bool pokemonCheckValid(Pokemon*);
 bool pokemonCheckFightOut(Pokemon*);
-u32 pokemonGetTokuseiDataId(Pokemon*);
+u16 pokemonGetTokuseiDataId(Pokemon*);
 u16 pokemonDoItemSoubi(Pokemon*, u16, u8);
 bool pokemonDataCheckValid(void*, u16);
 u8 pokemonIsDarkPokemon(Pokemon*);

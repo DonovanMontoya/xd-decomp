@@ -148,11 +148,7 @@ void fightOutPokemon_SetDamageSpeTargetId(FightOutPokemon*, u16);
 void fightOutPokemon_SetDamageSpeValue(FightOutPokemon*, s16);
 void fightOutPokemon_SetDamageAtkTargetId(FightOutPokemon*, u16);
 void fightOutPokemon_SetDamageAtkValue(FightOutPokemon*, s16);
-#ifdef FIGHT_POKEMON_COMMAND_ABI
-void fightOutPokemon_SetTokuseiDataId(FightOutPokemon*, u32);
-#else
 void fightOutPokemon_SetTokuseiDataId(FightOutPokemon*, u16);
-#endif
 void fightOutPokemon_SetSuccessCnt(FightOutPokemon*, u8);
 void fightOutPokemon_SetStockItemDataId(FightOutPokemon*, u16);
 #ifdef FIGHT_POKEMON_COMMAND_ABI
@@ -161,11 +157,7 @@ void fightOutPokemon_SetUsedItemDataId(FightOutPokemon*, u32);
 void fightOutPokemon_SetUsedItemDataId(FightOutPokemon*, u16);
 #endif
 void fightOutPokemon_SetNamakeFlag(FightOutPokemon*, u8);
-#ifdef FIGHT_POKEMON_COMMAND_ABI
-void fightOutPokemon_SetOumuWazaDataId(FightOutPokemon*, u32);
-#else
 void fightOutPokemon_SetOumuWazaDataId(FightOutPokemon*, u16);
-#endif
 void fightOutPokemon_SetGamanDamageTargetId(FightOutPokemon*, u16);
 void fightOutPokemon_SetGamanDamageValue(FightOutPokemon*, s16);
 void fightOutPokemon_SetHitWazaZokuseiDataId(FightOutPokemon*, u16);
@@ -211,11 +203,7 @@ u16 fightOutPokemon_GetDamageSpeTargetId(FightOutPokemon*);
 int fightOutPokemon_GetDamageSpeValue(FightOutPokemon*);
 u16 fightOutPokemon_GetDamageAtkTargetId(FightOutPokemon*);
 int fightOutPokemon_GetDamageAtkValue(FightOutPokemon*);
-#ifdef FIGHT_POKEMON_COMMAND_ABI
-u32 fightOutPokemon_GetTokuseiDataId(FightOutPokemon*);
-#else
 u16 fightOutPokemon_GetTokuseiDataId(FightOutPokemon*);
-#endif
 u8 fightOutPokemon_GetSuccessCnt(FightOutPokemon*);
 u16 fightOutPokemon_GetStockItemDataId(FightOutPokemon*);
 u16 fightOutPokemon_GetUsedItemDataId(FightOutPokemon*);
@@ -227,11 +215,7 @@ u16 fightOutPokemon_GetHitWazaZokuseiDataId(FightOutPokemon*);
 u16 fightOutPokemon_GetHitWazaDataId(FightOutPokemon*);
 u16 fightOutPokemon_GetLastReceiveWazaTargetDataId(FightOutPokemon*);
 u16 fightOutPokemon_GetLastUseWazaDataId(FightOutPokemon*);
-#ifdef FIGHT_POKEMON_COMMAND_ABI
-u32 fightOutPokemon_GetLastSelectWazaDataId(FightOutPokemon*);
-#else
 u16 fightOutPokemon_GetLastSelectWazaDataId(FightOutPokemon*);
-#endif
 u16 fightOutPokemon_GetSketchWazaDataId(FightOutPokemon*);
 void* fightOutPokemon_GetSequencePtr(FightOutPokemon*);
 u16 fightOutPokemon_GetFightoutTurnCount(FightOutPokemon*);

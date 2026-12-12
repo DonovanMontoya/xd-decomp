@@ -162,7 +162,7 @@ void pokemonSetCatchStatus(Pokemon* poke, u32 floorId, u8 level, u32 ballId, u8 
 
 bool pokemonCheckValid(Pokemon* poke);
 
-u32 pokemonGetTokuseiDataId(Pokemon* poke);
+u16 pokemonGetTokuseiDataId(Pokemon* poke);
 
 u32 pokemonCreateRnd();
 
@@ -1226,7 +1226,7 @@ void pokemonSetTokuseiFlag(Pokemon* param_1, u32 param_2)
 }
 
 extern "C" {
-u32 pokemonGetTokuseiDataId(Pokemon* poke)
+u16 pokemonGetTokuseiDataId(Pokemon* poke)
 {
     u32 id;
     if (poke == 0) return 0;

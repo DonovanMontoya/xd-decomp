@@ -251,7 +251,7 @@ extern "C" u8 menuCursorCmp(MenuCursor *, MenuCursor *);
 extern "C" {
 void *pokemonDataBiosGetPtr(u16);
 void *pokemonDataBiosGetName(void *);
-u32 pokemonGetTokuseiDataId(Pokemon *);
+u16 pokemonGetTokuseiDataId(Pokemon *);
 u8 pokemonWazaGetMaxPP(Pokemon *, u16);
 u8 fightFloor_GetFightType(s32);
 u8 menuSubGetPokemonSexForDisp(Pokemon *);
