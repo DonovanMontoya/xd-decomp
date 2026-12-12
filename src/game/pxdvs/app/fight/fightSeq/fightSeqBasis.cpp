@@ -324,7 +324,7 @@ u8 menuCBRule_ProhibitionSuicide();
 s32 menuIsCheck(s32);
 u8 pokemonCheckInfectPokerus(Pokemon *, u8);
 u16 pokemonDB_GetGiveExp(u16);
-u32 pokemonDB_GetTokuseiDataId(u32, u16);
+u8 pokemonDB_GetTokuseiDataId(u32, u16);
 u8 pokemonDB_GetZokuseiDataId(u32,u16);
 u8 pokemonGetDarkPokemonLevel(Pokemon *);
 u32 pokemonGetStatus(Pokemon *,u32,u16,u16);
@@ -3571,7 +3571,7 @@ void fightSeqTypeCheckHikaePokemon(FightPokemon *reserve, u8 applyDamage, u8 wri
     struct {
         u16 type1;
         u16 type2;
-        u8 ability;
+        u16 ability;
     } defense;
 
     hasStatus40 = 0;

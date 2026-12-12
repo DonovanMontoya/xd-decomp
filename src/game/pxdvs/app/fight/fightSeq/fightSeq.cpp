@@ -201,7 +201,7 @@ u32 figthOutPokemonGetLevel(FightOutPokemon *);
 u16 figthOutPokemonGetPokemonDataId(FightOutPokemon *);
 u32 figthOutPokemonGetSoubiItemBuff(FightOutPokemon*);
 u32 joutaiDataBiosGetName(u16);
-u8 pokemonDB_GetTokuseiDataId(u16, u8);
+u8 pokemonDB_GetTokuseiDataId(u32, u16);
 u32 pokemonGetDarkPokemonHyperJoutaiKakuritu(Pokemon*);
 u32 pokemonGetJoutaiMsgId(Pokemon *);
 u16 pokemonGetSoubiItemBuff(Pokemon*);
@@ -220,7 +220,7 @@ u16 pokemon_GetHp(Pokemon *);
 u16 pokemon_GetMaxHp(Pokemon*);
 u16 pokemon_GetPhyAtk(Pokemon*);
 u16 pokemon_GetPhyDef(Pokemon*);
-u16 pokemon_GetPokemonDataId(Pokemon *);
+u32 pokemon_GetPokemonDataId(Pokemon *);
 u16 pokemon_GetPokemonWazaDataId(Pokemon *, u16);
 u32 pokemon_GetPokemonWazaPp(Pokemon*, u16);
 u16 pokemon_GetSpeAtk(Pokemon*);
@@ -1683,7 +1683,7 @@ void fightSeqFightOutPokemonDarkCheckAppear(FightOutPokemon *pokemon,u8 mode) {
         FightPokemon *fightPokemon=fightOutPokemon_GetFightPokemonPtr(pokemon);
         if(fightOutPokemonIsGcHeroFightOutPokemon(pokemon)==1){
             if(fightPokemon_GetDarkOutFlag(fightPokemon)==0){
-                if(pokemon_GetPokemonDataId(fightOutPokemonGetPokemonPtr(pokemon))!=0xF9)
+                if((u16)pokemon_GetPokemonDataId(fightOutPokemonGetPokemonPtr(pokemon))!=0xF9)
                     pokemonAddDpFormPokemonDpFilterId(fightOutPokemonGetPokemonPtr(pokemon),0,0);
                 fightSeqCheckSetHensinBuffToMotoPokemon(pokemon,0xC5);
                 fightMenuFightOutPokemonRenewStatusMenu(pokemon,fightFloor_GetFightType(0),1);
@@ -3088,7 +3088,7 @@ s32 fightSeqWazaDamageCalcHikaePokemon(FightOutPokemon *attacker, FightPokemon *
     u16 basePhysicalDefense;
     u16 specialAttack;
     u16 baseSpecialDefense;
-    u16 defenderSpecies;
+    u32 defenderSpecies;
     s32 damage;
     u16 defenderItem;
     u32 physicalNumerator;
@@ -3127,7 +3127,7 @@ s32 fightSeqWazaDamageCalcHikaePokemon(FightOutPokemon *attacker, FightPokemon *
     specialAttackStage = fightOutPokemon_GetAbicntSpeAtk(attacker);
     level = figthOutPokemonGetLevel(attacker);
     defenderSpecies = pokemon_GetPokemonDataId(fightPokemon_GetPokemonBuffPtr(defender));
-    defenderAbility = pokemonDB_GetTokuseiDataId(defenderSpecies, (u8)pokemon_GetTokuseiFlag(fightPokemon_GetPokemonBuffPtr(defender)));
+    defenderAbility = pokemonDB_GetTokuseiDataId(defenderSpecies, pokemon_GetTokuseiFlag(fightPokemon_GetPokemonBuffPtr(defender)));
     defenderItem = pokemonGetSoubiItemSoubiDataId(fightPokemon_GetPokemonBuffPtr(defender));
     pokemonGetSoubiItemBuff(fightPokemon_GetPokemonBuffPtr(defender));
     basePhysicalDefense = pokemon_GetPhyDef(fightPokemon_GetPokemonBuffPtr(defender));
@@ -3147,19 +3147,19 @@ s32 fightSeqWazaDamageCalcHikaePokemon(FightOutPokemon *attacker, FightPokemon *
     if (((u8) checkItemBoost == 1) && ((u16) attackerItem == 0x22) && ((attackerSpecies == 0x198) || (attackerSpecies == 0x197))) {
         specialAttack = (u16) ((s32) ((u16) specialAttack * 0x96) / 100);
     }
-    if (((u8) checkItemBoost == 1) && (defenderItem == 0x22) && ((defenderSpecies == 0x198) || (defenderSpecies == 0x197))) {
+    if (((u8) checkItemBoost == 1) && (defenderItem == 0x22) && (((u16)defenderSpecies == 0x198) || ((u16)defenderSpecies == 0x197))) {
         baseSpecialDefense = (u16) ((s32) ((u16) baseSpecialDefense * 0x96) / 100);
     }
     if (((u16) attackerItem == 0x23) && (attackerSpecies == 0x175)) {
         specialAttack = (specialAttack * 2) & 0xFFFE;
     }
-    if ((defenderItem == 0x24) && (defenderSpecies == 0x175)) {
+    if ((defenderItem == 0x24) && ((u16)defenderSpecies == 0x175)) {
         baseSpecialDefense = (baseSpecialDefense * 2) & 0xFFFE;
     }
     if (((u16) attackerItem == 0x2D) && (attackerSpecies == 0x19)) {
         specialAttack = (specialAttack * 2) & 0xFFFE;
     }
-    if ((defenderItem == 0x40) && (defenderSpecies == 0x84)) {
+    if ((defenderItem == 0x40) && ((u16)defenderSpecies == 0x84)) {
         basePhysicalDefense = (basePhysicalDefense * 2) & 0xFFFE;
     }
     if (((u16) attackerItem == 0x41) && ((attackerSpecies == 0x68) || (attackerSpecies == 0x69))) {

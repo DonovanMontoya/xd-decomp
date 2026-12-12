@@ -369,8 +369,8 @@ void menuCloseCustom(s32 menuID, s32 a, s32 b);
 
 extern "C" {
 u32 menuSubCalcColor(tagWINDOW_WORK*, tagSPRITE_WORK*);
-u16 pokemon_GetPokemonDataId(void* poke);
-u8 pokemonDB_GetTokuseiDataId(u16 id, u16 idx);
+u32 pokemon_GetPokemonDataId(void* poke);
+u8 pokemonDB_GetTokuseiDataId(u32 id, u16 idx);
 u32 pokemonTokuseiDataBiosGetPtr(u16 index);
 u32 pokemonTokuseiDataBiosGetName(u32* data);
 u8 wazaDB_GetZokuseiDataId(u16 id);

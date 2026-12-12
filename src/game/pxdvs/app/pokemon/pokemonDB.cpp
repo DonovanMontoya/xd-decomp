@@ -1640,7 +1640,7 @@ u8 pokemonDB_GetGetWazaLevel(u32 id,u16 index) {
     return record->level;
 }
 
-u32 pokemonDB_GetTokuseiDataId(u32 id,u16 index) {
+u8 pokemonDB_GetTokuseiDataId(u32 id,u16 index) {
     PokemonData* data = pokemonDataBiosGetPtr(id);
     if (data == nullptr) return 0;
     if (index >= 2) return 0;

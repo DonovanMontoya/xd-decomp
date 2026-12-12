@@ -152,9 +152,9 @@ u8 fightActionFlowFifo(FightAction*);
 u8 fightActionCheckValid(FightAction*);
 void* fightActionBiosGetFightActionDataPtr(FightAction*);
 
-u16 pokemon_GetPokemonDataId(Pokemon*);
-s32 pokemon_GetTokuseiFlag(Pokemon*);
-u8 pokemonDB_GetTokuseiDataId(u16, u8);
+u32 pokemon_GetPokemonDataId(Pokemon*);
+u8 pokemon_GetTokuseiFlag(Pokemon*);
+u8 pokemonDB_GetTokuseiDataId(u32, u16);
 u16 pokemon_GetPokemonWazaDataId(Pokemon*, u16);
 u8 pokemonIsDarkPokemon(Pokemon*);
 u8 pokemonGetDarkPokemonCallKakuritu(Pokemon*);
@@ -843,9 +843,9 @@ void CriticalCheckHikaePokemon(FightPokemon* hikae) {
     u16 monsno;
     u8 naganegi;
     u16 wazaId;
-    u16 defMonsno;
+    u32 defMonsno;
     u16 item;
-    u8 tokuseiFlag;
+    u16 tokuseiFlag;
 
     attack = fightTargetGetPtrAsNowFightType(0x11, 0);
     fightOutPokemonGetTokuseiDataId(attack);
@@ -1457,7 +1457,7 @@ extern "C" void fightSeqCallExec(void)
         fightOutPokemonInitJoutaiDataId(attacker, 62);
         fightSeqCheckSetHensinBuffToMotoPokemon(attacker, 200);
         if (fightOutPokemonIsGcHeroFightOutPokemon(attacker) == 1
-            && pokemon_GetPokemonDataId(fightOutPokemonGetPokemonPtr(attacker)) != 249) {
+            && (u16)pokemon_GetPokemonDataId(fightOutPokemonGetPokemonPtr(attacker)) != 249) {
             pokemonAddDpFormPokemonDpFilterId(fightOutPokemonGetPokemonPtr(attacker), 0, 2);
             fightSeqCheckSetHensinBuffToMotoPokemon(attacker, 197);
         }

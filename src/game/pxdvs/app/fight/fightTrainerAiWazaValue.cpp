@@ -58,7 +58,7 @@ u16 fightTrainerAiGetFightOutPokemonMaxHp(FIGHT_TRAINER *, FightOutPokemon *);
 u16 fightTrainerAiGetFightOutPokemonNowHp(FIGHT_TRAINER *, FightOutPokemon *);
 u16 fightTrainerAiGetFightOutPokemonPhyAtk(FIGHT_TRAINER *, FightOutPokemon *);
 u16 fightTrainerAiGetFightOutPokemonPhyDef(FIGHT_TRAINER *, FightOutPokemon *);
-u16 fightTrainerAiGetFightOutPokemonPokemonDataId(FIGHT_TRAINER *, FightOutPokemon *);
+u32 fightTrainerAiGetFightOutPokemonPokemonDataId(FIGHT_TRAINER *, FightOutPokemon *);
 u16 fightTrainerAiGetFightOutPokemonSoubiItemDataId(FIGHT_TRAINER *, FightOutPokemon *);
 u16 fightTrainerAiGetFightOutPokemonSoubiItemSoubiDataId(FIGHT_TRAINER *, FightOutPokemon *);
 u16 fightTrainerAiGetFightOutPokemonSpeAtk(FIGHT_TRAINER *, FightOutPokemon *);
@@ -224,7 +224,7 @@ u16 fightTrainer_GetFightTrainerDataId(FIGHT_TRAINER *);
 s32 fightTrainerAiDB_GetWazaAvgValue(u16);
 u16 fightFloorGetFightTrainerFightPokemonPtrAry(void *, FIGHT_TRAINER *, FightPokemon **, u8, u8);
 Pokemon *fightPokemonGetPokemonPtr(FightPokemon *);
-u16 fightTrainerAiGetFightPokemonPokemonDataId(FIGHT_TRAINER *, FightPokemon *);
+u32 fightTrainerAiGetFightPokemonPokemonDataId(FIGHT_TRAINER *, FightPokemon *);
 u8 fightTrainerAiIsFightPokemonJoutaiNormal(FIGHT_TRAINER *, FightPokemon *);
 u8 fightTrainerAiIsFightPokemonJoutaiDataId(FIGHT_TRAINER *, FightPokemon *, u16);
 u8 fightTrainerAiIsFightPokemonTokuseiDataId(FIGHT_TRAINER *, FightPokemon *, u16);
@@ -560,7 +560,7 @@ s32 fightTrainerAiWazaValueDarkWeather(FIGHT_TRAINER *arg0, FightOutPokemon *arg
     }
     var_r26 = 0;
     while (var_r26 < temp_r26) {
-        if (fightTrainerAiGetFightPokemonPokemonDataId(arg0, *(FightPokemon **)((u8 *)sp8 + ((var_r26 * 4) & 0x3FFFC))) == 0x181) {
+        if ((u16)fightTrainerAiGetFightPokemonPokemonDataId(arg0, *(FightPokemon **)((u8 *)sp8 + ((var_r26 * 4) & 0x3FFFC))) == 0x181) {
             var_r30 = fightTrainerAiAddValueByAddsubDataId(var_r30, arg0, 0x19CU);
         } else {
             var_r26 += 1;
@@ -678,7 +678,7 @@ s32 fightTrainerAiWazaValueTeiryouDameeji(FIGHT_TRAINER *arg0, FightOutPokemon *
     s32 var_r31;
 
     var_r31 = 0;
-    if (fightTrainerAiGetFightOutPokemonPokemonDataId(arg0, arg3) == 0xD5) {
+    if ((u16)fightTrainerAiGetFightOutPokemonPokemonDataId(arg0, arg3) == 0xD5) {
         var_r31 = fightTrainerAiAddValueByAddsubDataId(0, arg0, 0x26AU);
     }
     return var_r31;
@@ -2611,7 +2611,7 @@ s32 fightTrainerAiWazaValueSunaarasi(FIGHT_TRAINER *arg0, FightOutPokemon *arg1,
     }
     var_r24 = 0;
     while (var_r24 < temp_r25) {
-        if (fightTrainerAiGetFightOutPokemonPokemonDataId(arg0, *(FightOutPokemon **)((u8 *)sp8 + ((var_r24 * 4) & 0x3FFFC))) == 0x12F) {
+        if ((u16)fightTrainerAiGetFightOutPokemonPokemonDataId(arg0, *(FightOutPokemon **)((u8 *)sp8 + ((var_r24 * 4) & 0x3FFFC))) == 0x12F) {
             var_r29 = fightTrainerAiAddValueByAddsubDataId(var_r29, arg0, 0x196U);
         } else {
             var_r24 += 1;
@@ -2622,7 +2622,7 @@ s32 fightTrainerAiWazaValueSunaarasi(FIGHT_TRAINER *arg0, FightOutPokemon *arg1,
     }
     var_r24_2 = 0;
     while (var_r24_2 < temp_r31) {
-        if (fightTrainerAiGetFightPokemonPokemonDataId(arg0, *(FightPokemon **)((u8 *)sp28 + ((var_r24_2 * 4) & 0x3FFFC))) == 0x181) {
+        if ((u16)fightTrainerAiGetFightPokemonPokemonDataId(arg0, *(FightPokemon **)((u8 *)sp28 + ((var_r24_2 * 4) & 0x3FFFC))) == 0x181) {
             var_r29 = fightTrainerAiAddValueByAddsubDataId(var_r29, arg0, 0x197U);
         } else {
             var_r24_2 += 1;
@@ -2672,7 +2672,7 @@ s32 fightTrainerAiWazaValueArare(FIGHT_TRAINER *arg0, FightOutPokemon *arg1, u16
     }
     var_r25 = 0;
     while (var_r25 < temp_r25) {
-        if (fightTrainerAiGetFightOutPokemonPokemonDataId(arg0, *(FightOutPokemon **)((u8 *)sp8 + ((var_r25 * 4) & 0x3FFFC))) == 0x12F) {
+        if ((u16)fightTrainerAiGetFightOutPokemonPokemonDataId(arg0, *(FightOutPokemon **)((u8 *)sp8 + ((var_r25 * 4) & 0x3FFFC))) == 0x12F) {
             var_r29 = fightTrainerAiAddValueByAddsubDataId(var_r29, arg0, 0x190U);
         } else {
             var_r25 += 1;
@@ -2683,7 +2683,7 @@ s32 fightTrainerAiWazaValueArare(FIGHT_TRAINER *arg0, FightOutPokemon *arg1, u16
     }
     var_r25_2 = 0;
     while (var_r25_2 < temp_r31) {
-        if (fightTrainerAiGetFightPokemonPokemonDataId(arg0, *(FightPokemon **)((u8 *)sp28 + ((var_r25_2 * 4) & 0x3FFFC))) == 0x181) {
+        if ((u16)fightTrainerAiGetFightPokemonPokemonDataId(arg0, *(FightPokemon **)((u8 *)sp28 + ((var_r25_2 * 4) & 0x3FFFC))) == 0x181) {
             var_r29 = fightTrainerAiAddValueByAddsubDataId(var_r29, arg0, 0x191U);
         } else {
             var_r25_2 += 1;
@@ -2731,7 +2731,7 @@ s32 fightTrainerAiWazaValueNihonbare(FIGHT_TRAINER *arg0, FightOutPokemon *arg1,
     }
     var_r25 = 0;
     while (var_r25 < temp_r26) {
-        if (fightTrainerAiGetFightPokemonPokemonDataId(arg0, *(FightPokemon **)((u8 *)sp8 + ((var_r25 * 4) & 0x3FFFC))) == 0x181) {
+        if ((u16)fightTrainerAiGetFightPokemonPokemonDataId(arg0, *(FightPokemon **)((u8 *)sp8 + ((var_r25 * 4) & 0x3FFFC))) == 0x181) {
             var_r30 = fightTrainerAiAddValueByAddsubDataId(var_r30, arg0, 0x18BU);
         } else {
             var_r25 += 1;
@@ -2779,7 +2779,7 @@ s32 fightTrainerAiWazaValueAmagoi(FIGHT_TRAINER *arg0, FightOutPokemon *arg1, u1
     }
     var_r25 = 0;
     while (var_r25 < temp_r26) {
-        if (fightTrainerAiGetFightPokemonPokemonDataId(arg0, *(FightPokemon **)((u8 *)sp8 + ((var_r25 * 4) & 0x3FFFC))) == 0x181) {
+        if ((u16)fightTrainerAiGetFightPokemonPokemonDataId(arg0, *(FightPokemon **)((u8 *)sp8 + ((var_r25 * 4) & 0x3FFFC))) == 0x181) {
             var_r30 = fightTrainerAiAddValueByAddsubDataId(var_r30, arg0, 0x186U);
         } else {
             var_r25 += 1;
