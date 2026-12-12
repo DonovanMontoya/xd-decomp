@@ -2096,13 +2096,15 @@ u8* GSgfx_GCWriteCopyFilterDirect(u8* destination, u8 antialias, const u8 sample
         destination = reinterpret_cast<u8*>(next);
     }
 
+    // Reserve both vertical filter commands before packing their coefficients.
+    destination = reinterpret_cast<u8*>(reinterpret_cast<GCDisplayListBP*>(destination) + 2);
     coefficients.fields.address = 0x53;
     coefficients.fields.coefficient0 = filter[0];
     coefficients.fields.coefficient1 = filter[1];
     coefficients.fields.coefficient2 = filter[2];
     coefficients.fields.coefficient3 = filter[3];
     command.value = coefficients.value;
-    *next = command;
+    next[0] = command;
 
     coefficients.fields.address = 0x54;
     coefficients.fields.coefficient0 = filter[4];
@@ -2111,7 +2113,7 @@ u8* GSgfx_GCWriteCopyFilterDirect(u8* destination, u8 antialias, const u8 sample
     coefficients.fields.coefficient3 = 0;
     command.value = coefficients.value;
     next[1] = command;
-    return reinterpret_cast<u8*>(next + 2);
+    return destination;
 }
 
 #pragma push
