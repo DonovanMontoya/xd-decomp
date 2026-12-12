@@ -1,3 +1,4 @@
+#include <game/maximum/GSAPI/baselib/random.h>
 #include <game/pxdvs/app/fight/fightTrainerAiWazaPrivate.hpp>
 extern "C" {
 s32 fightTrainerAiSelectFightActionWaza(void *arg0, void *arg1, u16 arg2) {

@@ -1,3 +1,4 @@
+#include <game/maximum/GSAPI/baselib/random.h>
 #include <game/pxdvs/app/hero/heroParty.hpp>
 #include <game/pxdvs/app/deck/deck_layout.hpp>
 #include <game/pxdvs/app/fight/fightTrainerDB.hpp>
@@ -233,7 +234,6 @@ u8 fightTrainerCreateFightTrainerPokemonDataIdToPokemon(u16 id, Pokemon* pokemon
 void deckCreate(u16 id, u16 pokemonId, Pokemon* pokemon);
 void pokemon_SetFightTrainerPokemonDataId(Pokemon* pokemon, u16 id);
 s16 heroCatchPokemon(Hero* hero, Pokemon* pokemon, u32 a, u16 ballId, u32 b);
-u16 HSD_Rand(void);
 u16 fightFloor_GetFightFloorDataId(u32 side);
 void heroBiosSetRnd(Hero* hero, u32 rnd);
 u32 gamedataGetStatus(u32 a, u32 kind);

@@ -1,8 +1,8 @@
+#include <game/maximum/GSAPI/baselib/random.h>
 #include <game/pxdvs/app/fight/fightTrainerAiCombo.h>
 #include <game/pxdvs/app/fight/fightWazaBiosLayout.hpp>
 extern "C" {
 typedef struct FIGHT_TRAINER FIGHT_TRAINER; typedef struct FightOutPokemon FightOutPokemon; typedef struct FightPokemon FightPokemon; typedef struct Pokemon Pokemon; typedef struct FightSide FightSide;
-u16 HSD_Rand(void);
 struct FIGHT_FLOOR;
 u8 fightFloor_GetFightType(FIGHT_FLOOR*);
 void* fightTargetGetPtr(u16, void*, u16);

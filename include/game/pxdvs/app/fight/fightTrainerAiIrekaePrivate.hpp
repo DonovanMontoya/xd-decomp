@@ -7,7 +7,6 @@ typedef char FightOutSnapshotSize[sizeof(FightOutSnapshot)==0x894?1:-1];
 extern "C" {
 extern u8 fight_action_data_turn[];
 extern u32 *zokusei_data_number;
-unsigned long HSD_Rand(void);
 u8 dbgMenuFightGetFightTrainerAiLastValueReviseFlag(void);
 void *fightFloorGetFightOutPokemonPtrToFightTrainerPtr(void*,void*);
 void *fightFloorGetFightPokemonPtrToFightTrainerPtr(void *floor, void *pokemon);

@@ -1,3 +1,4 @@
+#include <game/maximum/GSAPI/baselib/random.h>
 #include <game/pxdvs/app/fight/fightPokemonConditions.hpp>
 #ifdef __cplusplus
 extern "C" {
@@ -35,7 +36,6 @@ u16 fightTrainerAiGetWazaZokuseiDataId(FIGHT_TRAINER *, u16, FightOutPokemon *);
 u16 fightTrainerAiGetFightOutPokemonZokuseiDataIdAry(FIGHT_TRAINER *, FightOutPokemon *, u16 *);
 u8 zokuseiBiosGetWazaKind(u16);
 u8 itemDataCheckValid(u16);
-u16 HSD_Rand(void);
 u8 fightFloor_GetFightTypeFightoutPokemonNum(void *);
 u32 fightFloor_GetFightType(void *);
 u16 fightFloorGetFightTrainerFightOutPokemonPtrAry(void *, FIGHT_TRAINER *, FightOutPokemon **, u8, u8);

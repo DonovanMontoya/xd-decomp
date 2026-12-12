@@ -1,3 +1,4 @@
+#include <game/maximum/GSAPI/baselib/random.h>
 #include <game/pxdvs/app/fight/fightTrainerAiComboPrivate.hpp>
 extern "C" {
 static void ComboStatusUp(FIGHT_TRAINER*,ComboWaza*,s16*);

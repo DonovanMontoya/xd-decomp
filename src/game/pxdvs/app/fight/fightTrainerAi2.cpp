@@ -1,9 +1,9 @@
+#include <game/maximum/GSAPI/baselib/random.h>
 #include <global.h>
 struct FIGHT_TRAINER;
 struct FightOutPokemon;
 struct FightSide;
 extern "C" {
-u16 HSD_Rand();
 u16 wazaDB_GetSeqId(u16);
 u8 fightFloorLoopValidFightOutPokemon(void*,s32(*)(FightOutPokemon*,u32,void*),void*,u8);
 u8 fightOutPokemonCheckFightOut(FightOutPokemon*);

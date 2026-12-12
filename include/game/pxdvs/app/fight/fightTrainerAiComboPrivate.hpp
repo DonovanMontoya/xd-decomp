@@ -14,7 +14,7 @@ typedef u8 (*ComboHit)(FIGHT_TRAINER*,FightOutPokemon*,u16,FightOutPokemon*);
 extern "C" {
 extern const ComboStatusMove statusUpWazaTbl[],statusDownWazaTbl[];
 extern const u16 NemuraseWazaTbl[],MahiWazaTbl[],KonranWazaTbl[],DokuWazaTbl[],YakedoWazaTbl[];
-u16 HSD_Rand();u16 fightFloor_GetEncountDataId(void*);u32 fightFloor_GetFightType(void*);u32 fightFloor_GetTurnCount(void*);u8 fightFloorIsNowEncountVirtualBattle(void*);
+u16 fightFloor_GetEncountDataId(void*);u32 fightFloor_GetFightType(void*);u32 fightFloor_GetTurnCount(void*);u8 fightFloorIsNowEncountVirtualBattle(void*);
 void *fightEncountDataBiosGetPtr(u16);u16 fightEncountDataBiosGetDiskId(void*);u16 fightEncountDataBiosGetFightTrainerDataId(void*,u8);u32 deckDataVirtualDB_GetEnemyDeck__FUs(u16);
 void *getDeckTrainerObj__11DeckTrainerFUl(u32);u8 getFixedActionID__11DeckTrainerCFv(void*);u16 getComboID__11DeckTrainerCFUc(void*,u8);u8 getComboActive__11DeckTrainerCFUc(void*,u8);
 u16 fightTrainer_GetFightTrainerDataId(FIGHT_TRAINER*);FightOutPokemon *fightTrainer_GetFightoutPokemonPtr(FIGHT_TRAINER*,u16);

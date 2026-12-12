@@ -1,3 +1,4 @@
+#include <game/maximum/GSAPI/baselib/random.h>
 #include <game/pxdvs/app/fight/fightTrainerAiIrekaePrivate.hpp>
 extern "C" {
 u8 fightTrainerAiIrekae_SelComboPartner(void *trainer,void *candidate,void *partner) {
@@ -155,8 +156,7 @@ s16 fightTrainerAiSelectIrekaeDasuFightPokemon(void *trainer, u16 fightType, s32
     fightFloorGetFightTrainerFightOutPokemonPtrAry(0, trainer, allies, 1, 1);
     if (irekaeNum == 0) return -1;
     if (fightTrainerAiDB_GetPokemonSelectRandomFlag(aiDataId) == 1) {
-        u16 randomValue = HSD_Rand();
-        u16 randomIndex = randomValue % irekaeNum;
+        u16 randomIndex = HSD_Rand() % irekaeNum;
         candidatePokemon = irekaePokemonAry[randomIndex];
         if (candidatePokemon != 0) {
             otherTrainer = fightFloorGetFightPokemonPtrToFightTrainerPtr(0, candidatePokemon);
@@ -328,8 +328,7 @@ s16 fightTrainerAiSelectIrekaeDasuFightPokemon(void *trainer, u16 fightType, s32
             }
         }
         if (dbgMenuFightGetFightTrainerAiLastValueReviseFlag() == 1) {
-            u16 randomValue = HSD_Rand();
-            valueAry[i] = fightTrainerAiAddValue(valueAry[i], randomValue % (lastValueRevise * 2 + 1) - lastValueRevise);
+            valueAry[i] = fightTrainerAiAddValue(valueAry[i], HSD_Rand() % (lastValueRevise * 2 + 1) - lastValueRevise);
         }
     }
     s32 selectedIndex = fightTrainerAiGetValueAryMaxBanme(valueAry, irekaeNum, 1);

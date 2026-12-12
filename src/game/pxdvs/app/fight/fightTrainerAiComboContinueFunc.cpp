@@ -1,10 +1,10 @@
+#include <game/maximum/GSAPI/baselib/random.h>
 #include <global.h>
 #include <game/pxdvs/app/fight/fightTrainerAiCombo.h>
 struct FIGHT_TRAINER;
 struct FightOutPokemon;
 struct FightPokemon;
 extern "C" {
-u16 HSD_Rand();
 u32 fightFloor_GetFightType(void*);
 u16 fightTrainerAiGetFightOutPokemonWazaDataIdAry(FIGHT_TRAINER*,FightOutPokemon*,u16*,s16*,u8);
 u16 fightTrainerAiGetFightOutPokemonLastUseWazaDataId(FIGHT_TRAINER*,FightOutPokemon*);
