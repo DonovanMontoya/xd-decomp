@@ -145,16 +145,19 @@ static void updateMarkedLayerFifo(void* fifo,u32& wrapped) {
     }
     GSgfxRenderWaitExit__FP19GSgfxRenderWaitData(&wait);
 }
-static inline void updateLayerFifo(void* fifo) {
-    BlendRecord* record = static_cast<BlendRecord*>(fifo);
-    volatile u32 status;
-    GSgfx_GCFifoObj* object = &record->fifoObject;
-    u32 wrapped;
-    u32 used;
-    u32 start;
-    u32 write;
-    GSgfxRenderWaitData wait;
 
+static inline void waitLayerFifo(void* record) {
+    GSgfxRenderWaitData wait;
+    GXResetWriteGatherPipe();
+    GSgfxRenderWaitInit__FP19GSgfxRenderWaitData(&wait);
+    while (fifoIsFull((u8*)record) == 1) {
+        GSgfxRenderWaitTick__FP19GSgfxRenderWaitData(&wait);
+    }
+    GSgfxRenderWaitExit__FP19GSgfxRenderWaitData(&wait);
+}
+
+static inline void saveLayerFifo(BlendRecord* record, GSgfx_GCFifoObj* object, u32& wrapped) {
+    volatile u32 status;
     GXSaveCPUFifo(sdk(object));
     status = *(volatile u32*)0xcc003014;
     wrapped = (status >> 26) & 1;
@@ -163,6 +166,18 @@ static inline void updateLayerFifo(void* fifo) {
         GXSetCPUFifo(sdk(object));
     }
     if (wrapped == 1) ++record->wrapCount;
+}
+
+static inline void updateLayerFifo(void* fifo) {
+    BlendRecord* record = static_cast<BlendRecord*>(fifo);
+    GSgfx_GCFifoObj* object = &record->fifoObject;
+    u32 wrapped;
+    u32 used;
+    u32 start;
+    u32 write;
+
+    saveLayerFifo(record, object, wrapped);
+
     start = (u32)record->start;
     if (!start) {
         used = 0;
@@ -189,12 +204,18 @@ static inline void updateLayerFifo(void* fifo) {
         layerField<u32>(record, 0xb8) = layerField<u32>(record, 0xb4);
     }
     if (layerField<u32>(record, 0xb4) >= record->size) record->overflow = 1;
-    GXResetWriteGatherPipe();
-    GSgfxRenderWaitInit__FP19GSgfxRenderWaitData(&wait);
-    while (fifoIsFull((u8*)record) == 1) {
-        GSgfxRenderWaitTick__FP19GSgfxRenderWaitData(&wait);
-    }
-    GSgfxRenderWaitExit__FP19GSgfxRenderWaitData(&wait);
+    waitLayerFifo(fifo);
+}
+
+// MWCC allocates the FIFO write pointer and byte count differently on submission.
+static inline void updateRenderFifo(void* fifo) {
+    BlendRecord* record = static_cast<BlendRecord*>(fifo);
+    u32 wrapped;
+    GSgfx_GCFifoObj* object = &record->fifoObject;
+
+    saveLayerFifo(record, object, wrapped);
+    updateMarkedLayerFifoUsage(static_cast<u8*>(fifo));
+    waitLayerFifo(fifo);
 }
 
 static inline void findLayerByID(s32 id, LayerNode*& result) {
@@ -721,10 +742,12 @@ static inline bool isEmptyFifoBlock(const u32* words, u32 bytes) {
     return combined == 0;
 }
 
+#pragma push
+#pragma opt_unroll_loops off
 void SendFifoToRenderer__10GSgfxLayerFP15_gsgfxLayerFifo(void* layer,void* object) {
     u8* fifo=static_cast<u8*>(object);
     if (layerField<void*>(fifo,0)) {
-        if (reinterpret_cast<GXFifoObj*>(fifo+8)==GXGetCPUFifo()) updateLayerFifo(fifo);
+        if (reinterpret_cast<GXFifoObj*>(fifo+8)==GXGetCPUFifo()) updateRenderFifo(fifo);
         layerField<void*>(fifo,0x8c)=layerField<void*>(fifo,0x20);
     }
     u32* begin = layerField<u32*>(fifo, 0x88);
@@ -752,6 +775,7 @@ void SendFifoToRenderer__10GSgfxLayerFP15_gsgfxLayerFifo(void* layer,void* objec
     }
     GSgfxRenderAddToFifoList__FP15GSgfx_GCFifoObjPvPvUlPFPv_vPv(fifo+8,start,layerField<void*>(fifo,0x8c),layerField<u32>(fifo,0x90),0,0);
 }
+#pragma pop
 
 #pragma auto_inline off
 void BuildRenderListPass__10GSgfxLayerF14GSgfxLayerPass(void* layer,s32 pass) {
