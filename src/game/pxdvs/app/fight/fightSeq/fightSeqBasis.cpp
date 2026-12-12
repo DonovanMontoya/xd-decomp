@@ -235,7 +235,6 @@ void fightSeqPressurePpdecCheck(FightOutPokemon *,FightOutPokemon *,u16);
 void fightSeqSoubiItemCheckWazaHitAfter(FightOutPokemon *,FightOutPokemon *);
 s32 fightSeqSoubiItemCheckWazaHitAfterAll();
 u8 fightSeqTameWazaCheck(u16);
-s32 fightSeqTameWazaTurnCheck(FightOutPokemon *, u32);
 void fightSeqVanishOff(FightOutPokemon *);
 void fightSeq_CallWazaSeq(u8 *);
 u8 * fightSeq_GetWazaSeqPtr_u8(u32);
@@ -350,7 +349,7 @@ s32 soundPlayWait(s32);
 u8 wazaCheckDarkWaza(u16);
 u8 wazaDB_GetAddFightKoukaAvg(u16);
 u8 wazaDB_GetAvg(u16);
-s16 wazaDB_GetIryoku(u32);
+s16 wazaDB_GetIryoku(u16);
 u8 wazaDB_GetMajikku(u16);
 u8 wazaDB_GetMamoru(u16);
 u32 wazaDB_GetName(u16);
@@ -390,7 +389,7 @@ void fightSeqTypeCheck(u8,u8,u8,u8,u8);
 u8 fightSeqWazaFloorJoutaiCheck(FightOutPokemon *,FightOutPokemon *,u16);
 void fightSeqWazaSeqSet(u8,u16);
 void fightSeqWsBadgeCheckYokodori__FP15FightOutPokemon(FightOutPokemon *);
-void figthSeqZokuseiCheckCalc(FightWaza *, u16, u32, u8);
+void figthSeqZokuseiCheckCalc(FightWaza *, u16, u16, u8);
 FightOutPokemon * fightSeqSelectDefensePokemonPtr(FightOutPokemon *,u16,u16,void *,u8,u8,s8);
 FightWaza* fightOutPokemon_GetKeepFightWazaPtr(FightOutPokemon*);
 FightWaza * fightOutPokemon_GetFightWazaPtr(FightOutPokemon *);
@@ -3559,6 +3558,8 @@ void WS_TYPE_CHECK(void) {
 }
 
 void fightSeqTypeCheckHikaePokemon(FightPokemon *reserve, u8 applyDamage, u8 writeStatus, u8 requirePower) {
+    FightOutPokemon *attacker;
+    u16 moveId;
     FightWaza savedWaza;
     u16 attackerType1;
     u16 moveType;
@@ -3568,10 +3569,7 @@ void fightSeqTypeCheckHikaePokemon(FightPokemon *reserve, u8 applyDamage, u8 wri
     u16 attackerType2;
     u8 hasStatus40;
     u8 hasStatus43;
-    FightOutPokemon *attacker;
-    s32 moveId;
     struct {
-        u32 speciesId;
         u16 type1;
         u16 type2;
         u8 ability;
@@ -3580,22 +3578,24 @@ void fightSeqTypeCheckHikaePokemon(FightPokemon *reserve, u8 applyDamage, u8 wri
     hasStatus40 = 0;
     hasStatus43 = 0;
     defender = fightPokemon_GetPokemonBuffPtr(reserve);
-    attacker = fightTargetGetPtrAsNowFightType(0x11U, NULL);
+    // Binding the target first keeps the attacker live across both type lookups.
+    FightOutPokemon *const &target = fightTargetGetPtrAsNowFightType(0x11U, NULL);
+    attacker = target;
     attackerType1 = fightOutPokemonGetZokuseiDataId(attacker, 0);
     attackerType2 = fightOutPokemonGetZokuseiDataId(attacker, 1);
     fightOutPokemonGetTokuseiDataId(attacker);
-    moveId = ((u32 (*)(FightOutPokemon *))fightOutPokemon_GetUseWazaDataId)(attacker);
+    moveId = fightOutPokemon_GetUseWazaDataId(attacker);
     power = wazaDB_GetIryoku(moveId);
     waza = fightOutPokemon_GetFightWazaPtr(attacker);
     moveType = fightWaza_GetZokusei(waza);
-    defense.speciesId = pokemon_GetPokemonDataId(defender);
-    defense.type1 = pokemonDB_GetZokuseiDataId(defense.speciesId, 0U);
-    defense.type2 = pokemonDB_GetZokuseiDataId(defense.speciesId, 1U);
-    defense.ability = pokemonDB_GetTokuseiDataId(defense.speciesId, pokemon_GetTokuseiFlag(defender));
+    u32 speciesId = pokemon_GetPokemonDataId(defender);
+    defense.type1 = pokemonDB_GetZokuseiDataId(speciesId, 0U);
+    defense.type2 = pokemonDB_GetZokuseiDataId(speciesId, 1U);
+    defense.ability = pokemonDB_GetTokuseiDataId(speciesId, pokemon_GetTokuseiFlag(defender));
     if (waza != NULL) {
         savedWaza = *waza;
     }
-    if (((u16) moveId != 0xA5) && (((u8 (*)(u32))wazaCheckDarkWaza)(moveId) != 1) && ((requirePower != 1) || (power != 0))) {
+    if ((moveId != 0xA5) && (wazaCheckDarkWaza(moveId) != 1) && ((requirePower != 1) || (power != 0))) {
         if ((applyDamage == 1) && ((attackerType1 == moveType) || (attackerType2 == moveType))) {
             fightWaza_SetDamage(waza, (u32) ((s32) (fightWaza_GetDamage(waza) * 0xF) / 10));
         }
@@ -3651,7 +3651,7 @@ void fightSeqTypeCheck(u8 applyDamage, u8 advance, u8 writeStatus, u8 requirePow
     u16 attackerType1;
     FightOutPokemon *attacker;
     FightOutPokemon *defender;
-    u32 moveId;
+    u16 moveId;
     u16 moveType;
     u16 power;
     FightWaza *waza;
@@ -3668,7 +3668,7 @@ void fightSeqTypeCheck(u8 applyDamage, u8 advance, u8 writeStatus, u8 requirePow
     attackerType1 = fightOutPokemonGetZokuseiDataId(attacker, 0);
     attackerType2 = fightOutPokemonGetZokuseiDataId(attacker, 1);
     fightOutPokemonGetTokuseiDataId(attacker);
-    moveId = ((u32 (*)(FightOutPokemon *))fightOutPokemon_GetUseWazaDataId)(attacker);
+    moveId = fightOutPokemon_GetUseWazaDataId(attacker);
     power = wazaDB_GetIryoku(moveId);
     waza = fightOutPokemon_GetFightWazaPtr(attacker);
     moveType = fightWaza_GetZokusei(waza);
@@ -3679,9 +3679,9 @@ void fightSeqTypeCheck(u8 applyDamage, u8 advance, u8 writeStatus, u8 requirePow
     if (waza != NULL) {
         savedWaza = *waza;
     }
-    if (((u16) moveId != 0xA5) &&
-        (((u8 (*)(u32))wazaCheckDarkWaza)(moveId) != 1) &&
-        (((u16) moveId != 0x137) || (fightFloorGetNowTenkouDataId(NULL, 1U) != 5)) &&
+    if ((moveId != 0xA5) &&
+        (wazaCheckDarkWaza(moveId) != 1) &&
+        ((moveId != 0x137) || (fightFloorGetNowTenkouDataId(NULL, 1U) != 5)) &&
         ((requirePower != 1) || (power != 0))) {
         const u32 damageFlag = (u8)applyDamage;
         if ((damageFlag == 1) && ((attackerType1 == moveType) || (attackerType2 == moveType))) {
@@ -3740,7 +3740,7 @@ void fightSeqTypeCheck(u8 applyDamage, u8 advance, u8 writeStatus, u8 requirePow
     }
 }
 
-void figthSeqZokuseiCheckCalc(FightWaza *waza, u16 statusId, u32 moveId, u8 applyDamage) {
+void figthSeqZokuseiCheckCalc(FightWaza *waza, u16 statusId, u16 moveId, u8 applyDamage) {
     s32 scaledDamage;
     u32 damage;
     u8 multiplier;

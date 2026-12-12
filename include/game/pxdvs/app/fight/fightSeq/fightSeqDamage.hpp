@@ -18,6 +18,7 @@ s32 fightSeqGetNromalWazaDamage(FIGHT_TRAINER* trainer, u16 wazaId, FightOutPoke
 s32 fightSeqGetWazaDamageHikaePokemon(FIGHT_TRAINER* trainer, u16 wazaId, FightOutPokemon* attacker,
                                       FightPokemon* defender, u8 critical,
                                       FightSeqHikaeDamageFunc before, FightSeqHikaeDamageFunc after);
+s32 fightSeqTameWazaTurnCheck(FightOutPokemon* attacker, u16 wazaId);
 void fightSeqTypeCheckHikaePokemon(FightPokemon* reserve, u8 applyDamage, u8 writeStatus, u8 requirePower);
 s32 fightSeqWazaDamageCalc(FightOutPokemon* attacker, FightOutPokemon* defender, FightSide* side,
                            u16 wazaId, u16 power, s32 moveType);
