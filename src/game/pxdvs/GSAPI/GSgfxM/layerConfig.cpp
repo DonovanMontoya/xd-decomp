@@ -37,7 +37,7 @@ s32 Add__16GSgfxLayerConfigFPcUlUlUl14GSgfxLayerTypebbb12GSgfxLayerID16GSgfxLaye
     data.clearColor=color; data.clearAlpha=alpha; data.clearDepth=depth; data.visible=1;
     data.opaqueSize=opaque; data.translucentSize=translucent; data.matrixCount=matrices;
     LayerNode* other=findConfigLayer(relative);
-    SetLayerType__10GSgfxLayerF14GSgfxLayerType(layer,data.type);
+    static_cast<GSgfxLayer*>(layer)->SetLayerType(static_cast<GSgfxLayerType>(data.type));
     SetWantClearFlags__10GSgfxLayerFbbb(layer,data.clearColor,data.clearAlpha,data.clearDepth);
     if (other) SetPriority__10GSgfxLayerF16GSgfxLayerOffsetP10GSgfxLayer(layer,offset,other);
     else switch(offset) {
@@ -71,7 +71,7 @@ void Setup__16GSgfxLayerConfigFP15_GSgfxLayerData(LayerConfigData* data) {
             }
             if (!layer) {++current;continue;}
         }
-        SetLayerType__10GSgfxLayerF14GSgfxLayerType(layer,current->type);
+        static_cast<GSgfxLayer*>(layer)->SetLayerType(static_cast<GSgfxLayerType>(current->type));
         SetWantClearFlags__10GSgfxLayerFbbb(layer,current->clearColor,current->clearAlpha,current->clearDepth);
         if (previous) SetPriority__10GSgfxLayerF16GSgfxLayerOffsetP10GSgfxLayer(layer,2,previous);
         else SetPriority__10GSgfxLayerF16GSgfxLayerOffsetP10GSgfxLayer(layer,4,0);

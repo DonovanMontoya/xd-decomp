@@ -262,8 +262,8 @@ GSgfxLayer::GSgfxLayer(GSgfxLayerID layerID, char* layerName, u32 opaqueSize, u3
     id = layerID;
     flags = 7;
     layerField<u8>(this, 0x19b3) = 1;
-    layerField<s32>(this, 0x2c) = 0;
-    SetLayerType__10GSgfxLayerF14GSgfxLayerType(this, type);
+    layerType = GSgfxLayerType_Default;
+    SetLayerType(type);
     layerField<s32>(this, 0x1994) = 2;
 
     u32 count = strlen(layerName) + 1;
@@ -306,7 +306,7 @@ GSgfxLayer::~GSgfxLayer() {
         clearLayerPassRedirect(&state->blendRecords[0]);
     if (state->blendRecords[1].buffer && layerField<u8>(&state->blendRecords[1], 0x94))
         clearLayerPassRedirect(&state->blendRecords[1]);
-    SetLayerType__10GSgfxLayerF14GSgfxLayerType(this, 0);
+    SetLayerType(GSgfxLayerType_Default);
     SetTextureCopy__10GSgfxLayerFP9GStexturebPUc(this, 0, false, 0);
     if (_layerBottom == this) {
         _layerBottom = next;
@@ -372,91 +372,85 @@ void CreateFifo__10GSgfxLayerF14GSgfxLayerPassUl(void* layer,s32 pass,u32 bytes)
     }
 }
 
-void SetLayerType__10GSgfxLayerF14GSgfxLayerType(void *arg0, s32 arg1) {
-    s32 temp_r0;
-    u16 temp_r3;
-    u16 temp_r3_2;
-    u16 temp_r3_4;
-    u16 temp_r3_5;
-    u16 temp_r3_7;
-    void* temp_r3_3;
-    void* temp_r3_6;
-    u8 var_r31;
-    u8 var_r30;
-    u8 var_r3;
-    u8 var_r4;
+}
 
-    var_r31 = 0;
-    var_r30 = 0;
-    var_r4 = 0;
-    temp_r0 = layerField<u32>(arg0, 0x2C);
-    var_r3 = 0;
-    if (arg1 != temp_r0) {
-        switch (temp_r0) {                          /* switch 1; irregular */
-        case 1:                                     /* switch 1 */
-            var_r31 = 1;
-            var_r3 = 1;
+void GSgfxLayer::SetLayerType(GSgfxLayerType type) {
+    s32 previousType;
+    u8 hadDistortion, needsDistortion, hadFrameBuffer, needsFrameBuffer;
+
+    hadDistortion = 0;
+    needsDistortion = 0;
+    needsFrameBuffer = 0;
+    previousType = layerType;
+    hadFrameBuffer = 0;
+
+    if (type != previousType) {
+        switch (previousType) {
+        case GSgfxLayerType_Distortion:
+            hadDistortion = 1;
+            hadFrameBuffer = 1;
             break;
-        case 4:                                     /* switch 1 */
-            var_r3 = 1;
-            break;
-        }
-        switch (arg1) {                             /* switch 2; irregular */
-        case 1:                                     /* switch 2 */
-            var_r30 = 1;
-            layerField<float>(arg0, 0x19BC) = 0.0f;
-            var_r4 = 1;
-            layerField<float>(arg0, 0x19C0) = 0.5f;
-            layerField<float>(arg0, 0x19C4) = 0.0f;
-            layerField<float>(arg0, 0x19C8) = 0.0f;
-            layerField<float>(arg0, 0x19CC) = 0.5f;
-            layerField<float>(arg0, 0x19D0) = 0.0f;
-            layerField<u8>(arg0, 0x19B8) = 0;
-            break;
-        case 4:                                     /* switch 2 */
-            var_r4 = 1;
+        case GSgfxLayerType_FBCopy:
+            hadFrameBuffer = 1;
             break;
         }
-        if ((var_r3 != 0) && (var_r4 == 0)) {
+        switch (type) {
+        case GSgfxLayerType_Distortion:
+            needsDistortion = 1;
+            distortionMatrix[0][0] = 0.0f;
+            needsFrameBuffer = 1;
+            distortionMatrix[0][1] = 0.5f;
+            distortionMatrix[0][2] = 0.0f;
+            distortionMatrix[1][0] = 0.0f;
+            distortionMatrix[1][1] = 0.5f;
+            distortionMatrix[1][2] = 0.0f;
+            distortionExponent = 0;
+            break;
+        case GSgfxLayerType_FBCopy:
+            needsFrameBuffer = 1;
+            break;
+        }
+        if ((hadFrameBuffer != 0) && (needsFrameBuffer == 0)) {
             if (--fbTexRefCount__10GSgfxLayer == 0) {
                 GStextureFree(fbTexPtr__10GSgfxLayer);
                 fbTexPtr__10GSgfxLayer = 0;
             }
-            goto block_22;
-        }
-        if ((var_r3 == 0) && (var_r4 != 0)) {
+        } else if ((hadFrameBuffer == 0) && (needsFrameBuffer != 0)) {
             if (++fbTexRefCount__10GSgfxLayer == 1) {
-                temp_r3_3 = GStextureCreate(0, 0, 0x45, 0, 0);
-                fbTexPtr__10GSgfxLayer = temp_r3_3;
-                if (temp_r3_3 == 0) {
-                    layerField<u32>(arg0, 0x2C) = 0;
+                void* frameBuffer = GStextureCreate(0, 0, 0x45, 0, 0);
+                fbTexPtr__10GSgfxLayer = frameBuffer;
+                if (frameBuffer == 0) {
+                    layerType = GSgfxLayerType_Default;
                     fbTexRefCount__10GSgfxLayer = 0;
                     return;
                 }
             }
         }
-block_22:
-        if ((var_r31 != 0) && (var_r30 == 0)) {
+        if ((hadDistortion != 0) && (needsDistortion == 0)) {
             if (--distTexRefCount__10GSgfxLayer == 0) {
                 GStextureFree(distTexPtr__10GSgfxLayer);
                 distTexPtr__10GSgfxLayer = 0;
             }
-            goto block_32;
-        }
-        if ((var_r31 == 0) && (var_r30 != 0) && (++distTexRefCount__10GSgfxLayer == 1) && (temp_r3_6 = GStextureCreate(0, 0, 0xA3, 0, 0), distTexPtr__10GSgfxLayer = temp_r3_6, ((temp_r3_6 == 0) != 0))) {
-            layerField<u32>(arg0, 0x2C) = 0;
-            distTexRefCount__10GSgfxLayer = 0;
-            if (--fbTexRefCount__10GSgfxLayer == 0) {
-                GStextureFree(fbTexPtr__10GSgfxLayer);
-                fbTexPtr__10GSgfxLayer = 0;
+        } else if ((hadDistortion == 0) && (needsDistortion != 0)) {
+            if (++distTexRefCount__10GSgfxLayer == 1) {
+                void* distortion = GStextureCreate(0, 0, 0xA3, 0, 0);
+                distTexPtr__10GSgfxLayer = distortion;
+                if (distortion == 0) {
+                    layerType = GSgfxLayerType_Default;
+                    distTexRefCount__10GSgfxLayer = 0;
+                    if (--fbTexRefCount__10GSgfxLayer == 0) {
+                        GStextureFree(fbTexPtr__10GSgfxLayer);
+                        fbTexPtr__10GSgfxLayer = 0;
+                    }
+                    return;
+                }
             }
-        } else {
-block_32:
-            layerField<u32>(arg0, 0x2C) = arg1;
         }
+        layerType = type;
     }
 }
 
+extern "C" {
 void* GetFBTexture__10GSgfxLayerFv() { return fbTexPtr__10GSgfxLayer; }
 
 void SetPriority__10GSgfxLayerF16GSgfxLayerOffsetP10GSgfxLayer(void* object,s32 offset,void* relative) {
@@ -637,14 +631,15 @@ void MarkAndInvalidate__10GSgfxLayerFv(void* layer) {
     layerField<u16>(layer,0x18c4)=0; layerField<u16>(layer,0x18c6)=0;
     layerField<u16>(layer,0x1980)=0; layerField<u16>(layer,0x1982)=0;
     InvalidateState__10GSgfxLayerFv(layer);
-    u8 value=layerField<s32>(layer,0x2c)!=1 ? layerField<u8>(layer,0x16a7)!=0 : 0;
-    layerField<u8>(layer,0x16a7)=value;
-    layerField<u32>(layer,0x170c)|=0x40; layerField<u32>(layer,0x17c4)|=0x40;
+    GraphicsLayerState* state = static_cast<GraphicsLayerState*>(layer);
+    u8 value = static_cast<LayerNode*>(layer)->layerType != GSgfxLayerType_Distortion ? state->fogEnabled != 0 : 0;
+    state->fogEnabled = value;
+    state->pixelDirty|=0x40; state->savedPixelDirty|=0x40;
     if (value) {
-        layerField<u32>(layer,0x170c)|=0x200; layerField<u32>(layer,0x17c4)|=0x200;
-        if (layerField<u8>(layer,0x16a6)) { layerField<u32>(layer,0x170c)|=0x100; layerField<u32>(layer,0x17c4)|=0x100; }
+        state->pixelDirty|=0x200; state->savedPixelDirty|=0x200;
+        if (state->fogRangeEnabled) { state->pixelDirty|=0x100; state->savedPixelDirty|=0x100; }
     }
-    layerField<u32>(layer,0x16a8)|=0x40; layerField<u32>(layer,0x1760)|=0x40;
+    state->dirty|=0x40; state->savedDirty|=0x40;
 }
 
 void SetupFifo__10GSgfxLayerFv(void* object) {
@@ -730,10 +725,10 @@ void Prerender__10GSgfxLayerFv(void* layer) {
     getNextClearFlags(layer, &color, &alpha, &depth);
     if (layerField<void*>(layer,0x18d4)) selectLayerPass(static_cast<GraphicsLayerState*>(layer),1);
     else selectLayerPass(static_cast<GraphicsLayerState*>(layer),0);
-    if (layerField<u32>(layer,4)&1) switch (layerField<s32>(layer,0x2c)) {
-    case 1: EffectDistortion__10GSgfxLayerFv(layer); break;
-    case 0: break;
-    case 4: break;
+    if (static_cast<LayerNode*>(layer)->flags & 1) switch (static_cast<LayerNode*>(layer)->layerType) {
+    case GSgfxLayerType_Distortion: EffectDistortion__10GSgfxLayerFv(layer); break;
+    case GSgfxLayerType_Default: break;
+    case GSgfxLayerType_FBCopy: break;
     }
     if (layerField<u32>(layer,4)&0x200) switch (layerField<s32>(layer,0x19a8)) {
     case 0: EffectTextureCopy__10GSgfxLayerFP9GStexturebPUcbbb(layer,layerField<void*>(layer,0x19a4),0,0,color,alpha,depth); return;
@@ -801,18 +796,18 @@ void BuildRenderList__10GSgfxLayerFv(void* layer) {
     BuildRenderListPass__10GSgfxLayerF14GSgfxLayerPass(layer,0);
     BuildRenderListPass__10GSgfxLayerF14GSgfxLayerPass(layer,1);
 }
-#pragma auto_inline reset
 
 void PrepareNextFrame__10GSgfxLayerFv(void* layer) {
     MarkAndInvalidate__10GSgfxLayerFv(layer);
-    switch (layerField<s32>(layer,0x2c)) {
-    case 1: PrepareDistortion__10GSgfxLayerFv(layer); break;
-    case 4: PrepareFBCopy__10GSgfxLayerFv(layer); break;
-    case 0: break;
+    switch (static_cast<LayerNode*>(layer)->layerType) {
+    case GSgfxLayerType_Distortion: PrepareDistortion__10GSgfxLayerFv(layer); break;
+    case GSgfxLayerType_FBCopy: PrepareFBCopy__10GSgfxLayerFv(layer); break;
+    case GSgfxLayerType_Default: break;
     }
     layerField<void*>(layer,0x19dc)=0; layerField<void*>(layer,0x19ec)=0;
     layerField<void*>(layer,0x19fc)=0; layerField<void*>(layer,0x1a0c)=0;
 }
+#pragma auto_inline reset
 
 LayerNode* GSgfxLayerPrerender__Fv() {
     // No value is assigned for an empty list in the original implementation.
@@ -873,8 +868,6 @@ extern "C" inline GXColor GSgfxPerfColorToGSgfxCol(u32 packed)
 }
 struct LayerStatsRedirect { char marker; u8 pad[3]; LayerNode* target; s32 pass,order; };
 ABI_SIZE(LayerStatsRedirect,0x10);
-// Direct offset views keep this large overlay below the compiler's inline budget.
-#define STATS_FIELD(type, base, offset) (*reinterpret_cast<type*>(reinterpret_cast<u8*>(base)+(offset)))
 static inline void GetPassVisibility(LayerNode* layer, bool* opaque, bool* xluc) {
     if (opaque) *opaque=(layer->flags>>1)&1;
     if (xluc) *xluc=(layer->flags>>2)&1;
@@ -970,20 +963,20 @@ void GSgfxLayerRenderStats(GSgfxLayer* layer) {
     state->pixelDirty|=1; state->dirty|=0x40; state->savedPixelDirty|=1; state->savedDirty|=0x40;
     Mtx44 projection;
     GSmtx44Ortho(projection,0.0f,480.0f,0.0f,640.0f,0.0f,-30000.0f);
-    STATS_FIELD(s32,layer,0xD54)=1;
-    STATS_FIELD(float,layer,0xD58)=projection[0][0];
-    STATS_FIELD(float,layer,0xD5C)=projection[0][3];
-    STATS_FIELD(float,layer,0xD60)=projection[1][1];
-    STATS_FIELD(float,layer,0xD64)=projection[1][3];
-    STATS_FIELD(float,layer,0xD68)=projection[2][2];
-    STATS_FIELD(float,layer,0xD6C)=projection[2][3];
+    state->projectionType = GX_ORTHOGRAPHIC;
+    state->projectionScaleX = projection[0][0];
+    state->projectionOffsetX = projection[0][3];
+    state->projectionScaleY = projection[1][1];
+    state->projectionOffsetY = projection[1][3];
+    state->projectionScaleZ = projection[2][2];
+    state->projectionOffsetZ = projection[2][3];
     GSgfxMatrixStack* matrixStack=state->matrixStack;
     memcpy(matrixStack->current->matrix,mtxIdent,sizeof(Mtx));
     matrixStack->current->flags|=1;
-    STATS_FIELD(float,layer,0x1684)=0.0f;
-    STATS_FIELD(float,layer,0x1688)=30000.0f;
-    if (STATS_FIELD(u8,layer,0x16A7)) {
-        if (STATS_FIELD(u8,layer,0x16A6)) { state->pixelDirty|=0x100; state->savedPixelDirty|=0x100; }
+    state->fogNear = 0.0f;
+    state->fogFar = 30000.0f;
+    if (state->fogEnabled) {
+        if (state->fogRangeEnabled) { state->pixelDirty|=0x100; state->savedPixelDirty|=0x100; }
         state->pixelDirty|=0x40; state->dirty|=0x40; state->savedPixelDirty|=0x40; state->savedDirty|=0x40;
     }
     state->lineDirty|=0x20; state->dirty|=1; state->savedLineDirty|=0x20; state->savedDirty|=1;
@@ -995,7 +988,7 @@ void GSgfxLayerRenderStats(GSgfxLayer* layer) {
     state->alphaCompare1=7; state->alphaReference1=0; state->alphaDisabled=1;
     state->pixelDirty|=0x10; state->dirty|=0x40; state->savedPixelDirty|=0x10; state->savedDirty|=0x40;
     state->cullMode=0; state->cullDirty|=2; state->dirty|=2; state->savedCullDirty|=2; state->savedDirty|=2;
-    STATS_FIELD(s32,layer,0xD90)=1; state->cullDirty|=4; state->dirty|=2; state->savedCullDirty|=4; state->savedDirty|=2;
+    state->clipMode = GX_CLIP_DISABLE; state->cullDirty|=4; state->dirty|=2; state->savedCullDirty|=4; state->savedDirty|=2;
     s32 id;
     s32 count=0;
     for (LayerNode* p=_layerBottom;p;p=p->next) ++count;
@@ -1033,9 +1026,9 @@ void GSgfxLayerRenderStats(GSgfxLayer* layer) {
         if (clearAlpha==true) status[2]='O'; else status[2]='X';
         if (clearDepth==true) status[3]='O'; else status[3]='X';
         if (nodes.next && IsLayerVisible(nodes.next)==true) {
-            switch (STATS_FIELD(s32,nodes.next,0x2C)) {
-            case 1: status[1]='+'; status[2]='+';
-            case 4: status[0]='+'; break;
+            switch (nodes.next->layerType) {
+            case GSgfxLayerType_Distortion: status[1]='+'; status[2]='+';
+            case GSgfxLayerType_FBCopy: status[0]='+'; break;
             }
         }
         status[4]=0;
@@ -1087,4 +1080,3 @@ void GSgfxLayerRenderStats(GSgfxLayer* layer) {
         }
     }
 }
-#undef STATS_FIELD
