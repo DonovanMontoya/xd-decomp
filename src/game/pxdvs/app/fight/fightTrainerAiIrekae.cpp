@@ -203,7 +203,7 @@ s16 fightTrainerAiSelectIrekaeDasuFightPokemon(void *trainer, u16 fightType, s32
                 wazaDataId = wazaDataIdAry[k];
                 if (wazaDataId == WAZA_DATA_ID_NONE) continue;
                 if (wazaDataId == WAZA_SHADOW_SPECIAL) continue;
-                if (fightTrainerAiWazaDoWazaHitFunc(trainer, pokemon, wazaDataId, enemy) == 1) {
+                if ((u8)fightTrainerAiWazaDoWazaHitFunc(trainer, pokemon, wazaDataId, enemy) == 1) {
                     hitFlag = 1;
                     break;
                 }
@@ -358,10 +358,10 @@ s32 fightTrainerAiGetFightPokemonIrekaeModosuValue(void *trainer,void *pokemon,u
             for(j=0;j<moveCount;j++){
                 move=moves[j];
                 if(move&&move!=0x176){
-                    u8 hit=fightTrainerAiWazaDoWazaHitFunc(trainer,pokemon,move,enemy);
-                    if(hit==1)canHit=1;
+                    s32 hit=fightTrainerAiWazaDoWazaHitFunc(trainer,pokemon,move,enemy);
+                    if((u8)hit==1)canHit=1;
                     if(fightTrainerAiIsFightOutPokemonJoutaiKie(trainer,enemy)==1)canHit=1;
-                    if(fightTrainerAiIsWazaTypeId(trainer,move,1)!=0&&(s32)hp<fightTrainerAiWazaDoWazaDamageFunc(trainer,pokemon,move,enemy,0)&&hit==1)knockout=1;
+                    if(fightTrainerAiIsWazaTypeId(trainer,move,1)!=0&&(s32)hp<fightTrainerAiWazaDoWazaDamageFunc(trainer,pokemon,move,enemy,0)&&(u8)hit==1)knockout=1;
                 }
             }
         }

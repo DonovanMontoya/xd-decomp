@@ -25,7 +25,7 @@ u8 fightTrainerAiCheckFightFloorCheckFightActionFightOutPokemonIrekaeSelect(FIGH
 u8 fightTrainerAiCheckJoutaiKieWazaHitWazaDataId(FIGHT_TRAINER *, u16, u16);
 u16 fightTrainerAiGetFightOutPokemonZokuseiDataIdWazaJoutaiDataId(FIGHT_TRAINER *, FightOutPokemon *, u16, u16);
 s32 fightTrainerAiWazaDoWazaDamageFunc(FIGHT_TRAINER *, FightOutPokemon *, u16, FightOutPokemon *, u8);
-u8 fightTrainerAiWazaDoWazaHitFunc(FIGHT_TRAINER *, FightOutPokemon *, u16, FightOutPokemon *);
+s32 fightTrainerAiWazaDoWazaHitFunc(FIGHT_TRAINER *, FightOutPokemon *, u16, FightOutPokemon *);
 s32 fightTrainerAiWazaDoWazaValueFunc(FIGHT_TRAINER *, FightOutPokemon *, u16, FightOutPokemon *);
 u8 pokemonIsDarkPokemon(Pokemon *);
 u16 fightOutPokemonGetUseWazaDataId(FightOutPokemon *);
@@ -695,7 +695,7 @@ s32 fightTrainerAiWazaValueHikarinokabe(FIGHT_TRAINER *arg0, FightOutPokemon *ar
     temp_r29 = fightTrainerAiGetFightOutPokemonSpeAtk(arg0, arg3);
     temp_r30 = fightTrainerAiGetFightOutPokemonPhyAtk(arg0, arg3);
     temp_r31 = fightTrainerAiGetFightOutPokemonLastUseWazaDataId(arg0, arg3);
-    if (fightTrainerAiWazaDoWazaHitFunc(arg0, arg1, arg2, arg3) == 1) {
+    if ((u8)fightTrainerAiWazaDoWazaHitFunc(arg0, arg1, arg2, arg3) == 1) {
         var_r28 = fightTrainerAiAddValueByAddsubDataId(0, arg0, 0x267U);
     }
     if (temp_r30 < temp_r29) {
@@ -718,7 +718,7 @@ s32 fightTrainerAiWazaValueRihurekutaa(FIGHT_TRAINER *arg0, FightOutPokemon *arg
     temp_r29 = fightTrainerAiGetFightOutPokemonSpeAtk(arg0, arg3);
     temp_r30 = fightTrainerAiGetFightOutPokemonPhyAtk(arg0, arg3);
     temp_r31 = fightTrainerAiGetFightOutPokemonLastUseWazaDataId(arg0, arg3);
-    if (fightTrainerAiWazaDoWazaHitFunc(arg0, arg1, arg2, arg3) == 1) {
+    if ((u8)fightTrainerAiWazaDoWazaHitFunc(arg0, arg1, arg2, arg3) == 1) {
         var_r28 = fightTrainerAiAddValueByAddsubDataId(0, arg0, 0x264U);
     }
     if (temp_r30 > temp_r29) {

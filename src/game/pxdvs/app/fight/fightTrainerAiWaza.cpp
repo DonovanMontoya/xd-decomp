@@ -204,7 +204,7 @@ static s32 _fightTrainerAiWazaSubWaza(
                 u8 range = fightTrainerAiGetWazaRangeId(trainer, move);
                 AiWazaFunc function = wazaDB_GetFightTrainerAiWazaValueFuncPtr(move);
                 scores[i] = fightTrainerAiWazaDoWazaValueFunc(trainer, pokemon, move, defender);
-                if (fightTrainerAiWazaDoWazaHitFunc(trainer, pokemon, move, defender) == 1) {
+                if ((u8)fightTrainerAiWazaDoWazaHitFunc(trainer, pokemon, move, defender) == 1) {
                     if (function == fightTrainerAiWazaValueToriaezutukae)
                         scores[i] = fightTrainerAiAddValueByAddsubDataId(scores[i], trainer, 58);
                     else
@@ -259,13 +259,13 @@ static s32 _fightTrainerAiWazaSubWaza(
                         scores[i] = fightTrainerAiAddValueByAddsubDataId(scores[i], trainer, 67);
                 }
                 if (fightTrainerAiIsWazaTypeId(trainer, move, 2) == 1 &&
-                    fightTrainerAiIsFightOutPokemonNokoriHpHikui(trainer, pokemon) == 1)
+                    (u8)fightTrainerAiIsFightOutPokemonNokoriHpHikui(trainer, pokemon) == 1)
                     scores[i] = fightTrainerAiAddValueByAddsubDataId(scores[i], trainer, 68);
                 if (fightTrainerAiIsWazaAvgTakai(trainer, move) == 1)
                     scores[i] = fightTrainerAiAddValueByAddsubDataId(scores[i], trainer, 69);
                 if (range == 4 && fightFloorGetValidFightOutPokemonCount(0, 1, defender, 1) >= 2)
                     scores[i] = fightTrainerAiAddValueByAddsubDataId(scores[i], trainer, 70);
-                if (fightTrainerAiIsFightOutPokemonNokoriWazaPpHikui(trainer, pokemon, (u8)slot) == 1)
+                if ((u8)fightTrainerAiIsFightOutPokemonNokoriWazaPpHikui(trainer, pokemon, (u8)slot) == 1)
                     scores[i] = fightTrainerAiAddValueByAddsubDataId(scores[i], trainer, 71);
                 if (fightTrainerAiGetWazaRiskFlag(trainer, move) == 1)
                     scores[i] = fightTrainerAiAddValueByAddsubDataId(scores[i], trainer, 72);
@@ -323,13 +323,13 @@ static s32 _fightTrainerAiWazaSubDefensePokemon(
         if(fightTrainerAiGetFightOutPokemonKeyPlayerFlag(trainer,ally)==3&&(fightTrainerAiIsFightOutPokemonTokuseiDataId(trainer,pokemon,37)==1||fightTrainerAiIsFightOutPokemonTokuseiDataId(trainer,pokemon,74)==1))swap=1;
         if(swap==1&&fightTrainerAiCheckHaveFightOutPokemonWazaDataId(trainer,pokemon,285,&slot,1)!=0&&slot>=0){if(selectedDefense)*selectedDefense=ally;if(selectedSlot)*selectedSlot=slot;return -1;}
         u8 boost=0;
-        if(fightTrainerAiIsFightOutPokemonAllAbiCntTakai(trainer,ally)==0){
+        if((u8)fightTrainerAiIsFightOutPokemonAllAbiCntTakai(trainer,ally)==0){
             if(fightTrainerAiIsFightOutPokemonTokuseiDataId(trainer,ally,20)==1)boost=1;
             u16 item=fightTrainerAiGetFightOutPokemonSoubiItemSoubiDataId(trainer,ally);
             if(item==8||item==9)boost=1;
         }
         if(boost==1&&fightTrainerAiCheckHaveFightOutPokemonWazaDataId(trainer,pokemon,207,&slot,1)!=0&&slot>=0){if(selectedDefense)*selectedDefense=ally;if(selectedSlot)*selectedSlot=slot;return -1;}
-        if(fightTrainerAiIsFightOutPokemonAllAbiCntTakai(trainer,ally)==1&&fightTrainerAiIsFightOutPokemonAllAbiCntTakai(trainer,pokemon)==0&&fightTrainerAiCheckHaveFightOutPokemonWazaDataId(trainer,pokemon,244,&slot,1)!=0&&slot>=0){if(selectedDefense)*selectedDefense=ally;if(selectedSlot)*selectedSlot=slot;return -1;}
+        if((u8)fightTrainerAiIsFightOutPokemonAllAbiCntTakai(trainer,ally)==1&&(u8)fightTrainerAiIsFightOutPokemonAllAbiCntTakai(trainer,pokemon)==0&&fightTrainerAiCheckHaveFightOutPokemonWazaDataId(trainer,pokemon,244,&slot,1)!=0&&slot>=0){if(selectedDefense)*selectedDefense=ally;if(selectedSlot)*selectedSlot=slot;return -1;}
     }}
     for(u16 i=0;i<8;i++){scores[i]=0;damage[i]=0;canKnockout[i]=0;canHit[i]=0;}
     bestDamage=0;
@@ -341,12 +341,12 @@ static s32 _fightTrainerAiWazaSubDefensePokemon(
             for(j=0;j<moveCount;j++){
                 u16 move=moves[j];
                 if(move&&move!=0x176){
-                    u8 hit=fightTrainerAiWazaDoWazaHitFunc(trainer,pokemon,move,enemy);
-                    if(hit==1)canHit[i]=1;
+                    s32 hit = fightTrainerAiWazaDoWazaHitFunc(trainer, pokemon, move, enemy);
+                    if ((u8)hit == 1) canHit[i] = 1;
                     if(fightTrainerAiIsWazaTypeId(trainer,move,1)!=0){
                         s32 amount=fightTrainerAiWazaDoWazaDamageFunc(trainer,pokemon,move,enemy,1);
                         if(maximum<amount)maximum=amount;
-                        if((s32)hp<fightTrainerAiWazaDoWazaDamageFunc(trainer,pokemon,move,enemy,0)&&hit==1)canKnockout[i]=1;
+                        if((s32)hp<fightTrainerAiWazaDoWazaDamageFunc(trainer,pokemon,move,enemy,0)&&(u8)hit==1)canKnockout[i]=1;
                     }
                 }
             }
@@ -372,69 +372,107 @@ extern "C" s32 fightTrainerAiWazaSelectDefensePokemon(void) {
     return 0;
 }
 
-s32 fightTrainerAiWazaDoWazaDamageFightPokemonFunc(void *trainer,void *attacker,u16 move,void *defender,u8 sum) {
+s32 fightTrainerAiWazaDoWazaDamageFightPokemonFunc(
+    FIGHT_TRAINER *trainer, FightOutPokemon *attacker, u16 move, FightPokemon *defender, u8 sum) {
+    FightOutPokemon *enemies[8];
+    u16 aiDataId = fightTrainerDB_GetAiDataId(fightTrainer_GetFightTrainerDataId(trainer));
+    AiReserveWazaFunc function;
+    if (fightTrainerAiDB_GetWazaDamageFlag(aiDataId) == 1) {
+        function = wazaDB_GetFightTrainerAiWazaDamageFightPokemonFuncPtr(move);
+        if (!function) function = fightTrainerAiWazaDamageFightPokemonNull;
+    } else {
+        return 0;
+    }
+    u16 count = fightFloorGetFightTrainerFightOutPokemonPtrAry(0, trainer, enemies, 0, 1);
+    u8 range = wazaDB_GetRangeId(move);
+    u16 i;
+    s32 result = 0;
+    if (sum == 1) {
+        switch (range) {
+        case 0: case 3:
+            result = function(trainer, attacker, move, defender);
+            break;
+        case 2: case 4: case 6:
+            for (i = 0; i < count; i++) {
+                result += function(trainer, attacker, move, defender);
+            }
+            break;
+        case 1: case 5: case 7:
+            result = function(trainer, attacker, move, defender);
+            break;
+        }
+    } else {
+        result = function(trainer, attacker, move, defender);
+    }
+    return result;
+}
+
+s32 fightTrainerAiWazaDoWazaDamageFunc(
+    FIGHT_TRAINER *trainer, FightOutPokemon *attacker, u16 move, FightOutPokemon *defender, u8 sum) {
     FightOutPokemon *enemies[8];
     u16 aiDataId = fightTrainerDB_GetAiDataId(fightTrainer_GetFightTrainerDataId(trainer));
     AiWazaFunc function;
-    if(fightTrainerAiDB_GetWazaDamageFlag(aiDataId)==1){
-        function=wazaDB_GetFightTrainerAiWazaDamageFightPokemonFuncPtr(move);
-        if(!function)function=fightTrainerAiWazaDamageFightPokemonNull;
-    }else{return 0;}
-        u16 count=fightFloorGetFightTrainerFightOutPokemonPtrAry(0,trainer,enemies,0,1);
-        u8 range=wazaDB_GetRangeId(move);
-        u16 i;
-        s32 result=0;
-        if(sum==1){switch(range){
-        case 0:case 3:result=function(trainer,attacker,move,defender);break;
-        case 2:case 4:case 6:for(i=0;i<count;i++)result+=function(trainer,attacker,move,defender);break;
-        case 1:case 5:case 7:result=function(trainer,attacker,move,defender);break;
-        }}else result=function(trainer,attacker,move,defender);
-        return result;
+    if (fightTrainerAiDB_GetWazaDamageFlag(aiDataId) == 1) {
+        function = wazaDB_GetFightTrainerAiWazaDamageFuncPtr(move);
+        if (!function) function = fightTrainerAiWazaDamageNull;
+    } else {
+        return 0;
+    }
+    u16 count = fightFloorGetFightTrainerFightOutPokemonPtrAry(0, trainer, enemies, 0, 1);
+    u8 range = wazaDB_GetRangeId(move);
+    u16 i;
+    s32 result = 0;
+    if (sum == 1) {
+        switch (range) {
+        case 0: case 3:
+            result = function(trainer, attacker, move, defender);
+            break;
+        case 2: case 4: case 6:
+            for (i = 0; i < count; i++) {
+                result += function(trainer, attacker, move, defender);
+            }
+            break;
+        case 1: case 5: case 7:
+            result = function(trainer, attacker, move, defender);
+            break;
+        }
+    } else {
+        result = function(trainer, attacker, move, defender);
+    }
+    return result;
 }
 
-s32 fightTrainerAiWazaDoWazaDamageFunc(void *trainer,void *attacker,u16 move,void *defender,u8 sum) {
+s32 fightTrainerAiWazaDoWazaHitFunc(FIGHT_TRAINER *trainer, FightOutPokemon *attacker, u16 move, FightOutPokemon *defender) {
     FightOutPokemon *enemies[8];
     u16 aiDataId = fightTrainerDB_GetAiDataId(fightTrainer_GetFightTrainerDataId(trainer));
     AiWazaFunc function;
-    if(fightTrainerAiDB_GetWazaDamageFlag(aiDataId)==1){
-        function=wazaDB_GetFightTrainerAiWazaDamageFuncPtr(move);
-        if(!function)function=fightTrainerAiWazaDamageNull;
-    }else{return 0;}
-        u16 count=fightFloorGetFightTrainerFightOutPokemonPtrAry(0,trainer,enemies,0,1);
-        u8 range=wazaDB_GetRangeId(move);
-        u16 i;
-        s32 result=0;
-        if(sum==1){switch(range){
-        case 0:case 3:result=function(trainer,attacker,move,defender);break;
-        case 2:case 4:case 6:for(i=0;i<count;i++)result+=function(trainer,attacker,move,defender);break;
-        case 1:case 5:case 7:result=function(trainer,attacker,move,defender);break;
-        }}else result=function(trainer,attacker,move,defender);
-        return result;
-}
-
-u8 fightTrainerAiWazaDoWazaHitFunc(FIGHT_TRAINER *trainer, FightOutPokemon *attacker, u16 move, FightOutPokemon *defender) {
-    FightOutPokemon *enemies[8];
-    u16 aiDataId = fightTrainerDB_GetAiDataId(fightTrainer_GetFightTrainerDataId(trainer));
-    AiWazaHitFunc function;
-    if(fightTrainerAiDB_GetWazaHitFlag(aiDataId)==1){function=wazaDB_GetFightTrainerAiWazaHitFuncPtr(move);if(!function)function=fightTrainerAiWazaHitNull;}else{return 1;}
-    u16 count=fightFloorGetFightTrainerFightOutPokemonPtrAry(0,trainer,enemies,0,1);
-    u8 range=wazaDB_GetRangeId(move);
-    u8 result=0;
-    switch(range){
-    case 0:case 3:
-        if(_fightTrainerAiWazaDoWazaHitFuncPre(trainer,attacker,move,defender)==0)return 0;
-        return function(trainer,attacker,move,defender);
-    case 2:case 4:case 6:
-        for(u16 i=0;i<count;i++){
-            if(_fightTrainerAiWazaDoWazaHitFuncPre(trainer,attacker,move,defender)==0)result=0;
-            else result=function(trainer,attacker,move,enemies[i]);
-            if(result==1)return result;
+    if (fightTrainerAiDB_GetWazaHitFlag(aiDataId) == 1) {
+        function = wazaDB_GetFightTrainerAiWazaHitFuncPtr(move);
+        if (!function) function = fightTrainerAiWazaHitNull;
+    } else {
+        return 1;
+    }
+    u16 count = fightFloorGetFightTrainerFightOutPokemonPtrAry(0, trainer, enemies, 0, 1);
+    u8 range = wazaDB_GetRangeId(move);
+    s32 result = 0;
+    switch (range) {
+    case 0: case 3:
+        if (_fightTrainerAiWazaDoWazaHitFuncPre(trainer, attacker, move, defender) == 0) return 0;
+        return function(trainer, attacker, move, defender);
+    case 2: case 4: case 6:
+        for (u16 i = 0; i < count; i++) {
+            if (_fightTrainerAiWazaDoWazaHitFuncPre(trainer, attacker, move, defender) == 0)
+                result = 0;
+            else
+                result = function(trainer, attacker, move, enemies[i]);
+            if ((u8)result == 1) return result;
         }
         return result;
-    case 1:case 5:case 7:
-        if(_fightTrainerAiWazaDoWazaHitFuncPre(trainer,attacker,move,defender)==0)return 0;
-        result=function(trainer,attacker,move,defender);
-    default:return result;
+    case 1: case 5: case 7:
+        if (_fightTrainerAiWazaDoWazaHitFuncPre(trainer, attacker, move, defender) == 0) return 0;
+        result = function(trainer, attacker, move, defender);
+    default:
+        return result;
     }
 }
 
@@ -469,15 +507,16 @@ static u8 _fightTrainerAiWazaDoWazaHitFuncPre(
     return canHit;
 }
 
-s32 fightTrainerAiWazaDoWazaValueFunc(void *arg0, void *arg1, u16 arg2, void *arg3) {
-    s32 (*var_r3)(void*,void*,u16,void*);
-
-    u16 aiDataId = fightTrainerDB_GetAiDataId(fightTrainer_GetFightTrainerDataId(arg0));
+s32 fightTrainerAiWazaDoWazaValueFunc(FIGHT_TRAINER *trainer, FightOutPokemon *attacker, u16 move, FightOutPokemon *defender) {
+    AiWazaFunc function;
+    u16 aiDataId = fightTrainerDB_GetAiDataId(fightTrainer_GetFightTrainerDataId(trainer));
     if (fightTrainerAiDB_GetWazaInitValueFlag(aiDataId) == 1) {
-        var_r3 = wazaDB_GetFightTrainerAiWazaValueFuncPtr(arg2);
-        if (var_r3 == NULL) {
-            var_r3 = fightTrainerAiWazaValueNull;
+        function = wazaDB_GetFightTrainerAiWazaValueFuncPtr(move);
+        if (function == NULL) {
+            function = fightTrainerAiWazaValueNull;
         }
-    }else{return 0;}
-    return var_r3(arg0,arg1,arg2,arg3);
+    } else {
+        return 0;
+    }
+    return function(trainer, attacker, move, defender);
 }

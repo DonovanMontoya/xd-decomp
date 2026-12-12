@@ -10,11 +10,11 @@ s16 fightOutPokemonGetCountAsJoutaiDataId(FightOutPokemon *, u16);
 u16 fightOutPokemonGetUserFightTargetIdJoutaiDataId(FightOutPokemon *, u16);
 u16 fightTrainerAiGetWazaIryoku(FIGHT_TRAINER *, u16);
 u16 fightTrainerAiGetFightOutPokemonZokuseiDataIdWazaJoutaiDataId(FIGHT_TRAINER *, FightOutPokemon *, u16, u16);
-s32 fightTrainerAiWazaDoWazaHitFunc(FIGHT_TRAINER *, FightOutPokemon *, u32, FightOutPokemon *);
+s32 fightTrainerAiWazaDoWazaHitFunc(FIGHT_TRAINER *, FightOutPokemon *, u16, FightOutPokemon *);
 Pokemon * fightOutPokemonGetPokemonPtr(FightOutPokemon *);
 u8 fightSeqIsDoItemGetWaza(u32);
 u32 fightFloor_GetTikeiDataId(void *);
-u32 tikeiDataBiosGetWazaId(u8);
+u16 tikeiDataBiosGetWazaId(u8);
 u16 fightTrainerAiGetWazaZokuseiDataId(FIGHT_TRAINER *, u16, FightOutPokemon *);
 u8 itemDataCheckValid(u16);
 u32 fightFloor_GetFightType(void *);
@@ -76,7 +76,7 @@ u8 fightTrainerAiIsFightOutPokemonNokoriHp(FIGHT_TRAINER *, FightOutPokemon *, s
 u16 fightTrainerGetIrekaeFightPokemonAry(FIGHT_TRAINER *, FightPokemon **);
 u8 joutaiDataBiosGetMaxCount(u16);
 void pokemonGetMezamerupower(Pokemon *, u16 *, u16 *);
-u32 wazaDB_GetSeqId(u32);
+u32 wazaDB_GetSeqId(u16);
 s32 fightTrainerAiWazaHit217(FIGHT_TRAINER *, FightOutPokemon *, u16, FightOutPokemon *);
 s32 fightTrainerAiWazaHit216(FIGHT_TRAINER *, FightOutPokemon *, u16, FightOutPokemon *);
 s32 fightTrainerAiWazaHit215(FIGHT_TRAINER *, FightOutPokemon *, u16, FightOutPokemon *);
@@ -121,7 +121,7 @@ s32 fightTrainerAiWazaHit177(FIGHT_TRAINER *, FightOutPokemon *, u16, FightOutPo
 s32 fightTrainerAiWazaHit176(FIGHT_TRAINER *, FightOutPokemon *, u16, FightOutPokemon *);
 s32 fightTrainerAiWazaHit175(FIGHT_TRAINER *, FightOutPokemon *, u16, FightOutPokemon *);
 s32 fightTrainerAiWazaHit174(FIGHT_TRAINER *, FightOutPokemon *, u16, FightOutPokemon *);
-s32 fightTrainerAiWazaHit173(FIGHT_TRAINER *, FightOutPokemon *, u32, FightOutPokemon *);
+s32 fightTrainerAiWazaHit173(FIGHT_TRAINER *, FightOutPokemon *, u16, FightOutPokemon *);
 s32 fightTrainerAiWazaHit172(FIGHT_TRAINER *, FightOutPokemon *, u16, FightOutPokemon *);
 s32 fightTrainerAiWazaHit171(FIGHT_TRAINER *, FightOutPokemon *, u16, FightOutPokemon *);
 s32 fightTrainerAiWazaHit170(FIGHT_TRAINER *, FightOutPokemon *, u16, FightOutPokemon *);
@@ -731,15 +731,15 @@ s32 fightTrainerAiWazaHit174(FIGHT_TRAINER *arg0, FightOutPokemon *arg1, u16 arg
     return 1;
 }
 
-s32 fightTrainerAiWazaHit173(FIGHT_TRAINER *arg0, FightOutPokemon *arg1, u32 arg2, FightOutPokemon *arg3) {
-    u16 temp_r31;
-    u32 temp_r30;
+s32 fightTrainerAiWazaHit173(FIGHT_TRAINER *trainer, FightOutPokemon *attacker, u16 move, FightOutPokemon *defender) {
+    u16 moveSequence;
+    u16 terrainMove;
 
-    temp_r30 = tikeiDataBiosGetWazaId(fightFloor_GetTikeiDataId(0));
-    temp_r31 = wazaDB_GetSeqId(arg2);
-    u16 seq = wazaDB_GetSeqId(temp_r30);
-    if (seq != temp_r31) {
-        return fightTrainerAiWazaDoWazaHitFunc(arg0, arg1, temp_r30, arg3);
+    terrainMove = tikeiDataBiosGetWazaId(fightFloor_GetTikeiDataId(0));
+    moveSequence = wazaDB_GetSeqId(move);
+    u16 terrainSequence = wazaDB_GetSeqId(terrainMove);
+    if (terrainSequence != moveSequence) {
+        return fightTrainerAiWazaDoWazaHitFunc(trainer, attacker, terrainMove, defender);
     }
     return 1;
 }
@@ -2336,7 +2336,7 @@ s32 _fightTrainerAiWazaHitCheck(FIGHT_TRAINER *arg0, FightOutPokemon *arg1, u16 
 
     temp_r30 = fightTargetGetTragetPtrToRelativeHostSideFightTargetId(arg1, fightFloor_GetFightType(0));
     fightTrainerAiGetFightFloorNowTenkouDataId(arg0, 0, 1U);
-    temp_r31 = ((u32 (*)(u16))wazaDB_GetSeqId)(arg2);
+    temp_r31 = wazaDB_GetSeqId(arg2);
     if (arg3 == 0) {
         return 1;
     }

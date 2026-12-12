@@ -62,7 +62,7 @@ u8 fightTrainerAiIsWazaTypeId(void *trainer, u16 wazaDataId, u8 typeId);
 s32 fightTrainerAiReviseValueByAddsubDataId(s32 value, u8 reviseValue, void *trainer, u16 addsubDataId);
 s32 fightTrainerAiWazaDoWazaDamageFightPokemonFunc(void *trainer, void *pokemon, u16 wazaDataId, void *target, u8 checkFlag);
 s32 fightTrainerAiWazaDoWazaDamageFunc(void*,void*,u16,void*,u8);
-u8 fightTrainerAiWazaDoWazaHitFunc(void *trainer, void *attacker, u16 wazaDataId, void *defender);
+s32 fightTrainerAiWazaDoWazaHitFunc(void *trainer, void *attacker, u16 wazaDataId, void *defender);
 u8 fightTrainerCheckCanIrekaeFightPokemon(void *trainer, void *pokemon);
 u16 fightTrainerDB_GetAiDataId(u16 trainerDataId);
 u16 fightTrainerGetIrekaeFightPokemonAry(void *trainer, void **pokemonAry);
