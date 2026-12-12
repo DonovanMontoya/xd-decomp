@@ -3155,15 +3155,27 @@ block_31:
     return 1;
 }
 
-s16 fightAi_ThreatEnemyValue(FIGHT_TRAINER *trainer,FightOutPokemon *attacker,FightOutPokemon *defender,s16 weather,u16 mode,s8 canHit,s8 canKnockout) {
+#pragma push
+#pragma opt_propagation off
+s16 fightAi_ThreatEnemyValue(FIGHT_TRAINER *inputTrainer, FightOutPokemon *inputAttacker, FightOutPokemon *inputDefender,
+                              s16 weather, u16 mode, s8 hitFlag, s8 canKnockout) {
+    s8 canHit;
+    FightOutPokemon *defender = inputDefender;
+    FightOutPokemon *attacker = inputAttacker;
+    FIGHT_TRAINER *trainer = inputTrainer;
+    canHit = hitFlag;
+
     FightPokemon *allyParty[24],*enemyParty[24];
     FightOutPokemon *allies[8],*enemies[8];
-    u8 i;
-    u8 highestLevel;
-    u8 trainers, entries, outCount;
     void *side;
+    s32 hp;
+    u8 i;
     s16 value=0;
     u16 move;
+    FightPokemon *defendFight;
+    Pokemon *attackPokemon;
+    u8 highestLevel;
+    u8 trainers, entries, outCount;
 
     highestLevel=0;
     trainers=fightFloor_GetFightTypeTrainerNum(0);
@@ -3172,8 +3184,8 @@ s16 fightAi_ThreatEnemyValue(FIGHT_TRAINER *trainer,FightOutPokemon *attacker,Fi
     if(!attacker)return 0;
     if(!defender)return 0;
     FightPokemon *attackFight=fightOutPokemon_GetFightPokemonPtr(attacker);
-    FightPokemon *defendFight=fightOutPokemon_GetFightPokemonPtr(defender);
-    Pokemon *attackPokemon=fightPokemon_GetPokemonBuffPtr(attackFight);
+    defendFight=fightOutPokemon_GetFightPokemonPtr(defender);
+    attackPokemon=fightPokemon_GetPokemonBuffPtr(attackFight);
     Pokemon *defendPokemon=fightPokemon_GetPokemonBuffPtr(defendFight);
     fightFloorGetFightPokemonPtrToFightTrainerPtr(0,attackFight);
     FIGHT_TRAINER *enemyTrainer=fightFloorGetFightPokemonPtrToFightTrainerPtr(0,defendFight);
@@ -3185,7 +3197,7 @@ s16 fightAi_ThreatEnemyValue(FIGHT_TRAINER *trainer,FightOutPokemon *attacker,Fi
     fightFloorGetFightTrainerFightOutPokemonPtrAry(0,trainer,enemies,0,1);
     fightFloorGetFightTrainerFightPokemonPtrAry(0,trainer,allyParty,1,1);
     fightFloorGetFightTrainerFightPokemonPtrAry(0,trainer,enemyParty,0,1);
-    u16 hp=fightTrainerAiGetFightOutPokemonNowHp(trainer,defender);
+    hp=fightTrainerAiGetFightOutPokemonNowHp(trainer,defender);
     for(i=0;i<4;i++){
         move=pokemon_GetPokemonWazaDataId(attackPokemon,i);
         if(move!=0x176&&move!=0&&move!=0x163){
@@ -3193,7 +3205,7 @@ s16 fightAi_ThreatEnemyValue(FIGHT_TRAINER *trainer,FightOutPokemon *attacker,Fi
             if(hit==1&&canHit==-1)canHit=1;
             if(fightTrainerAiIsWazaTypeId(trainer,move,1)!=0){
                 fightTrainerAiWazaDoWazaDamageFunc(trainer,attacker,move,defender,1);
-                if((s32)hp<fightTrainerAiWazaDoWazaDamageFunc(trainer,attacker,move,defender,0)&&hit==1&&canKnockout==-1)canKnockout=1;
+                if(hp<fightTrainerAiWazaDoWazaDamageFunc(trainer,attacker,move,defender,0)&&hit==1&&canKnockout==-1)canKnockout=1;
             }
         }
     }
@@ -3236,6 +3248,7 @@ s16 fightAi_ThreatEnemyValue(FIGHT_TRAINER *trainer,FightOutPokemon *attacker,Fi
     if(canKnockout==1)value=fightTrainerAiAddValueByAddsubDataId(value,trainer,0x296);
     return value;
 }
+#pragma pop
 
 FightOutPokemon* fightAi_SelectDefPoke(FIGHT_TRAINER* t, FightOutPokemon* self, FightOutPokemon** cand, u16 count, u16 waza, s8 mode) {
     u8 i;
