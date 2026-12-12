@@ -3161,9 +3161,9 @@ s16 fightAi_ThreatEnemyValue(FIGHT_TRAINER *inputTrainer, FightOutPokemon *input
                               s16 weather, u16 mode, s8 hitFlag, s8 canKnockout) {
     s8 canHit;
     FightOutPokemon *defender = inputDefender;
+    canHit = hitFlag;
     FightOutPokemon *attacker = inputAttacker;
     FIGHT_TRAINER *trainer = inputTrainer;
-    canHit = hitFlag;
 
     FightPokemon *allyParty[24],*enemyParty[24];
     FightOutPokemon *allies[8],*enemies[8];
