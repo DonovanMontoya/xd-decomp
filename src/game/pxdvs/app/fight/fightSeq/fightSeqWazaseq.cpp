@@ -1912,7 +1912,7 @@ void WS_URAMI(void) {
         pp = 0;
         for (i = 0; i < 4; i++) {
             if (pokemonWazaCheckValid(pokemon, i) != 0 && lastWaza == pokemon_GetPokemonWazaDataId(pokemon, i)) {
-                pp = ((u8 (*)(void *, u16))pokemon_GetPokemonWazaPp)(pokemon, i);
+                pp = pokemon_GetPokemonWazaPp(pokemon, i);
                 break;
             }
         }
@@ -1931,7 +1931,7 @@ void WS_URAMI(void) {
         fightMsgctrlSetValue(0xd, (u32)GSmsgGetGSchar(wazaDB_GetName(lastWaza)));
         fightMsgctrlSetValue(0x2f, dec);
         pp -= dec;
-        ((void (*)(void *, u16, u8))pokemon_SetPokemonWazaPp)(pokemon, i, pp);
+        pokemon_SetPokemonWazaPp(pokemon, i, pp);
         fightSeqPpdecMonomane(target, i, 0);
         if (pp == 0) {
             fightOutPokemonInitJoutaiKeep(target);
@@ -2278,40 +2278,39 @@ void WS_ITAMIWAKE(void) {
 
 extern "C" {
 void WS_ENCORE(void) {
-    u8 *temp_r31;
-    FightOutPokemon *temp_r3;
-    Pokemon *temp_r29;
-    u16 temp_r3_2;
-    s8 var_r27;
-    u32 var_r26;
-    u32 var_r3;
+    u8 *seq;
+    FightOutPokemon *target;
+    Pokemon *pokemon;
+    u16 lastWaza;
+    s8 slot;
+    u8 pp;
+    u8 remainingPp;
     u16 encoreId;
 
-
-    temp_r31 = fightSeq_GetWazaSeq();
-    temp_r3 = (FightOutPokemon*)fightTargetGetPtrAsNowFightType(0x12, 0);
-    temp_r29 = fightOutPokemonGetPokemonPtr(temp_r3);
-    temp_r3_2 = fightOutPokemon_GetLastSelectWazaDataId(temp_r3);
-    var_r27 = pokemonSearchWazaDataId(temp_r29, temp_r3_2);
-    if (var_r27 < 0) {
-        var_r3 = 0;
+    seq = fightSeq_GetWazaSeq();
+    target = (FightOutPokemon*)fightTargetGetPtrAsNowFightType(0x12, 0);
+    pokemon = fightOutPokemonGetPokemonPtr(target);
+    lastWaza = fightOutPokemon_GetLastSelectWazaDataId(target);
+    slot = pokemonSearchWazaDataId(pokemon, lastWaza);
+    if (slot < 0) {
+        remainingPp = 0;
     } else {
-        var_r3 = pokemon_GetPokemonWazaPp(temp_r29, (u16) var_r27);
+        remainingPp = pokemon_GetPokemonWazaPp(pokemon, (u16) slot);
     }
-    var_r26 = var_r3;
-    if (fightSeqIsEncoreNgWazaDataId(temp_r3_2) == 1) {
-        var_r26 = 0;
-        var_r27 = -1;
+    pp = remainingPp;
+    if (fightSeqIsEncoreNgWazaDataId(lastWaza) == 1) {
+        pp = 0;
+        slot = -1;
     }
-    if ((fightOutPokemonCheckWriteJoutaiDataId(temp_r3, 0x2A) == 2) && (var_r27 >= 0) && ((u8) var_r26 != 0)) {
-        fightOutPokemonWriteJoutaiDataId(temp_r3, 0x2A, 0);
-        encoreId = pokemon_GetPokemonWazaDataId(temp_r29, var_r27);
-        fightOutPokemonSetIdBuffJoutaiDataId(temp_r3, 0x2A, encoreId);
-        fightOutPokemonSetBuffJoutaiDataId(temp_r3, 0x2A, (u32) var_r27);
+    if ((fightOutPokemonCheckWriteJoutaiDataId(target, 0x2A) == 2) && (slot >= 0) && (pp != 0)) {
+        fightOutPokemonWriteJoutaiDataId(target, 0x2A, 0);
+        encoreId = pokemon_GetPokemonWazaDataId(pokemon, slot);
+        fightOutPokemonSetIdBuffJoutaiDataId(target, 0x2A, encoreId);
+        fightOutPokemonSetBuffJoutaiDataId(target, 0x2A, (u32) slot);
         fightSeq_NextWazaSeq(5);
         return;
     }
-    fightSeq_JumpWazaSeq(*(u8**)(temp_r31 + 1));
+    fightSeq_JumpWazaSeq(*(u8**)(seq + 1));
 }
 }
 
@@ -2326,34 +2325,33 @@ u8 fightSeqIsEncoreNgWazaDataId(u16 wazaId) {
 
 extern "C" {
 void WS_KANASHIBARI(void) {
-    FightOutPokemon *temp_r3;
-    u32 var_r31;
-    s8 temp_r3_2;
-    u8 *temp_r29;
-    Pokemon *temp_r27;
+    FightOutPokemon *target;
+    u8 pp;
+    s8 slot;
+    u8 *seq;
+    Pokemon *pokemon;
     u16 lastWaza;
-    u16 temp_r3_3;
+    u16 moveId;
 
-
-    temp_r29 = fightSeq_GetWazaSeq();
-    temp_r3 = (FightOutPokemon*)fightTargetGetPtrAsNowFightType(0x12, 0);
-    temp_r27 = fightOutPokemonGetPokemonPtr(temp_r3);
-    lastWaza = fightOutPokemon_GetLastSelectWazaDataId(temp_r3);
-    temp_r3_2 = pokemonSearchWazaDataId(temp_r27, lastWaza);
-    if (temp_r3_2 < 0) {
-        var_r31 = 0;
+    seq = fightSeq_GetWazaSeq();
+    target = (FightOutPokemon*)fightTargetGetPtrAsNowFightType(0x12, 0);
+    pokemon = fightOutPokemonGetPokemonPtr(target);
+    lastWaza = fightOutPokemon_GetLastSelectWazaDataId(target);
+    slot = pokemonSearchWazaDataId(pokemon, lastWaza);
+    if (slot < 0) {
+        pp = 0;
     } else {
-        var_r31 = pokemon_GetPokemonWazaPp(temp_r27, (u16) temp_r3_2);
+        pp = pokemon_GetPokemonWazaPp(pokemon, (u16) slot);
     }
-    if ((fightOutPokemonCheckWriteJoutaiDataId(temp_r3, 0x29) == 2) && (temp_r3_2 >= 0) && ((u8) var_r31 != 0)) {
-        temp_r3_3 = pokemon_GetPokemonWazaDataId(temp_r27, temp_r3_2);
-        fightMsgctrlSetValue(0xD, (u32)GSmsgGetGSchar(wazaDB_GetName(temp_r3_3)));
-        fightOutPokemonWriteJoutaiDataId(temp_r3, 0x29, 0);
-        fightOutPokemonSetIdBuffJoutaiDataId(temp_r3, 0x29, temp_r3_3);
+    if ((fightOutPokemonCheckWriteJoutaiDataId(target, 0x29) == 2) && (slot >= 0) && (pp != 0)) {
+        moveId = pokemon_GetPokemonWazaDataId(pokemon, slot);
+        fightMsgctrlSetValue(0xD, (u32)GSmsgGetGSchar(wazaDB_GetName(moveId)));
+        fightOutPokemonWriteJoutaiDataId(target, 0x29, 0);
+        fightOutPokemonSetIdBuffJoutaiDataId(target, 0x29, moveId);
         fightSeq_NextWazaSeq(5);
         return;
     }
-    fightSeq_JumpWazaSeq(*(u8**)(temp_r29 + 1));
+    fightSeq_JumpWazaSeq(*(u8**)(seq + 1));
 }
 }
 
@@ -2506,17 +2504,13 @@ u8 fightSeqCheckYubiwohuruWazaDataId(u16 wazaId) {
 extern "C" {
 void WS_MONOMANE(void) {
     Pokemon* pokemon;
-    u32 pp;
+    u8 pp;
     u32 buff;
     FightWaza* waza;
     u8* seq;
     s8 slot;
     FightOutPokemon* attacker;
     u16 lastWaza;
-
-
-
-
 
     seq = fightSeq_GetWazaSeq();
     attacker = (FightOutPokemon*)fightTargetGetPtrAsNowFightType(0x11, 0);
@@ -2543,7 +2537,7 @@ jump:
     pokemon = fightOutPokemonGetPokemonPtr(attacker);
     pokemonWazaCreate(pokemon, slot, lastWaza);
     pp = wazaDB_GetPp(lastWaza);
-    if ((u8)pp > 5) {
+    if (pp > 5) {
         pp = 5;
     }
     pokemon_SetPokemonWazaPp(pokemon, slot, pp);

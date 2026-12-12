@@ -349,7 +349,7 @@ u32 soundPauseBGMEX(s32, s32);
 s32 soundPlayWait(s32);
 u8 wazaCheckDarkWaza(u16);
 u8 wazaDB_GetAddFightKoukaAvg(u16);
-u8 wazaDB_GetAvg(u32);
+u8 wazaDB_GetAvg(u16);
 s16 wazaDB_GetIryoku(u32);
 u8 wazaDB_GetMajikku(u16);
 u8 wazaDB_GetMamoru(u16);
@@ -4129,7 +4129,7 @@ void WS_HITCHECK(void) {
                 var_r0 = (u8) temp_r24;
             }
             temp_r22 = fightAbicntFitMinMax(var_r0);
-            u32 var_r23 = ((u8 (*)(u16))wazaDB_GetAvg)(var_r20);
+            u32 var_r23 = wazaDB_GetAvg(var_r20);
             if ((temp_r29 == 1) && (wazaDB_GetSeqId(var_r20) == 0x98)) {
                 var_r23 = 0x32;
             }

@@ -233,7 +233,7 @@ u8 tenkouDataBiosGetSolarFlag(u8);
 u8 wazaCheckDarkWaza(u16);
 u8 wazaDB_GetBouon(u16);
 u8 wazaDB_GetDageki(u16);
-u32 wazaDB_GetIryoku(u16);
+s16 wazaDB_GetIryoku(u16);
 u32 wazaDB_GetName(u16);
 u8 wazaDB_GetOujanosirusi(u16);
 u8 wazaDB_GetRangeId(u16);

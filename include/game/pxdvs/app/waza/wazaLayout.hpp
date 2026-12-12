@@ -103,10 +103,10 @@ extern WazaFunctionRecord waza_func_data[];
 extern TypeRecord* zokusei_data;
 extern u32* zokusei_data_number;
 extern u32 waza_func_data_number;
-WazaDataRecord* wazaDataBiosGetPtr(u32);
+WazaDataRecord* wazaDataBiosGetPtr(u16);
 WazaFunctionRecord* wazaFuncDataBiosGetPtr(u16);
 u16 wazaDataBiosGetWazaFuncDataId(WazaDataRecord*);
-u8 wazaCheckDarkWaza(u32);
+u8 wazaCheckDarkWaza(u16);
 u8 zokuseiBiosGetWazaKind(u16);
 }
 #endif

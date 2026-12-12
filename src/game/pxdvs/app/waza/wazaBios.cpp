@@ -139,7 +139,10 @@ u8 wazaDataBiosGetPp(WazaDataRecord* data) { if (data == 0) { return 0; } else {
 
 u32 wazaDataBiosGetName(WazaDataRecord* data) { if (data == 0) { return 0; } else { return data->name; } }
 
-WazaDataRecord* wazaDataBiosGetPtr(u32 identifier) { u16 index = identifier; if (index >= *waza_data_number) return waza_data; return &waza_data[index]; }
+WazaDataRecord* wazaDataBiosGetPtr(u16 identifier) {
+    if (identifier >= *waza_data_number) return waza_data;
+    return &waza_data[identifier];
+}
 
 WazaFunctionRecord* wazaFuncDataBiosGetPtr(u16 identifier) { if (identifier >= waza_func_data_number) return 0; return &waza_func_data[identifier]; }
 }
