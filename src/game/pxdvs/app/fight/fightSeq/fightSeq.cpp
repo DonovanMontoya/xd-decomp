@@ -3017,6 +3017,40 @@ static inline void applyBattleBadge(u32 checkBadges, Hero *hero, u32 id, u16 &st
     }
 }
 
+static inline void applyTypeItemBonus(u16 attackerItem, u16 moveType, u8 moveKind, u32 itemBonus,
+                                      u16 &physicalAttack, u16 &specialAttack) {
+    const s32 count = sizeof(SoubiItemWazaTypePowUpTbl) / sizeof(SoubiItemWazaTypePowUpTbl[0]);
+    for (s32 i = 0; i < count; i++) {
+        const SeqItemTypePower &boost = SoubiItemWazaTypePowUpTbl[i];
+        if (attackerItem == boost.item && (s32)moveType == boost.type) {
+            switch ((s32)(u8)moveKind) {
+            case 1:
+                physicalAttack = (s32)(physicalAttack * (itemBonus + 100)) / 100;
+                break;
+            case 2:
+                specialAttack = (s32)(specialAttack * (itemBonus + 100)) / 100;
+                break;
+            }
+        }
+    }
+}
+
+static inline u32 damageNumerator(u8 critical, u8 stage, u16 attack, u16 power, u8 level) {
+    u32 value;
+    if (critical == 2) {
+        if (stage > 6U) {
+            value = fightAbicntDoKakeWaru(stage, attack);
+        } else {
+            value = attack;
+        }
+    } else {
+        value = fightAbicntDoKakeWaru(stage, attack);
+    }
+    value *= power;
+    value *= (level * 2) / 5 + 2;
+    return value;
+}
+
 s32 fightSeqWazaDamageCalcHikaePokemon(FightOutPokemon *attacker, FightPokemon *defender, FightSide *side, u16 moveId, u16 powerOverride, s32 typeOverride) {
     u32 level;
     u8 specialAttackStage;
@@ -3026,8 +3060,6 @@ s32 fightSeqWazaDamageCalcHikaePokemon(FightOutPokemon *attacker, FightPokemon *
     u32 checkItemBoost;
     u16 defenderAbility;
     Hero *attackerHero;
-    const SeqItemTypePower *boost;
-    s32 i;
     u32 physicalDefense;
     Pokemon *attackerPokemon;
     u16 attackerSpecies;
@@ -3095,19 +3127,7 @@ s32 fightSeqWazaDamageCalcHikaePokemon(FightOutPokemon *attacker, FightPokemon *
     applyBattleBadge(checkBadges, defenderHero, 0x13U, basePhysicalDefense);
     applyBattleBadge(checkBadges, attackerHero, 0x15U, specialAttack);
     applyBattleBadge(checkBadges, defenderHero, 0x15U, baseSpecialDefense);
-    for (i = 0; i < 17; i++) {
-        boost = &SoubiItemWazaTypePowUpTbl[i];
-        if (((s32) (u16) attackerItem == (s32) boost->item) && ((s32) (u16) moveType == (s32) boost->type)) {
-            switch ((s32) (u8) moveKind) {
-            case 1:
-                physicalAttack = (u16) ((s32) ((u16) physicalAttack * (itemBonus + 100)) / 100);
-                break;
-            case 2:
-                specialAttack = (u16) ((s32) ((u16) specialAttack * (itemBonus + 100)) / 100);
-                break;
-            }
-        }
-    }
+    applyTypeItemBonus(attackerItem, moveType, moveKind, itemBonus, physicalAttack, specialAttack);
     if ((u16) attackerItem == 0x1D) {
         physicalAttack = (u16) ((s32) ((u16) physicalAttack * 0x96) / 100);
     }
@@ -3173,17 +3193,7 @@ s32 fightSeqWazaDamageCalcHikaePokemon(FightOutPokemon *attacker, FightPokemon *
     }
     switch ((s32) (u8) moveKind) {
     case 1:
-        if (critical == 2) {
-            if ((u8) physicalAttackStage > 6U) {
-                physicalNumerator = fightAbicntDoKakeWaru((u8) physicalAttackStage, (u32) (u16) physicalAttack);
-            } else {
-                physicalNumerator = physicalAttack;
-            }
-        } else {
-            physicalNumerator = fightAbicntDoKakeWaru((u8) physicalAttackStage, (u32) (u16) physicalAttack);
-        }
-        physicalNumerator *= (u16)power;
-        physicalNumerator *= ((s32)((level * 2) & 0x1FE) / 5) + 2;
+        physicalNumerator = damageNumerator(critical, physicalAttackStage, physicalAttack, power, level);
         if (critical == 2) {
             physicalDefense = (u16) basePhysicalDefense;
         } else {
@@ -3204,17 +3214,7 @@ s32 fightSeqWazaDamageCalcHikaePokemon(FightOutPokemon *attacker, FightPokemon *
         }
         break;
     case 2: {
-        if (critical == 2) {
-            if ((u8) specialAttackStage > 6U) {
-                specialNumerator = fightAbicntDoKakeWaru((u8) specialAttackStage, (u32) (u16) specialAttack);
-            } else {
-                specialNumerator = specialAttack;
-            }
-        } else {
-            specialNumerator = fightAbicntDoKakeWaru((u8) specialAttackStage, (u32) (u16) specialAttack);
-        }
-        specialNumerator *= (u16)power;
-        specialNumerator *= ((s32)((level * 2) & 0x1FE) / 5) + 2;
+        specialNumerator = damageNumerator(critical, specialAttackStage, specialAttack, power, level);
         if (critical == 2) {
             specialDefense = (u16) baseSpecialDefense;
         } else {
@@ -3276,8 +3276,6 @@ s32 fightSeqWazaDamageCalc(FightOutPokemon *attacker, FightOutPokemon *defender,
     u32 checkItemBoost;
     u32 weather;
     Hero *attackerHero;
-    const SeqItemTypePower *boost;
-    s32 i;
     u32 physicalDefense;
     Pokemon *attackerPokemon;
     u16 validCount;
@@ -3350,19 +3348,7 @@ s32 fightSeqWazaDamageCalc(FightOutPokemon *attacker, FightOutPokemon *defender,
     applyBattleBadge(checkBadges, defenderHero, 0x13U, basePhysicalDefense);
     applyBattleBadge(checkBadges, attackerHero, 0x15U, specialAttack);
     applyBattleBadge(checkBadges, defenderHero, 0x15U, baseSpecialDefense);
-    for (i = 0; i < 17; i++) {
-        boost = &SoubiItemWazaTypePowUpTbl[i];
-        if (((s32) (u16) attackerItem == (s32) boost->item) && ((s32) (u16) moveType == (s32) boost->type)) {
-            switch ((s32) (u8) moveKind) {
-            case 1:
-                physicalAttack = (u16) ((s32) ((u16) physicalAttack * (itemBonus + 100)) / 100);
-                break;
-            case 2:
-                specialAttack = (u16) ((s32) ((u16) specialAttack * (itemBonus + 100)) / 100);
-                break;
-            }
-        }
-    }
+    applyTypeItemBonus(attackerItem, moveType, moveKind, itemBonus, physicalAttack, specialAttack);
     if ((u16) attackerItem == 0x1D) {
         physicalAttack = (u16) ((s32) ((u16) physicalAttack * 0x96) / 100);
     }
@@ -3428,17 +3414,7 @@ s32 fightSeqWazaDamageCalc(FightOutPokemon *attacker, FightOutPokemon *defender,
     }
     switch ((s32) (u8) moveKind) {
     case 1: {
-        if (critical == 2) {
-            if ((u8) physicalAttackStage > 6U) {
-                physicalNumerator = fightAbicntDoKakeWaru((u8) physicalAttackStage, (u32) (u16) physicalAttack);
-            } else {
-                physicalNumerator = physicalAttack;
-            }
-        } else {
-            physicalNumerator = fightAbicntDoKakeWaru((u8) physicalAttackStage, (u32) (u16) physicalAttack);
-        }
-        physicalNumerator *= (u16)power;
-        physicalNumerator *= ((s32)((level * 2) & 0x1FE) / 5) + 2;
+        physicalNumerator = damageNumerator(critical, physicalAttackStage, physicalAttack, power, level);
         if (critical == 2) {
             if ((u8) physicalDefenseStage < 6U) {
                 physicalDefense = fightAbicntDoKakeWaru((u8) physicalDefenseStage, (u32) (u16) basePhysicalDefense);
@@ -3471,17 +3447,7 @@ s32 fightSeqWazaDamageCalc(FightOutPokemon *attacker, FightOutPokemon *defender,
         break;
     }
     case 2: {
-        if (critical == 2) {
-            if ((u8) specialAttackStage > 6U) {
-                specialNumerator = fightAbicntDoKakeWaru((u8) specialAttackStage, (u32) (u16) specialAttack);
-            } else {
-                specialNumerator = specialAttack;
-            }
-        } else {
-            specialNumerator = fightAbicntDoKakeWaru((u8) specialAttackStage, (u32) (u16) specialAttack);
-        }
-        specialNumerator *= (u16)power;
-        specialNumerator *= ((s32)((level * 2) & 0x1FE) / 5) + 2;
+        specialNumerator = damageNumerator(critical, specialAttackStage, specialAttack, power, level);
         if (critical == 2) {
             if ((u8) specialDefenseStage < 6U) {
                 specialDefense = fightAbicntDoKakeWaru((u8) specialDefenseStage, (u32) (u16) baseSpecialDefense);
