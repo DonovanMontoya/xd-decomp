@@ -276,7 +276,7 @@ static s32 _fightTrainerAiWazaSubWaza(
                     scores[i] = fightTrainerAiAddValueByAddsubDataId(scores[i], trainer, 72);
                 if (dbgMenuFightGetFightTrainerAiLastValueReviseFlag() == 1) {
                     scores[i] =
-                        fightTrainerAiAddValue(scores[i], (HSD_Rand() % (revise + revise + 1)) - revise);
+                        fightTrainerAiAddValue(scores[i], (HSD_Rand() % (1 + revise + revise)) - revise);
                 }
             }
         }
