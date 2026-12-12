@@ -2470,6 +2470,29 @@ void cBingo::dispPanel(u32 n, tagWINDOW_WORK* w, tagSPRITE_WORK* sp) {
     }
 }
 
+static inline void drawOpenPanelFace(const BingoPanel* current, tagWINDOW_WORK* w, tagSPRITE_WORK* sp, f32 ang) {
+    mPokemon[current->idx].pkm.getPokemonDataPtr();
+    GSvec2 pos;
+    pos.x = 14.0f;
+    pos.y = 5.0f;
+    u16 face = pokemonDataBiosGetStatusFaceMenuSpriteId(mPokemon[current->idx].pkm.getPokemonDataPtr(), 0);
+    u8 saved[0x78];
+    memcpy(saved, sp, sizeof(saved));
+    sp->h = 0x2A;
+    sp->w = 0x2A;
+    if (ang > 0.0f) {
+        int x = (int)pos.x;
+        f32 c = (f32)fabsInline(cosfInline(ang));
+        s16 left = x - 0x23;
+        s16 right = left + sp->w;
+        s16 scaledLeft = (s16)(c * left);
+        sp->w = (s16)(c * right - scaledLeft);
+        pos.x = (s16)(scaledLeft + 0x23);
+    }
+    menuFaceDispFromID2(w, sp, (u16)face, &pos);
+    memcpy(sp, saved, sizeof(saved));
+}
+
 void cBingo::dispOpenPanel(u32 n, tagWINDOW_WORK* w, tagSPRITE_WORK* sp) {
     s32 layer = winSpriteGetLayerID(w, sp);
     if (panel[n].scale > 0.0f) {
@@ -2537,26 +2560,7 @@ void cBingo::dispOpenPanel(u32 n, tagWINDOW_WORK* w, tagSPRITE_WORK* sp) {
             return;
         }
         {
-            void* pd = mPokemon[panel[n].idx].pkm.getPokemonDataPtr();
-            GSvec2 pos;
-            pos.x = 14.0f;
-            pos.y = 5.0f;
-            u16 face = pokemonDataBiosGetStatusFaceMenuSpriteId(mPokemon[panel[n].idx].pkm.getPokemonDataPtr(), 0);
-            u8 saved[0x78];
-            memcpy(saved, sp, 0x78);
-            sp->h = 0x2A;
-            sp->w = 0x2A;
-            if (ang > 0.0f) {
-                int x0 = (int)pos.x;
-                f32 c = (f32)fabsInline(cosfInline(ang));
-                s16 a = x0 - 0x23;
-                s16 b = a + sp->w;
-                s16 xo = (s16)(c * a);
-                sp->w = (s16)(c * b - xo);
-                pos.x = (s16)(xo + 0x23);
-            }
-            menuFaceDispFromID2(w, sp, (u16)face, &pos);
-            memcpy(sp, saved, 0x78);
+            drawOpenPanelFace(&panel[n], w, sp, ang);
             f32 c3 = (f32)fabsInline(cosfInline(ang));
             f32 ka3 = -35.0f;
             s16 a3 = (s16)(c3 * ka3);
@@ -2593,17 +2597,7 @@ void cBingo::dispOpenPanel(u32 n, tagWINDOW_WORK* w, tagSPRITE_WORK* sp) {
                 break;
             }
         } else {
-            void* pd = mPokemon[panel[n].idx].pkm.getPokemonDataPtr();
-            GSvec2 pos;
-            pos.x = 14.0f;
-            pos.y = 5.0f;
-            u16 face = pokemonDataBiosGetStatusFaceMenuSpriteId(mPokemon[panel[n].idx].pkm.getPokemonDataPtr(), 0);
-            u8 saved[0x78];
-            memcpy(saved, sp, 0x78);
-            sp->h = 0x2A;
-            sp->w = 0x2A;
-            menuFaceDispFromID2(w, sp, (u16)face, &pos);
-            memcpy(sp, saved, 0x78);
+            drawOpenPanelFace(&panel[n], w, sp, 0.0f);
             windowDrawSprite2(0, 0, 0x46, 0x43, -1, w, 0x280, 0, layer);
             windowDrawSprite2(0x2D, 0x2E, 0x15, 0x12, -1, w,
                               OpenPanelType[wazaDB_GetZokuseiDataId(((bingo_bios*)this)->getPanelWaza(sheet, panel[n].idx))], 0, layer);
