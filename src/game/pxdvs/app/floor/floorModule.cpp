@@ -69,10 +69,11 @@ void FloorModuleList::restorePopState(void* buffer, FloorStateMode mode, bool fr
         FloorModuleEntry* entry;
         dumpModule();
         FloorModuleStateHeader* next = (FloorModuleStateHeader*)start;
-        FloorModuleStateHeader* header = next++;
-        u32 magic = header->id;
+        // Advancing here keeps the first record pointer in r3 across the size load.
+        u32 magic = (next++)->id;
+        u32 size = next[-1].size;
         cursor = (u8*)next;
-        u8* end = start + header->size;
+        u8* end = start + size;
         if (magic != 'FLOR') return;
 
         while (cursor < end) {
