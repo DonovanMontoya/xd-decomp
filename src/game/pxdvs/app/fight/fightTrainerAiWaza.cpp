@@ -157,9 +157,13 @@ s32 _fightTrainerAiWazaSubWaza__FP13FIGHT_TRAINERP15FightOutPokemonUsPUsPsP15Fig
     }
 
     u16 hp = fightTrainerAiGetFightOutPokemonNowHp(trainer, defender);
+    struct {
+        s32 bestAverage;
+        s32 average;
+    } rating;
     s32 bestDamage = -65535;
     s32 bestRemaining = -65535;
-    s32 bestAverage = 0;
+    rating.bestAverage = 0;
 
     u16 i, j, k;
     for (i = 0; i < count; i++) {
@@ -175,9 +179,9 @@ s32 _fightTrainerAiWazaSubWaza__FP13FIGHT_TRAINERP15FightOutPokemonUsPUsPsP15Fig
                     if (bestRemaining < remaining)
                         bestRemaining = remaining;
                     averages[i] = fightTrainerAiGetWazaAvg(trainer, move);
-                    s32 average = averages[i];
-                    if (bestAverage < average)
-                        bestAverage = average;
+                    rating.average = averages[i];
+                    if (rating.bestAverage < rating.average)
+                        rating.bestAverage = rating.average;
                 }
             }
         }
@@ -243,7 +247,7 @@ s32 _fightTrainerAiWazaSubWaza__FP13FIGHT_TRAINERP15FightOutPokemonUsPUsPsP15Fig
                         scores[i] = fightTrainerAiAddValueByAddsubDataId(scores[i], trainer, 65);
                     if (remaining <= 0)
                         scores[i] = fightTrainerAiAddValueByAddsubDataId(scores[i], trainer, 66);
-                    if (remaining <= 0 && bestAverage <= averages[i])
+                    if (remaining <= 0 && rating.bestAverage <= averages[i])
                         scores[i] = fightTrainerAiAddValueByAddsubDataId(scores[i], trainer, 67);
                 }
                 if (fightTrainerAiIsWazaTypeId(trainer, move, 2) == 1 &&
