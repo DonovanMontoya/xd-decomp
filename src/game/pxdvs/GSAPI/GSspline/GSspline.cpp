@@ -15,41 +15,43 @@ extern "C" {
 void GSmemFree(void*);
 void* GSmemAlloc(unsigned long);
 void GSlogWrite(const char*, ...);
-// Diagnostics retained from the complete spline API, including stripped operations.
+
+// Diagnostic strings start on four-byte boundaries, including those from stripped operations.
 struct SplineDiagnostics {
- char text0[60];
- char text60[44];
- char text104[60];
- char text164[40];
- char text204[68];
- char text272[60];
- char text332[48];
- char text380[68];
- char text448[56];
- char text504[48];
- char text552[56];
- char text608[56];
- char text664[80];
- char text744[84];
- char text828[76];
+    char getVectorUninitialised[60];
+    char getVectorWrongType[44];
+    char getFloatUninitialised[60];
+    char getFloatWrongType[40];
+    char addVectorTimeReversed[68];
+    char addVectorFull[60];
+    char addVectorWrongType[48];
+    char addFloatTimeReversed[68];
+    char addFloatFull[56];
+    char addFloatWrongType[48];
+    char initialiseInvalidCount[56];
+    char createTooFew[56];
+    char createForceLinear[80];
+    char createForceLagrange[84];
+    char createTwoPoints[75];
 };
 static const SplineDiagnostics diagnostics = {
- "GSsplineGetVectorValue: spline parameters not initialised!",
- "GSsplineGetVectorValue: wrong data type!",
- "GSsplineGetFloatValue: spline parameters not initialised!",
- "GSsplineGetFloatValue: wrong data type!",
- "GSsplineAddControlVectorValue: Warning! We are going back in Time!",
- "GSsplineAddControlVectorValue: cannot add control point!",
- "GSsplineAddControlVectorValue: wrong data type!",
- "GSsplineAddControlFloatValue: Warning! We are going back in Time!",
- "GSsplineAddControlFloatValue: cannot add control point!",
- "GSsplineAddControlFloatValue: wrong data type!",
- "GSsplineInitialise: invalid number of control points!",
- "GSsplineCreate: too few control points; minimum is 2!",
- "GSsplineCreate: invalid number of control points. Forcing Linear interpolation!",
- "GSsplineCreate: invalid number of control points. Forcing Lagrance interpolation!",
- "GSsplineCreate: spline has 2 control points; forcing Linear interpolation!",
+    "GSsplineGetVectorValue: spline parameters not initialised!",
+    "GSsplineGetVectorValue: wrong data type!",
+    "GSsplineGetFloatValue: spline parameters not initialised!",
+    "GSsplineGetFloatValue: wrong data type!",
+    "GSsplineAddControlVectorValue: Warning! We are going back in Time!",
+    "GSsplineAddControlVectorValue: cannot add control point!",
+    "GSsplineAddControlVectorValue: wrong data type!",
+    "GSsplineAddControlFloatValue: Warning! We are going back in Time!",
+    "GSsplineAddControlFloatValue: cannot add control point!",
+    "GSsplineAddControlFloatValue: wrong data type!",
+    "GSsplineInitialise: invalid number of control points!",
+    "GSsplineCreate: too few control points; minimum is 2!",
+    "GSsplineCreate: invalid number of control points. Forcing Linear interpolation!",
+    "GSsplineCreate: invalid number of control points. Forcing Lagrance interpolation!",
+    "GSsplineCreate: spline has 2 control points; forcing Linear interpolation!",
 };
+
 void GSsplineFree(GSspline *spline) {
     if (spline != 0) {
         GSmemFree(spline->dataAllocation);
@@ -58,7 +60,7 @@ void GSsplineFree(GSspline *spline) {
 }
 
 void GSsplineAddControlVectorValue(GSspline *spline, SplineVector *vector, f32 value) {
-    const char *errors;
+    const SplineDiagnostics* errors;
     s32 mode;
     s32 valueOffset;
     u8 valueIndex;
@@ -66,7 +68,7 @@ void GSsplineAddControlVectorValue(GSspline *spline, SplineVector *vector, f32 v
     u8 hasValue;
     u8 *control;
 
-    errors = (const char*)&diagnostics;
+    errors = &diagnostics;
     if (spline != 0) {
         if ((s32) spline->dataType == 1) {
             controlIndex = spline->count;
@@ -89,7 +91,7 @@ void GSsplineAddControlVectorValue(GSspline *spline, SplineVector *vector, f32 v
                     if (valueIndex == 0) {
                         spline->startValue = value;
                     } else if (value < (spline->values + valueIndex)[-1]) {
-                        GSlogWrite(errors + 0xCC);
+                        GSlogWrite(errors->addVectorTimeReversed);
                     }
                     if ((u8) spline->count == (u8) spline->capacity) {
                         spline->endValue = value;
@@ -97,10 +99,10 @@ void GSsplineAddControlVectorValue(GSspline *spline, SplineVector *vector, f32 v
                     spline->valueCount = (u8) (spline->valueCount + 1);
                 }
             } else {
-                GSlogWrite(errors + 0x110);
+                GSlogWrite(errors->addVectorFull);
             }
         } else {
-            GSlogWrite(errors + 0x14C);
+            GSlogWrite(errors->addVectorWrongType);
         }
     }
 }
@@ -109,24 +111,24 @@ GSspline * GSsplineCreate(s32 interpolation, s32 dataType, u8 count)
 {
     GSspline *spline = 0;
     void *data;
-    const char* errors = (const char*)&diagnostics;
+    const SplineDiagnostics* errors = &diagnostics;
 
     if (count < 2) {
-        GSlogWrite(errors + 608);
+        GSlogWrite(errors->createTooFew);
         return 0;
     }
 
     if ((interpolation == 1 || interpolation == 2) && (count - 1) % 3 != 0) {
         if (count == 2) {
-            GSlogWrite(errors + 664);
+            GSlogWrite(errors->createForceLinear);
             interpolation = 0;
         } else {
-            GSlogWrite(errors + 744);
+            GSlogWrite(errors->createForceLagrange);
             interpolation = 3;
         }
     } else if (count == 2 && interpolation != 0) {
         interpolation = 0;
-        GSlogWrite(errors + 828);
+        GSlogWrite(errors->createTwoPoints);
     }
 
     data = GSmemAlloc(sizeof(GSspline));

@@ -2437,7 +2437,7 @@ game/maximum/GSAPI/particle/generator.cpp:
 
 game/pxdvs/GSAPI/GSspline/GSspline.cpp:
 	.text       start:0x801964F4 end:0x80196A14
-	.rodata     start:0x802F40F0 end:0x802F4478
+	.rodata     start:0x802F40F0 end:0x802F4477
 
 game/pxdvs/app/camera/camera.cpp:
 	.text       start:0x80196A14 end:0x8019B01C
