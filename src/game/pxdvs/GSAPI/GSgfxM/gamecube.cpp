@@ -1984,16 +1984,16 @@ void GSgfx_GCWriteCopyDisp(GCCopyDisplayInfo* info, void* destination, u32 color
     GCBPRegister clearColor, clearDepth, blend, depth, pixel, scale, source, size, stride, address, control;
     if (info->clear == 1) {
         blend.value = 0;
-        pixel.value = 0;
-        pixel.copyPixel.pixelFormat = _gcGlobalRegState.pixelFormat;
-        blend.copyBlend.blend = 0;
-        pixel.copyPixel.depthFormat = _gcGlobalRegState.depthFormat;
-        blend.copyBlend.color = (u8)colorUpdate;
-        depth.value = 0;
         blend.fields.address = 0x41;
+        depth.value = 0;
         depth.fields.address = 0x40;
+        pixel.value = 0;
         pixel.fields.address = 0x43;
+        pixel.copyPixel.pixelFormat = _gcGlobalRegState.pixelFormat;
+        pixel.copyPixel.depthFormat = _gcGlobalRegState.depthFormat;
+        blend.copyBlend.blend = 0;
         pixel.copyPixel.compare = 0;
+        blend.copyBlend.color = (u8)colorUpdate;
         blend.copyBlend.alpha = (u8)alphaUpdate;
         if ((u8)depthUpdate == 1) {
             depth.copyDepth.test = 1;
@@ -2012,8 +2012,8 @@ void GSgfx_GCWriteCopyDisp(GCCopyDisplayInfo* info, void* destination, u32 color
     clearColor.bytes.payload[1] = info->color.rgba.a;
     clearColor.bytes.payload[2] = info->color.rgba.r;
     GCFlushRegister(&clearColor);
-    clearDepth.fields.address = 0x51;
     clearColor.fields.address = 0x50;
+    clearDepth.fields.address = 0x51;
     clearColor.bytes.payload[1] = info->color.rgba.g;
     clearColor.bytes.payload[2] = info->color.rgba.b;
     GCFlushRegister(&clearColor);
@@ -2032,17 +2032,17 @@ void GSgfx_GCWriteCopyDisp(GCCopyDisplayInfo* info, void* destination, u32 color
     address.fields.address = 0x4b;
     control.fields.address = 0x52;
     scale.copyScale.scale = (u32)(256.0f / info->scale);
+    source.copyRectangle.x = info->x;
+    source.copyRectangle.y = info->y;
     size.copyRectangle.x = (u16)(info->width - 1);
     size.copyRectangle.y = info->height - 1;
     stride.copyStride.stride = (s32)info->stride >> 4;
+    address.tlutSource.source = reinterpret_cast<u32>(destination) >> 5;
     control.copyControl.display = 1;
     control.copyControl.clamp = info->clamp;
-    source.copyRectangle.x = info->x;
     control.copyControl.gamma = (u16)info->gamma;
-    source.copyRectangle.y = info->y;
     control.copyControl.frameToField = (u8)info->frameToField;
     control.copyControl.clear = info->clear;
-    address.tlutSource.source = reinterpret_cast<u32>(destination) >> 5;
     GCFlushRegister(&scale);
     GCFlushRegister(&source);
     GCFlushRegister(&size);
