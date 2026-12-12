@@ -16,6 +16,12 @@ ABI_SIZE(GCGraphicsState,0xc64); ABI_OFF(GCGraphicsState,viewportX,0xc24); ABI_O
 struct GSgfxRenderWaitData { s32 vsync; u32 perf; };
 ABI_SIZE(GSgfxRenderWaitData,8); ABI_OFF(GSgfxRenderWaitData,perf,4);
 inline GXFifoObj *sdk(GSgfx_GCFifoObj *f) { return reinterpret_cast<GXFifoObj *>(f); }
+enum GSgfxVideoMode {
+    VideoNtsc, VideoPal, VideoEuRgb60, VideoMpal
+};
+ABI_SIZE(GSgfxVideoMode, 4);
+void GSgfxVideoInit(u8 count, u16 height, GSgfxVideoMode mode);
+
 extern "C" {
 extern s32 gsgfx_gpu_mode;
 void *GSmemAlloc(u32);
@@ -29,7 +35,7 @@ void GSgfxGPUProcessBlock__FP15GSgfx_GCFifoObjPvPv(GSgfx_GCFifoObj*,void*,void*)
 bool GSgfxGPUIsIdle__Fv(); s32 GSgfxGPUSetMode(s32);
 void GSgfxGPUSetDrawSyncCallback__FPFUs_v(void(*)(u16));
 void GSgfxGPUSetDrawDoneCallback__FPFv_v(void(*)()); void GSgfxGPUSetBreakpointCallback__FPFv_v(void(*)());
-void GSgfxVideoSetupNextFrame__Fv(); void GSgfxVideoShutdown__Fv(); void GSgfxVideoSecondInit__Fv(); void GSgfxVideoInit__FUcUs14GSgfxVideoMode(u8,u16,s32);
+void GSgfxVideoSetupNextFrame__Fv(); void GSgfxVideoShutdown__Fv(); void GSgfxVideoSecondInit__Fv();
 float GSgfxVideoGetLastRenderTime(); s32 GSgfxVideoGetVsyncCount(); u8 GSgfxVideoGetVsyncRate(); u8 GSgfxVideoGetXFBCount();
 u8 GSgfxVideoSetXFBReady__FPv(void*); void *GSgfxVideoCopyEFBToXFB__Fv(); void *GSgfxVideoFindFreeXFB__Fb(bool);
 u32 GSgfxVideoBuildEFB2XFBCopy__FPvPv(void*,void*);

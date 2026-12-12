@@ -8,19 +8,25 @@ enum videoXFBStatus {
 };
 struct VideoBuffer { videoXFBStatus state; void *ptr; };
 struct Viewport { float x,y,width,height,nearZ,farZ; };
-struct VideoState { VideoMode mode; VideoBuffer buffers[3]; VideoBuffer * volatile displayed; volatile u8 count; u8 rate,field,pad5b; volatile u16 requestedHeight;u16 maxHeight; volatile s32 vsync; s32 system; void(* volatile callback)(u32); s32 missed,presented; float elapsed,lastElapsed; u8 pad7c[4]; s64 lastTime; volatile s32 lockRate; volatile u8 lockCount; u8 lockActive; u8 pad8e[2]; s32 gamma,pixelFormat; float yScale; union { volatile GXColor color; u32 clearColorWord; }; u32 depth; u8 padA4[4]; };
+struct VideoState { VideoMode mode; VideoBuffer buffers[3]; VideoBuffer * volatile displayed; volatile u8 count; u8 rate,field,pad5b; volatile u16 requestedHeight;u16 maxHeight; volatile s32 vsync; GSgfxVideoMode system; void(* volatile callback)(u32); s32 missed,presented; float elapsed,lastElapsed; u8 pad7c[4]; s64 lastTime; volatile s32 lockRate; volatile u8 lockCount; u8 lockActive; u8 pad8e[2]; s32 gamma,pixelFormat; float yScale; union { volatile GXColor color; u32 clearColorWord; }; u32 depth; u8 padA4[4]; };
 ABI_SIZE(VideoMode,0x3c); ABI_OFF(VideoMode,samples,0x1a); ABI_OFF(VideoMode,filter,0x32);
 ABI_SIZE(VideoBuffer,8); ABI_SIZE(Viewport,0x18); ABI_SIZE(VideoState,0xa8); ABI_OFF(VideoState,count,0x58); ABI_OFF(VideoState,lastTime,0x80); ABI_OFF(VideoState,color,0x9c);
 struct ModeEntry { s32 id; GXRenderModeObj *ntsc,*pal,*eurgb,*mpal; };
 ABI_SIZE(ModeEntry,0x14);
+enum GSgfxVideoFrame { VideoHalfFrame, VideoFullFrame };
+enum GSgfxVideoFilter { VideoFilterNone, VideoFilterSoft, VideoFilterAA };
+
+static u8 _videoSetupRenderMode(GSgfxVideoMode mode, GSgfxVideoFrame frame, bool interlace,
+                                GSgfxVideoFilter filter, bool progressive);
+static void _videoUpdateViewport(bool noOffset);
+static void _videoPostRetraceFunc(u32 count);
+static void _videoPreRetraceFunc(u32 count);
+
 extern "C" {
 extern GXRenderModeObj GXPal264Ds,GXPal264DsAa,GXPal264Int,GXPal264IntAa,GXPal528Int,GXPal528IntDf,GXPal524IntAa,GXNtsc480ProgSoft;
 
 
 void GSgfxSSGetViewportOffset__FPfPf(float*,float*);
-static void _videoUpdateViewport__Fb(bool);
-static u8 _videoSetupRenderMode__F14GSgfxVideoMode15GSgfxVideoFrameb16GSgfxVideoFilterb(s32,s32,bool,s32,bool);
-static void _videoPostRetraceFunc__FUl(u32); static void _videoPreRetraceFunc__FUl(u32);
 void GSgfxVideoSetViewport__Fffffb(float,float,float,float,bool);
 }
 static ModeEntry _videoModeList[]={
@@ -137,7 +143,7 @@ VideoMode *GSgfxVideoGetRenderMode__Fv() { return &_videoState.mode; }
 Viewport *GSgfxVideoGetViewport() { return &_viewport; }
 void GSgfxVideoResetViewport__Fb(bool noOffset) { GSgfxVideoSetViewport__Fffffb(0,0,0.5f*_videoState.mode.width,0.5f*_videoState.mode.height,noOffset); }
 void GSgfxVideoSetViewport__Fffffb(float x,float y,float right,float bottom,bool noOffset) {
-    _viewport.x=x; _viewport.y=y; _viewport.width=2.0f*(right-x); _viewport.height=2.0f*(bottom-y); _viewport.nearZ=0; _viewport.farZ=1; _videoUpdateViewport__Fb(noOffset);
+    _viewport.x=x; _viewport.y=y; _viewport.width=2.0f*(right-x); _viewport.height=2.0f*(bottom-y); _viewport.nearZ=0; _viewport.farZ=1; _videoUpdateViewport(noOffset);
 }
 inline void GSgfx_GCWritePixelFmt(s32 format,u8 depth) {
     static u8 pxf2hw[8]={0,1,2,3,4,4,4,5}; static u8 yuvmap[4]={0,1,2,2};
@@ -230,10 +236,14 @@ void GSgfxVideoGetClearColor(GXColor *color) { VideoState *state=&_videoState; u
 void GSgfxVideoSetClearColor(GXColor *color) { _videoState.color.r=color->r;_videoState.color.g=color->g;_videoState.color.b=color->b;_videoState.color.a=color->a; }
 void (*GSgfxVideoSetVSyncCallback(void(*cb)(u32)))(u32) { void(*old)(u32)=_videoState.callback;_videoState.callback=cb;return old; }
 void GSgfxVideoSetOneShotPostCallback__FPFPv_v(void(*cb)(void*)) { _videoOneShotPostCB=cb; }
-u8 GSgfxVideoSetMode(s32 mode,s32 frame,bool interlace,s32 filter,bool progressive) {
-    if(progressive==1) { if(mode!=0) return 0;if(frame!=1) return 0; }
-    if(mode==1 && _videoState.maxHeight!=528) return 0;
-    if(!_videoSetupRenderMode__F14GSgfxVideoMode15GSgfxVideoFrameb16GSgfxVideoFilterb(mode,frame,interlace,filter,progressive)) return 0;
+u8 GSgfxVideoSetMode(GSgfxVideoMode mode, GSgfxVideoFrame frame, bool interlace,
+                     GSgfxVideoFilter filter, bool progressive) {
+    if (progressive == 1) {
+        if (mode != VideoNtsc) return 0;
+        if (frame != VideoFullFrame) return 0;
+    }
+    if (mode == VideoPal && _videoState.maxHeight != 528) return 0;
+    if (!_videoSetupRenderMode(mode, frame, interlace, filter, progressive)) return 0;
     _videoApplyNewMode(true);
     return 1;
 }
@@ -246,7 +256,9 @@ void GSgfxVideoSecondInit__Fv() {
     VISetBlack(0);
     VIFlush();
 }
-void GSgfxVideoInit__FUcUs14GSgfxVideoMode(u8 count, u16 height, s32 mode) {
+}
+
+void GSgfxVideoInit(u8 count, u16 height, GSgfxVideoMode mode) {
     if (count != 0 && count <= 3 && height <= 528) {
         VIInit();
         _videoState.count = count;
@@ -254,16 +266,16 @@ void GSgfxVideoInit__FUcUs14GSgfxVideoMode(u8 count, u16 height, s32 mode) {
         _videoState.callback = 0;
         _videoState.vsync = 0;
         _videoOneShotPostCB = 0;
-        _videoSetupRenderMode__F14GSgfxVideoMode15GSgfxVideoFrameb16GSgfxVideoFilterb(mode, 1, false, 1, false);
+        _videoSetupRenderMode(mode, VideoFullFrame, false, VideoFilterSoft, false);
         switch (mode) {
-        case 0:
+        case VideoNtsc:
             _videoState.maxHeight = 480;
             break;
-        case 1:
-        case 2:
+        case VideoPal:
+        case VideoEuRgb60:
             _videoState.maxHeight = 528;
             break;
-        case 3:
+        case VideoMpal:
             _videoState.maxHeight = 480;
             break;
         }
@@ -281,8 +293,8 @@ void GSgfxVideoInit__FUcUs14GSgfxVideoMode(u8 count, u16 height, s32 mode) {
             }
         }
 
-        VISetPreRetraceCallback(_videoPreRetraceFunc__FUl);
-        VISetPostRetraceCallback(_videoPostRetraceFunc__FUl);
+        VISetPreRetraceCallback(_videoPreRetraceFunc);
+        VISetPostRetraceCallback(_videoPostRetraceFunc);
         _videoState.buffers[0].state = XfbDisplayed;
         VISetNextFrameBuffer(_videoState.buffers[0].ptr);
 
@@ -317,7 +329,7 @@ inline void writeViewport(f32 x, f32 y, f32 width, f32 height, f32 nearZ, f32 fa
     }
 }
 
-static void _videoUpdateViewport__Fb(bool noOffset) {
+static void _videoUpdateViewport(bool noOffset) {
     VideoState* state = &_videoState;
     f32 x, y;
     if (!noOffset) {
@@ -335,29 +347,91 @@ static void _videoUpdateViewport__Fb(bool noOffset) {
     }
 }
 
-static u8 _videoSetupRenderMode__F14GSgfxVideoMode15GSgfxVideoFrameb16GSgfxVideoFilterb(s32 mode,s32 frame,bool interlace,s32 filter,bool progressive) {
-    s32 id=0;
-    if(frame==0) { if(!interlace) { if(filter!=2) id=1;else id=2; } else if(filter!=2) id=3;else id=4; }
-    else if(!progressive) { switch(filter) {case 0:id=5;break;case 1:id=6;break;case 2:id=7;break;} }
-    else {switch(filter) {case 0:id=8;break;case 1:id=9;break;case 2:id=10;break;} }
-    if(id==0) return 0;
-    GXRenderModeObj *chosen=0; ModeEntry *entry=_videoModeList;
-    s32 entryId;while((entryId=entry->id)!=0) { if(entryId==id) {switch(mode) {case 0:chosen=entry->ntsc;break;case 1:chosen=entry->pal;break;case 2:chosen=entry->eurgb;break;case 3:chosen=entry->mpal;break;}break;}entry++; }
-    if(!chosen) return 0;
-    VideoMode *renderMode=&_videoState.mode;memcpy(renderMode,chosen,0x3c);if(_videoState.requestedHeight!=0) renderMode->height=_videoState.requestedHeight;
-    renderMode->xOrigin=30;renderMode->viWidth=660;_videoState.system=mode;if(mode==1) _videoState.rate=50;else _videoState.rate=60;
-    _videoState.yScale=GXGetYScaleFactor(renderMode->height,renderMode->xfbHeight);return 1;
-}
-static void _videoPostRetraceFunc__FUl(u32 count) {
-    _videoState.vsync++;
-    if(_videoState.count==1) { (void)_videoState.displayed; } else if(_videoOneShotPostCB) { VideoBuffer *b=_videoFindFreeXFB(false);if(b) {void(*cb)(void*)=_videoOneShotPostCB;_videoOneShotPostCB=0;cb(b->ptr);} }
-    if(_videoState.callback) _videoState.callback(count);
-}
-static void _videoPreRetraceFunc__FUl(u32) {
-    if(_videoState.count!=1) {
-        if(_videoState.lockActive==1 && _videoState.lockCount!=0) { _videoState.lockCount--;return; }
-        VideoBuffer *b=_videoFindXFBByStatus(XfbQueued);if(!b) {_videoState.missed++;return;}
-        _videoState.presented++;VISetNextFrameBuffer(b->ptr);VIFlush();b->state=XfbDisplayed;_videoState.displayed->state=XfbFree;_videoState.displayed=b;_videoState.lockCount=_videoState.lockRate;
+static u8 _videoSetupRenderMode(GSgfxVideoMode mode, GSgfxVideoFrame frame, bool interlace,
+                                GSgfxVideoFilter filter, bool progressive) {
+    s32 id = 0;
+    if (frame == VideoHalfFrame) {
+        if (!interlace) {
+            if (filter != VideoFilterAA) id = 1;
+            else id = 2;
+        } else if (filter != VideoFilterAA) id = 3;
+        else id = 4;
+    } else if (!progressive) {
+        switch (filter) {
+        case VideoFilterNone: id = 5; break;
+        case VideoFilterSoft: id = 6; break;
+        case VideoFilterAA: id = 7; break;
+        }
+    } else {
+        switch (filter) {
+        case VideoFilterNone: id = 8; break;
+        case VideoFilterSoft: id = 9; break;
+        case VideoFilterAA: id = 10; break;
+        }
     }
+    if (id == 0) return 0;
+
+    GXRenderModeObj* chosen = 0;
+    ModeEntry* entry = _videoModeList;
+    s32 entryId;
+    while ((entryId = entry->id) != 0) {
+        if (entryId == id) {
+            switch (mode) {
+            case VideoNtsc: chosen = entry->ntsc; break;
+            case VideoPal: chosen = entry->pal; break;
+            case VideoEuRgb60: chosen = entry->eurgb; break;
+            case VideoMpal: chosen = entry->mpal; break;
+            }
+            break;
+        }
+        entry++;
+    }
+    if (!chosen) return 0;
+
+    VideoMode* renderMode = &_videoState.mode;
+    memcpy(renderMode, chosen, sizeof(*renderMode));
+    if (_videoState.requestedHeight != 0) renderMode->height = _videoState.requestedHeight;
+    renderMode->xOrigin = 30;
+    renderMode->viWidth = 660;
+    _videoState.system = mode;
+    if (mode == VideoPal) _videoState.rate = 50;
+    else _videoState.rate = 60;
+    _videoState.yScale = GXGetYScaleFactor(renderMode->height, renderMode->xfbHeight);
+    return 1;
 }
+
+static void _videoPostRetraceFunc(u32 count) {
+    _videoState.vsync++;
+    if (_videoState.count == 1) {
+        (void)_videoState.displayed;
+    } else if (_videoOneShotPostCB) {
+        VideoBuffer* buffer = _videoFindFreeXFB(false);
+        if (buffer) {
+            void (*callback)(void*) = _videoOneShotPostCB;
+            _videoOneShotPostCB = 0;
+            callback(buffer->ptr);
+        }
+    }
+    if (_videoState.callback) _videoState.callback(count);
+}
+
+static void _videoPreRetraceFunc(u32) {
+    if (_videoState.count != 1) {
+        if (_videoState.lockActive == 1 && _videoState.lockCount != 0) {
+            _videoState.lockCount--;
+            return;
+        }
+        VideoBuffer* buffer = _videoFindXFBByStatus(XfbQueued);
+        if (!buffer) {
+            _videoState.missed++;
+            return;
+        }
+        _videoState.presented++;
+        VISetNextFrameBuffer(buffer->ptr);
+        VIFlush();
+        buffer->state = XfbDisplayed;
+        _videoState.displayed->state = XfbFree;
+        _videoState.displayed = buffer;
+        _videoState.lockCount = _videoState.lockRate;
+    }
 }
