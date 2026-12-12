@@ -40,7 +40,7 @@ static inline void ApplyStopInline(WazaSequence *w) {
         if (g_LastStartedWaza == w) g_LastStartedWaza = 0;
         ModelSequence *model = AsModel(w->sequence);
         if (model != 0) {
-            u32 handle = model->model;
+            GSmodel* handle = model->model;
             if (w->flags & 0x08000000) GSmodelLinkToGSparticleBank(handle,model->particleBank);
             if (model->isPokemon == 0) model->DoDefaultAnimation(ANIM_TYPE_1,false);
             if ((w->flags & 2) && g_EnableModelLayerChange != 0) {
@@ -175,7 +175,7 @@ void WazaSequence::Start(bool camera) {
     SequenceEntry *entry=entries;
     ModelSequence *model=AsModel(sequence);
     if (model != 0) {
-        u32 handle=model->model;
+        GSmodel* handle = model->model;
         model->LinkWithWazaSequence(this);
         if (model->isPokemon != 0 && kind == 2) wazaSequenceSysResetAnimationExcept(model);
         if (flags & 0x80000000) model->DestroyParticles(!(flags & 0x8000),false);
@@ -202,7 +202,7 @@ void WazaSequence::ApplyStop() {
         if (g_LastStartedWaza == this) g_LastStartedWaza = 0;
         ModelSequence *model = AsModel(sequence);
         if (model != 0) {
-            u32 handle = model->model;
+            GSmodel* handle = model->model;
             if (flags & 0x08000000) GSmodelLinkToGSparticleBank(handle,model->particleBank);
             if (model->isPokemon == 0) model->DoDefaultAnimation(ANIM_TYPE_1,false);
             if ((flags & 2) && g_EnableModelLayerChange != 0) {
