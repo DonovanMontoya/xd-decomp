@@ -162,7 +162,7 @@ u16 fightTrainerAiGetFightPokemonBasisSpeAtk(FIGHT_TRAINER *, FightPokemon *);
 u32 fightTrainerAiGetFightPokemonBasisPhyDef(FIGHT_TRAINER *, FightPokemon *);
 u16 fightTrainerAiGetFightPokemonBasisPhyAtk(FIGHT_TRAINER *, FightPokemon *);
 u16 fightTrainerAiGetFightPokemonBasisMaxHp(FIGHT_TRAINER *, FightPokemon *);
-u32 fightTrainerAiGetFightPokemonSubayasa(FIGHT_TRAINER *, FightPokemon *);
+u16 fightTrainerAiGetFightPokemonSubayasa(FIGHT_TRAINER *, FightPokemon *);
 u8 fightTrainerAiIsFightPokemonNokoriHp(FIGHT_TRAINER *, FightPokemon *, s32, f32);
 u32 fightTrainerAiIsFightPokemonNokoriHpHikui(FIGHT_TRAINER *, FightPokemon *);
 u16 fightTrainerAiGetFightPokemonMaxHp(FIGHT_TRAINER *, FightPokemon *);
@@ -222,7 +222,7 @@ u16 pokemon_GetFightTrainerPokemonDataId(Pokemon *);
 u32 pokemon_GetFriend(Pokemon *);
 u16 pokemon_GetHp(Pokemon *);
 u16 pokemon_GetMaxHp(Pokemon *);
-u32 pokemon_GetNimbleness(Pokemon *);
+u16 pokemon_GetNimbleness(Pokemon *);
 u32 pokemon_GetPhyAtk(Pokemon *);
 u32 pokemon_GetPhyDef(Pokemon *);
 u16 pokemon_GetPokemonDataId(Pokemon *);
@@ -1054,7 +1054,7 @@ u32 fightTrainerAiGetFightOutPokemonSpeDef(FIGHT_TRAINER *arg0, FightOutPokemon 
     return pokemon_GetSpeDef(fightOutPokemonGetPokemonPtr(arg1));
 }
 
-u32 fightTrainerAiGetFightPokemonSubayasa(FIGHT_TRAINER *arg0, FightPokemon *arg1) {
+u16 fightTrainerAiGetFightPokemonSubayasa(FIGHT_TRAINER *arg0, FightPokemon *arg1) {
     fightFloor_GetFightType(NULL);
     fightTrainerDB_GetAiDataId(fightTrainer_GetFightTrainerDataId(arg0));
     return pokemon_GetNimbleness(fightPokemonGetPokemonPtr(arg1));
@@ -1423,8 +1423,8 @@ s32 fightTrainerAiCmpFightOutPokemonSubayasa(FIGHT_TRAINER *arg0, FightOutPokemo
     u8 a1;
     u8 a2;
 
-    s1 = ((u16 (*)(Pokemon *)) pokemon_GetNimbleness)(fightOutPokemonGetPokemonPtr(arg1));
-    s2 = ((u16 (*)(Pokemon *)) pokemon_GetNimbleness)(fightOutPokemonGetPokemonPtr(arg2));
+    s1 = pokemon_GetNimbleness(fightOutPokemonGetPokemonPtr(arg1));
+    s2 = pokemon_GetNimbleness(fightOutPokemonGetPokemonPtr(arg2));
     a1 = fightOutPokemon_GetAbicntNimbleness(arg1);
     a2 = fightOutPokemon_GetAbicntNimbleness(arg2);
     s1 = fightAbicntDoKakeWaru(a1, s1);
@@ -2533,7 +2533,7 @@ u8 fightAi_WazaSuccessProbability(FIGHT_TRAINER *arg0, FightOutPokemon *arg1, Fi
     }
     temp_r22 = fightPokemon_GetPokemonBuffPtr(fightOutPokemon_GetFightPokemonPtr(arg1));
     var_r31 = wazaDB_GetAvg(arg3);
-    temp_r23 = ((u16 (*)(Pokemon *)) pokemon_GetNimbleness)(temp_r22);
+    temp_r23 = pokemon_GetNimbleness(temp_r22);
     for (var_r30 = 0; var_r30 < 2U; var_r30++) {
         temp_r3 = arg2[var_r30];
         if (temp_r3 != NULL) {
@@ -3172,8 +3172,8 @@ s16 fightAi_ThreatEnemyValue(FIGHT_TRAINER *trainer,FightOutPokemon *attacker,Fi
     FIGHT_TRAINER *enemyTrainer=fightFloorGetFightPokemonPtrToFightTrainerPtr(0,defendFight);
     u8 level=pokemon_GetLevel(defendPokemon);
     void *side=fightTargetGetPtrAsNowFightType(2,trainer);
-    u32 attackSpeed=pokemon_GetNimbleness(attackPokemon);
-    u32 defendSpeed=pokemon_GetNimbleness(defendPokemon);
+    u16 attackSpeed=pokemon_GetNimbleness(attackPokemon);
+    u16 defendSpeed=pokemon_GetNimbleness(defendPokemon);
     u16 allyCount=fightFloorGetFightTrainerFightOutPokemonPtrAry(0,trainer,allies,1,1);
     fightFloorGetFightTrainerFightOutPokemonPtrAry(0,trainer,enemies,0,1);
     fightFloorGetFightTrainerFightPokemonPtrAry(0,trainer,allyParty,1,1);
@@ -3219,7 +3219,7 @@ s16 fightAi_ThreatEnemyValue(FIGHT_TRAINER *trainer,FightOutPokemon *attacker,Fi
             if((u8)flag==1)value=fightTrainerAiAddValueByAddsubDataId(value,trainer,0x290);
         }
     }
-    if((u16)attackSpeed<(u16)defendSpeed)value=fightTrainerAiAddValueByAddsubDataId(value,trainer,0x291);
+    if(attackSpeed<defendSpeed)value=fightTrainerAiAddValueByAddsubDataId(value,trainer,0x291);
     u16 abilities=fightTrainerAiGetFightOutPokemonAllAbiCnt(enemyTrainer,defender);
     s16 addition=(abilities-0x2A)*fightTrainerAiValueAddsubDB_GetValue(0x292);
     if(addition>0)value+=addition;
@@ -3406,7 +3406,7 @@ void fightAi_AllWazaValid_DelListFromSpeed(FIGHT_TRAINER *trainer, AiWazaCandida
         remove = 0;
         entry = &list[i];
         for (j = 0; j < 2; j++) {
-            nimble[j] = (u16) pokemon_GetNimbleness(fightOutPokemonGetPokemonPtr(entry->attackers[j]));
+            nimble[j] = pokemon_GetNimbleness(fightOutPokemonGetPokemonPtr(entry->attackers[j]));
             abiCnt[j] = fightTrainerAiGetFightOutPokemonAbiCntSubayasa(trainer, entry->attackers[j]);
             if (abiCnt[j] != 6) {
                 speed[j] = fightAbicntDoKakeWaru(abiCnt[j], nimble[j]);
