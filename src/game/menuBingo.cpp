@@ -2407,6 +2407,28 @@ void cBingo::setStepMessage() {
     }
 }
 
+static inline void drawClosedPanel(cBingo* self, u32 n, tagWINDOW_WORK* w, tagSPRITE_WORK* sp) {
+    s32 layer = winSpriteGetLayerID(w, sp);
+    s16 x = 0;
+    s16 y = 0;
+    if (self->pkmState() != 1 && self->f144 != 13 && self->f144 != 14 && n == w->cursor) {
+        x = y = -4;
+    }
+    if (x != 0) {
+        windowDrawSprite2(0, 0, 0x46, 0x43, 0x7F, w, 0x2D5, 0, layer);
+    }
+    if (self->panel[n].state != 0) {
+        windowDrawSprite2(x, y, 0x46, 0x43, -1, w, 0x29E, 0, layer);
+    } else {
+        u16 key = faceKey(self, &self->panel[n], n);
+        windowDrawSprite2(x, y, 0x46, 0x43, -1, w, key, 0, layer);
+    }
+    if (self->pkmState() != 1 && self->f144 != 13 && self->f144 != 14 && n != w->cursor) {
+        windowDrawSprite2(x, y, 0x46, 0x43, 0x7F, w, 0x2D5, 0, layer);
+    }
+    self->panel[n].scale = 1.0f;
+}
+
 void cBingo::dispPanel(u32 n, tagWINDOW_WORK* w, tagSPRITE_WORK* sp) {
     winSpriteSetDisp(sp, false);
     if (f144 == 15) {
@@ -2416,26 +2438,7 @@ void cBingo::dispPanel(u32 n, tagWINDOW_WORK* w, tagSPRITE_WORK* sp) {
     if (panel[n].flag != 0 ? true : false) {
         dispOpenPanel(n, w, sp);
     } else {
-        s32 layer = winSpriteGetLayerID(w, sp);
-        s16 x = 0;
-        s16 y = 0;
-        if (pkmState() != 1 && f144 != 13 && f144 != 14 && n == w->cursor) {
-            y = -4;
-            x = -4;
-        }
-        if (x != 0) {
-            windowDrawSprite2(0, 0, 0x46, 0x43, 0x7F, w, 0x2D5, 0, layer);
-        }
-        if (panel[n].state != 0) {
-            windowDrawSprite2(x, y, 0x46, 0x43, -1, w, 0x29E, 0, layer);
-        } else {
-            u16 key = faceKey(this, &panel[n], n);
-            windowDrawSprite2(x, y, 0x46, 0x43, -1, w, key, 0, layer);
-        }
-        if (pkmState() != 1 && f144 != 13 && f144 != 14 && n != w->cursor) {
-            windowDrawSprite2(x, y, 0x46, 0x43, 0x7F, w, 0x2D5, 0, layer);
-        }
-        panel[n].scale = 1.0f;
+        drawClosedPanel(this, n, w, sp);
     }
     if (n == f134 && mode != 0 && f144 == 7) {
         if (!noPanelFlagged()) {
@@ -2663,11 +2666,11 @@ void cBingo::dispShufflePanel(u32 n, tagWINDOW_WORK* w, tagSPRITE_WORK* sp) {
 
 void cBingo::dispPkmPanel(u32 n, tagWINDOW_WORK* w, tagSPRITE_WORK* sp) {
     int idx;
-    s32 layer;
-    int xoff = 0;
-    layer = winSpriteGetLayerID(w, sp);
+    int xoff;
+    s32 layer = winSpriteGetLayerID(w, sp);
     idx = findPokemonOrder(n + 1);
     if (idx >= 0) {
+        xoff = 0;
         int cnt = countPokemon();
         lbl_804EAA00 = 0;
         switch (f144) {
