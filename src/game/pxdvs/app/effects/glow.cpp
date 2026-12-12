@@ -29,15 +29,7 @@ glowEffect::~glowEffect(){
         texture_layer_id=-1;
     }
 }
-glowEffect::glowEffect(){
-    strength=1.0f;radius=12;alphaBlend=1;subtract=0;mode=1;count=1;
-    if(texture_layer_id==-1){
-        texture_layer_id=Add__16GSgfxLayerConfigFPcUlUlUl14GSgfxLayerTypebbb12GSgfxLayerID16GSgfxLayerOffset("glow effect",0,0x400,1,0,false,false,false,6,1);
-        GSgfxLayer*layer=GSgfxLayerFindByID(texture_layer_id);
-        if(layer)layer->SetTextureCopy((GStexture*)0xFEFEFEFE,false,0);
-    }
-    ++layer_reference;
-}
+
 void glowEffect::_render(GSgfxLayer *arg1, GSgfxLayerPass arg2) {
     Mtx44 projection;
     GlowMatrixFrame *temp_r3_2;
@@ -472,3 +464,12 @@ void glowEffect::_renderScale(GSgfxLayer* layer) {
     layer->endSurface();
 }
 
+glowEffect::glowEffect(){
+    strength=1.0f;radius=12;alphaBlend=1;subtract=0;mode=1;count=1;
+    if(texture_layer_id==-1){
+        texture_layer_id=Add__16GSgfxLayerConfigFPcUlUlUl14GSgfxLayerTypebbb12GSgfxLayerID16GSgfxLayerOffset("glow effect",0,0x400,1,0,false,false,false,6,1);
+        GSgfxLayer*layer=GSgfxLayerFindByID(texture_layer_id);
+        if(layer)layer->SetTextureCopy((GStexture*)0xFEFEFEFE,false,0);
+    }
+    ++layer_reference;
+}
