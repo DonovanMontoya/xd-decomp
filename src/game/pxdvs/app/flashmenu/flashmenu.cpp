@@ -625,13 +625,29 @@ void FlashMenu::DrawSprite(_DEFINESPRITE* sprite,FLASHMATRIXF* parent,FLASHCXFOR
     FLASHMATRIXF combined,local;
     _DEFINESHAPE drawShape;
     FLASHMATRIXF textMatrix;
+    s32 fill;
+    FlashMorphFillStyle* source;
+    _DEFINEMORPHSHAPE* morph;
+    s32 j;
+    u8* gradient;
+    FlashDataPointer* entry;
+    u8* input;
+    u8* output;
+    s32 inputOffset;
+    s32 outputOffset;
+    s32 offset;
+    FlashItem* item;
+    u32 i;
+    u16 height;
+    s32 color;
     FlashHeader* hdr=header;
     s32 inherited=flags;
-    s32 offset=0;
-    for(u32 i=0;i<hdr->itemCount;offset+=0x40,i++) {
-        FlashItem* item=(FlashItem*)((u8*)layers[sprite->id].items+offset);
+    i = 0;
+    offset = 0;
+    for (; i < hdr->itemCount; offset += sizeof(FlashItem), ++i) {
+        item = (FlashItem*)((u8*)layers[sprite->id].items+offset);
         if(item->placement != 0) {
-            FlashDataPointer* entry=&memory[item->frame];
+            entry = &memory[item->frame];
             flcalcConvFlashMatrix(&local,&item->matrix);
             field10=i;
             f32 ratio=((FlashItem*)((u8*)layers[sprite->id].items+offset))->depth;
@@ -639,27 +655,34 @@ void FlashMenu::DrawSprite(_DEFINESPRITE* sprite,FLASHMATRIXF* parent,FLASHCXFOR
             flcalcMulCxform(&combinedColor,&item->cxform,parentColor);
             item->flag = inherited | (item->flag | item->placement->flags);
             if(entry->type&1) {
-                u8 drawFlags=item->flag;
-                _DEFINEMORPHSHAPE* morph=(_DEFINEMORPHSHAPE*)entry->data;
-                memset(&drawShape,0,0x1C);
-                drawShape.fills.count=morph->reserved18;
-                drawShape.fills.styles=(VecFillStyle*)morph->start;
-                drawShape.lines.count=morph->reserved20;
-                drawShape.lines.styles=morph->end;
-                s32 inputOffset,outputOffset,fill;
-                fill=inputOffset=outputOffset=0;
-                for(;fill<(s32)morph->fillCount;inputOffset+=0xD4,outputOffset+=0x80,fill++) {
-                    FlashMorphFillStyle* source=(FlashMorphFillStyle*)((u8*)morph->fills+inputOffset);
-                    if(source->flags==0) { u32 color=flcalcBlendColor(source->colorA,source->colorB,ratio); ((VecFillStyle*)((u8*)drawShape.fills.styles+outputOffset))->color=color; }
-                    else if(source->flags&16) {
-                        u8* count=(u8*)source+0x3C;
-                        u8* input=count;
-                        u8* output=(u8*)drawShape.fills.styles+outputOffset+0x20;
-                        for(s32 j=0;j<*count;input+=0xC,output+=8,j++) {
-                            output[4]=flcalcBlend(input[4],input[5],ratio);
-                            *(u32*)(output+8)=flcalcBlendColor(*(u32*)(input+8),*(u32*)(input+12),ratio);
+                u8 drawFlags = item->flag;
+                morph = (_DEFINEMORPHSHAPE*)entry->data;
+                memset(&drawShape, 0, sizeof(drawShape));
+                drawShape.fills.count = morph->reserved18;
+                drawShape.fills.styles = (VecFillStyle*)morph->start;
+                drawShape.lines.count = morph->reserved20;
+                drawShape.lines.styles = morph->end;
+                fill = 0;
+                inputOffset = 0;
+                outputOffset = 0;
+                for (; fill < (s32)morph->fillCount;
+                     inputOffset += sizeof(FlashMorphFillStyle), outputOffset += sizeof(VecFillStyle), ++fill) {
+                    source = (FlashMorphFillStyle*)((u8*)morph->fills + inputOffset);
+                    if (source->flags == 0) {
+                        ((VecFillStyle*)((u8*)drawShape.fills.styles + outputOffset))->color =
+                            flcalcBlendColor(source->colorA, source->colorB, ratio);
+                    } else if (source->flags & 16) {
+                        gradient = &source->count;
+                        input = (u8*)source + 0x3C;
+                        output = (u8*)&((VecFillStyle*)((u8*)drawShape.fills.styles + outputOffset))->gradient;
+                        for (j = 0; j < *gradient;
+                             input += sizeof(FlashMorphGradientEntry), output += sizeof(VecGradientStop), ++j) {
+                            FlashMorphGradientEntry* from = (FlashMorphGradientEntry*)(input + 4);
+                            VecGradientStop* to = (VecGradientStop*)(output + 4);
+                            to->ratio = flcalcBlend(from->ratioA, from->ratioB, ratio);
+                            to->color = flcalcBlendColor(from->colorA, from->colorB, ratio);
                         }
-                        s32* matrix=((VecFillStyle*)((u8*)drawShape.fills.styles+outputOffset))->matrix.m;
+                        s32* matrix = ((VecFillStyle*)((u8*)drawShape.fills.styles + outputOffset))->matrix.m;
                         matrix[0]=flcalcBlend(source->matrixA[0],source->matrixB[0],ratio);
                         matrix[1]=flcalcBlend(source->matrixA[1],source->matrixB[1],ratio);
                         matrix[2]=flcalcBlend(source->matrixA[2],source->matrixB[2],ratio);
@@ -672,8 +695,8 @@ void FlashMenu::DrawSprite(_DEFINESPRITE* sprite,FLASHMATRIXF* parent,FLASHCXFOR
                 vectorGraph(field34,&drawShape.fills,&drawShape.lines,morph->shapes[2]->records,parent,&local,&combinedColor,drawFlags);
             }
             if(entry->type&4) {
-                _DEFINESPRITE* child=(_DEFINESPRITE*)entry->data;
-                if(child!=sprite) {
+                if (entry->data != sprite) {
+                    _DEFINESPRITE* child = (_DEFINESPRITE*)entry->data;
                     u32 frame=playFrame;
                     if(header->frameCount>frame) {
                         pos=start;frameStart=frame;
@@ -700,8 +723,8 @@ void FlashMenu::DrawSprite(_DEFINESPRITE* sprite,FLASHMATRIXF* parent,FLASHCXFOR
             if(entry->type&0x10) {
                 FlashEditText* text=(FlashEditText*)entry->data;
                 if(text->text) {
-                    s32 color=text->color;
-                    u16 height=text->height/20;
+                    color = text->color;
+                    height = text->height / 20;
                     if(parent) flcalcMulMatrixf(&textMatrix,&local,parent);
                     else flashCopyMatrix(&textMatrix,&local);
                     msgctrlSetValue(0x37,(u32)text->text);
@@ -721,9 +744,9 @@ void FlashMenu::DrawSprite(_DEFINESPRITE* sprite,FLASHMATRIXF* parent,FLASHCXFOR
         u16 frame=items[parentItem].layerFrames[id];
         u16 elapsed=timeGetLastFrameTime();
         GSgfxVideoGetVsyncRate();
-        u16 next=frame+elapsed;
-        if(next>=frameCount) {
-            next=0;
+        frame += elapsed;
+        if (frame >= frameCount) {
+            frame = 0;
             FlashHeader* hdr=header;
             FlashLayer* layer=&layers[id];
             s32 offset=0;
@@ -734,7 +757,7 @@ void FlashMenu::DrawSprite(_DEFINESPRITE* sprite,FLASHMATRIXF* parent,FLASHCXFOR
                 flcalcUnitCxform(&((FlashItem*)((u8*)layer->items+offset))->cxform);
             }
         }
-        items[parentItem].layerFrames[id]=next;
+        items[parentItem].layerFrames[id] = frame;
     }
 }
 
