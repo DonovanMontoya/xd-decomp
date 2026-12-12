@@ -2481,6 +2481,25 @@ void cBingo::dispPanel(u32 n, tagWINDOW_WORK* w, tagSPRITE_WORK* sp) {
     }
 }
 
+static inline f32 panelScale(f32 angle) {
+    return (f32)fabsInline(cosfInline(angle));
+}
+
+struct BingoPanelSpan {
+    enum { CenterX = 35 };
+
+    s16 left;
+    s16 width;
+
+    BingoPanelSpan(f32 scale, s16 start, s16 end) {
+        // Round the left edge toward zero before computing the width.
+        left = (s16)(scale * start);
+        width = (s16)(scale * end - (f32)left);
+    }
+
+    s16 x() const { return left + CenterX; }
+};
+
 static inline void drawOpenPanelFace(const BingoPanel* current, tagWINDOW_WORK* w, tagSPRITE_WORK* sp, f32 ang) {
     mPokemon[current->idx].pkm.getPokemonDataPtr();
     GSvec2 pos;
@@ -2493,12 +2512,12 @@ static inline void drawOpenPanelFace(const BingoPanel* current, tagWINDOW_WORK* 
     sp->w = 0x2A;
     if (ang > 0.0f) {
         int x = (int)pos.x;
-        f32 c = (f32)fabsInline(cosfInline(ang));
-        s16 left = x - 0x23;
+        f32 scale = panelScale(ang);
+        s16 left = x - BingoPanelSpan::CenterX;
         s16 right = left + sp->w;
-        s16 scaledLeft = (s16)(c * left);
-        sp->w = (s16)(c * right - scaledLeft);
-        pos.x = (s16)(scaledLeft + 0x23);
+        BingoPanelSpan span(scale, left, right);
+        sp->w = span.width;
+        pos.x = span.x();
     }
     menuFaceDispFromID2(w, sp, (u16)face, &pos);
     memcpy(sp, saved, sizeof(saved));
@@ -2510,61 +2529,42 @@ void cBingo::dispOpenPanel(u32 n, tagWINDOW_WORK* w, tagSPRITE_WORK* sp) {
         f32 ang = 3.14f * panel[n].scale;
         if (panel[n].scale > 0.5f) {
             if (panel[n].state != 0) {
-                f32 c = (f32)fabsInline(cosfInline(ang));
-                f32 ka = -35.0f;
-                s16 a = (s16)(c * ka);
-                f32 kc304 = 35.0f;
-                windowDrawSprite2(a + 0x23, 0, (s16)(c * kc304 - (f32)a), 0x43, -1, w, 0x29E, 0, layer);
+                BingoPanelSpan background(panelScale(ang), -BingoPanelSpan::CenterX, BingoPanelSpan::CenterX);
+                windowDrawSprite2(background.x(), 0, background.width, 0x43, -1, w, 0x29E, 0, layer);
             } else {
                 void* pdata = mPokemon[panel[n].idx].pkm.getPokemonDataPtr();
                 int key = faceKey(this, pdata, n);
-                f32 c = (f32)fabsInline(cosfInline(ang));
-                f32 ka = -35.0f;
-                s16 a = (s16)(c * ka);
-                f32 kc613 = 35.0f;
-                windowDrawSprite2(a + 0x23, 0, (s16)(c * kc613 - (f32)a), 0x43, -1, w, key, 0, layer);
+                BingoPanelSpan background(panelScale(ang), -BingoPanelSpan::CenterX, BingoPanelSpan::CenterX);
+                windowDrawSprite2(background.x(), 0, background.width, 0x43, -1, w, key, 0, layer);
             }
             panel[n].scale = panel[n].scale - 4.0f * timeGetLastFrameSec();
             return;
         }
         if (panel[n].state != 0) {
             u8 g = ((bingo_bios*)this)->getGridGrid(sheet, panel[n].idx);
-            f32 c = (f32)fabsInline(cosfInline(ang));
-            f32 ka = -35.0f;
-            s16 a = (s16)(c * ka);
-            f32 kpa = 35.0f;
-            s16 wd = (s16)(c * kpa - (f32)a);
+            BingoPanelSpan background(panelScale(ang), -BingoPanelSpan::CenterX, BingoPanelSpan::CenterX);
             switch (g) {
             case 0:
                 break;
             case 1:
-                windowDrawSprite2(a + 0x23, 0, wd, 0x43, -1, w, 0x281, 0, layer);
+                windowDrawSprite2(background.x(), 0, background.width, 0x43, -1, w, 0x281, 0, layer);
                 {
-                    f32 c2 = (f32)fabsInline(cosfInline(ang));
-                    f32 ka2 = -19.0f;
-                    s16 a2 = (s16)(c2 * ka2);
-                    f32 kpa2 = 19.0f;
-                    windowDrawSprite2(a2 + 0x23, 7, (s16)(c2 * kpa2 - (f32)a2), 0x26, -1, w, 0x27C, 0, layer);
+                    BingoPanelSpan symbol(panelScale(ang), -19, 19);
+                    windowDrawSprite2(symbol.x(), 7, symbol.width, 0x26, -1, w, 0x27C, 0, layer);
                 }
                 break;
             case 2:
-                windowDrawSprite2(a + 0x23, 0, wd, 0x43, -1, w, 0x281, 0, layer);
+                windowDrawSprite2(background.x(), 0, background.width, 0x43, -1, w, 0x281, 0, layer);
                 {
-                    f32 c2 = (f32)fabsInline(cosfInline(ang));
-                    f32 ka2 = -19.0f;
-                    s16 a2 = (s16)(c2 * ka2);
-                    f32 kpa2 = 19.0f;
-                    windowDrawSprite2(a2 + 0x23, 7, (s16)(c2 * kpa2 - (f32)a2), 0x26, -1, w, 0x27D, 0, layer);
+                    BingoPanelSpan symbol(panelScale(ang), -19, 19);
+                    windowDrawSprite2(symbol.x(), 7, symbol.width, 0x26, -1, w, 0x27D, 0, layer);
                 }
                 break;
             case 3:
-                windowDrawSprite2(a + 0x23, 0, wd, 0x43, -1, w, 0x282, 0, layer);
+                windowDrawSprite2(background.x(), 0, background.width, 0x43, -1, w, 0x282, 0, layer);
                 {
-                    f32 c2 = (f32)fabsInline(cosfInline(ang));
-                    f32 ka2 = -19.0f;
-                    s16 a2 = (s16)(c2 * ka2);
-                    f32 kpa2 = 19.0f;
-                    windowDrawSprite2(a2 + 0x23, 7, (s16)(c2 * kpa2 - (f32)a2), 0x26, -1, w, 0x27D, 0, layer);
+                    BingoPanelSpan symbol(panelScale(ang), -19, 19);
+                    windowDrawSprite2(symbol.x(), 7, symbol.width, 0x26, -1, w, 0x27D, 0, layer);
                 }
                 break;
             }
@@ -2573,16 +2573,10 @@ void cBingo::dispOpenPanel(u32 n, tagWINDOW_WORK* w, tagSPRITE_WORK* sp) {
         }
         {
             drawOpenPanelFace(&panel[n], w, sp, ang);
-            f32 c3 = (f32)fabsInline(cosfInline(ang));
-            f32 ka3 = -35.0f;
-            s16 a3 = (s16)(c3 * ka3);
-            f32 kpa3 = 35.0f;
-            windowDrawSprite2(a3 + 0x23, 0, (s16)(c3 * kpa3 - (f32)a3), 0x43, -1, w, 0x280, 0, layer);
-            f32 c4 = (f32)fabsInline(cosfInline(ang));
-            f32 ka4 = 10.0f;
-            s16 a4 = (s16)(c4 * ka4);
-            f32 kpa4 = 31.0f;
-            windowDrawSprite2(a4 + 0x23, 0x2E, (s16)(c4 * kpa4 - (f32)a4), 0x12, -1, w,
+            BingoPanelSpan face(panelScale(ang), -BingoPanelSpan::CenterX, BingoPanelSpan::CenterX);
+            windowDrawSprite2(face.x(), 0, face.width, 0x43, -1, w, 0x280, 0, layer);
+            BingoPanelSpan icon(panelScale(ang), 10, 31);
+            windowDrawSprite2(icon.x(), 0x2E, icon.width, 0x12, -1, w,
                               OpenPanelType[wazaDB_GetZokuseiDataId(((bingo_bios*)this)->getPanelWaza(sheet, panel[n].idx))], 0, layer);
             panel[n].scale = panel[n].scale - 4.0f * timeGetLastFrameSec();
             if (panel[n].scale < 0.0f) {
@@ -2618,7 +2612,6 @@ void cBingo::dispOpenPanel(u32 n, tagWINDOW_WORK* w, tagSPRITE_WORK* sp) {
 }
 
 void cBingo::dispShufflePanel(u32 n, tagWINDOW_WORK* w, tagSPRITE_WORK* sp) {
-    u32 off = n * 8;
     f32 ang = 3.14f * shuf[n].scale;
     s32 layer = winSpriteGetLayerID(w, sp);
     if (shuf[n].scale <= 0.0f) {
@@ -2635,37 +2628,25 @@ void cBingo::dispShufflePanel(u32 n, tagWINDOW_WORK* w, tagSPRITE_WORK* sp) {
     }
     if (shuf[n].scale > 0.5f) {
         if (panel[n].state != 0) {
-            f32 c = (f32)fabsInline(cosfInline(ang));
-            f32 ka = -35.0f;
-            s16 a = (s16)(c * ka);
-            f32 kc658 = 35.0f;
-            windowDrawSprite2(a + 0x23, 0, (s16)(c * kc658 - (f32)a), 0x43, -1, w, 0x29E, 0, layer);
+            BingoPanelSpan background(panelScale(ang), -BingoPanelSpan::CenterX, BingoPanelSpan::CenterX);
+            windowDrawSprite2(background.x(), 0, background.width, 0x43, -1, w, 0x29E, 0, layer);
         } else {
             void* pdata = mPokemon[panel[n].idx].pkm.getPokemonDataPtr();
             u8 type = ((bingo_bios*)this)->getPanelType(sheet, panel[(u16)n].idx);
             u32 key = ClosePanelIdx[pokemonDataBiosGetZokuseiDataId(pdata, (u16)(type % 18))];
-            f32 c = (f32)fabsInline(cosfInline(ang));
-            f32 ka = -35.0f;
-            s16 a = (s16)(c * ka);
-            f32 kc943 = 35.0f;
-            windowDrawSprite2(a + 0x23, 0, (s16)(c * kc943 - (f32)a), 0x43, -1, w, key, 0, layer);
+            BingoPanelSpan background(panelScale(ang), -BingoPanelSpan::CenterX, BingoPanelSpan::CenterX);
+            windowDrawSprite2(background.x(), 0, background.width, 0x43, -1, w, key, 0, layer);
         }
         shuf[n].scale -= 8.0f * timeGetLastFrameSec();
         return;
     }
     if (shuf[n].state != 0) {
-        f32 c = (f32)fabsInline(cosfInline(ang));
-        f32 ka = -35.0f;
-        s16 a = (s16)(c * ka);
-        f32 kc1320 = 35.0f;
-        windowDrawSprite2(a + 0x23, 0, (s16)(c * kc1320 - (f32)a), 0x43, -1, w, 0x29E, 0, layer);
+        BingoPanelSpan background(panelScale(ang), -BingoPanelSpan::CenterX, BingoPanelSpan::CenterX);
+        windowDrawSprite2(background.x(), 0, background.width, 0x43, -1, w, 0x29E, 0, layer);
     } else {
         u32 key = faceKeyShuf(this, &shuf[n]);
-        f32 c = (f32)fabsInline(cosfInline(ang));
-        f32 ka = -35.0f;
-        s16 a = (s16)(c * ka);
-        f32 kc1584 = 35.0f;
-        windowDrawSprite2(a + 0x23, 0, (s16)(c * kc1584 - (f32)a), 0x43, -1, w, key, 0, layer);
+        BingoPanelSpan background(panelScale(ang), -BingoPanelSpan::CenterX, BingoPanelSpan::CenterX);
+        windowDrawSprite2(background.x(), 0, background.width, 0x43, -1, w, key, 0, layer);
     }
     shuf[n].scale -= 8.0f * timeGetLastFrameSec();
     if (shuf[n].scale < 0.0f) {
