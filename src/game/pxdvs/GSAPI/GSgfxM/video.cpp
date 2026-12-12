@@ -35,9 +35,7 @@ static ModeEntry _videoModeList[]={
 };
 static VideoState _videoState; static Viewport _viewport; static u8 _videoDefaultFilter[7]={8,8,10,12,10,8,8};
 static void (*volatile _videoOneShotPostCB)(void*);
-#pragma push
-#pragma auto_inline on
-static VideoBuffer* _videoFindXFBByPtr(void* pointer) {
+static inline VideoBuffer* _videoFindXFBByPtr(void* pointer) {
     VideoState* video = &_videoState;
     for (s32 i = 0; i < _videoState.count; ++i) {
         if (video->buffers[i].ptr == pointer) {
@@ -47,7 +45,7 @@ static VideoBuffer* _videoFindXFBByPtr(void* pointer) {
     return 0;
 }
 
-static VideoBuffer* _videoFindXFBByStatus(videoXFBStatus state) {
+static inline VideoBuffer* _videoFindXFBByStatus(videoXFBStatus state) {
     VideoState* video = &_videoState;
     for (s32 i = 0; i < video->count; ++i) {
         if (video->buffers[i].state == state) {
@@ -57,7 +55,7 @@ static VideoBuffer* _videoFindXFBByStatus(videoXFBStatus state) {
     return 0;
 }
 
-static void _videoApplyNewMode(bool unblack) {
+static inline void _videoApplyNewMode(bool unblack) {
     VISetBlack(1);
     VIConfigure((GXRenderModeObj*)&_videoState.mode);
     VIFlush();
@@ -69,7 +67,7 @@ static void _videoApplyNewMode(bool unblack) {
     }
 }
 
-static void _videoClearXFB(void* buffer, u32 bytes) {
+static inline void _videoClearXFB(void* buffer, u32 bytes) {
     u32* pixel = static_cast<u32*>(buffer);
     u32 count = bytes / sizeof(*pixel);
     while (count != 0) {
@@ -79,7 +77,7 @@ static void _videoClearXFB(void* buffer, u32 bytes) {
     DCFlushRange(buffer, bytes);
 }
 
-static VideoBuffer* _videoFindFreeXFB(bool wait) {
+static inline VideoBuffer* _videoFindFreeXFB(bool wait) {
     if (_videoState.count == 1) return 0;
 
     GSgfxRenderWaitData data;
@@ -99,7 +97,6 @@ static VideoBuffer* _videoFindFreeXFB(bool wait) {
         GSgfxRenderWaitTick__FP19GSgfxRenderWaitData(&data);
     }
 }
-#pragma pop
 
 inline VideoBuffer* freeBuffer(bool wait) {
     if (_videoState.count == 3) {
@@ -123,15 +120,12 @@ inline void copyParams(GCCopyDisplayInfo& p) {
     p.color.value = _videoState.clearColorWord;
     p.depth = _videoState.depth;
 }
-#pragma push
-#pragma auto_inline on
-static void _videoCopyEFBToXFB(void* destination) {
+static inline void _videoCopyEFBToXFB(void* destination) {
     GCCopyDisplayInfo params;
     copyParams(params);
     GSgfx_GCWriteCopyFilter(_videoState.mode.aa, _videoState.mode.samples, 1, _videoState.mode.filter);
     GSgfx_GCWriteCopyDisp(&params, destination, 1, 1, 1);
 }
-#pragma pop
 
 extern "C" {
 u32 GSgfxVideoBuildEFB2XFBCopy__FPvPv(void *cmd,void *xfb) {
