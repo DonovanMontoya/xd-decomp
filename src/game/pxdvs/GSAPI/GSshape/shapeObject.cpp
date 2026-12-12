@@ -42,11 +42,11 @@ void GsShapeObject::SetVertexColorSpecify(const tagGScol4ub& value,bool) {
         }
     }
 }
-static inline void writeScaledVertexColor(tagGScol4ub* out, u8 red, u8 green, u8 blue, u8 opacity, f32 alpha) {
+static inline void writeScaledVertexColor(tagGScol4ub*& out, u32 red, u32 green, u32 blue, u8 opacity, f32 alpha) {
     out->r = red * ((opacity / 255.0f) * alpha);
     out->g = green * ((opacity / 255.0f) * alpha);
     out->b = blue * ((opacity / 255.0f) * alpha);
-    out->a = opacity;
+    (out++)->a = opacity;
 }
 
 void GsShapeObject::SetVertexColorAlpha(int mode, int shape, f32 alpha, bool) {
@@ -107,9 +107,8 @@ void GsShapeObject::SetVertexColorAlpha(int mode, int shape, f32 alpha, bool) {
     }
     for (row = 0; row < rows; row++) {
         for (column = 0; column < columns; column++) {
-            writeScaledVertexColor(out, colors->r, colors->g, colors->b, colors->a, alpha);
-            colors++;
-            out++;
+            const tagGScol4ub& src = *colors++;
+            writeScaledVertexColor(out, (u8)src.r, (u8)src.g, (u8)src.b, src.a, alpha);
         }
     }
 }
