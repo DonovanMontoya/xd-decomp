@@ -121,7 +121,7 @@ static inline bool _msgLanguageMatches(MsgBundle* bank) {
     return country == language;
 }
 
-static inline u16* _msgFindText(u32 key, MsgBundle** outBank)
+static inline u16* _msgFindText(u32 key, MsgBundle** outBank, bool draw = false)
 {
     if (!key) return 0;
     MsgBundle* bank;
@@ -130,15 +130,17 @@ static inline u16* _msgFindText(u32 key, MsgBundle** outBank)
     u32 hi;
     u32 mid;
     u32 k;
+    // MWCC allocates the group before the entry ID only for the draw pass.
+    u32 drawGroup;
     u32 sub;
     u16* result;
-    u32 group;
+    u32 normalGroup;
     bank = _pMw->bundles;
-    group = key >> 20;
+    (draw ? drawGroup : normalGroup) = key >> 20;
     sub = key & 0xFFFFF;
     for (; bank != 0; bank = bank->next) {
         if (key < 60000 && !_msgLanguageMatches(bank)) continue;
-        if (bank->group == group) {
+        if (bank->group == (draw ? drawGroup : normalGroup)) {
             entries = bank->entries;
             lo = 0;
             hi = bank->count;
@@ -730,7 +732,7 @@ static inline u32 _msgNextByte(MsgTask* task) {
     return *cursor;
 }
 
-enum MsgLookupMode { MsgLookupNormal, MsgLookupRect, MsgLookupSize };
+enum MsgLookupMode { MsgLookupNormal, MsgLookupRect, MsgLookupSize, MsgLookupDraw };
 
 static inline u8 _msgCallCtrlFunc(MsgTask* task, u32 code, MsgLookupMode lookup = MsgLookupNormal)
 {
@@ -758,7 +760,7 @@ static inline u8 _msgCallCtrlFunc(MsgTask* task, u32 code, MsgLookupMode lookup 
                 else if (lookup == MsgLookupRect)
                     text = _msgFindRectText(result);
                 else
-                    text = GSmsgGetGSchar(result);
+                    text = _msgFindText(result, 0, lookup == MsgLookupDraw);
                 break;
             }
             if ((s8)task->textDepth >= 3) {
@@ -1149,7 +1151,7 @@ s32 _msgMainSub__FP13MSG_TASK_WORKUcUlb(MsgTask* task, u8 mode, u32 buttons, boo
         if (!code)
             break;
         if (code == 0xffff) {
-            _msgCallCtrlFunc(task, _msgNextByte(task));
+            _msgCallCtrlFunc(task, _msgNextByte(task), MsgLookupDraw);
             if (quote && task->cursorX == task->originX)
                 task->cursorX += (s32)task->glyphWidth;
         } else if (task->rubyState != 2) {
