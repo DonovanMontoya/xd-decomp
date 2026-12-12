@@ -1,6 +1,7 @@
 #ifndef FIGHT_TRAINER_AI_COMBO_PRIVATE_HPP
 #define FIGHT_TRAINER_AI_COMBO_PRIVATE_HPP
 #include <game/pxdvs/app/fight/fightWazaBiosLayout.hpp>
+struct FIGHT_FLOOR;
 struct FIGHT_TRAINER;struct FightOutPokemon;struct Pokemon;
 #include <game/pxdvs/app/fight/fightTrainerAiCombo.h>
 typedef FightAiAllWazaValid ComboWaza;
@@ -20,12 +21,14 @@ void *getDeckTrainerObj__11DeckTrainerFUl(u32);u8 getFixedActionID__11DeckTraine
 u16 fightTrainer_GetFightTrainerDataId(FIGHT_TRAINER*);FightOutPokemon *fightTrainer_GetFightoutPokemonPtr(FIGHT_TRAINER*,u16);
 u8 fightOutPokemon_GetFixAiWaza(FightOutPokemon*);void fightOutPokemon_SetFixAiWaza(FightOutPokemon*,u8);void fightOutPokemon_SetFixAiDef(FightOutPokemon*,u8);
 Pokemon *fightOutPokemonGetPokemonPtr(FightOutPokemon*);u16 pokemon_GetPokemonWazaDataId(Pokemon*,u16);u16 pokemon_GetHp(Pokemon*);u8 fightOutPokemonIsHinsi(FightOutPokemon*);
-FightOutPokemon *fightTargetGetPtr(u16,FightOutPokemon*,u16);u16 fightFloorGetFightTrainerFightOutPokemonPtrAry(void*,FIGHT_TRAINER*,FightOutPokemon**,u8,u8);
+FightOutPokemon *fightTargetGetPtr(u16,FightOutPokemon*,u16);
+u16 fightFloorGetFightTrainerFightOutPokemonPtrAry(FIGHT_FLOOR*,void*,FightOutPokemon**,u8,u8);
 FIGHT_TRAINER *fightFloorGetFightOutPokemonPtrToFightTrainerPtr(void*,FightOutPokemon*);u8 fightFloorCmpfightOutPokemonNimbleness(void*,FightOutPokemon*,FightOutPokemon*,u8);s8 fightAi_getAnotherPokeNo(u8);
 u8 getComboFuncId__15FightOutPokemonFv(FightOutPokemon*);void setComboFuncId__15FightOutPokemonFUc(FightOutPokemon*,u8);
 ComboHit wazaDB_GetFightTrainerAiWazaHitFuncPtr(u16);u8 fightAi_CanMoveAppointWaza(FIGHT_TRAINER*,FightOutPokemon*,u16);u8 wazaIsWazaTypeId(u16,u16);
 void fightAi_CreateAction_FromAllWazaValid(FIGHT_TRAINER*,ComboWaza*);
-s32 fightTrainerAiAddValueByAddsubDataId(s32,FIGHT_TRAINER*,u32);s32 fightAi_ThreatEnemyValue(FIGHT_TRAINER*,FightOutPokemon*,FightOutPokemon*,s16,u16,s8,s8);
+s32 fightTrainerAiAddValueByAddsubDataId(s32,FIGHT_TRAINER*,u16);
+s16 fightAi_ThreatEnemyValue(FIGHT_TRAINER*,FightOutPokemon*,FightOutPokemon*,s16,u16,s8,s8);
 u8 fightAi_HitCheckWazaAboutJoutaiAndType(FIGHT_TRAINER*,FightOutPokemon*,FightOutPokemon*,u16);u8 fightAi_GetTokuseiHaveFlag(FIGHT_TRAINER*,FightOutPokemon*,u16);
 u8 fightTrainerAiIsFightOutPokemonJoutaiDataId(FIGHT_TRAINER*,FightOutPokemon*,u16);
 u8 fightTrainerAiGetFightOutPokemonAbiCntPhyAtk(FIGHT_TRAINER*,FightOutPokemon*);u8 fightTrainerAiGetFightOutPokemonAbiCntPhyDef(FIGHT_TRAINER*,FightOutPokemon*);u8 fightTrainerAiGetFightOutPokemonAbiCntSubayasa(FIGHT_TRAINER*,FightOutPokemon*);u8 fightTrainerAiGetFightOutPokemonAbiCntSpeAtk(FIGHT_TRAINER*,FightOutPokemon*);u8 fightTrainerAiGetFightOutPokemonAbiCntSpeDef(FIGHT_TRAINER*,FightOutPokemon*);u8 fightTrainerAiGetFightOutPokemonAbiCntAvg(FIGHT_TRAINER*,FightOutPokemon*);u8 fightTrainerAiGetFightOutPokemonAbiCntAvd(FIGHT_TRAINER*,FightOutPokemon*);

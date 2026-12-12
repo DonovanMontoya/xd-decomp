@@ -162,8 +162,8 @@ s16 fightAiCombo_GetAllWazaTableDefValue(FIGHT_TRAINER *trainer,FightOutPokemon 
         if(count>=2){
             if(!table->attackers[i])continue;
             if(wazaIsWazaTypeId(table->moves[i],1)==1){
-                s32 first=fightAi_ThreatEnemyValue(trainer,table->attackers[i],allies[0],weather,0,-1,-1);
-                s32 second=fightAi_ThreatEnemyValue(trainer,table->attackers[i],allies[1],weather,0,-1,-1);
+                s16 first = fightAi_ThreatEnemyValue(trainer, table->attackers[i], allies[0], weather, 0, -1, -1);
+                s16 second = fightAi_ThreatEnemyValue(trainer, table->attackers[i], allies[1], weather, 0, -1, -1);
                 switch(table->eligible[i]){case 0:value+=first-second;break;case 1:value+=second-first;break;}
             }
         }
