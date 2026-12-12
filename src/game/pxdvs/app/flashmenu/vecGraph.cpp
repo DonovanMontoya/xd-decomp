@@ -701,8 +701,7 @@ static inline void vecGradient(VEC_GRAPH_DATA* data, VecFillStyle* fill) {
     u32 oldColor;
     memcpy(&oldColor, &data->gradient->stops[0].color, 4);
 
-    position = 0;
-    for (stop = 0; stop < data->gradient->count; ++stop) {
+    for (stop = position = 0; stop < data->gradient->count; ++stop) {
         length = data->gradient->stops[stop].ratio - position;
         if (length != 0) {
             u8* previous = (u8*)&oldColor;
@@ -756,18 +755,19 @@ static void calcVecRect(VEC_RECT* rect, VEC_GRAPH_DATA* data, long style) {
     if (data->fillStyles) {
         VecFillStyle* fill;
         if (style) {
-            fill = &data->fillStyles[style];
-            vecFill(data, fill);
+            VecFillStyle* styles = data->fillStyles;
+            vecFill(data, &styles[style]);
             return;
         }
         fill = &data->fillStyles[style];
-        f32 first = (f32)fill->matrix.m[0];
-        f32 second = (f32)fill->matrix.m[1];
+        GSvec2 axis;
+        axis.x = (f32)fill->matrix.m[0];
+        axis.y = (f32)fill->matrix.m[1];
         data->originX = fill->matrix.m[4] / 20 - data->bounds.centerX;
         data->originY = data->fillStyles[style].matrix.m[5] / 20 - data->bounds.centerY;
-        f32 magnitude = hsdSqrt(first * first + second * second);
-        data->transform.angle = (f32)acos((f32)first / magnitude);
-        if (second < 0.0f)
+        f32 magnitude = hsdSqrt(axis.x * axis.x + axis.y * axis.y);
+        data->transform.angle = (f32)acos(axis.x / magnitude);
+        if (axis.y < 0.0f)
             data->transform.angle = -data->transform.angle;
         if (data->bounds.width - 1)
             data->transform.scale = (1638.4f * (magnitude / 65536.0f)) / (f32)(data->bounds.width - 1);
