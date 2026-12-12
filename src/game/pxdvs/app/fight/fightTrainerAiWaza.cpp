@@ -166,11 +166,12 @@ static s32 _fightTrainerAiWazaSubWaza(
         s32 bestAverage;
         s32 average;
     } rating;
+    u16 moveIndex;
     s32 bestDamage = -65535;
     s32 bestRemaining = -65535;
     rating.bestAverage = 0;
 
-    for (u16 moveIndex = 0; moveIndex < count; moveIndex++) {
+    for (moveIndex = 0; moveIndex < count; moveIndex++) {
         u16 move = moves[moveIndex];
         if (move && move != 0x176) {
             damageByMove[moveIndex] = fightTrainerAiWazaDoWazaDamageFunc(trainer, pokemon, move, defender, 0);
