@@ -64,8 +64,7 @@ struct GCTexCoordSizeFlags { u8 reserved:4, pointOffset:1, lineOffset:1, cylindr
 #define GC_WORD(offset) (*reinterpret_cast<u32 *>(reinterpret_cast<u8 *>(gsgfxState) + (offset)))
 
 inline void GSgfx_GCWriteCullMode(GXCullMode mode) {
-    static u8 cm2hw[] = {0, 2, 1, 3};
-    GC_REG(0x30, GCGenModeRegister).cullMode = cm2hw[mode];
+    GC_REG(0x30, GCGenModeRegister).cullMode = GCCullMode(mode);
     gsgfxState->dirty |= 1;
 }
 
@@ -219,18 +218,17 @@ inline void GSgfx_GCWriteMatColor(s32 chan, GCColor4 color) {
     GC_FIELD(u8, idx * 5 + 0x4c2) = 0;
 }
 inline void GSgfx_GCWriteTevOrder(s32 stage, s32 coord, s32 map, s32 color) {
-    static u8 c2r[16] = {0, 1, 0, 1, 0, 1, 7, 5, 6, 0, 0, 0, 0, 0, 0, 7};
     s32 reg = stage >> 1;
     if (stage & 1) {
         gsgfxState->tevOrder[reg].order.texture1 = map & 7;
         gsgfxState->tevOrder[reg].order.coordinate1 = coord & 7;
         gsgfxState->tevOrder[reg].order.enabled1 = map != 255 && !(map & 0x100);
-        gsgfxState->tevOrder[reg].order.channel1 = c2r[color & 15];
+        gsgfxState->tevOrder[reg].order.channel1 = GCTevChannel(color);
     } else {
         gsgfxState->tevOrder[reg].order.texture0 = map & 7;
         gsgfxState->tevOrder[reg].order.coordinate0 = coord & 7;
         gsgfxState->tevOrder[reg].order.enabled0 = map != 255 && !(map & 0x100);
-        gsgfxState->tevOrder[reg].order.channel0 = c2r[color & 15];
+        gsgfxState->tevOrder[reg].order.channel0 = GCTevChannel(color);
     }
     gsgfxState->dirtyGroups[0] |= 1 << reg;
     if (coord != 255) gsgfxState->dirtyGroups[2] |= 1 << coord;

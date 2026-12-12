@@ -315,8 +315,7 @@ ABI_OFF(LayerTevRegularColorRegisters, ra, 0x2A4);
 ABI_OFF(LayerTevRegularColorRegisters, bg, 0x2B4);
 
 inline void GSgfx_GCWriteCullMode(GXCullMode mode) {
-    static u8 cm2hw[] = {0, 2, 1, 3};
-    LAYER_STATE_FIELD(GCGenModeRegister, gsgfxState, 0x30).cullMode = cm2hw[mode];
+    LAYER_STATE_FIELD(GCGenModeRegister, gsgfxState, 0x30).cullMode = GCCullMode(mode);
     gsgfxState->dirty |= 1;
 }
 
@@ -567,18 +566,17 @@ struct LayerTevOrderArgCache { u8 reserved[0x4cc]; LayerTevOrderArgs stage[16]; 
 #define LAYER_TEV_ORDER_CACHE (reinterpret_cast<LayerTevOrderArgCache*>(gsgfxState))
 #define LAYER_TEV_ORDER_ARGS (reinterpret_cast<LayerTevOrderArgs*>(reinterpret_cast<u8*>(gsgfxState) + 0x4cc))
 inline void GSgfx_GCWriteTevOrder(s32 stage, s32 coord, s32 map, s32 color) {
-    static u8 c2r[16] = {0, 1, 0, 1, 0, 1, 7, 5, 6, 0, 0, 0, 0, 0, 0, 7};
     s32 reg = stage >> 1;
     if (stage & 1) {
         LAYER_TEV_ORDER->order[reg].texture1 = map & 7;
         LAYER_TEV_ORDER->order[reg].coordinate1 = coord & 7;
         LAYER_TEV_ORDER->order[reg].enabled1 = map != 255 && !(map & 0x100);
-        LAYER_TEV_ORDER->order[reg].channel1 = c2r[color & 15];
+        LAYER_TEV_ORDER->order[reg].channel1 = GCTevChannel(color);
     } else {
         LAYER_TEV_ORDER->order[reg].texture0 = map & 7;
         LAYER_TEV_ORDER->order[reg].coordinate0 = coord & 7;
         LAYER_TEV_ORDER->order[reg].enabled0 = map != 255 && !(map & 0x100);
-        LAYER_TEV_ORDER->order[reg].channel0 = c2r[color & 15];
+        LAYER_TEV_ORDER->order[reg].channel0 = GCTevChannel(color);
     }
     layerField<s32>(gsgfxState, 0x4) |= 1 << reg;
     if (coord != 255) layerField<s32>(gsgfxState, 0xC) |= 1 << coord;

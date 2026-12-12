@@ -857,15 +857,6 @@ void GSprimWriteChar(float,float,char);
 void GSmtx44Ortho(Mtx44,float,float,float,float,float,float);
 }
 extern Mtx mtxIdent;
-extern "C" inline GXColor GSgfxPerfColorToGSgfxCol(u32 packed)
-{
-    static GXColor c;
-    c.b = packed & 0xff;
-    c.g = (packed >> 8) & 0xff;
-    c.r = (packed >> 16) & 0xff;
-    c.a = 255;
-    return c;
-}
 struct LayerStatsRedirect { char marker; u8 pad[3]; LayerNode* target; s32 pass,order; };
 ABI_SIZE(LayerStatsRedirect,0x10);
 static inline void GetPassVisibility(LayerNode* layer, bool* opaque, bool* xluc) {

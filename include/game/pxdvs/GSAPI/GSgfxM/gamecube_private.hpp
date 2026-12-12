@@ -204,6 +204,33 @@ inline void GCWriteWord(u32 value) { GXWGFifo.u32 = value; }
 extern "C" GCGraphicsState* gsgfxState;
 extern "C" GCGlobalRegisterState _gcGlobalRegState;
 
+// The retail linker keeps the register tables in layer.cpp and the color cache in character.cpp.
+#pragma push
+#pragma dollar_identifiers on
+extern "C" {
+extern u8 c2r$localstatic3$GSgfx_GCWriteTevOrder[16];
+extern u8 cm2hw$localstatic3$GSgfx_GCWriteCullMode[4];
+extern GXColor c$localstatic3$GSgfxPerfColorToGSgfxCol;
+
+inline u8 GCTevChannel(s32 color) {
+    return c2r$localstatic3$GSgfx_GCWriteTevOrder[color & 15];
+}
+
+inline u8 GCCullMode(GXCullMode mode) {
+    return cm2hw$localstatic3$GSgfx_GCWriteCullMode[mode];
+}
+
+inline GXColor GSgfxPerfColorToGSgfxCol(u32 packed) {
+    GXColor& c = c$localstatic3$GSgfxPerfColorToGSgfxCol;
+    c.b = packed & 0xff;
+    c.g = (packed >> 8) & 0xff;
+    c.r = (packed >> 16) & 0xff;
+    c.a = 255;
+    return c;
+}
+}
+#pragma pop
+
 inline void GSgfx_GCWriteViewport(f32 x, f32 y, f32 width, f32 height, f32 nearZ, f32 farZ, u32 mode) {
     if (mode == 0) y -= 0.5f;
     f32 halfWidth = width / 2.0f;

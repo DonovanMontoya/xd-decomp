@@ -1,6 +1,6 @@
 #include <dolphin/types.h>
 #include <libc/string.h>
-#include <dolphin/gx.h>
+#include <game/pxdvs/GSAPI/GSgfxM/gamecube_private.hpp>
 #include <game/pxdvs/GSAPI/GSgfxM/resetPrivate.hpp>
 
 template <int Count>
@@ -36,15 +36,6 @@ static u32 _perfDisplayList;
 static u32 _perfDListSize;
 static u8 _perfFullStarted;
 static s16 _perfDListToken;
-extern "C" inline GXColor GSgfxPerfColorToGSgfxCol(u32 packed)
-{
-    static GXColor c;
-    c.b = packed & 0xff;
-    c.g = (packed >> 8) & 0xff;
-    c.r = (packed >> 16) & 0xff;
-    c.a = 255;
-    return c;
-}
 
 extern "C" {
 void GSprimSetRenderLayer__FP10GSgfxLayer(GSgfxLayer *);
