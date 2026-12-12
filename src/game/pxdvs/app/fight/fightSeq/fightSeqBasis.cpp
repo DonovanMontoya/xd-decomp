@@ -4067,8 +4067,8 @@ void WS_HITCHECK(void) {
     u32 itemId;
     u16 defenderAbility;
     u16 attackerAbility;
-    u32 accuracy;
-    s32 evasion;
+    u8 accuracy;
+    u8 evasion;
     u8 previousStatus;
     u16 hitChance;
     s8 stage;
@@ -4122,12 +4122,10 @@ void WS_HITCHECK(void) {
             return;
         }
         if ((fightSeqGuardCheck(7U, moveId) == 0) && (fightSeqWazaFloorJoutaiCheck(attacker, defender, moveId) == 0)) {
-            accuracy = ((u32 (*)(FightOutPokemon *))fightOutPokemon_GetAbicntAverage)(attacker);
-            evasion = ((s32 (*)(FightOutPokemon *))fightOutPokemon_GetAbicntAvoid)(defender);
+            accuracy = fightOutPokemon_GetAbicntAverage(attacker);
+            evasion = fightOutPokemon_GetAbicntAvoid(defender);
             u32 lockOn = fightOutPokemonIsJoutaiDataId(defender, 0x19U);
-            s32 accuracyStage = 0xC - evasion;
-            accuracyStage = accuracy + accuracyStage;
-            stageDelta = accuracyStage - 6;
+            stageDelta = (12 - evasion) + (accuracy - 6);
             if (lockOn == 1) {
                 stageDelta = (u8) accuracy;
             }
