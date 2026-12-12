@@ -6,6 +6,12 @@ static void ComboStatusChangeSub(FIGHT_TRAINER*,FightOutPokemon**,ComboWaza*,s16
 static void ComboStatusChange(FIGHT_TRAINER*,FightOutPokemon**,ComboWaza*,s16*);
 static void ComboPower(FIGHT_TRAINER*,FightOutPokemon**,ComboWaza*,s16*);
 
+// A single turn stores a move, its target and the stop or repeat command.
+// Both versions give these three-byte sequences word-aligned storage.
+struct FixedActionSingleTurn {
+    u8 commands[3] __attribute__((aligned(4)));
+};
+
 extern u8 fixAct_v05_1[];
 extern u8 fixAct_v35_1[];
 extern u8 fixAct_v35_2[];
@@ -15,7 +21,7 @@ u8 fixAct_v04_1[]={1,5,1,5,6};
 u8 fixAct_v04_2[]={1,5,2,5,6};
 u8 fixAct_v07_1[]={1,5,2,3,3,3,6};
 u8 fixAct_v09_1[]={1,4,2,3,6};
-u8 fixAct_v10_1[]={1,3,7};
+FixedActionSingleTurn fixAct_v10_1 = {{1, 3, 7}};
 u8 fixAct_v12_1[]={1,3,2,5,6};
 u8 fixAct_v24_1[]={1,5,2,5,7};
 u8 fixAct_v25_1[]={1,5,2,5,3,5,6};
@@ -24,14 +30,14 @@ u8 fixAct_v26_1[]={1,5,2,5,7};
 u8 fixAct_v27_1[]={1,5,2,5,6};
 u8 fixAct_v30_1[]={1,5,2,5,3,5,7};
 u8 fixAct_t01_1[]={1,5,2,5,3,5,7};
-u8 fixAct_oore1[]={1,2,6};
+FixedActionSingleTurn fixAct_oore1 = {{1, 2, 6}};
 FixedActionShell fixAiShell[]={
 {0,{0,0,0},{0,0}},
 {0,{0,0,0},{fixAct_v02_1,0}},
 {0,{0,0,0},{fixAct_v04_1,fixAct_v04_2}},
 {0,{0,0,0},{fixAct_v05_1,0}},
 {0,{0,0,0},{fixAct_v07_1,0}},
-{0,{0,0,0},{fixAct_v10_1,0}},
+{0,{0,0,0},{fixAct_v10_1.commands,0}},
 {0,{0,0,0},{fixAct_v12_1,0}},
 {1,{0,0,0},{fixAct_v24_1,fixAct_v24_1}},
 {0,{0,0,0},{fixAct_v25_1,fixAct_v25_2}},
@@ -41,7 +47,7 @@ FixedActionShell fixAiShell[]={
 {1,{0,0,0},{fixAct_v35_1,fixAct_v35_2}},
 {0,{0,0,0},{fixAct_v18_1,0}},
 {0,{0,0,0},{fixAct_t01_1,0}},
-{0,{0,0,0},{fixAct_oore1,0}},
+{0,{0,0,0},{fixAct_oore1.commands,0}},
 {0,{0,0,0},{fixAct_v09_1,0}}
 };
 u8 fixAct_v05_1[]={1,3,2,3,3,3,4,3,6};
@@ -188,43 +194,94 @@ static void ComboStatusUp(FIGHT_TRAINER *trainer,ComboWaza *table,s16 *score){
     }
     *score=value;
 }
-static void ComboStatusDown(FIGHT_TRAINER *trainer,FightOutPokemon **enemies,ComboWaza *table,s16 *score){
+static inline void readStatusDownStat(FIGHT_TRAINER* trainer, FightOutPokemon* target, u16 stat,
+                                      u16* immune, u8& immuneCount, u8& current) {
+    switch (stat) {
+    case 1:
+        current = fightTrainerAiGetFightOutPokemonAbiCntPhyAtk(trainer, target);
+        immune[2] = 0x34;
+        immuneCount = 3;
+        break;
+    case 2:
+        current = fightTrainerAiGetFightOutPokemonAbiCntPhyDef(trainer, target);
+        immuneCount = 2;
+        break;
+    case 3:
+        current = fightTrainerAiGetFightOutPokemonAbiCntSubayasa(trainer, target);
+        immuneCount = 2;
+        break;
+    case 4:
+        current = fightTrainerAiGetFightOutPokemonAbiCntSpeAtk(trainer, target);
+        immuneCount = 2;
+        break;
+    case 5:
+        current = fightTrainerAiGetFightOutPokemonAbiCntSpeDef(trainer, target);
+        immuneCount = 2;
+        break;
+    case 6:
+        current = fightTrainerAiGetFightOutPokemonAbiCntAvg(trainer, target);
+        immune[2] = 0x33;
+        immuneCount = 3;
+        break;
+    case 7:
+        current = fightTrainerAiGetFightOutPokemonAbiCntAvd(trainer, target);
+        immuneCount = 2;
+        break;
+    }
+}
+
+static void ComboStatusDown(FIGHT_TRAINER *trainer, FightOutPokemon **enemies, ComboWaza *table, s16 *score) {
     u16 immune[3];
-    u8 current,immuneCount,i,j,k,l;
+    u8 slot, moveIndex, index, abilityIndex;
+    s16 value;
+    u8 immuneCount;
+    u8 current;
     const ComboStatusMove *entry;
-    const u16 *stat;
-    const u16 *amount;
-    immune[0]=0x1D;
-    immune[1]=0x49;
-    s16 value=*score;
-    for(i=0;i<2;i++)if(table->attackers[i]){
-        for(j=0;j<18;j++){
-            entry=&statusDownWazaTbl[j];
-            if(table->moves[i]==entry->move){
-                switch(table->eligible[i]){
-                case 0:case 1:
-                    if(table->defenders[i]){
-                        switch(entry->stat){case 1:current=fightTrainerAiGetFightOutPokemonAbiCntPhyAtk(trainer,table->defenders[i]);immune[2]=0x34;immuneCount=3;break;case 2:current=fightTrainerAiGetFightOutPokemonAbiCntPhyDef(trainer,table->defenders[i]);immuneCount=2;break;case 3:current=fightTrainerAiGetFightOutPokemonAbiCntSubayasa(trainer,table->defenders[i]);immuneCount=2;break;case 4:current=fightTrainerAiGetFightOutPokemonAbiCntSpeAtk(trainer,table->defenders[i]);immuneCount=2;break;case 5:current=fightTrainerAiGetFightOutPokemonAbiCntSpeDef(trainer,table->defenders[i]);immuneCount=2;break;case 6:current=fightTrainerAiGetFightOutPokemonAbiCntAvg(trainer,table->defenders[i]);immune[2]=0x33;immuneCount=3;break;case 7:current=fightTrainerAiGetFightOutPokemonAbiCntAvd(trainer,table->defenders[i]);immuneCount=2;break;}
-                        if((u8)current-(entry->amount-1)<=0)value=0;
-                        for(k=0;k<immuneCount;k++)if(fightAi_GetTokuseiHaveFlag(trainer,table->defenders[i],immune[k])>=1)value=0;
+    struct {
+        const u16 *stat;
+        const u16 *amount;
+    } status;
+
+    immune[0] = 0x1D;
+    immune[1] = 0x49;
+    value = *score;
+    for (slot = 0; slot < 2; slot++) {
+        if (!table->attackers[slot]) continue;
+        for (moveIndex = 0; moveIndex < 18; moveIndex++) {
+            entry = &statusDownWazaTbl[moveIndex];
+            if (table->moves[slot] != entry->move) continue;
+            switch (table->eligible[slot]) {
+            case 0:
+            case 1:
+                if (table->defenders[slot]) {
+                    readStatusDownStat(trainer, table->defenders[slot], entry->stat, immune, immuneCount, current);
+                    if (current - (entry->amount - 1) <= 0) value = 0;
+                    for (index = 0; index < immuneCount; index++) {
+                        if (fightAi_GetTokuseiHaveFlag(trainer, table->defenders[slot], immune[index]) >= 1) value = 0;
                     }
-                    break;
-                case 3:break;
-                case 2:
-                    stat=&entry->stat;
-                    amount=&entry->amount;
-                    for(k=0;k<2;k++)if(enemies[k]){
-                        switch(*stat){case 1:current=fightTrainerAiGetFightOutPokemonAbiCntPhyAtk(trainer,enemies[k]);immune[2]=0x34;immuneCount=3;break;case 2:current=fightTrainerAiGetFightOutPokemonAbiCntPhyDef(trainer,enemies[k]);immuneCount=2;break;case 3:current=fightTrainerAiGetFightOutPokemonAbiCntSubayasa(trainer,enemies[k]);immuneCount=2;break;case 4:current=fightTrainerAiGetFightOutPokemonAbiCntSpeAtk(trainer,enemies[k]);immuneCount=2;break;case 5:current=fightTrainerAiGetFightOutPokemonAbiCntSpeDef(trainer,enemies[k]);immuneCount=2;break;case 6:current=fightTrainerAiGetFightOutPokemonAbiCntAvg(trainer,enemies[k]);immune[2]=0x33;immuneCount=3;break;case 7:current=fightTrainerAiGetFightOutPokemonAbiCntAvd(trainer,enemies[k]);immuneCount=2;break;}
-                        if((u8)current-(*amount-1)<=0)value=0;
-                        for(l=0;l<immuneCount;l++)if(fightAi_GetTokuseiHaveFlag(trainer,table->defenders[i],immune[l])>=1)value=0;
-                    }
-                    break;
                 }
+                break;
+            case 3:
+                break;
+            case 2:
+                status.stat = &entry->stat;
+                status.amount = &entry->amount;
+                for (index = 0; index < 2; index++) {
+                    if (!enemies[index]) continue;
+                    readStatusDownStat(trainer, enemies[index], *status.stat, immune, immuneCount, current);
+                    if (current - (*status.amount - 1) <= 0) value = 0;
+                    // Retail checks the selected defender's abilities for both enemies.
+                    for (abilityIndex = 0; abilityIndex < immuneCount; abilityIndex++) {
+                        if (fightAi_GetTokuseiHaveFlag(trainer, table->defenders[slot], immune[abilityIndex]) >= 1) value = 0;
+                    }
+                }
+                break;
             }
         }
     }
-    *score=value;
+    *score = value;
 }
+
 #pragma push
 #pragma opt_lifetimes off
 static void ComboStatusChangeSub(FIGHT_TRAINER *trainer,FightOutPokemon **enemies,ComboWaza *table,s16 *score,u8 status){
