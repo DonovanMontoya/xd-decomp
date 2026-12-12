@@ -1984,19 +1984,27 @@ s32 _fightSeqZenmetuCheckSubFightTrainer__FPvUsPv(void *arg0, u16 arg1, void *ar
 
 #pragma push
 #pragma opt_loop_invariants off
-static inline void countPartyExpRecipients(FIGHT_TRAINER *eligibleTrainer, FightOutPokemon *foe,
-                                           s32 &participantCount, s32 &shareCount) {
+static inline void countExpRecipients(FightSide *side, FightOutPokemon *foe, s32 trainerCount,
+                                       s32 &participantCount, s32 &shareCount, FIGHT_TRAINER *&eligibleTrainer) {
     FightPokemon *candidate;
     s32 partySlot;
-    Hero *owner = fightTrainer_GetHeroPtr(eligibleTrainer);
-    for (partySlot = 0; partySlot < 6; partySlot++) {
-        candidate = fightTrainerCheckTemotiPokemonFightEntry(eligibleTrainer, heroGetStatus(owner, 3U, partySlot));
-        if (candidate != NULL && fightPokemonCheckFightOut(candidate) != 0) {
-            if (fightOutPokemonCheckMeetEnemyFightPokemon(foe, candidate) == 1) {
-                participantCount++;
-            }
-            if (fightPokemonGetSoubiItemSoubiDataId(candidate) == 0x19) {
-                shareCount++;
+    s32 trainerIndex;
+    Hero *owner;
+
+    for (trainerIndex = 0; trainerIndex < trainerCount; trainerIndex++) {
+        eligibleTrainer = fightSideGetValidFightTrainerPtr(side, trainerIndex);
+        if (eligibleTrainer != NULL && fightTrainerCheckCanGetExp(eligibleTrainer) != 0) {
+            owner = fightTrainer_GetHeroPtr(eligibleTrainer);
+            for (partySlot = 0; partySlot < 6; partySlot++) {
+                candidate = fightTrainerCheckTemotiPokemonFightEntry(eligibleTrainer, heroGetStatus(owner, 3U, partySlot));
+                if (candidate != NULL && fightPokemonCheckFightOut(candidate) != 0) {
+                    if (fightOutPokemonCheckMeetEnemyFightPokemon(foe, candidate) == 1) {
+                        participantCount++;
+                    }
+                    if (fightPokemonGetSoubiItemSoubiDataId(candidate) == 0x19) {
+                        shareCount++;
+                    }
+                }
             }
         }
     }
@@ -2048,14 +2056,10 @@ void WS_GET_EXP(void) {
             s32 participantCount = 0;
             s32 shareCount = 0;
             state.trainerCount = fightFloor_GetFightTypeTrainerNum(0);
+            // Keep the trainer pointer in the caller so the index and owner use the retail registers.
             FIGHT_TRAINER *eligibleTrainer;
-            s32 trainerIndex;
-            for (trainerIndex = 0; trainerIndex < state.trainerCount; trainerIndex++) {
-                eligibleTrainer = fightSideGetValidFightTrainerPtr(state.side, trainerIndex);
-                if (eligibleTrainer != NULL && fightTrainerCheckCanGetExp(eligibleTrainer) != 0) {
-                    countPartyExpRecipients(eligibleTrainer, state.foe, participantCount, shareCount);
-                }
-            }
+            countExpRecipients(state.side, state.foe, state.trainerCount,
+                               participantCount, shareCount, eligibleTrainer);
             if (participantCount != 0 || shareCount != 0) {
                 u16 partExp;
                 u16 shareExp;
