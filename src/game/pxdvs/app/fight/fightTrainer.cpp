@@ -139,12 +139,12 @@ Item* heroItemGetItemKindToItemAryPtr(Hero* hero, u32 kind, u16* count, u32 a, u
 u8 itemCheckValid(Item* item);
 u16 item_GetItemDataId(Item* item);
 u16 item_GetNum(Item* item);
-u8 pokemonCheckValid(Pokemon* pokemon);
-u8 pokemonIsJoutaiNormal(Pokemon* pokemon);
+bool pokemonCheckValid(Pokemon* pokemon);
+bool pokemonIsJoutaiNormal(Pokemon* pokemon);
 u16 pokemonGetSoubiItemDataId(Pokemon* pokemon);
-void pokemonBiosCopy(Pokemon* dst, Pokemon* src);
-u8 pokemonIsJoutaiDataId(Pokemon* pokemon, u32 id);
-void pokemonSetCountAsJoutaiDataId(Pokemon* pokemon, u32 id, u32 count);
+void pokemonBiosCopy(Pokemon* dst, const Pokemon* src);
+bool pokemonIsJoutaiDataId(Pokemon* pokemon, u16 id);
+void pokemonSetCountAsJoutaiDataId(Pokemon* pokemon, u16 id, u32 count);
 void pokemon_SetItemDataId(Pokemon* pokemon, u16 id);
 
 u16 charNameBiosSearchIndex(u32 nameID);
@@ -185,13 +185,13 @@ FightTrainerEnemyPokemon* fightTrainerEnemyPokemonSearchAry(FightTrainerEnemyPok
 void fightTrainerAllInitFightActionBuff(FightTrainer* trainer);
 void fightEncountDataBiosSetFightTrainerDataId(void* encount, u32 side, u16 id);
 void fightEncountDataBiosSetPokemon(void* encount, u8 num);
-void pokemonSetTokuseiFlag(Pokemon* pokemon, u8 flag);
+void pokemonSetTokuseiFlag(Pokemon* pokemon, u32 flag);
 u32 pokemonCreateRndFit(Pokemon* pokemon, s8 sex, s8 seikaku, s8 rare, u32 rnd);
 void pokemon_SetRnd(Pokemon* pokemon, u32 rnd);
 void pokemonWazaInit(Pokemon* pokemon, u32 index);
-void pokemonWazaCreate(Pokemon* pokemon, u8 index, u16 waza);
-void pokemonSetStatus(Pokemon* pokemon, u32 a, u16 kind, u32 b, u16 value);
-u16 pokemonGetStatus(Pokemon* pokemon, u32 a, u16 kind, u32 b);
+void pokemonWazaCreate(Pokemon* pokemon, u32 index, u16 waza);
+void pokemonSetStatus(Pokemon* pokemon, u32 speciesId, u16 property, u16 index, u32 value);
+u32 pokemonGetStatus(Pokemon* pokemon, u32 speciesId, u16 property, u16 index);
 s32 GSflagGet(u32 id);
 void fightFreeResourceID(u32 a, u32 id);
 void fightReadResourceID(u32 a, u32 id);
@@ -201,7 +201,7 @@ void darkPokemonBiosSetStatusRnd(u16 id, s32 index, s8 value);
 u32 darkPokemonBiosGetRnd(u16 id);
 void darkPokemonBiosSetRnd(u16 id, u32 rnd);
 u32 heroBiosGetRnd(Hero* hero);
-void pokemon_SetFriend(Pokemon* pokemon, u8 level);
+void pokemon_SetFriend(Pokemon* pokemon, u16 level);
 void pokemon_SetComboPartnerAll(Pokemon* pokemon, u8 combo);
 u16 pokemonDoItemSoubi(Pokemon* pokemon, u16 item, u8 set);
 u8 wazaCheckDarkWaza(u16 waza);
@@ -226,7 +226,7 @@ void pokemonResetBasisStatus(Pokemon* pokemon);
 void heroSetStatus(Hero* hero, u32 kind, u32 value);
 u16 pokemon_GetPokemonDataId(Pokemon* pokemon);
 u32 pokemon_GetRnd(Pokemon* pokemon);
-u8 pokemonCheckRareRnd(u32 heroRnd, u32 pokemonRnd);
+int pokemonCheckRareRnd(u32 heroRnd, u32 pokemonRnd);
 u32 heroCreateRnd(void);
 void pokemon_SetCatchTrainerRnd(Pokemon* pokemon, u32 rnd);
 DarkPokemon* darkPokemonGetDarkPokemon(u32 id);
@@ -236,8 +236,8 @@ void pokemon_SetFightTrainerPokemonDataId(Pokemon* pokemon, u16 id);
 s16 heroCatchPokemon(Hero* hero, Pokemon* pokemon, u32 a, u16 ballId, u32 b);
 u16 fightFloor_GetFightFloorDataId(u32 side);
 void heroBiosSetRnd(Hero* hero, u32 rnd);
-u32 gamedataGetStatus(u32 a, u32 kind);
-void pokemonCreate(Pokemon* pokemon, u16 id, u8 level, u32 trainer);
+u32 gamedataGetStatus(void* data, u16 kind);
+void pokemonCreate(Pokemon* pokemon, u16 id, u8 level, void* attest);
 u16 pokemonDB_GetItemDataId(u16 id, u32 index);
 void fightTrainerDB_SetAiDataId(u16 id, u16 value);
 void fightTrainerDB_SetName(u16 id, u16 value);
@@ -1157,7 +1157,7 @@ u8 fightTrainerCreateFightTrainerPokemonDataIdToPokemon(u16 id, Pokemon* pokemon
     for (i = 0; i < 4; i++) {
         waza[i] = deck->getWazaID(i);
     }
-    pokemonCreate(pokemon, pokemonId, level, gamedataGetStatus(0, 1));
+    pokemonCreate(pokemon, pokemonId, level, reinterpret_cast<void*>(gamedataGetStatus(0, 1)));
     dark = darkPokemonGetDarkPokemon(darkId);
     if (dark != 0) {
         floorId = dark->getCatchFloorId();
@@ -1259,7 +1259,7 @@ u8 fightTrainerCreateFightTrainerPokemonDataIdToPokemon(u16 id, Pokemon* pokemon
         if (w == 0 && wazaCheckDarkWaza(w) == 1 && w == 0x176 && w == 0x163) {
             pokemonWazaInit(pokemon, (s32)slot);
         } else {
-            pokemonWazaCreate(pokemon, (u8)slot, w);
+            pokemonWazaCreate(pokemon, (s32)slot, w);
         }
     }
     if (darkId != 0) {
@@ -1272,8 +1272,8 @@ u8 fightTrainerCreateFightTrainerPokemonDataIdToPokemon(u16 id, Pokemon* pokemon
                 dark->setRnd(seed);
             }
             for (i = 0; i < 6; i++) {
-                s32 tmp2 = pokemonGetStatus(pokemon, 0, rndKinds[i], 0);
-                darkPokemonBiosSetStatusRnd(darkId, i, tmp2);
+                s32 status = (u16)pokemonGetStatus(pokemon, 0, rndKinds[i], 0);
+                darkPokemonBiosSetStatusRnd(darkId, i, status);
             }
         }
     }
@@ -1547,7 +1547,7 @@ static void _fightTrainerCreateDeckBingo(u16 id, Hero* hero) {
     hosei = sheet->panel[index].hosei;
     hoseiKind = bingo_bios::getPanelHoseiKind(sheet, index);
     hoseiVal = bingo_bios::getPanelHoseiVal(sheet, index);
-    pokemonCreate(&pokemon, no, level, gamedataGetStatus(0, 1));
+    pokemonCreate(&pokemon, no, level, reinterpret_cast<void*>(gamedataGetStatus(0, 1)));
     pokemonSetTokuseiFlag(&pokemon, tokusei != 0);
     pokemonRnd = pokemonCreateRndFit(&pokemon, sex, seikaku, 0, rnd);
     pokemon_SetRnd(&pokemon, pokemonRnd);
@@ -1683,7 +1683,8 @@ static void _fightTrainerCreateDeckWildPoke(u16 id, Hero* hero) {
     levelRnd = HSD_Rand();
     trainerPokemonId = fightTrainerDB_GetTemotiPokemonId(id, 0);
     DeckTrainer::getDeckTrainerObj(id)->getDarkPokemonDataID(0);
-    pokemonCreate(&pokemon, pokemonId, minLevel + levelRnd % (maxLevel - minLevel + 1), gamedataGetStatus(0, 1));
+    pokemonCreate(&pokemon, pokemonId, minLevel + levelRnd % (maxLevel - minLevel + 1),
+                  reinterpret_cast<void*>(gamedataGetStatus(0, 1)));
     if (rnd != 0) {
         pokemon.setRnd(rnd);
         pokemonResetBasisStatus(&pokemon);
@@ -1832,7 +1833,7 @@ static void _fightTrainerCreateRndCheckRare(Hero* hero, bool rare) {
             if (pokemonRnd == 0) {
                 continue;
             }
-            if ((rare != pokemonCheckRareRnd(rnd, pokemonRnd)) != 0) {
+            if ((rare != (u8)pokemonCheckRareRnd(rnd, pokemonRnd)) != 0) {
                 found = 1;
                 break;
             }
