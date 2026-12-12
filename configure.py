@@ -1474,7 +1474,7 @@ config.libs = [
             Object(MatchingFor("GXXE01"), "game/pxdvs/app/mewwaza/mewwaza.cpp", cflags=cflags_xd_app_fight),
 
             # fightAiM
-            Object(NonMatching, "game/pxdvs/app/fight/fightTrainerAi.cpp", cflags=cflags_xd_app_fight),
+            Object(NonMatching, "game/pxdvs/app/fight/fightTrainerAi.cpp", cflags=cflags_xd_app_fight, extra_cflags=["-inline noauto,deferred"]),
             Object(MatchingFor("GXXE01"), "game/pxdvs/app/fight/fightTrainerAiCombo.cpp", cflags=cflags_xd_app_fight),
             Object(MatchingFor("GXXE01"), "game/pxdvs/app/fight/fightTrainerAiItem.cpp", cflags=cflags_xd_app_fight),
             Object(MatchingFor("GXXE01"), "game/pxdvs/app/fight/fightTrainerAiIrekae.cpp", cflags=cflags_xd_app_fight),
