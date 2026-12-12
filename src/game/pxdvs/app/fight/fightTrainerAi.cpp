@@ -3503,12 +3503,12 @@ static inline void selectComboPair(Pokemon **out, Pokemon **candidates, u8 &sele
 }
 
 u8 fightTrainerAi_SelComboPartner(Pokemon **candidates, Pokemon **out, u8 count, FIGHT_TRAINER *trainer) {
-    FightComboId *combo;
-    u8 inverted;
     u16 id;
-    u8 firstCount;
     u8 secondCount;
+    u8 firstCount;
     u8 singleCount;
+    u8 inverted;
+    FightComboId *combo;
     u8 order[4] = {0, 1, 2, 3};
     // Each of the six candidates can qualify on both sides of a single selection.
     u8 single[12], first[6], second[6];
