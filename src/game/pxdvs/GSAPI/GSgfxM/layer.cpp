@@ -873,6 +873,7 @@ static inline void GetWantClearFlags(LayerNode* layer, bool* color, bool* alpha,
     if (depth) *depth=(STATS_FIELD(u32,layer,4)>>8)&1;
 }
 static inline void GetClearFlags(LayerNode* layer, bool* color, bool* alpha, bool* depth) {
+    u32 flags;
     bool d,a,c;
     LayerNode* next=layer->next;
     if (!next) {
@@ -880,7 +881,7 @@ static inline void GetClearFlags(LayerNode* layer, bool* color, bool* alpha, boo
     } else {
         bool nc,na,nd;
         GetWantClearFlags(next,&nc,&na,&nd);
-        u32 flags=STATS_FIELD(u32,layer,4);
+        flags=STATS_FIELD(u32,layer,4);
         c=static_cast<u8>((flags&8) || nc);
         a=static_cast<u8>((flags&0x10) || na);
         d=static_cast<u8>((flags&0x20) || nd);
@@ -914,12 +915,17 @@ static inline bool GetPassRedirect(LayerNode* layer, s32 pass, LayerNode** targe
 }
 static inline bool IsLayerVisible(LayerNode* layer) { return STATS_FIELD(u32,layer,4)&1; }
 extern "C" void GSgfxLayerRenderStats__FP10GSgfxLayer(void* layer) {
+    struct {
+        LayerNode* next;
+        LayerNode* target;
+    } nodes;
     LayerStatsRedirect redirects[4]={
         {'#',{0,0,0},0,2,0}, {'$',{0,0,0},0,2,0},
         {'=',{0,0,0},0,2,0}, {'+',{0,0,0},0,2,0}
     };
     const GXColor background={32,32,32,192};
     volatile u32 usedOpaque,usedXluc,peakOpaque,peakXluc;
+    u32 used;
     u32 sizeOpaque,sizeXluc;
     const GXColor inactive={96,96,96,255};
     const GXColor empty={160,160,160,255};
@@ -964,6 +970,7 @@ extern "C" void GSgfxLayerRenderStats__FP10GSgfxLayer(void* layer) {
     state->pixelDirty|=0x10; state->dirty|=0x40; state->savedPixelDirty|=0x10; state->savedDirty|=0x40;
     state->cullMode=0; state->cullDirty|=2; state->dirty|=2; state->savedCullDirty|=2; state->savedDirty|=2;
     STATS_FIELD(s32,layer,0xD90)=1; state->cullDirty|=4; state->dirty|=2; state->savedCullDirty|=4; state->savedDirty|=2;
+    s32 id;
     s32 count=0;
     for (LayerNode* p=_layerBottom;p;p=p->next) ++count;
     GSprimDraw2DQuadWH(10.0f,22.0f,620.0f,12.0f*count+28.0f,background);
@@ -976,10 +983,9 @@ extern "C" void GSgfxLayerRenderStats__FP10GSgfxLayer(void* layer) {
     s32 row=0;
     float y;
     char name[32];
-    LayerNode* next;
-    for (LayerNode* p=_layerBottom;p;p=next,++row) {
-        s32 id=p->id;
-        next=p->next;
+    for (LayerNode* p=_layerBottom;p;p=nodes.next,++row) {
+        id=p->id;
+        nodes.next=p->next;
         y=12.0f*row+47.0f;
         u32 packed=id<8 ? _layerPerfColor[id] : _layerPerfUserColor;
         GSprimDraw2DQuadWH(20.0f,y-1.0f,50.0f,12.0f,GSgfxPerfColorToGSgfxCol(packed));
@@ -1000,8 +1006,8 @@ extern "C" void GSgfxLayerRenderStats__FP10GSgfxLayer(void* layer) {
         if (clearColor==true) status[1]='O'; else status[1]='X';
         if (clearAlpha==true) status[2]='O'; else status[2]='X';
         if (clearDepth==true) status[3]='O'; else status[3]='X';
-        if (next && IsLayerVisible(next)==true) {
-            switch (STATS_FIELD(s32,next,0x2C)) {
+        if (nodes.next && IsLayerVisible(nodes.next)==true) {
+            switch (STATS_FIELD(s32,nodes.next,0x2C)) {
             case 1: status[1]='+'; status[2]='+';
             case 4: status[0]='+'; break;
             }
@@ -1021,7 +1027,7 @@ extern "C" void GSgfxLayerRenderStats__FP10GSgfxLayer(void* layer) {
         if (sizeOpaque) {
             if (opaqueVisible==false) GSprimSetTextColor(inactive);
             else if (!usedOpaque) GSprimSetTextColor(empty);
-            u32 used=usedOpaque;
+            used=usedOpaque;
             if (used) GSprimWriteStr(x,y,"%.1f/%dK (%dK)",used/1024.0f,static_cast<u32>(sizeOpaque/1024.0f),static_cast<u32>(peakOpaque/1024.0f+0.5f));
             else GSprimWriteStr(x,y,"---/%dK (%dK)",static_cast<u32>(sizeOpaque/1024.0f),static_cast<u32>(peakOpaque/1024.0f+0.5f));
         }
@@ -1035,7 +1041,7 @@ extern "C" void GSgfxLayerRenderStats__FP10GSgfxLayer(void* layer) {
         if (sizeXluc) {
             if (xlucVisible==false) GSprimSetTextColor(inactive);
             else if (!usedXluc) GSprimSetTextColor(empty);
-            u32 used=usedXluc;
+            used=usedXluc;
             if (used) GSprimWriteStr(x,y,"%.1f/%dK (%dK)",used/1024.0f,static_cast<u32>(sizeXluc/1024.0f),static_cast<u32>(peakXluc/1024.0f+0.5f));
             else GSprimWriteStr(x,y,"---/%dK (%dK)",static_cast<u32>(sizeXluc/1024.0f),static_cast<u32>(peakXluc/1024.0f+0.5f));
         }
@@ -1046,9 +1052,9 @@ extern "C" void GSgfxLayerRenderStats__FP10GSgfxLayer(void* layer) {
         for (s32 i=0;i<redirectCount;i++,y+=12.0f) {
             GSprimSetTextColor(red); GSprimWriteChar(40.0f,y,redirects[i].marker);
             GSprimSetTextColor(white);
-            LayerNode* target=redirects[i].target;
-            if ((s32)((u8)strlen(target->name)+1)<=19) memcpy(name,target->name,(u8)strlen(target->name)+1);
-            else { memcpy(name,target->name,18); name[18]=0; }
+            nodes.target=redirects[i].target;
+            if ((s32)((u8)strlen(nodes.target->name)+1)<=19) memcpy(name,nodes.target->name,(u8)strlen(nodes.target->name)+1);
+            else { memcpy(name,nodes.target->name,18); name[18]=0; }
             const char* pass=redirects[i].pass==0?"opaque":"xluc";
             const char* order=redirects[i].order==1?"before":"after";
             GSprimWriteStr(60.0f,y,"redirected %s: %s %s pass",order,name,pass);
