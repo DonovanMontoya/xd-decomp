@@ -122,7 +122,7 @@ u16 fightOutPokemonGetTokuseiDataId(FightOutPokemon *);
 u16 fightOutPokemonGetUseWazaDataId(FightOutPokemon*);
 u32 fightOutPokemonGetUserFightTargetIdJoutaiDataId(FightOutPokemon*, u16);
 u32 fightOutPokemonGetWazaZokuseiDataId(FightOutPokemon *);
-u16 fightOutPokemonGetZokuseiDataId(FightOutPokemon *, s32);
+u16 fightOutPokemonGetZokuseiDataId(FightOutPokemon *, u8);
 void fightOutPokemonInit(FightOutPokemon*);
 void fightOutPokemonInitJoutaiDataId(FightOutPokemon*, u16);
 void fightOutPokemonInitJoutaiKeep(FightOutPokemon*);
@@ -233,7 +233,7 @@ void fightSeqPressurePpdecCheck(FightOutPokemon *,FightOutPokemon *,u16);
 void fightSeqSoubiItemCheckWazaHitAfter(FightOutPokemon *,FightOutPokemon *);
 s32 fightSeqSoubiItemCheckWazaHitAfterAll();
 u8 fightSeqTameWazaCheck(u16);
-u8 fightSeqTameWazaTurnCheck(FightOutPokemon *,u16);
+s32 fightSeqTameWazaTurnCheck(FightOutPokemon *, u32);
 void fightSeqVanishOff(FightOutPokemon *);
 s32 fightSeqWazaDamageCalc(FightOutPokemon *,FightOutPokemon *,u32,u16,u32,u16);
 void fightSeq_CallWazaSeq(u8 *);
@@ -325,7 +325,7 @@ u8 menuCBRule_ProhibitionSuicide();
 s32 menuIsCheck(s32);
 u8 pokemonCheckInfectPokerus(Pokemon *, u8);
 u16 pokemonDB_GetGiveExp(u16);
-u8 pokemonDB_GetTokuseiDataId(u16, u8);
+u32 pokemonDB_GetTokuseiDataId(u32, u16);
 u8 pokemonDB_GetZokuseiDataId(u32,u16);
 u8 pokemonGetDarkPokemonLevel(Pokemon *);
 u32 pokemonGetStatus(Pokemon *,u32,u16,u16);
@@ -335,7 +335,7 @@ s8 pokemonSearchWazaDataId(Pokemon *,u16);
 void pokemonSetStatus(Pokemon *,u32,u16,u16,u32);
 u16 pokemon_GetHp(Pokemon *);
 u32 pokemon_GetMaxHp(Pokemon*);
-u16 pokemon_GetPokemonDataId(Pokemon *);
+u32 pokemon_GetPokemonDataId(Pokemon *);
 u16 pokemon_GetPokemonWazaDataId(Pokemon *,u16);
 u8 pokemon_GetPokemonWazaPp(Pokemon *,u16);
 u32 pokemon_GetPoolExp(Pokemon *);
@@ -350,7 +350,7 @@ s32 soundPlayWait(s32);
 u8 wazaCheckDarkWaza(u16);
 u8 wazaDB_GetAddFightKoukaAvg(u16);
 u8 wazaDB_GetAvg(u32);
-u32 wazaDB_GetIryoku(u32);
+s16 wazaDB_GetIryoku(u32);
 u8 wazaDB_GetMajikku(u16);
 u8 wazaDB_GetMamoru(u16);
 u32 wazaDB_GetName(u16);
@@ -390,7 +390,7 @@ void fightSeqTypeCheck(u8,u8,u8,u8,u8);
 u8 fightSeqWazaFloorJoutaiCheck(FightOutPokemon *,FightOutPokemon *,u16);
 void fightSeqWazaSeqSet(u8,u16);
 void fightSeqWsBadgeCheckYokodori__FP15FightOutPokemon(FightOutPokemon *);
-void figthSeqZokuseiCheckCalc(void *, u16 , u16 , u8 );
+void figthSeqZokuseiCheckCalc(FightWaza *, u16, u32, u8);
 FightOutPokemon * fightSeqSelectDefensePokemonPtr(FightOutPokemon *,u16,u16,void *,u8,u8,s8);
 FightWaza* fightOutPokemon_GetKeepFightWazaPtr(FightOutPokemon*);
 FightWaza * fightOutPokemon_GetFightWazaPtr(FightOutPokemon *);
@@ -3550,11 +3550,10 @@ void fightSeqTypeCheckHikaePokemon(FightPokemon *reserve, u8 applyDamage, u8 wri
     power = wazaDB_GetIryoku(moveId);
     waza = fightOutPokemon_GetFightWazaPtr(attacker);
     moveType = fightWaza_GetZokusei(waza);
-    defense.speciesId = ((u32 (*)(Pokemon *))pokemon_GetPokemonDataId)(defender);
+    defense.speciesId = pokemon_GetPokemonDataId(defender);
     defense.type1 = ((u32 (*)(u32, u16))pokemonDB_GetZokuseiDataId)(defense.speciesId, 0U);
     defense.type2 = ((u32 (*)(u32, u16))pokemonDB_GetZokuseiDataId)(defense.speciesId, 1U);
-    defense.ability = ((u32 (*)(u32, u8))pokemonDB_GetTokuseiDataId)(defense.speciesId,
-        ((u32 (*)(Pokemon *))pokemon_GetTokuseiFlag)(defender));
+    defense.ability = pokemonDB_GetTokuseiDataId(defense.speciesId, pokemon_GetTokuseiFlag(defender));
     if (waza != NULL) {
         savedWaza = *waza;
     }
@@ -3569,15 +3568,15 @@ void fightSeqTypeCheckHikaePokemon(FightPokemon *reserve, u8 applyDamage, u8 wri
             }
             ServerWork.flags[6] = 4;
         } else {
-            ((void (*)(void *, u16, u32, u8))figthSeqZokuseiCheckCalc)(waza,
+            figthSeqZokuseiCheckCalc(waza,
                 ((u16 (*)(u32, u16))zokuseiGetWazaJoutai)(moveType, defense.type1), moveId, applyDamage);
             if (defense.type1 != defense.type2) {
-                ((void (*)(void *, u16, u32, u8))figthSeqZokuseiCheckCalc)(waza,
+                figthSeqZokuseiCheckCalc(waza,
                     ((u16 (*)(u32, u16))zokuseiGetWazaJoutai)(moveType, defense.type2), moveId, applyDamage);
             }
         }
         if ((defense.ability == 0x19) &&
-            (((u8 (*)(FightOutPokemon *, u32))fightSeqTameWazaTurnCheck)(attacker, moveId) == 2) &&
+            ((u8)fightSeqTameWazaTurnCheck(attacker, moveId) == 2) &&
             ((fightWazaIsJoutaiDataId(waza, 0x41U) == 0) || (fightWazaIsJoutaiSousai(waza) == 1)) && (power != 0)) {
             if (writeStatus == 1) {
                 fightFloor_SetAttackPokemonFightWazaJoutaiDataId(0, 0x40);
@@ -3659,15 +3658,15 @@ void fightSeqTypeCheck(u8 applyDamage, u8 advance, u8 writeStatus, u8 requirePow
             ServerWork.flags[6] = 4;
         } else if ((fightOutPokemonIsJoutaiDataId(defender, 0x19U) != 1) ||
                    ((defense.type1 != 7) && (defense.type2 != 7)) || (moveType > 1U)) {
-            ((void (*)(void *, u16, u32, u8))figthSeqZokuseiCheckCalc)(waza,
+            figthSeqZokuseiCheckCalc(waza,
                 zokuseiGetWazaJoutai(moveType, defense.type1), moveId, applyDamage);
             if (defense.type1 != defense.type2) {
-                ((void (*)(void *, u16, u32, u8))figthSeqZokuseiCheckCalc)(waza,
+                figthSeqZokuseiCheckCalc(waza,
                     zokuseiGetWazaJoutai(moveType, defense.type2), moveId, applyDamage);
             }
         }
         if ((defenderAbility == 0x19) &&
-            (((u8 (*)(FightOutPokemon *, u32))fightSeqTameWazaTurnCheck)(attacker, moveId) == 2) &&
+            ((u8)fightSeqTameWazaTurnCheck(attacker, moveId) == 2) &&
             ((fightWazaIsJoutaiDataId(waza, 0x41U) == 0) || (fightWazaIsJoutaiSousai(waza) == 1)) && (power != 0)) {
             if (writeStatus == 1) {
                 fightFloor_SetAttackPokemonFightWazaJoutaiDataId(0, 0x40);
@@ -3702,59 +3701,59 @@ void fightSeqTypeCheck(u8 applyDamage, u8 advance, u8 writeStatus, u8 requirePow
     }
 }
 
-void figthSeqZokuseiCheckCalc(void *arg0, u16 arg1, u16 arg2, u8 arg3) {
-    s32 var_r4;
-    u32 temp_r29;
-    u8 var_r28;
-    u16 temp_r27;
+void figthSeqZokuseiCheckCalc(FightWaza *waza, u16 statusId, u32 moveId, u8 applyDamage) {
+    s32 scaledDamage;
+    u32 damage;
+    u8 multiplier;
+    u16 power;
 
-    temp_r29 = fightWaza_GetDamage((FightWaza *) arg0);
-    temp_r27 = ((u32 (*)(u16))wazaDB_GetIryoku)(arg2);
-    if (((fightWazaIsJoutaiDataId((FightWaza *) arg0, 0x43U) != 1) || (arg3 != 0)) && (arg1 != 0x3F)) {
-        if (arg1 == 0x43) {
-            var_r28 = 0;
-        } else if (arg1 == 0x42) {
-            var_r28 = 5;
-        } else if (arg1 == 0x41) {
-            var_r28 = 20;
+    damage = fightWaza_GetDamage(waza);
+    power = wazaDB_GetIryoku(moveId);
+    if (((fightWazaIsJoutaiDataId(waza, 0x43U) != 1) || (applyDamage != 0)) && (statusId != 0x3F)) {
+        if (statusId == 0x43) {
+            multiplier = 0;
+        } else if (statusId == 0x42) {
+            multiplier = 5;
+        } else if (statusId == 0x41) {
+            multiplier = 20;
         } else {
             return;
         }
-        if (arg3 == 1) {
-            var_r4 = (s32) (temp_r29 * var_r28) / 10;
-            if ((var_r4 == 0) && (var_r28 != 0)) {
-                var_r4 = 1;
+        if (applyDamage == 1) {
+            scaledDamage = (s32) (damage * multiplier) / 10;
+            if ((scaledDamage == 0) && (multiplier != 0)) {
+                scaledDamage = 1;
             }
-            fightWaza_SetDamage((FightWaza *) arg0, (u32) var_r4);
+            fightWaza_SetDamage(waza, (u32) scaledDamage);
         }
-        switch ((s32) var_r28) {                /* switch 2; irregular */
-        case 0:                                 /* switch 2 */
-            if (fightWazaCheckWriteJoutaiDataId((FightWaza *) arg0, arg1) == 2) {
-                fightWazaWriteJoutaiDataId((FightWaza *) arg0, arg1, 0U);
+        switch ((s32) multiplier) {
+        case 0:
+            if (fightWazaCheckWriteJoutaiDataId(waza, statusId) == 2) {
+                fightWazaWriteJoutaiDataId(waza, statusId, 0U);
             }
-            fightWazaInitJoutaiDataId((FightWaza *) arg0, 0x42U);
-            fightWazaInitJoutaiDataId((FightWaza *) arg0, 0x41U);
+            fightWazaInitJoutaiDataId(waza, 0x42U);
+            fightWazaInitJoutaiDataId(waza, 0x41U);
             return;
-        case 5:                                 /* switch 2 */
-            if ((temp_r27 != 0) && (fightWazaIsHit((FightWaza *) arg0) == 1)) {
-                if (fightWazaIsJoutaiDataId((FightWaza *) arg0, 0x41U) == 1) {
-                    fightWazaInitJoutaiDataId((FightWaza *) arg0, 0x41U);
+        case 5:
+            if ((power != 0) && (fightWazaIsHit(waza) == 1)) {
+                if (fightWazaIsJoutaiDataId(waza, 0x41U) == 1) {
+                    fightWazaInitJoutaiDataId(waza, 0x41U);
                     return;
                 }
-                if (fightWazaCheckWriteJoutaiDataId((FightWaza *) arg0, arg1) == 2) {
-                    fightWazaWriteJoutaiDataId((FightWaza *) arg0, arg1, 0U);
+                if (fightWazaCheckWriteJoutaiDataId(waza, statusId) == 2) {
+                    fightWazaWriteJoutaiDataId(waza, statusId, 0U);
                     return;
                 }
             }
             break;
-        case 20:                                /* switch 2 */
-            if ((temp_r27 != 0) && (fightWazaIsHit((FightWaza *) arg0) == 1)) {
-                if (fightWazaIsJoutaiDataId((FightWaza *) arg0, 0x42U) == 1) {
-                    fightWazaInitJoutaiDataId((FightWaza *) arg0, 0x42U);
+        case 20:
+            if ((power != 0) && (fightWazaIsHit(waza) == 1)) {
+                if (fightWazaIsJoutaiDataId(waza, 0x42U) == 1) {
+                    fightWazaInitJoutaiDataId(waza, 0x42U);
                     return;
                 }
-                if (fightWazaCheckWriteJoutaiDataId((FightWaza *) arg0, arg1) == 2) {
-                    fightWazaWriteJoutaiDataId((FightWaza *) arg0, arg1, 0U);
+                if (fightWazaCheckWriteJoutaiDataId(waza, statusId) == 2) {
+                    fightWazaWriteJoutaiDataId(waza, statusId, 0U);
                 }
             }
             break;

@@ -52,7 +52,7 @@ u8 fightSeqMonomaneNGCheck(u16);
 u8 fightSeqRendouWazaCheck(u16);
 bool fightSeqSawaguCheck(void*);
 u8 fightSeqTameWazaCheck(u16);
-s32 fightSeqTameWazaTurnCheck(u16, u16);
+s32 fightSeqTameWazaTurnCheck(FightOutPokemon *, u32);
 }
 static s32 _WsHuuinSub(void*, u16, void*);
 static s32 _fightSeqWsIkakuSub(void*, u16, void*);
@@ -2093,8 +2093,9 @@ fail:
 }
 
 extern "C" {
-s32 fightSeqTameWazaTurnCheck(u16 unused, u16 wazaId) {
-    u16 seq = wazaDB_GetSeqId(wazaId);
+s32 fightSeqTameWazaTurnCheck(FightOutPokemon *attacker, u32 wazaId) {
+    // This call forwards the full ID to wazaDB_GetSeqId, unlike the other calls in this unit.
+    u16 seq = ((u16 (*)(u32))wazaDB_GetSeqId)(wazaId);
     if (seq == 0x97 && (u8) fightFloorGetNowTenkouDataId(0, 0) == 1) {
         return 2;
     }
