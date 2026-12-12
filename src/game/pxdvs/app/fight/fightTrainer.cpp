@@ -1739,9 +1739,10 @@ static void _fightTrainerCreateDeckNormal(u16 id, Hero* hero, u16 encountId) {
 
 static bool _fightTrainerCreateDeckPokemon(Hero* hero, u16 pokemonId, u16 darkId, u16 ballId, Pokemon* pokemon, u8 index,
                                            u16 encountId) {
-    DeckDarkPokemon* deckDark;
     u16 swapDeck;
     DarkPokemon* dark;
+    DeckDarkPokemon* deckDark;
+    DarkPokemon* added;
     u8 addId;
     u32 fightMode;
     u32 swapMode;
@@ -1763,20 +1764,20 @@ static bool _fightTrainerCreateDeckPokemon(Hero* hero, u16 pokemonId, u16 darkId
             return true;
         }
         if (swapMode == 1) {
-            u32 trainerId = swapDeck;
+            u32 trainerId = (u16)swapDeck;
             if (trainerId == 0) {
                 return true;
             }
             pokemonId = fightTrainerDB_GetTemotiPokemonId(trainerId, index);
-            darkId = DeckTrainer::getDeckTrainerObj(trainerId)->getDarkPokemonDataID(0);
+            darkId = DeckTrainer::getDeckTrainerObj((u16)trainerId)->getDarkPokemonDataID(0);
         }
     }
     if (addMode == 1 && addPlace == index) {
         u8 deckId = addId;
         deckDark = DeckDarkPokemon::getDeckDarkPokemonObj(deckId);
-        dark = darkPokemonGetDarkPokemon(deckId);
+        added = darkPokemonGetDarkPokemon(deckId);
         pokemonId = deckDark->getDeckPokemonID();
-        darkId = dark->getDarkPokemonID();
+        darkId = added->getDarkPokemonID();
     } else if (addMode == 2 && addPlace == index) {
         u8 deckId = addId;
         deckDark = DeckDarkPokemon::getDeckDarkPokemonObj(deckId);
