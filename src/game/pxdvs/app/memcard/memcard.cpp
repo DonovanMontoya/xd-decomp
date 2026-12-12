@@ -1669,6 +1669,12 @@ template <unsigned N> struct MemcardWords { u32 words[N]; };
 #pragma push
 #pragma peephole off
 #pragma opt_dead_assignments off
+static inline void copyPcBoxData(MemcardSavePack* pack, u32& offset) {
+    PCBOX* dst = (PCBOX*)pack->setSectionOffset(SectionPcBox, offset);
+    *dst = *(const PCBOX*)savedataGetStatus(0, 3);
+    offset += 0xBC60;
+}
+
 void _memcardDuplicateSaveData_multi(void* buffer) {
     void* floorSource;
     s16 selected;
@@ -1742,9 +1748,7 @@ void _memcardDuplicateSaveData_multi(void* buffer) {
             break;
         }
         case SectionPcBox: {
-            PCBOX* dst = (PCBOX*)pack->setSectionOffset(SectionPcBox, offset);
-            *dst = *(const PCBOX*)savedataGetStatus(0, 3);
-            offset += 0xBC60;
+            copyPcBoxData(pack, offset);
             break;
         }
         case SectionMailbox: {
