@@ -2098,16 +2098,16 @@ u8* GSgfx_GCWriteCopyFilterDirect(u8* destination, u8 antialias, const u8 sample
         destination = reinterpret_cast<u8*>(next);
     }
 
-    coefficients.fields.coefficient0 = filter[0];
     coefficients.fields.address = 0x53;
+    coefficients.fields.coefficient0 = filter[0];
     coefficients.fields.coefficient1 = filter[1];
     coefficients.fields.coefficient2 = filter[2];
     coefficients.fields.coefficient3 = filter[3];
     command.value = coefficients.value;
     *next = command;
 
-    coefficients.fields.coefficient0 = filter[4];
     coefficients.fields.address = 0x54;
+    coefficients.fields.coefficient0 = filter[4];
     coefficients.fields.coefficient1 = filter[5];
     coefficients.fields.coefficient2 = filter[6];
     coefficients.fields.coefficient3 = 0;
