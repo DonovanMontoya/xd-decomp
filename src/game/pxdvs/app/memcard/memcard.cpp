@@ -1747,10 +1747,12 @@ void _memcardDuplicateSaveData_multi(void* buffer) {
     *(GamedataSaveRecord*)pack->payload = *(const GamedataSaveRecord*)savedataGetStatus(0, 1);
 
     u32 offset = 0xA0;
+    s8* current;
     s16 count = SectionCount - 1;
     while (count != 0) {
         selected = (s32)(u16)HSD_Rand() % count;
-        s8 section = order[selected];
+        current = &order[selected];
+        s8 section = *current;
         switch (section) {
         case SectionSystem:
             break;
@@ -1854,7 +1856,8 @@ void _memcardDuplicateSaveData_multi(void* buffer) {
         }
         }
         for (; selected < count; ++selected) {
-            order[selected] = order[selected + 1];
+            *current = order[selected + 1];
+            ++current;
         }
         --count;
     }
