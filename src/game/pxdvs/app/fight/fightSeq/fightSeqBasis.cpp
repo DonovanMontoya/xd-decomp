@@ -4409,95 +4409,96 @@ void fightSeqWazaSeqSet(u8 arg0, u16 arg1) {
 }
 
 void WS_BADGECHECK(void) {
-    u8 var_r3;
-    FightOutPokemon *temp_r3;
-    u8 temp_r31;
-    u8 temp_r30;
-    s8 temp_r3_3;
-    u8 temp_r3_4;
-    FightOutPokemon *temp_r28;
-    Pokemon *temp_r27;
-    FightWaza *temp_r26;
-    FightWaza *temp_r24;
-    u32 temp_r3_2;
-    s32 temp_cr0_eq;
+    u8 pp;
+    FightOutPokemon *attacker;
+    u8 magicCoat;
+    u8 guard;
+    s8 moveSlot;
+    u8 badgeResult;
+    FightOutPokemon *defender;
+    Pokemon *pokemon;
+    FightWaza *attackWaza;
+    FightWaza *defenseWaza;
+    u16 moveId;
+    s32 previousFlags;
 
     fightSeq_GetWazaSeq();
-    temp_r3 = fightTargetGetPtrAsNowFightType(0x11U, NULL);
-    temp_r27 = fightOutPokemonGetPokemonPtr(temp_r3);
-    temp_r28 = fightTargetGetPtrAsNowFightType(0x12U, NULL);
+    attacker = fightTargetGetPtrAsNowFightType(0x11U, NULL);
+    pokemon = fightOutPokemonGetPokemonPtr(attacker);
+    defender = fightTargetGetPtrAsNowFightType(0x12U, NULL);
     if (fightGetFightResultId() != 0) {
         ActionSeqNo = 2;
         return;
     }
-    if ((fightOutPokemonCheckFightOut(temp_r3) == 0) && !(ServerStatusFlag & 0x200)) {
+    if ((fightOutPokemonCheckFightOut(attacker) == 0) && !(ServerStatusFlag & 0x200)) {
         ServerStatusFlag |= 0x80000;
         fightSeq_JumpWazaSeq(WAZA_WazaEnd);
         return;
     }
-    if ((fightSeqAttackPokemonJoutaiCheck() == 0) && (fightSeqFightOutPokemonTokuseiCheckWazaHitBefore(temp_r3, temp_r28) == 0)) {
-        temp_r26 = fightOutPokemon_GetFightWazaPtr(temp_r3);
-        temp_r3_2 = ((u32 (*)(FightOutPokemon *))fightOutPokemon_GetUseWazaDataId)(temp_r3);
-        temp_r30 = ((u8 (*)(u32))wazaDB_GetMamoru)(temp_r3_2);
-        temp_r31 = ((u8 (*)(u32))wazaDB_GetMajikku)(temp_r3_2);
-        temp_r3_3 = fightWaza_GetWazaBanme(temp_r26);
-        if (((s8)temp_r3_3 < 0) || ((u16) temp_r3_2 == 0xA5) || (((u8 (*)(u32))wazaCheckDarkWaza)(temp_r3_2) == 1)) {
-            var_r3 = 0;
+    if ((fightSeqAttackPokemonJoutaiCheck() == 0) &&
+        (fightSeqFightOutPokemonTokuseiCheckWazaHitBefore(attacker, defender) == 0)) {
+        attackWaza = fightOutPokemon_GetFightWazaPtr(attacker);
+        moveId = fightOutPokemon_GetUseWazaDataId(attacker);
+        guard = wazaDB_GetMamoru(moveId);
+        magicCoat = wazaDB_GetMajikku(moveId);
+        moveSlot = fightWaza_GetWazaBanme(attackWaza);
+        if ((moveSlot < 0) || (moveId == 0xA5) || (wazaCheckDarkWaza(moveId) == 1)) {
+            pp = 0;
         } else {
-            var_r3 = pokemon_GetPokemonWazaPp(temp_r27, temp_r3_3);
+            pp = pokemon_GetPokemonWazaPp(pokemon, moveSlot);
         }
-        if ((var_r3 == 0) && ((u16) temp_r3_2 != 0xA5) && (((u8 (*)(u32))wazaCheckDarkWaza)(temp_r3_2) == 0) && (fightOutPokemonIsJoutaiDataId(temp_r3, 0x22U) == 0) && !(ServerStatusFlag & 0x800200)) {
-            if (fightWazaCheckWriteJoutaiDataId(temp_r26, 0x40U) == 2) {
-                fightWazaWriteJoutaiDataId(temp_r26, 0x40U, 0U);
+        if ((pp == 0) && (moveId != 0xA5) && (wazaCheckDarkWaza(moveId) == 0) &&
+            (fightOutPokemonIsJoutaiDataId(attacker, 0x22U) == 0) && !(ServerStatusFlag & 0x800200)) {
+            if (fightWazaCheckWriteJoutaiDataId(attackWaza, 0x40U) == 2) {
+                fightWazaWriteJoutaiDataId(attackWaza, 0x40U, 0U);
             }
             ServerStatusFlag |= 0x80000;
             fightSeq_JumpWazaSeq(WAZA_PPNoneAttack);
             return;
         }
-        temp_cr0_eq = ServerStatusFlag;
+        previousFlags = ServerStatusFlag;
         ServerStatusFlag &= 0xFF7FFFFF;
-        if (((temp_cr0_eq & 0x02000000) == 0) && (fightOutPokemonIsJoutaiDataId(temp_r3, 0x22U) == 0) && (temp_r3_4 = fightSeqBadgeCheck(temp_r3), ((temp_r3_4 == 0) == 0))) {
-            if ((s32) temp_r3_4 == 2) {
+        if (((previousFlags & 0x02000000) == 0) && (fightOutPokemonIsJoutaiDataId(attacker, 0x22U) == 0) &&
+            (badgeResult = fightSeqBadgeCheck(attacker), badgeResult != 0)) {
+            if ((s32) badgeResult == 2) {
                 ServerStatusFlag |= 0x02000000;
                 return;
             }
-            if (fightWazaCheckWriteJoutaiDataId(temp_r26, 0x40U) == 2) {
-                fightWazaWriteJoutaiDataId(temp_r26, 0x40U, 0U);
+            if (fightWazaCheckWriteJoutaiDataId(attackWaza, 0x40U) == 2) {
+                fightWazaWriteJoutaiDataId(attackWaza, 0x40U, 0U);
             }
         } else {
             ServerStatusFlag |= 0x02000000;
-            if ((fightOutPokemonIsJoutaiDataId(temp_r28, 0x37U) == 1) && (temp_r31 == 1)) {
-                fightSeqPressurePpdecCheck(temp_r3, temp_r28, 0x115U);
-                fightOutPokemonInitJoutaiDataId(temp_r28, 0x37U);
-                temp_r24 = fightOutPokemon_GetFightWazaPtr(temp_r28);
+            if ((fightOutPokemonIsJoutaiDataId(defender, 0x37U) == 1) && (magicCoat == 1)) {
+                fightSeqPressurePpdecCheck(attacker, defender, 0x115U);
+                fightOutPokemonInitJoutaiDataId(defender, 0x37U);
+                defenseWaza = fightOutPokemon_GetFightWazaPtr(defender);
                 fightSeq_CallWazaSeq(WAZA_MagicCort);
-                if ((temp_r26 != NULL) && (temp_r24 != NULL)) {
-                    fightWazaBiosCopy(temp_r24, temp_r26);
-                    ((void (*)(FightWaza *, u32))fightWaza_SetMotoWazaDataId)(temp_r24, temp_r3_2);
+                if ((attackWaza != NULL) && (defenseWaza != NULL)) {
+                    fightWazaBiosCopy(defenseWaza, attackWaza);
+                    fightWaza_SetMotoWazaDataId(defenseWaza, moveId);
                 }
             } else {
-                fightSeqWsBadgeCheckYokodori__FP15FightOutPokemon(temp_r3);
-                if (fightOutPokemon_GetReceivesWazaHiraishinFlag(temp_r28) == 1) {
-                    fightOutPokemon_SetReceivesWazaHiraishinFlag(temp_r28, 0U);
+                fightSeqWsBadgeCheckYokodori__FP15FightOutPokemon(attacker);
+                if (fightOutPokemon_GetReceivesWazaHiraishinFlag(defender) == 1) {
+                    fightOutPokemon_SetReceivesWazaHiraishinFlag(defender, 0U);
                     fightSeq_CallWazaSeq(WAZA_Hiraishin);
                 }
-                if ((fightOutPokemonIsJoutaiDataId(temp_r28, 0x2BU) == 1) && (temp_r30 == 1)) {
-                    if (((u16) temp_r3_2 == 0xAE) && (fightOutPokemonIsZokuseiDataId(temp_r3, 7U) == 0)) {
+                if ((fightOutPokemonIsJoutaiDataId(defender, 0x2BU) == 1) && (guard == 1)) {
+                    if ((moveId == 0xAE) && (fightOutPokemonIsZokuseiDataId(attacker, 7U) == 0)) {
                         fightSeq_NextWazaSeq(1U);
                         return;
                     }
-                    if ((((u8 (*)(u32))fightSeqTameWazaCheck)(temp_r3_2) == 0) || (fightOutPokemonIsJoutaiDataId(temp_r3, 0x22U) == 1)) {
-                        fightOutPokemonInitJoutaiKeep(temp_r3);
+                    if ((fightSeqTameWazaCheck(moveId) == 0) || (fightOutPokemonIsJoutaiDataId(attacker, 0x22U) == 1)) {
+                        fightOutPokemonInitJoutaiKeep(attacker);
                         fightFloor_SetAttackPokemonFightWazaJoutaiDataId(0, 0x40);
-                        fightOutPokemon_SetHitWazaDataId(temp_r28, 0U);
-                        fightOutPokemon_SetHitWazaZokuseiDataId(temp_r28, 9U);
+                        fightOutPokemon_SetHitWazaDataId(defender, 0U);
+                        fightOutPokemon_SetHitWazaZokuseiDataId(defender, 9U);
                         ServerWork.flags[6] = 1;
                         fightSeq_NextWazaSeq(1U);
                         return;
                     }
-                    goto block_42;
                 }
-block_42:
                 fightSeq_NextWazaSeq(1U);
             }
         }
