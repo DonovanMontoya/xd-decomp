@@ -3049,8 +3049,6 @@ s32 fightSeqWazaDamageCalcHikaePokemon(FightOutPokemon *attacker, FightPokemon *
     u16 defenderItem;
     u32 physicalNumerator;
     u32 specialNumerator;
-    s32 physicalQuotient;
-    s32 specialQuotient;
 
     weather = fightFloorGetNowTenkouDataId(NULL, 1U);
     checkBadges = fightFloor_GetFightKindDoBadgeCheckFlag(NULL);
@@ -3191,10 +3189,10 @@ s32 fightSeqWazaDamageCalcHikaePokemon(FightOutPokemon *attacker, FightPokemon *
         } else {
             physicalDefense = fightAbicntDoKakeWaru(6U, (u32) (u16) basePhysicalDefense);
         }
-        physicalQuotient = (s32)physicalNumerator / (s32)physicalDefense;
-        damage = physicalQuotient / 50;
+        damage = (s32)physicalNumerator / (s32)physicalDefense;
+        damage /= 50;
         if ((fightOutPokemonIsJoutaiDataId(attacker, 6U) == 1) && (attackerAbility != 0x3E)) {
-            damage = (physicalQuotient / 50) / 2;
+            damage /= 2;
         }
         if ((fightSideIsJoutaiDataId(side, 0x48U) == 1) && (critical == 1)) {
             fightFloor_GetFightSideFightOutPokemonSideMax(NULL);
@@ -3222,11 +3220,11 @@ s32 fightSeqWazaDamageCalcHikaePokemon(FightOutPokemon *attacker, FightPokemon *
         } else {
             specialDefense = fightAbicntDoKakeWaru(6U, (u32) (u16) baseSpecialDefense);
         }
-        specialQuotient = (s32)specialNumerator / (s32)specialDefense;
-        damage = specialQuotient / 50;
+        damage = (s32)specialNumerator / (s32)specialDefense;
+        damage /= 50;
         if ((fightSideIsJoutaiDataId(side, 0x49U) == 1) && (critical == 1)) {
             fightFloor_GetFightSideFightOutPokemonSideMax(NULL);
-            damage = (specialQuotient / 50) / 2;
+            damage /= 2;
         }
         fightFloor_GetFightSideFightOutPokemonSideMax(NULL);
         const u32 weatherId = (u8)weather;
@@ -3302,8 +3300,6 @@ s32 fightSeqWazaDamageCalc(FightOutPokemon *attacker, FightOutPokemon *defender,
     u16 defenderSpecies;
     u32 physicalNumerator;
     u32 specialNumerator;
-    s32 physicalQuotient;
-    s32 specialQuotient;
 
     weather = fightFloorGetNowTenkouDataId(NULL, 1U);
     checkBadges = fightFloor_GetFightKindDoBadgeCheckFlag(NULL);
@@ -3452,10 +3448,10 @@ s32 fightSeqWazaDamageCalc(FightOutPokemon *attacker, FightOutPokemon *defender,
         } else {
             physicalDefense = fightAbicntDoKakeWaru((u8) physicalDefenseStage, (u32) (u16) basePhysicalDefense);
         }
-        physicalQuotient = (s32)physicalNumerator / (s32)physicalDefense;
-        damage = physicalQuotient / 50;
+        damage = (s32)physicalNumerator / (s32)physicalDefense;
+        damage /= 50;
         if ((fightOutPokemonIsJoutaiDataId(attacker, 6U) == 1) && (attackerAbility != 0x3E)) {
-            damage = (physicalQuotient / 50) / 2;
+            damage /= 2;
         }
         const u8 sideStatus = fightSideIsJoutaiDataId(side, 0x48U);
         const u32 targetCount = validCount;
@@ -3495,15 +3491,15 @@ s32 fightSeqWazaDamageCalc(FightOutPokemon *attacker, FightOutPokemon *defender,
         } else {
             specialDefense = fightAbicntDoKakeWaru((u8) specialDefenseStage, (u32) (u16) baseSpecialDefense);
         }
-        specialQuotient = (s32)specialNumerator / (s32)specialDefense;
-        damage = specialQuotient / 50;
+        damage = (s32)specialNumerator / (s32)specialDefense;
+        damage /= 50;
         const u8 sideStatus = fightSideIsJoutaiDataId(side, 0x49U);
         const u32 targetCount = validCount;
         if ((sideStatus == 1) && (critical == 1)) {
             if ((fightFloor_GetFightSideFightOutPokemonSideMax(NULL) >= 2U) && (targetCount >= 2U)) {
                 damage = (damage / 3) * 2;
             } else {
-                damage = (specialQuotient / 50) / 2;
+                damage /= 2;
             }
         }
         if ((fightFloor_GetFightSideFightOutPokemonSideMax(NULL) >= 2U) && ((u8) range == 4) && (targetCount >= 2U)) {
