@@ -3050,6 +3050,20 @@ static inline u32 damageNumerator(u8 critical, u8 stage, u16 attack, u16 power, 
     return value;
 }
 
+static inline void applySideDamageModifiers(FightSide *side, u16 status, u8 critical, u8 range,
+                                            const u16 &validCount, s32 &damage) {
+    if ((fightSideIsJoutaiDataId(side, status) == 1) && (critical == 1)) {
+        if ((fightFloor_GetFightSideFightOutPokemonSideMax(NULL) >= 2U) && (validCount >= 2U)) {
+            damage = (damage / 3) * 2;
+        } else {
+            damage = damage / 2;
+        }
+    }
+    if ((fightFloor_GetFightSideFightOutPokemonSideMax(NULL) >= 2U) && (range == 4) && (validCount >= 2U)) {
+        damage = damage / 2;
+    }
+}
+
 s32 fightSeqWazaDamageCalcHikaePokemon(FightOutPokemon *attacker, FightPokemon *defender, FightSide *side, u16 moveId, u16 powerOverride, s32 typeOverride) {
     u32 level;
     u8 specialAttackStage;
@@ -3057,7 +3071,7 @@ s32 fightSeqWazaDamageCalcHikaePokemon(FightOutPokemon *attacker, FightPokemon *
     u32 itemBonus;
     u8 moveKind;
     u32 checkItemBoost;
-    u16 defenderAbility;
+    u32 defenderAbility;
     Hero *attackerHero;
     u32 physicalDefense;
     Pokemon *attackerPokemon;
@@ -3067,7 +3081,6 @@ s32 fightSeqWazaDamageCalcHikaePokemon(FightOutPokemon *attacker, FightPokemon *
     u16 attackerAbility;
     u8 critical;
     u32 moveType;
-    u32 weather;
     Hero *defenderHero;
     u32 checkBadges;
     u16 power;
@@ -3081,7 +3094,8 @@ s32 fightSeqWazaDamageCalcHikaePokemon(FightOutPokemon *attacker, FightPokemon *
     u32 physicalNumerator;
     u32 specialNumerator;
 
-    weather = fightFloorGetNowTenkouDataId(NULL, 1U);
+    // Keep the weather snapshot byte-sized across the intervening battle calls.
+    const u8 &weather = fightFloorGetNowTenkouDataId(NULL, 1U);
     checkBadges = fightFloor_GetFightKindDoBadgeCheckFlag(NULL);
     checkItemBoost = fightFloor_GetFightKindDoItemSoubiTokukoutokubouupFlag(NULL);
     if (powerOverride == 0) {
@@ -3113,7 +3127,7 @@ s32 fightSeqWazaDamageCalcHikaePokemon(FightOutPokemon *attacker, FightPokemon *
     specialAttackStage = fightOutPokemon_GetAbicntSpeAtk(attacker);
     level = figthOutPokemonGetLevel(attacker);
     defenderSpecies = pokemon_GetPokemonDataId(fightPokemon_GetPokemonBuffPtr(defender));
-    defenderAbility = (u16) pokemonDB_GetTokuseiDataId(defenderSpecies, (u8)pokemon_GetTokuseiFlag(fightPokemon_GetPokemonBuffPtr(defender)));
+    defenderAbility = pokemonDB_GetTokuseiDataId(defenderSpecies, (u8)pokemon_GetTokuseiFlag(fightPokemon_GetPokemonBuffPtr(defender)));
     defenderItem = pokemonGetSoubiItemSoubiDataId(fightPokemon_GetPokemonBuffPtr(defender));
     pokemonGetSoubiItemBuff(fightPokemon_GetPokemonBuffPtr(defender));
     basePhysicalDefense = pokemon_GetPhyDef(fightPokemon_GetPokemonBuffPtr(defender));
@@ -3226,7 +3240,7 @@ s32 fightSeqWazaDamageCalcHikaePokemon(FightOutPokemon *attacker, FightPokemon *
             damage /= 2;
         }
         fightFloor_GetFightSideFightOutPokemonSideMax(NULL);
-        const u32 weatherId = (u8)weather;
+        const u8 weatherId = (u8)weather;
         if (weatherId == 2) {
             switch ((s32) (u16) moveType) {
             case 10:
@@ -3277,7 +3291,6 @@ s32 fightSeqWazaDamageCalc(FightOutPokemon *attacker, FightOutPokemon *defender,
     Hero *attackerHero;
     u32 physicalDefense;
     Pokemon *attackerPokemon;
-    u16 validCount;
     u32 defenderItem;
     u32 specialDefense;
     Pokemon *defenderPokemon;
@@ -3339,7 +3352,8 @@ s32 fightSeqWazaDamageCalc(FightOutPokemon *attacker, FightOutPokemon *defender,
     defenderHero = fightFloorGetFightOutPokemonPtrToHeroPtr(NULL, defender);
     physicalDefenseStage = fightOutPokemon_GetAbicntPhyDef(defender);
     specialDefenseStage = fightOutPokemon_GetAbicntSpeDef(defender);
-    validCount = fightFloorGetValidFightOutPokemonCount(NULL, 1U, defender, 0U);
+    // MWCC reloads this halfword at each target check in both damage paths.
+    const u16 &validCount = fightFloorGetValidFightOutPokemonCount(NULL, 1U, defender, 0U);
     if ((attackerAbility == 0x25) || (attackerAbility == 0x4A)) {
         physicalAttack = (physicalAttack * 2) & 0xFFFE;
     }
@@ -3428,18 +3442,7 @@ s32 fightSeqWazaDamageCalc(FightOutPokemon *attacker, FightOutPokemon *defender,
         if ((fightOutPokemonIsJoutaiDataId(attacker, 6U) == 1) && (attackerAbility != 0x3E)) {
             damage /= 2;
         }
-        const u8 sideStatus = fightSideIsJoutaiDataId(side, 0x48U);
-        const u32 targetCount = validCount;
-        if ((sideStatus == 1) && (critical == 1)) {
-            if ((fightFloor_GetFightSideFightOutPokemonSideMax(NULL) >= 2U) && (targetCount >= 2U)) {
-                damage = (damage / 3) * 2;
-            } else {
-                damage = damage / 2;
-            }
-        }
-        if ((fightFloor_GetFightSideFightOutPokemonSideMax(NULL) >= 2U) && ((u8) range == 4) && (targetCount >= 2U)) {
-            damage = damage / 2;
-        }
+        applySideDamageModifiers(side, 0x48U, critical, range, validCount, damage);
         if (damage == 0) {
             damage = 1;
         }
@@ -3458,18 +3461,7 @@ s32 fightSeqWazaDamageCalc(FightOutPokemon *attacker, FightOutPokemon *defender,
         }
         damage = (s32)specialNumerator / (s32)specialDefense;
         damage /= 50;
-        const u8 sideStatus = fightSideIsJoutaiDataId(side, 0x49U);
-        const u32 targetCount = validCount;
-        if ((sideStatus == 1) && (critical == 1)) {
-            if ((fightFloor_GetFightSideFightOutPokemonSideMax(NULL) >= 2U) && (targetCount >= 2U)) {
-                damage = (damage / 3) * 2;
-            } else {
-                damage /= 2;
-            }
-        }
-        if ((fightFloor_GetFightSideFightOutPokemonSideMax(NULL) >= 2U) && ((u8) range == 4) && (targetCount >= 2U)) {
-            damage = damage / 2;
-        }
+        applySideDamageModifiers(side, 0x49U, critical, range, validCount, damage);
         if ((u8) weather == 2) {
             switch ((s32) (u16) moveType) {
             case 10:
