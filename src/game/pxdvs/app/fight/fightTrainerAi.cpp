@@ -3490,11 +3490,17 @@ static inline u32 isPokemonComboPartner(Pokemon *pokemon,u8 slot,u8 side) {
 #pragma push
 #pragma opt_propagation off
 #pragma opt_dead_assignments off
+static inline void selectComboPair(Pokemon **out, Pokemon **candidates, u8 &selected, const u8 *first,
+                                   const u8 *second, u8 x, u8 y) {
+    out[selected] = candidates[first[x]];
+    out[(u8)(selected + 1)] = candidates[second[y]];
+    selected = selected + 2;
+}
+
 u8 fightTrainerAi_SelComboPartner(Pokemon **candidates, Pokemon **out, u8 count, FIGHT_TRAINER *trainer) {
     FightComboId *combo;
     u8 inverted;
     u16 id;
-    u8 j;
     u8 firstCount;
     u8 secondCount;
     u8 singleCount;
@@ -3503,18 +3509,19 @@ u8 fightTrainerAi_SelComboPartner(Pokemon **candidates, Pokemon **out, u8 count,
     u8 single[12], first[6], second[6];
     void *deck = getDeckTrainerObj__11DeckTrainerFUl(fightTrainer_GetFightTrainerDataId(trainer));
     u8 outCount = fightFloor_GetFightTypeFightoutPokemonNum(0);
-    u8 i;
-    for (i = 0; i < 20; i++) {
-        s32 a = (u16)HSD_Rand();
-        s32 b = (u16)HSD_Rand();
-        u8 x = a % 4, y = b % 4, tmp = order[x];
+    for (u8 i = 0; i < 20; i++) {
+        u8 y, x;
+        s32 a = HSD_Rand();
+        s32 b = HSD_Rand();
+        x = a % 4;
+        y = b % 4;
+        u8 tmp = order[x];
         order[x] = order[y];
         order[y] = tmp;
     }
 
     u8 selected = 0;
-    u8 slot;
-    for (slot = 0; slot < 4; slot++) {
+    for (u8 slot = 0; slot < 4; slot++) {
         id = getComboID__11DeckTrainerCFUc(deck, order[slot]);
         if (id) {
             combo = &comboid[id];
@@ -3522,11 +3529,11 @@ u8 fightTrainerAi_SelComboPartner(Pokemon **candidates, Pokemon **out, u8 count,
             if (combo->count == 2) {
                 if (outCount == 1) continue;
                 firstCount = 0;
-                for (j = 0; j < count; j++) {
+                for (u8 j = 0; j < count; j++) {
                     if ((u8)isPokemonComboPartner(candidates[j], order[slot], 1) != 0) first[firstCount++] = j;
                 }
                 secondCount = 0;
-                for (j = 0; j < count; j++) {
+                for (u8 j = 0; j < count; j++) {
                     u32 partner = (u8)isPokemonComboPartner(candidates[j], order[slot], 0);
                     if (inverted == 0) {
                         if (partner) {
@@ -3552,27 +3559,21 @@ u8 fightTrainerAi_SelComboPartner(Pokemon **candidates, Pokemon **out, u8 count,
                     if (inverted == 1) {
                         u8 valid = 1;
                         if (valid == 1) {
-                            u8 current = selected;
-                            out[current] = candidates[first[x]];
-                            out[(u8)(current + 1)] = candidates[second[y]];
-                            selected = current + 2;
+                            selectComboPair(out, candidates, selected, first, second, x, y);
                             return selected;
                         }
                     } else {
-                        u8 current = selected;
-                        out[current] = candidates[first[x]];
-                        out[(u8)(current + 1)] = candidates[second[y]];
-                        selected = current + 2;
+                        selectComboPair(out, candidates, selected, first, second, x, y);
                         return selected;
                     }
                 }
             }
             if (combo->count == 1) {
                 singleCount = 0;
-                for (j = 0; j < count; j++) {
+                for (u8 j = 0; j < count; j++) {
                     if ((u8)isPokemonComboPartner(candidates[j], order[slot], 1) != 0) single[singleCount++] = j;
                 }
-                for (j = 0; j < count; j++) {
+                for (u8 j = 0; j < count; j++) {
                     if ((u8)isPokemonComboPartner(candidates[j], order[slot], 0) != 0) single[singleCount++] = j;
                 }
                 if (singleCount) {
