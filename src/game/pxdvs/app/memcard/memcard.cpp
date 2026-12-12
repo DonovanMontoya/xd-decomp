@@ -1683,12 +1683,12 @@ void _memcardDuplicateSaveData_multi(void* buffer) {
         gamedatasaveSetStatus(0, 5, next);
     }
 
-    s32 i, word;
-    for (i = 0; i < 4; i++) {
-        _memcard_encrypt_key[i] = HSD_Rand();
+    s32 word;
+    for (word = 0; word < 4; word++) {
+        _memcard_encrypt_key[word] = HSD_Rand();
     }
     for (word = 0; word < (s32)(sizeof(MemcardSavePack) / sizeof(u16)); word += 4) {
-        for (i = 0; i < 4; ++i) {
+        for (s32 i = 0; i < 4; ++i) {
             words[word + i] += _memcard_encrypt_key[i];
         }
         advanceMemcardKey();
