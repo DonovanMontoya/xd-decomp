@@ -268,7 +268,6 @@ void fightSeqCheckSetHensinBuffToMotoPokemon(FightOutPokemon *arg0, u16 arg1);
 void fightSeqCheckZenmetu(void);
 u8 fightSeqFightOutPokemonTokuseiCheckTenkiya(void);
 u8 fightSeqTokuseiTenkiyaAct__FP15FightOutPokemon(FightOutPokemon *arg0);
-s32 fightSeqWazaDamageCalc(FightOutPokemon *attacker, FightOutPokemon *defender, FightSide *side, u16 moveId, u16 powerOverride, s32 typeOverride);
 u8 fightSeqAttackPokemonJoutaiCheck(void);
 void fightSeqCheckSetHensinBuffToMotoPokemon2(FightOutPokemon *arg0, u16 arg1, s8 arg2, s32 arg3);
 void fightSeqFightOutPokemonTokuseiCheckSinkuroAtk(FightOutPokemon *arg0, FightOutPokemon *arg1);

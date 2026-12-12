@@ -2,6 +2,7 @@
 #include <game/pxdvs/app/fight/fightWaza.hpp>
 #include <game/menuFightStatus.hpp>
 #include <game/pxdvs/app/fight/fightSeq/fightSeqBasis.hpp>
+#include <game/pxdvs/app/fight/fightSeq/fightSeqDamage.hpp>
 #undef NULL
 #define NULL 0
 
@@ -235,7 +236,6 @@ s32 fightSeqSoubiItemCheckWazaHitAfterAll();
 u8 fightSeqTameWazaCheck(u16);
 s32 fightSeqTameWazaTurnCheck(FightOutPokemon *, u32);
 void fightSeqVanishOff(FightOutPokemon *);
-s32 fightSeqWazaDamageCalc(FightOutPokemon *,FightOutPokemon *,u32,u16,u32,u16);
 void fightSeq_CallWazaSeq(u8 *);
 u8 * fightSeq_GetWazaSeqPtr_u8(u32);
 void fightSeq_JumpWazaSeq(u8 *);
@@ -297,7 +297,7 @@ u8 fightWaza_GetCritical(FightWaza*);
 u32 fightWaza_GetDamage(FightWaza*);
 u8 fightWaza_GetDamageValue(FightWaza*);
 u32 fightWaza_GetHitDamage(FightWaza*);
-u32 fightWaza_GetIryoku(FightWaza*);
+u16 fightWaza_GetIryoku(FightWaza*);
 u8 fightWaza_GetKaisuu(FightWaza *);
 u16 fightWaza_GetUseWazaDataId(FightWaza*);
 u16 fightWaza_GetZokusei(FightWaza *);
@@ -3797,49 +3797,49 @@ void figthSeqZokuseiCheckCalc(FightWaza *waza, u16 statusId, u32 moveId, u8 appl
 }
 
 void WS_DAMAGE_CALC(void) {
-    FightOutPokemon *temp_r28;
-    FightOutPokemon *temp_r30;
-    s32 temp_r30_2;
-    FightWaza *temp_r3_2;
-    u32 temp_r3_3;
-    FightOutPokemon *temp_r3;
-    u16 temp_r26;
-    s32 temp_r25;
-    s32 var_r25;
-    s32 temp_r25_2;
+    FightOutPokemon *attacker;
+    FightSide *side;
+    s32 baseDamage;
+    FightWaza *waza;
+    u16 moveType;
+    FightOutPokemon *defender;
+    u16 moveId;
+    u16 power;
+    s32 damage;
+    s32 criticalDamage;
 
     fightFloorBiosGetFightFloorPtr();
     fightSeq_GetWazaSeq();
-    temp_r28 = fightTargetGetPtrAsNowFightType(0x11U, NULL);
-    temp_r3 = fightTargetGetPtrAsNowFightType(0x12U, NULL);
-    temp_r30 = fightTargetGetPtrAsNowFightType(2U, temp_r3);
-    temp_r26 = fightOutPokemon_GetUseWazaDataId(temp_r28);
-    temp_r3_2 = fightOutPokemon_GetFightWazaPtr(temp_r28);
-    temp_r25 = fightWaza_GetIryoku(temp_r3_2);
-    temp_r3_3 = ((u32 (*)(FightWaza *))fightWaza_GetZokusei)(temp_r3_2);
-    temp_r30_2 = fightSeqWazaDamageCalc(temp_r28, temp_r3, (u32) temp_r30, temp_r26, (u32)temp_r25, temp_r3_3);
-    temp_r25_2 = temp_r30_2 * fightWaza_GetCritical(temp_r3_2);
-    var_r25 = temp_r25_2 * fightWaza_GetDamageValue(temp_r3_2);
-    if ((fightOutPokemonIsJoutaiDataId(temp_r28, 0x24U) == 1) && ((u16)temp_r3_3 == 0xD)) {
-        var_r25 *= 2;
+    attacker = fightTargetGetPtrAsNowFightType(0x11U, NULL);
+    defender = fightTargetGetPtrAsNowFightType(0x12U, NULL);
+    side = (FightSide *)fightTargetGetPtrAsNowFightType(2U, defender);
+    moveId = fightOutPokemon_GetUseWazaDataId(attacker);
+    waza = fightOutPokemon_GetFightWazaPtr(attacker);
+    power = fightWaza_GetIryoku(waza);
+    moveType = fightWaza_GetZokusei(waza);
+    baseDamage = fightSeqWazaDamageCalc(attacker, defender, side, moveId, power, moveType);
+    criticalDamage = baseDamage * fightWaza_GetCritical(waza);
+    damage = criticalDamage * fightWaza_GetDamageValue(waza);
+    if ((fightOutPokemonIsJoutaiDataId(attacker, 0x24U) == 1) && (moveType == 0xD)) {
+        damage *= 2;
     }
-    if (fightOutPokemonIsJoutaiDataId(temp_r28, 0x32U) == 1) {
-        var_r25 = (s32) (var_r25 * 0xF) / 10;
+    if (fightOutPokemonIsJoutaiDataId(attacker, 0x32U) == 1) {
+        damage = (s32) (damage * 0xF) / 10;
     }
-    if (wazaCheckDarkWaza(temp_r26) == 1) {
-        if (pokemonIsDarkPokemon(fightOutPokemonGetPokemonPtr(temp_r3)) == 1) {
-            var_r25 = (s32) (var_r25 * 5) / 10;
-            if (fightWazaCheckWriteJoutaiDataId(temp_r3_2, 0x42U) == 2) {
-                fightWazaWriteJoutaiDataId(temp_r3_2, 0x42U, 0U);
+    if (wazaCheckDarkWaza(moveId) == 1) {
+        if (pokemonIsDarkPokemon(fightOutPokemonGetPokemonPtr(defender)) == 1) {
+            damage = (s32) (damage * 5) / 10;
+            if (fightWazaCheckWriteJoutaiDataId(waza, 0x42U) == 2) {
+                fightWazaWriteJoutaiDataId(waza, 0x42U, 0U);
             }
         } else {
-            var_r25 *= 2;
-            if (fightWazaCheckWriteJoutaiDataId(temp_r3_2, 0x41U) == 2) {
-                fightWazaWriteJoutaiDataId(temp_r3_2, 0x41U, 0U);
+            damage *= 2;
+            if (fightWazaCheckWriteJoutaiDataId(waza, 0x41U) == 2) {
+                fightWazaWriteJoutaiDataId(waza, 0x41U, 0U);
             }
         }
     }
-    fightWaza_SetDamage(temp_r3_2, (u32) var_r25);
+    fightWaza_SetDamage(waza, (u32) damage);
     fightSeq_NextWazaSeq(1U);
 }
 

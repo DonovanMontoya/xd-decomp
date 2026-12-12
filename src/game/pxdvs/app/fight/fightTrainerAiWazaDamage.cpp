@@ -230,7 +230,6 @@ u8 fightSeqGetJitabataIryoku(u16, u16);
 u16 fightSeqGetKetaguriIryoku(u16);
 u16 fightSeqGetOngaesiIryoku(u8);
 u16 fightSeqGetYatuatariIryoku(u8);
-s32 fightSeqWazaDamageCalc(FightOutPokemon *, FightOutPokemon *, FightSide *, u16, u16, u16);
 FightSide * fightTargetGetPtrAsNowFightType(u8, FightOutPokemon *);
 u8 fightTrainerAiGetFightFloorNowTenkouDataId(FIGHT_TRAINER *, void *, u8);
 u16 fightTrainerAiGetWazaIryoku(FIGHT_TRAINER *, u16);
@@ -663,19 +662,19 @@ s32 fightTrainerAiWazaDamage149(FIGHT_TRAINER *arg0, FightOutPokemon *arg1, u16 
     return var_r31;
 }
 
-s32 fightTrainerAiWazaDamage148(FIGHT_TRAINER *arg0, FightOutPokemon *arg1, u16 arg2, FightOutPokemon *arg3) {
-    s32 var_r31;
-    u16 temp_r30;
-    u32 temp_r31;
+s32 fightTrainerAiWazaDamage148(FIGHT_TRAINER *trainer, FightOutPokemon *attacker, u16 moveId, FightOutPokemon *defender) {
+    s32 damage;
+    u32 power;
+    u16 moveType;
 
-    temp_r30 = ((u32 (*)(FIGHT_TRAINER *, u16)) fightTrainerAiGetWazaIryoku)(arg0, arg2);
-    temp_r31 = ((u32 (*)(FIGHT_TRAINER *, u16, FightOutPokemon *)) fightTrainerAiGetWazaZokuseiDataId)(arg0, arg2, arg1);
-    FightSide *target = fightTargetGetPtrAsNowFightType(2U, arg3);
-    var_r31 = fightSeqWazaDamageCalc(arg1, arg3, target, arg2, temp_r30, temp_r31);
-    if (fightTrainerAiIsFightOutPokemonJoutaiDataId(arg0, arg1, 0x32U) == 1) {
-        var_r31 = (s32) (var_r31 * 0xF) / 10;
+    power = fightTrainerAiGetWazaIryoku(trainer, moveId);
+    moveType = fightTrainerAiGetWazaZokuseiDataId(trainer, moveId, attacker);
+    FightSide *side = fightTargetGetPtrAsNowFightType(2U, defender);
+    damage = fightSeqWazaDamageCalc(attacker, defender, side, moveId, power, moveType);
+    if (fightTrainerAiIsFightOutPokemonJoutaiDataId(trainer, attacker, 0x32U) == 1) {
+        damage = (s32) (damage * 0xF) / 10;
     }
-    return var_r31;
+    return damage;
 }
 
 s32 fightTrainerAiWazaDamage147(FIGHT_TRAINER *arg0, FightOutPokemon *arg1, u16 arg2, FightOutPokemon *arg3) {
