@@ -1,6 +1,7 @@
 #include <game/pxdvs/app/effects/glowPrivate.hpp>
 #include <game/pxdvs/GSAPI/GSgfxM/vf.hpp>
 #include <libc/string.h>
+#include <dolphin/gx/GXVert.h>
 #include <dolphin/os/OSFastCast.h>
 void operator delete(void*);
 s32 glowEffect::texture_layer_id=-1;
@@ -144,480 +145,345 @@ void glowEffect::_render(GSgfxLayer *arg1, GSgfxLayerPass arg2) {
     }
 }
 
-void glowEffect::_renderOffset(GSgfxLayer *arg1) {
-    f32 weights[2];
-    weights[0]=0.24197073f;weights[1]=0.053990968f;
-    u8 alpha,diagonalAlpha;
-    u8 sp13;
-    u8 sp12;
-    u8 sp11;
-    u8 sp10;
-    f32 temp_f0;
-    f32 temp_f11;
-    f32 temp_f12;
-    f32 temp_f13;
-    f32 temp_f1;
-    f32 temp_f29;
-    f32 temp_f2;
-    f32 temp_f2_2;
-    f32 temp_f2_3;
-    f32 temp_f2_4;
-    f32 temp_f5;
-    f32 temp_f5_2;
-    f32 temp_f5_3;
-    f32 temp_f6;
-    s32 temp_r0;
-    s32 var_r11;
-    s32 var_r6;
-    s32 var_r7;
-    s32 var_r8_2;
-    s8 temp_r0_2;
-    u8 temp_r31;
-    u8 temp_r4;
-    u8 temp_r5;
-    u32 var_r10;
-    u8 var_r11_2;
-    u8 var_r30;
-    u8 var_r3;
-    u8 var_r8;
-    GSgfxLayer *temp_r3;
-    GSgfxLayer *temp_r6;
-    GSgfxLayer *temp_r7;
-
-    sp13 = radius;
-    temp_f1 = __OSu8tof32(&sp13);
-    temp_f29 = 0.25f * temp_f1;
-    arg1->unk199C = GSgfxVFBuildTemp(0,2,0,0,1,5,4,1,4);
-    arg1->unkDB8 = 1;
-    arg1->unk16BC = (s32) (arg1->unk16BC | 1);
-    arg1->unk16A8 = (s32) (arg1->unk16A8 | 4);
-    arg1->unk1774 = (s32) (arg1->unk1774 | 1);
-    arg1->unk1760 = (s32) (arg1->unk1760 | 4);
-    cunitChannelGen__10GSgfxLayerFUc15GSgfxCunitAlpha13GSgfxCunitSrc13GSgfxCunitSrcUlPP10GSgfxLight14GSgfxLightType16GSgfxDiffuseFunc(arg1,0,1,1,1,0,0,2,0);
-    var_r30 = 0;
-    arg1->unkC70 = 4;
-    arg1->unk16AC = (s32) (arg1->unk16AC | 1);
-    arg1->unk16A8 = (s32) (arg1->unk16A8 | 1);
-    arg1->unk1764 = (s32) (arg1->unk1764 | 1);
-    arg1->unk1760 = (s32) (arg1->unk1760 | 1);
-    arg1->unkEAC = 4;
-    arg1->unk16CC = (s32) (arg1->unk16CC | 1);
-    arg1->unk16A8 = (s32) (arg1->unk16A8 | 8);
-    arg1->unk1784 = (s32) (arg1->unk1784 | 1);
-    arg1->unk1760 = (s32) (arg1->unk1760 | 8);
-
-    while (var_r30 < 4U) {
-        temp_r31 = var_r30;
-        tgenFunc__10GSgfxLayerFUc13GSgfxTgenFunc12GSgfxTgenSrcP5GSmtxbP5GSmtx(arg1, var_r30, 1, temp_r31 + 4, 0, 0, 0);
-        var_r3 = 0;
-        if (((u8) subtract != 0) && (temp_r31 == 3)) {
-            var_r3 = 1;
-        }
-        var_r6 = 0;
-        if (var_r3 != 0) {
-            var_r6 = 3;
-        }
-        var_r8 = 0;
-        temp_r0 = 1 << temp_r31;
-        temp_r3 = (GSgfxLayer*)((u8*)arg1 + (var_r30 * 0x14));
-        temp_r3->unk1170 = 0;
-        temp_r4 = var_r30 == 3;
-        temp_r3->unk1174 = 0;
-        temp_r3->unk1178 = var_r6;
-        temp_r3->unk117C = temp_r4;
-        temp_r3->unk1180 = 0;
-        arg1->unk16DC = (s32) (arg1->unk16DC | temp_r0);
-        arg1->unk16A8 = (s32) (arg1->unk16A8 | 8);
-        arg1->unk1794 = (s32) (arg1->unk1794 | temp_r0);
-        arg1->unk1760 = (s32) (arg1->unk1760 | 8);
-        if (((u8) subtract != 0) && (var_r30 == 3)) {
-            var_r8 = 1;
-        }
-        var_r11 = 0;
-        if (var_r8 != 0) {
-            var_r11 = 3;
-        }
-        temp_r3->unk12B0 = 0;
-        temp_r6 = (GSgfxLayer*)((u8*)arg1 + (var_r30 * 0x10));
-        var_r8_2 = 0xF;
-        temp_r3->unk12B4 = 0;
-        temp_r3->unk12B8 = var_r11;
-        temp_r3->unk12BC = temp_r4;
-        temp_r3->unk12C0 = 0;
-        arg1->unk16E0 = (s32) (arg1->unk16E0 | temp_r0);
-        arg1->unk16A8 = (s32) (arg1->unk16A8 | 8);
-        arg1->unk1798 = (s32) (arg1->unk1798 | temp_r0);
-        arg1->unk1760 = (s32) (arg1->unk1760 | 8);
-        temp_r6->unkF70 = 8;
-        temp_r6->unkF74 = 0xF;
-        temp_r6->unkF78 = 0xF;
-        if (var_r30 != 0) {
-            var_r8_2 = 0;
-        }
-        temp_r6->unkF7C = var_r8_2;
-        var_r7 = 7;
-        arg1->unk16D4 = (s32) (arg1->unk16D4 | temp_r0);
-        arg1->unk16A8 = (s32) (arg1->unk16A8 | 8);
-        arg1->unk178C = (s32) (arg1->unk178C | temp_r0);
-        arg1->unk1760 = (s32) (arg1->unk1760 | 8);
-        temp_r6->unk1070 = 7;
-        temp_r6->unk1074 = 5;
-        temp_r6->unk1078 = 4;
-        if (var_r30 != 0) {
-            var_r7 = 0;
-        }
-        temp_r6->unk107C = var_r7;
-        temp_r7 = (GSgfxLayer*)((u8*)arg1 + (var_r30 * 0xC));
-        var_r30 += 1;
-        arg1->unk16D8 = (s32) (arg1->unk16D8 | temp_r0);
-        arg1->unk16A8 = (s32) (arg1->unk16A8 | 8);
-        arg1->unk1790 = (s32) (arg1->unk1790 | temp_r0);
-        arg1->unk1760 = (s32) (arg1->unk1760 | 8);
-        temp_r7->unkEB0 = (s32) temp_r31;
-        temp_r7->unkEB4 = 0;
-        temp_r7->unkEB8 = 4;
-        arg1->unk16D0 = (s32) (arg1->unk16D0 | temp_r0);
-        arg1->unk16A8 = (s32) (arg1->unk16A8 | 8);
-        arg1->unk1788 = (s32) (arg1->unk1788 | temp_r0);
-        arg1->unk1760 = (s32) (arg1->unk1760 | 8);
-
-    }
-    temp_r5 = count;
-    arg1->beginSurface((u16) (temp_r5 * 4 * (temp_r5 + 1)));
-    register f32 zero=0.0f,one=1.0f;
-    var_r10 = 0;
-while ((u8)var_r10 < (u8) count) {
-        temp_r0_2 = (u8)var_r10 + 1;
-        sp12 = temp_r0_2;
-        temp_f0 = 0.0015625f * (temp_f29 * __OSu8tof32(&sp12));
-        sp11 = temp_r0_2;
-        temp_f6 = 0.0020833334f * (temp_f29 * __OSu8tof32(&sp11));
-        alpha=glowAlpha(0.25f*(255.0f*(strength*weights[(u8)var_r10]))+0.5f);
-        temp_f13 = -temp_f0;
-        *(volatile s16 *)0xCC008000 = 0;
-        temp_f2 = -temp_f6;
-        *(volatile s16 *)0xCC008000 = 0;
-        temp_f11 = 1.0f - temp_f0;
-        *(volatile u8 *)0xCC008000 = 0xFF;
-        *(volatile u8 *)0xCC008000 = 0xFF;
-        *(volatile u8 *)0xCC008000 = 0xFF;
-        *(volatile u8 *)0xCC008000 = alpha;
-        *(volatile f32 *)0xCC008000 = temp_f13;
-        *(volatile f32 *)0xCC008000 = zero;
-        *(volatile f32 *)0xCC008000 = zero;
-        *(volatile f32 *)0xCC008000 = temp_f2;
-        *(volatile f32 *)0xCC008000 = temp_f0;
-        *(volatile f32 *)0xCC008000 = zero;
-        *(volatile f32 *)0xCC008000 = zero;
-        *(volatile f32 *)0xCC008000 = temp_f6;
-        *(volatile s16 *)0xCC008000 = 0x280;
-        *(volatile s16 *)0xCC008000 = 0;
-        *(volatile u8 *)0xCC008000 = 0xFF;
-        *(volatile u8 *)0xCC008000 = 0xFF;
-        *(volatile u8 *)0xCC008000 = 0xFF;
-        *(volatile u8 *)0xCC008000 = alpha;
-        *(volatile f32 *)0xCC008000 = temp_f11;
-        *(volatile f32 *)0xCC008000 = zero;
-        *(volatile f32 *)0xCC008000 = one;
-        *(volatile f32 *)0xCC008000 = temp_f2;
-        temp_f12 = 1.0f + temp_f0;
-        temp_f2_2 = 1.0f - temp_f6;
-        var_r11_2 = 0;
-        temp_f5 = 1.0f + temp_f6;
-        *(volatile f32 *)0xCC008000 = temp_f12;
-        *(volatile f32 *)0xCC008000 = zero;
-        *(volatile f32 *)0xCC008000 = one;
-        *(volatile f32 *)0xCC008000 = temp_f6;
-        *(volatile s16 *)0xCC008000 = 0x280;
-        *(volatile s16 *)0xCC008000 = 0x1E0;
-        *(volatile u8 *)0xCC008000 = 0xFF;
-        *(volatile u8 *)0xCC008000 = 0xFF;
-        *(volatile u8 *)0xCC008000 = 0xFF;
-        *(volatile u8 *)0xCC008000 = alpha;
-        *(volatile f32 *)0xCC008000 = temp_f11;
-        *(volatile f32 *)0xCC008000 = one;
-        *(volatile f32 *)0xCC008000 = one;
-        *(volatile f32 *)0xCC008000 = temp_f2_2;
-        *(volatile f32 *)0xCC008000 = temp_f12;
-        *(volatile f32 *)0xCC008000 = one;
-        *(volatile f32 *)0xCC008000 = one;
-        *(volatile f32 *)0xCC008000 = temp_f5;
-        *(volatile s16 *)0xCC008000 = 0;
-        *(volatile s16 *)0xCC008000 = 0x1E0;
-        *(volatile u8 *)0xCC008000 = 0xFF;
-        *(volatile u8 *)0xCC008000 = 0xFF;
-        *(volatile u8 *)0xCC008000 = 0xFF;
-        *(volatile u8 *)0xCC008000 = alpha;
-        *(volatile f32 *)0xCC008000 = temp_f13;
-        *(volatile f32 *)0xCC008000 = one;
-        *(volatile f32 *)0xCC008000 = zero;
-        *(volatile f32 *)0xCC008000 = temp_f2_2;
-        *(volatile f32 *)0xCC008000 = temp_f0;
-        *(volatile f32 *)0xCC008000 = one;
-        *(volatile f32 *)0xCC008000 = zero;
-        *(volatile f32 *)0xCC008000 = temp_f5;
-while (var_r11_2 < (u8) count) {
-            diagonalAlpha=glowAlpha(0.25f*(255.0f*((strength*weights[(u8)var_r10])*weights[var_r11_2]))+0.5f);
-            sp10 = var_r11_2 + 1;
-            *(volatile s16 *)0xCC008000 = 0;
-            *(volatile s16 *)0xCC008000 = 0;
-            *(volatile u8 *)0xCC008000 = 0xFF;
-            temp_f5_2 = 0.0020833334f * (temp_f29 * __OSu8tof32(&sp10));
-            *(volatile u8 *)0xCC008000 = 0xFF;
-            temp_f2_3 = -temp_f5_2;
-            *(volatile u8 *)0xCC008000 = 0xFF;
-            *(volatile u8 *)0xCC008000 = diagonalAlpha;
-            *(volatile f32 *)0xCC008000 = temp_f13;
-            *(volatile f32 *)0xCC008000 = temp_f2_3;
-            *(volatile f32 *)0xCC008000 = temp_f13;
-            *(volatile f32 *)0xCC008000 = temp_f5_2;
-            *(volatile f32 *)0xCC008000 = temp_f0;
-            *(volatile f32 *)0xCC008000 = temp_f2_3;
-            *(volatile f32 *)0xCC008000 = temp_f0;
-            *(volatile f32 *)0xCC008000 = temp_f5_2;
-            *(volatile s16 *)0xCC008000 = 0x280;
-            *(volatile s16 *)0xCC008000 = 0;
-            *(volatile u8 *)0xCC008000 = 0xFF;
-            *(volatile u8 *)0xCC008000 = 0xFF;
-            *(volatile u8 *)0xCC008000 = 0xFF;
-            *(volatile u8 *)0xCC008000 = diagonalAlpha;
-            *(volatile f32 *)0xCC008000 = temp_f11;
-            *(volatile f32 *)0xCC008000 = temp_f2_3;
-            *(volatile f32 *)0xCC008000 = temp_f11;
-            *(volatile f32 *)0xCC008000 = temp_f5_2;
-            *(volatile f32 *)0xCC008000 = temp_f12;
-            *(volatile f32 *)0xCC008000 = temp_f2_3;
-            *(volatile f32 *)0xCC008000 = temp_f12;
-            *(volatile f32 *)0xCC008000 = temp_f5_2;
-            *(volatile s16 *)0xCC008000 = 0x280;
-            *(volatile s16 *)0xCC008000 = 0x1E0;
-            *(volatile u8 *)0xCC008000 = 0xFF;
-            *(volatile u8 *)0xCC008000 = 0xFF;
-            temp_f2_4 = 1.0f - temp_f5_2;
-            temp_f5_3 = 1.0f + temp_f5_2;
-            var_r11_2 += 1;
-            *(volatile u8 *)0xCC008000 = 0xFF;
-            *(volatile u8 *)0xCC008000 = diagonalAlpha;
-            *(volatile f32 *)0xCC008000 = temp_f11;
-            *(volatile f32 *)0xCC008000 = temp_f2_4;
-            *(volatile f32 *)0xCC008000 = temp_f11;
-            *(volatile f32 *)0xCC008000 = temp_f5_3;
-            *(volatile f32 *)0xCC008000 = temp_f12;
-            *(volatile f32 *)0xCC008000 = temp_f2_4;
-            *(volatile f32 *)0xCC008000 = temp_f12;
-            *(volatile f32 *)0xCC008000 = temp_f5_3;
-            *(volatile s16 *)0xCC008000 = 0;
-            *(volatile s16 *)0xCC008000 = 0x1E0;
-            *(volatile u8 *)0xCC008000 = 0xFF;
-            *(volatile u8 *)0xCC008000 = 0xFF;
-            *(volatile u8 *)0xCC008000 = 0xFF;
-            *(volatile u8 *)0xCC008000 = diagonalAlpha;
-            *(volatile f32 *)0xCC008000 = temp_f13;
-            *(volatile f32 *)0xCC008000 = temp_f2_4;
-            *(volatile f32 *)0xCC008000 = temp_f13;
-            *(volatile f32 *)0xCC008000 = temp_f5_3;
-            *(volatile f32 *)0xCC008000 = temp_f0;
-            *(volatile f32 *)0xCC008000 = temp_f2_4;
-            *(volatile f32 *)0xCC008000 = temp_f0;
-            *(volatile f32 *)0xCC008000 = temp_f5_3;
-        }
-
-        var_r10 += 1;
-    }
-
-    arg1->endSurface();
+static inline void setupGlowLayer(GSgfxLayer* layer, u8 stages) {
+    layer->unk199C = GSgfxVFBuildTemp(0, 2, 0, 0, 1, 5, stages, 1, 4);
+    layer->unkDB8 = 1;
+    layer->unk16BC |= 1;
+    layer->unk16A8 |= 4;
+    layer->unk1774 |= 1;
+    layer->unk1760 |= 4;
+    cunitChannelGen__10GSgfxLayerFUc15GSgfxCunitAlpha13GSgfxCunitSrc13GSgfxCunitSrcUlPP10GSgfxLight14GSgfxLightType16GSgfxDiffuseFunc(layer, 0, 1, 1, 1, 0, 0, 2, 0);
+    layer->unkC70 = stages;
+    layer->unk16AC |= 1;
+    layer->unk16A8 |= 1;
+    layer->unk1764 |= 1;
+    layer->unk1760 |= 1;
+    layer->unkEAC = stages;
+    layer->unk16CC |= 1;
+    layer->unk16A8 |= 8;
+    layer->unk1784 |= 1;
+    layer->unk1760 |= 8;
 }
 
-void glowEffect::_renderScale(GSgfxLayer *arg1) {
+void glowEffect::_renderOffset(GSgfxLayer* layer) {
+    f32 weights[2];
+    weights[0] = 0.24197073f;
+    weights[1] = 0.053990968f;
+    u8 alpha, diagonalAlpha;
+    u8 radiusByte;
+    u8 xSample;
+    u8 ySample;
+    u8 diagonalSample;
+    f32 radiusValue;
+    f32 radiusStep;
+    f32 diagonalY;
+    f32 dy;
+    f32 dx;
+    s32 stageMask;
+    s32 alphaScale;
+    s32 colorScale;
+    GSgfxLayer* operations;
+    u8 lastStage;
+    u8 subtractColor;
+    u8 stage;
+    u8 subtractAlpha;
+    GSgfxLayer* inputs;
+    GSgfxLayer* order;
+    struct { s32 color, alpha; } previous;
+    s8 sample;
+    u32 texCoord;
+    u8 samples;
+    u32 outer;
+    u8 inner;
+    u8 stageIndex;
+
+    radiusByte = radius;
+    radiusValue = __OSu8tof32(&radiusByte);
+    radiusStep = 0.25f * radiusValue;
+    setupGlowLayer(layer, 4);
+
+    for (stageIndex = 0; stageIndex < 4U; ++stageIndex) {
+        texCoord = stageIndex;
+        tgenFunc__10GSgfxLayerFUc13GSgfxTgenFunc12GSgfxTgenSrcP5GSmtxbP5GSmtx(layer, stageIndex, 1, texCoord + 4, 0, 0, 0);
+        subtractColor = 0;
+        if (((u8)subtract != 0) && ((u8)stageIndex == 3)) {
+            subtractColor = 1;
+        }
+        colorScale = 0;
+        if (subtractColor != 0) {
+            colorScale = 3;
+        }
+        stage = (u8)stageIndex;
+        stageMask = 1 << texCoord;
+        operations = (GSgfxLayer*)((u8*)layer + (stage * 0x14));
+        operations->unk1170 = 0;
+        lastStage = stage == 3;
+        operations->unk1174 = 0;
+        operations->unk1178 = colorScale;
+        operations->unk117C = lastStage;
+        operations->unk1180 = 0;
+        layer->unk16DC |= stageMask;
+        layer->unk16A8 |= 8;
+        layer->unk1794 |= stageMask;
+        layer->unk1760 |= 8;
+        subtractAlpha = 0;
+        if (((u8)subtract != 0) && (stage == 3)) {
+            subtractAlpha = 1;
+        }
+        alphaScale = 0;
+        if (subtractAlpha != 0) {
+            alphaScale = 3;
+        }
+        operations->unk12B0 = 0;
+        inputs = (GSgfxLayer*)((u8*)layer + (stage * 0x10));
+        operations->unk12B4 = 0;
+        operations->unk12B8 = alphaScale;
+        operations->unk12BC = lastStage;
+        operations->unk12C0 = 0;
+        layer->unk16E0 |= stageMask;
+        layer->unk16A8 |= 8;
+        layer->unk1798 |= stageMask;
+        layer->unk1760 |= 8;
+        inputs->unkF70 = 8;
+        inputs->unkF74 = 0xF;
+        inputs->unkF78 = 0xF;
+        previous.color = 0xF;
+        if (stageIndex != 0) {
+            previous.color = 0;
+        }
+        inputs->unkF7C = previous.color;
+        layer->unk16D4 |= stageMask;
+        layer->unk16A8 |= 8;
+        layer->unk178C |= stageMask;
+        layer->unk1760 |= 8;
+        inputs->unk1070 = 7;
+        inputs->unk1074 = 5;
+        inputs->unk1078 = 4;
+        previous.alpha = 7;
+        if (stageIndex != 0) {
+            previous.alpha = 0;
+        }
+        inputs->unk107C = previous.alpha;
+        layer->unk16D8 |= stageMask;
+        layer->unk16A8 |= 8;
+        layer->unk1790 |= stageMask;
+        layer->unk1760 |= 8;
+        order = (GSgfxLayer*)((u8*)layer + (stage * 0xC));
+        order->unkEB0 = (s32)texCoord;
+        order->unkEB4 = 0;
+        order->unkEB8 = 4;
+        layer->unk16D0 |= stageMask;
+        layer->unk16A8 |= 8;
+        layer->unk1788 |= stageMask;
+        layer->unk1760 |= 8;
+    }
+
+    samples = count;
+    s32 vertices = samples * 4;
+    layer->beginSurface((u16)(vertices * (samples + 1)));
+    register f32 zero = 0.0f, one = 1.0f;
+    for (outer = 0; (u8)outer < count; ++outer) {
+        sample = (u8)outer + 1;
+        xSample = sample;
+        dx = 0.0015625f * (radiusStep * __OSu8tof32(&xSample));
+        ySample = sample;
+        dy = 0.0020833334f * (radiusStep * __OSu8tof32(&ySample));
+        alpha = glowAlpha(0.25f * (255.0f * (strength * weights[(u8)outer])) + 0.5f);
+        GXPosition2s16(0, 0);
+        GXColor4u8(0xFF, 0xFF, 0xFF, alpha);
+        GXTexCoord2f32(-dx, zero);
+        GXTexCoord2f32(zero, -dy);
+        GXTexCoord2f32(dx, zero);
+        GXTexCoord2f32(zero, dy);
+        GXPosition2s16(0x280, 0);
+        GXColor4u8(0xFF, 0xFF, 0xFF, alpha);
+        GXTexCoord2f32(1.0f - dx, zero);
+        GXTexCoord2f32(one, -dy);
+        GXTexCoord2f32(1.0f + dx, zero);
+        GXTexCoord2f32(one, dy);
+        GXPosition2s16(0x280, 0x1E0);
+        GXColor4u8(0xFF, 0xFF, 0xFF, alpha);
+        GXTexCoord2f32(1.0f - dx, one);
+        GXTexCoord2f32(one, 1.0f - dy);
+        GXTexCoord2f32(1.0f + dx, one);
+        GXTexCoord2f32(one, 1.0f + dy);
+        GXPosition2s16(0, 0x1E0);
+        GXColor4u8(0xFF, 0xFF, 0xFF, alpha);
+        GXTexCoord2f32(-dx, one);
+        GXTexCoord2f32(zero, 1.0f - dy);
+        GXTexCoord2f32(dx, one);
+        GXTexCoord2f32(zero, 1.0f + dy);
+
+        for (inner = 0; inner < count; ++inner) {
+            diagonalAlpha = glowAlpha(0.25f * (255.0f * ((strength * weights[(u8)outer]) * weights[inner])) + 0.5f);
+            diagonalSample = inner + 1;
+            diagonalY = 0.0020833334f * (radiusStep * __OSu8tof32(&diagonalSample));
+            GXPosition2s16(0, 0);
+            GXColor4u8(0xFF, 0xFF, 0xFF, diagonalAlpha);
+            GXTexCoord2f32(-dx, -diagonalY);
+            GXTexCoord2f32(-dx, diagonalY);
+            GXTexCoord2f32(dx, -diagonalY);
+            GXTexCoord2f32(dx, diagonalY);
+            GXPosition2s16(0x280, 0);
+            GXColor4u8(0xFF, 0xFF, 0xFF, diagonalAlpha);
+            GXTexCoord2f32(1.0f - dx, -diagonalY);
+            GXTexCoord2f32(1.0f - dx, diagonalY);
+            GXTexCoord2f32(1.0f + dx, -diagonalY);
+            GXTexCoord2f32(1.0f + dx, diagonalY);
+            GXPosition2s16(0x280, 0x1E0);
+            GXColor4u8(0xFF, 0xFF, 0xFF, diagonalAlpha);
+            GXTexCoord2f32(1.0f - dx, 1.0f - diagonalY);
+            GXTexCoord2f32(1.0f - dx, 1.0f + diagonalY);
+            GXTexCoord2f32(1.0f + dx, 1.0f - diagonalY);
+            GXTexCoord2f32(1.0f + dx, 1.0f + diagonalY);
+            GXPosition2s16(0, 0x1E0);
+            GXColor4u8(0xFF, 0xFF, 0xFF, diagonalAlpha);
+            GXTexCoord2f32(-dx, 1.0f - diagonalY);
+            GXTexCoord2f32(-dx, 1.0f + diagonalY);
+            GXTexCoord2f32(dx, 1.0f - diagonalY);
+            GXTexCoord2f32(dx, 1.0f + diagonalY);
+        }
+    }
+
+    layer->endSurface();
+}
+
+void glowEffect::_renderScale(GSgfxLayer* layer) {
     f32 weights[4];
     u8 alpha;
-    u8 sp12;
-    u8 sp11;
-    u8 sp10;
-    f32 temp_f10;
-    f32 temp_f1;
-    f32 temp_f2;
-    f32 temp_f2_2;
-    f32 temp_f31;
-    f32 temp_f3;
-    f32 temp_f5;
-    f32 temp_f8;
-    f32 temp_f9;
-    f32 temp_f9_2;
-    s32 temp_r0;
-    s32 var_r11;
-    s32 var_r6;
-    s32 var_r7;
-    s32 var_r8_2;
-    s8 temp_r0_2;
-    u8 temp_r31;
-    u8 temp_r4;
-    u8 var_r30;
-    u8 var_r3;
-    u8 var_r8;
-    u8 var_r9;
-    GSgfxLayer *temp_r3;
-    GSgfxLayer *temp_r6;
-    GSgfxLayer *temp_r7;
+    u8 radiusByte;
+    u8 xSample;
+    u8 ySample;
+    f32 radiusValue;
+    f32 radiusStep;
+    f32 dy;
+    f32 dx;
+    s32 stageMask;
+    s32 alphaScale;
+    s32 colorScale;
+    GSgfxLayer* operations;
+    u8 lastStage;
+    u8 subtractColor;
+    u8 stage;
+    u8 subtractAlpha;
+    GSgfxLayer* inputs;
+    GSgfxLayer* order;
+    struct { s32 color, alpha; } previous;
+    s8 sample;
+    u32 texCoord;
+    u8 stageIndex;
+    u32 index;
 
-    weights[0]=0.17603268f;weights[1]=0.12098537f;weights[2]=0.0647588f;weights[3]=0.026995484f;
-    sp12 = radius;
-    temp_f1 = __OSu8tof32(&sp12);
-    temp_f31 = 0.25f * temp_f1;
-    arg1->unk199C = GSgfxVFBuildTemp(0,2,0,0,1,5,2,1,4);
-    arg1->unkDB8 = 1;
-    arg1->unk16BC = (s32) (arg1->unk16BC | 1);
-    arg1->unk16A8 = (s32) (arg1->unk16A8 | 4);
-    arg1->unk1774 = (s32) (arg1->unk1774 | 1);
-    arg1->unk1760 = (s32) (arg1->unk1760 | 4);
-    cunitChannelGen__10GSgfxLayerFUc15GSgfxCunitAlpha13GSgfxCunitSrc13GSgfxCunitSrcUlPP10GSgfxLight14GSgfxLightType16GSgfxDiffuseFunc(arg1,0,1,1,1,0,0,2,0);
-    var_r30 = 0;
-    arg1->unkC70 = 2;
-    arg1->unk16AC = (s32) (arg1->unk16AC | 1);
-    arg1->unk16A8 = (s32) (arg1->unk16A8 | 1);
-    arg1->unk1764 = (s32) (arg1->unk1764 | 1);
-    arg1->unk1760 = (s32) (arg1->unk1760 | 1);
-    arg1->unkEAC = 2;
-    arg1->unk16CC = (s32) (arg1->unk16CC | 1);
-    arg1->unk16A8 = (s32) (arg1->unk16A8 | 8);
-    arg1->unk1784 = (s32) (arg1->unk1784 | 1);
-    arg1->unk1760 = (s32) (arg1->unk1760 | 8);
+    weights[0] = 0.17603268f;
+    weights[1] = 0.12098537f;
+    weights[2] = 0.0647588f;
+    weights[3] = 0.026995484f;
+    radiusByte = radius;
+    radiusValue = __OSu8tof32(&radiusByte);
+    radiusStep = 0.25f * radiusValue;
+    setupGlowLayer(layer, 2);
 
-    while (var_r30 < 2U) {
-        temp_r31 = var_r30;
-        tgenFunc__10GSgfxLayerFUc13GSgfxTgenFunc12GSgfxTgenSrcP5GSmtxbP5GSmtx(arg1, var_r30, 1, temp_r31 + 4, 0, 0, 0);
-        var_r3 = 0;
-        if (((u8) subtract != 0) && (temp_r31 == 1)) {
-            var_r3 = 1;
+    for (stageIndex = 0; stageIndex < 2U; ++stageIndex) {
+        texCoord = stageIndex;
+        tgenFunc__10GSgfxLayerFUc13GSgfxTgenFunc12GSgfxTgenSrcP5GSmtxbP5GSmtx(layer, stageIndex, 1, texCoord + 4, 0, 0, 0);
+        subtractColor = 0;
+        if (((u8)subtract != 0) && ((u8)stageIndex == 1)) {
+            subtractColor = 1;
         }
-        var_r6 = 0;
-        if (var_r3 != 0) {
-            var_r6 = 3;
+        colorScale = 0;
+        if (subtractColor != 0) {
+            colorScale = 3;
         }
-        var_r8 = 0;
-        temp_r0 = 1 << temp_r31;
-        temp_r3 = (GSgfxLayer*)((u8*)arg1 + (var_r30 * 0x14));
-        temp_r3->unk1170 = 0;
-        temp_r4 = var_r30 == 1;
-        temp_r3->unk1174 = 0;
-        temp_r3->unk1178 = var_r6;
-        temp_r3->unk117C = temp_r4;
-        temp_r3->unk1180 = 0;
-        arg1->unk16DC = (s32) (arg1->unk16DC | temp_r0);
-        arg1->unk16A8 = (s32) (arg1->unk16A8 | 8);
-        arg1->unk1794 = (s32) (arg1->unk1794 | temp_r0);
-        arg1->unk1760 = (s32) (arg1->unk1760 | 8);
-        if (((u8) subtract != 0) && (var_r30 == 1)) {
-            var_r8 = 1;
+        stage = (u8)stageIndex;
+        stageMask = 1 << texCoord;
+        operations = (GSgfxLayer*)((u8*)layer + (stage * 0x14));
+        operations->unk1170 = 0;
+        lastStage = stage == 1;
+        operations->unk1174 = 0;
+        operations->unk1178 = colorScale;
+        operations->unk117C = lastStage;
+        operations->unk1180 = 0;
+        layer->unk16DC |= stageMask;
+        layer->unk16A8 |= 8;
+        layer->unk1794 |= stageMask;
+        layer->unk1760 |= 8;
+        subtractAlpha = 0;
+        if (((u8)subtract != 0) && (stage == 1)) {
+            subtractAlpha = 1;
         }
-        var_r11 = 0;
-        if (var_r8 != 0) {
-            var_r11 = 3;
+        alphaScale = 0;
+        if (subtractAlpha != 0) {
+            alphaScale = 3;
         }
-        temp_r3->unk12B0 = 0;
-        temp_r6 = (GSgfxLayer*)((u8*)arg1 + (var_r30 * 0x10));
-        var_r8_2 = 0xF;
-        temp_r3->unk12B4 = 0;
-        temp_r3->unk12B8 = var_r11;
-        temp_r3->unk12BC = temp_r4;
-        temp_r3->unk12C0 = 0;
-        arg1->unk16E0 = (s32) (arg1->unk16E0 | temp_r0);
-        arg1->unk16A8 = (s32) (arg1->unk16A8 | 8);
-        arg1->unk1798 = (s32) (arg1->unk1798 | temp_r0);
-        arg1->unk1760 = (s32) (arg1->unk1760 | 8);
-        temp_r6->unkF70 = 8;
-        temp_r6->unkF74 = 0xF;
-        temp_r6->unkF78 = 0xF;
-        if (var_r30 != 0) {
-            var_r8_2 = 0;
+        operations->unk12B0 = 0;
+        inputs = (GSgfxLayer*)((u8*)layer + (stage * 0x10));
+        operations->unk12B4 = 0;
+        operations->unk12B8 = alphaScale;
+        operations->unk12BC = lastStage;
+        operations->unk12C0 = 0;
+        layer->unk16E0 |= stageMask;
+        layer->unk16A8 |= 8;
+        layer->unk1798 |= stageMask;
+        layer->unk1760 |= 8;
+        inputs->unkF70 = 8;
+        inputs->unkF74 = 0xF;
+        inputs->unkF78 = 0xF;
+        previous.color = 0xF;
+        if (stageIndex != 0) {
+            previous.color = 0;
         }
-        temp_r6->unkF7C = var_r8_2;
-        var_r7 = 7;
-        arg1->unk16D4 = (s32) (arg1->unk16D4 | temp_r0);
-        arg1->unk16A8 = (s32) (arg1->unk16A8 | 8);
-        arg1->unk178C = (s32) (arg1->unk178C | temp_r0);
-        arg1->unk1760 = (s32) (arg1->unk1760 | 8);
-        temp_r6->unk1070 = 7;
-        temp_r6->unk1074 = 5;
-        temp_r6->unk1078 = 4;
-        if (var_r30 != 0) {
-            var_r7 = 0;
+        inputs->unkF7C = previous.color;
+        layer->unk16D4 |= stageMask;
+        layer->unk16A8 |= 8;
+        layer->unk178C |= stageMask;
+        layer->unk1760 |= 8;
+        inputs->unk1070 = 7;
+        inputs->unk1074 = 5;
+        inputs->unk1078 = 4;
+        previous.alpha = 7;
+        if (stageIndex != 0) {
+            previous.alpha = 0;
         }
-        temp_r6->unk107C = var_r7;
-        temp_r7 = (GSgfxLayer*)((u8*)arg1 + (var_r30 * 0xC));
-        var_r30 += 1;
-        arg1->unk16D8 = (s32) (arg1->unk16D8 | temp_r0);
-        arg1->unk16A8 = (s32) (arg1->unk16A8 | 8);
-        arg1->unk1790 = (s32) (arg1->unk1790 | temp_r0);
-        arg1->unk1760 = (s32) (arg1->unk1760 | 8);
-        temp_r7->unkEB0 = (s32) temp_r31;
-        temp_r7->unkEB4 = 0;
-        temp_r7->unkEB8 = 4;
-        arg1->unk16D0 = (s32) (arg1->unk16D0 | temp_r0);
-        arg1->unk16A8 = (s32) (arg1->unk16A8 | 8);
-        arg1->unk1788 = (s32) (arg1->unk1788 | temp_r0);
-        arg1->unk1760 = (s32) (arg1->unk1760 | 8);
-
+        inputs->unk107C = previous.alpha;
+        layer->unk16D8 |= stageMask;
+        layer->unk16A8 |= 8;
+        layer->unk1790 |= stageMask;
+        layer->unk1760 |= 8;
+        order = (GSgfxLayer*)((u8*)layer + (stage * 0xC));
+        order->unkEB0 = (s32)texCoord;
+        order->unkEB4 = 0;
+        order->unkEB8 = 4;
+        layer->unk16D0 |= stageMask;
+        layer->unk16A8 |= 8;
+        layer->unk1788 |= stageMask;
+        layer->unk1760 |= 8;
     }
-    arg1->beginSurface((count * 8) & 0xFFF8);
-    var_r9 = 0;
-loop_19:
-    if ((s32) var_r9 < (s32) (count * 2)) {
-        temp_r0_2 = var_r9 + 1;
-        sp11 = temp_r0_2;
-        temp_f10 = 0.0015625f * (temp_f31 * __OSu8tof32(&sp11));
-        sp10 = temp_r0_2;
-        temp_f9 = 0.0020833334f * (temp_f31 * __OSu8tof32(&sp10));
-        alpha=glowAlpha(255.0f*(strength*weights[var_r9])+0.5f);
-        temp_f8 = -temp_f10;
-        *(volatile s16 *)0xCC008000 = 0;
-        temp_f2 = -temp_f9;
-        *(volatile s16 *)0xCC008000 = 0;
-        temp_f3 = 1.0f + temp_f10;
-        *(volatile u8 *)0xCC008000 = 0xFF;
-        temp_f5 = 1.0f - temp_f10;
-        *(volatile u8 *)0xCC008000 = 0xFF;
-        *(volatile u8 *)0xCC008000 = 0xFF;
-        *(volatile u8 *)0xCC008000 = alpha;
-        *(volatile f32 *)0xCC008000 = temp_f8;
-        *(volatile f32 *)0xCC008000 = temp_f2;
-        *(volatile f32 *)0xCC008000 = temp_f10;
-        *(volatile f32 *)0xCC008000 = temp_f9;
-        *(volatile s16 *)0xCC008000 = 0x280;
-        *(volatile s16 *)0xCC008000 = 0;
-        *(volatile u8 *)0xCC008000 = 0xFF;
-        *(volatile u8 *)0xCC008000 = 0xFF;
-        *(volatile u8 *)0xCC008000 = 0xFF;
-        *(volatile u8 *)0xCC008000 = alpha;
-        *(volatile f32 *)0xCC008000 = temp_f3;
-        *(volatile f32 *)0xCC008000 = temp_f2;
-        *(volatile f32 *)0xCC008000 = temp_f5;
-        *(volatile f32 *)0xCC008000 = temp_f9;
-        *(volatile s16 *)0xCC008000 = 0x280;
-        *(volatile s16 *)0xCC008000 = 0x1E0;
-        *(volatile u8 *)0xCC008000 = 0xFF;
-        *(volatile u8 *)0xCC008000 = 0xFF;
-        *(volatile u8 *)0xCC008000 = 0xFF;
-        *(volatile u8 *)0xCC008000 = alpha;
-        temp_f2_2 = 1.0f + temp_f9;
-        temp_f9_2 = 1.0f - temp_f9;
-        var_r9 += 1;
-        *(volatile f32 *)0xCC008000 = temp_f3;
-        *(volatile f32 *)0xCC008000 = temp_f2_2;
-        *(volatile f32 *)0xCC008000 = temp_f5;
-        *(volatile f32 *)0xCC008000 = temp_f9_2;
-        *(volatile s16 *)0xCC008000 = 0;
-        *(volatile s16 *)0xCC008000 = 0x1E0;
-        *(volatile u8 *)0xCC008000 = 0xFF;
-        *(volatile u8 *)0xCC008000 = 0xFF;
-        *(volatile u8 *)0xCC008000 = 0xFF;
-        *(volatile u8 *)0xCC008000 = alpha;
-        *(volatile f32 *)0xCC008000 = temp_f8;
-        *(volatile f32 *)0xCC008000 = temp_f2_2;
-        *(volatile f32 *)0xCC008000 = temp_f10;
-        *(volatile f32 *)0xCC008000 = temp_f9_2;
-        goto loop_19;
+
+    layer->beginSurface((count * 8) & 0xFFF8);
+    for (index = 0; (u8)index < count * 2; ++index) {
+        sample = (u8)index + 1;
+        xSample = sample;
+        dx = 0.0015625f * (radiusStep * __OSu8tof32(&xSample));
+        ySample = sample;
+        dy = 0.0020833334f * (radiusStep * __OSu8tof32(&ySample));
+        alpha = glowAlpha(255.0f * (strength * weights[(u8)index]) + 0.5f);
+        GXPosition2s16(0, 0);
+        GXColor4u8(0xFF, 0xFF, 0xFF, alpha);
+        GXTexCoord2f32(-dx, -dy);
+        GXTexCoord2f32(dx, dy);
+        GXPosition2s16(0x280, 0);
+        GXColor4u8(0xFF, 0xFF, 0xFF, alpha);
+        GXTexCoord2f32(1.0f + dx, -dy);
+        GXTexCoord2f32(1.0f - dx, dy);
+        GXPosition2s16(0x280, 0x1E0);
+        GXColor4u8(0xFF, 0xFF, 0xFF, alpha);
+        GXTexCoord2f32(1.0f + dx, 1.0f + dy);
+        GXTexCoord2f32(1.0f - dx, 1.0f - dy);
+        GXPosition2s16(0, 0x1E0);
+        GXColor4u8(0xFF, 0xFF, 0xFF, alpha);
+        GXTexCoord2f32(-dx, 1.0f + dy);
+        GXTexCoord2f32(dx, 1.0f - dy);
     }
-    arg1->endSurface();
+    layer->endSurface();
 }
 
