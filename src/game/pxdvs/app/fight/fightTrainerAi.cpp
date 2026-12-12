@@ -3156,12 +3156,17 @@ block_31:
 s16 fightAi_ThreatEnemyValue(FIGHT_TRAINER *trainer,FightOutPokemon *attacker,FightOutPokemon *defender,s16 weather,u16 mode,s8 canHit,s8 canKnockout) {
     FightPokemon *allyParty[24],*enemyParty[24];
     FightOutPokemon *allies[8],*enemies[8];
-    u16 move;
+    u8 i;
+    u8 highestLevel;
+    u8 trainers, entries, outCount;
+    void *side;
     s16 value=0;
-    u8 highestLevel=0;
-    u8 trainers=fightFloor_GetFightTypeTrainerNum(0);
-    u8 entries=fightFloor_GetFightTypeEntryPokemonNum(0);
-    u8 outCount=fightFloor_GetFightTypeFightoutPokemonNum(0);
+    u16 move;
+
+    highestLevel=0;
+    trainers=fightFloor_GetFightTypeTrainerNum(0);
+    entries=fightFloor_GetFightTypeEntryPokemonNum(0);
+    outCount=fightFloor_GetFightTypeFightoutPokemonNum(0);
     if(!attacker)return 0;
     if(!defender)return 0;
     FightPokemon *attackFight=fightOutPokemon_GetFightPokemonPtr(attacker);
@@ -3171,7 +3176,7 @@ s16 fightAi_ThreatEnemyValue(FIGHT_TRAINER *trainer,FightOutPokemon *attacker,Fi
     fightFloorGetFightPokemonPtrToFightTrainerPtr(0,attackFight);
     FIGHT_TRAINER *enemyTrainer=fightFloorGetFightPokemonPtrToFightTrainerPtr(0,defendFight);
     u8 level=pokemon_GetLevel(defendPokemon);
-    void *side=fightTargetGetPtrAsNowFightType(2,trainer);
+    side=fightTargetGetPtrAsNowFightType(2,trainer);
     u16 attackSpeed=pokemon_GetNimbleness(attackPokemon);
     u16 defendSpeed=pokemon_GetNimbleness(defendPokemon);
     u16 allyCount=fightFloorGetFightTrainerFightOutPokemonPtrAry(0,trainer,allies,1,1);
@@ -3179,7 +3184,7 @@ s16 fightAi_ThreatEnemyValue(FIGHT_TRAINER *trainer,FightOutPokemon *attacker,Fi
     fightFloorGetFightTrainerFightPokemonPtrAry(0,trainer,allyParty,1,1);
     fightFloorGetFightTrainerFightPokemonPtrAry(0,trainer,enemyParty,0,1);
     u16 hp=fightTrainerAiGetFightOutPokemonNowHp(trainer,defender);
-    for(u8 i=0;i<4;i++){
+    for(i=0;i<4;i++){
         move=pokemon_GetPokemonWazaDataId(attackPokemon,i);
         if(move!=0x176&&move!=0&&move!=0x163){
             u8 hit=fightTrainerAiWazaDoWazaHitFunc(trainer,attacker,move,defender);
@@ -3191,28 +3196,28 @@ s16 fightAi_ThreatEnemyValue(FIGHT_TRAINER *trainer,FightOutPokemon *attacker,Fi
         }
     }
     if(weather==-1)weather=fightFloorGetNowTenkouDataId(0,0);
-    for(u8 i=0;i<allyCount;i++){
+    for(i=0;i<allyCount;i++){
         if(highestLevel<pokemon_GetLevel(fightOutPokemonGetPokemonPtr(allies[i])))highestLevel=pokemon_GetLevel(fightOutPokemonGetPokemonPtr(allies[i]));
     }
     fightSideGetHikaeFightPokemonNum(side,trainers,entries,outCount);
-    for(u8 i=0;i<8;i++){
+    for(i=0;i<8;i++){
         u32 flag=fightAi_GetEnemyWazaAndFlag(trainer,defendFight,&move,i);
         if(move&&fightAi_AppointWazaKoukaFlag(attacker,defender,fightAi_GetWazaZokuseiData_ThinkWeatherBall(move,(u16)weather))==0x41){
             if((u8)flag==2)value=fightTrainerAiAddValueByAddsubDataId(value,trainer,0x288);
             if((u8)flag==1)value=fightTrainerAiAddValueByAddsubDataId(value,trainer,0x289);
         }
     }
-    for(u8 i=0;i<4;i++){
+    for(i=0;i<4;i++){
         move=pokemon_GetPokemonWazaDataId(attackPokemon,i);
         if(move&&fightAi_AppointWazaKoukaFlag(attacker,defender,fightAi_GetWazaZokuseiData_ThinkWeatherBall(move,(u16)weather))==0x41)value=fightTrainerAiAddValueByAddsubDataId(value,trainer,0x28A);
     }
     value+=(s16)((level-highestLevel)*fightTrainerAiValueAddsubDB_GetValue(0x28B));
-    for(u8 i=3;i<12;i++){
+    for(i=3;i<12;i++){
         fightAi_GetEnemyWazaAndFlag(trainer,defendFight,&move,i);
         if(move==0x78||move==0x99)value=fightTrainerAiAddValueByAddsubDataId(value,trainer,0x28C);
         if(move==0x59)value=fightTrainerAiAddValueByAddsubDataId(value,trainer,0x28E);
     }
-    for(u8 i=0;i<12;i++){
+    for(i=0;i<12;i++){
         u32 flag=fightAi_GetEnemyWazaAndFlag(trainer,defendFight,&move,i);
         if(fightAi_DamageKizetsuFlag(allies,fightTrainerAiWazaDoWazaDamageFunc(trainer,defender,move,attacker,0))==1){
             if((u8)flag==2)value=fightTrainerAiAddValueByAddsubDataId(value,trainer,0x28F);
