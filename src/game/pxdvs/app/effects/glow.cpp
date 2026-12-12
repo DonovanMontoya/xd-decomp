@@ -157,6 +157,82 @@ static inline void setupGlowLayer(GSgfxLayer* layer, u8 stages) {
     layer->savedDirty |= 8;
 }
 
+static inline s32 glowStageScale(u8 subtract, u8 stage, u8 lastIndex) {
+    u8 halve = 0;
+    if (subtract != 0 && stage == lastIndex) {
+        halve = 1;
+    }
+    s32 scale = GX_CS_SCALE_1;
+    if (halve != 0) {
+        scale = GX_CS_DIVIDE_2;
+    }
+    return scale;
+}
+
+static inline void setGlowAlphaOperation(GSgfxLayer* layer, u8* operations, s32 alphaScale,
+                                         u8 lastStage, s32 stageMask) {
+    GlowOperation* alphaOperations =
+        reinterpret_cast<GlowOperation*>(operations + offsetof(GSgfxLayer, alphaOperations));
+    alphaOperations->op = GX_TEV_ADD;
+    alphaOperations->bias = GX_TB_ZERO;
+    alphaOperations->scale = alphaScale;
+    alphaOperations->clamp = lastStage;
+    alphaOperations->output = GX_TEVPREV;
+    layer->alphaOperationDirty |= stageMask;
+    layer->dirty |= 8;
+    layer->savedAlphaOperationDirty |= stageMask;
+    layer->savedDirty |= 8;
+}
+
+static inline s32 setGlowColorOperation(GSgfxLayer* layer, u8* operations, s32 colorScale,
+                                         u8 lastStage, u32 texCoord) {
+    GlowOperation* colorOperations =
+        reinterpret_cast<GlowOperation*>(operations + offsetof(GSgfxLayer, colorOperations));
+    colorOperations->op = GX_TEV_ADD;
+    colorOperations->bias = GX_TB_ZERO;
+    colorOperations->scale = colorScale;
+    colorOperations->clamp = lastStage;
+    colorOperations->output = GX_TEVPREV;
+    s32 stageMask = 1 << texCoord;
+    layer->colorOperationDirty |= stageMask;
+    layer->dirty |= 8;
+    layer->savedColorOperationDirty |= stageMask;
+    layer->savedDirty |= 8;
+    return stageMask;
+}
+
+static inline void setGlowStageInputs(GSgfxLayer* layer, u8* inputs, u8 stageIndex, s32 stageMask) {
+    s32* colorArguments = reinterpret_cast<s32*>(inputs + offsetof(GSgfxLayer, colorArguments));
+    colorArguments[0] = GX_CC_TEXC;
+    colorArguments[1] = GX_CC_ZERO;
+    colorArguments[2] = GX_CC_ZERO;
+    colorArguments[3] = stageIndex != 0 ? GX_CC_CPREV : GX_CC_ZERO;
+    layer->colorArgumentDirty |= stageMask;
+    layer->dirty |= 8;
+    layer->savedColorArgumentDirty |= stageMask;
+    layer->savedDirty |= 8;
+
+    s32* alphaArguments = reinterpret_cast<s32*>(inputs + offsetof(GSgfxLayer, alphaArguments));
+    alphaArguments[0] = GX_CA_ZERO;
+    alphaArguments[1] = GX_CA_RASA;
+    alphaArguments[2] = GX_CA_TEXA;
+    alphaArguments[3] = stageIndex != 0 ? GX_CA_APREV : GX_CA_ZERO;
+    layer->alphaArgumentDirty |= stageMask;
+    layer->dirty |= 8;
+    layer->savedAlphaArgumentDirty |= stageMask;
+    layer->savedDirty |= 8;
+}
+
+static inline void setGlowStageOrder(GSgfxLayer* layer, u8 stage, u32 texCoord, s32 stageMask) {
+    layer->orders[stage].texCoord = (s32)texCoord;
+    layer->orders[stage].texture = GX_TEXMAP0;
+    layer->orders[stage].channel = GX_COLOR0A0;
+    layer->orderDirty |= stageMask;
+    layer->dirty |= 8;
+    layer->savedOrderDirty |= stageMask;
+    layer->savedDirty |= 8;
+}
+
 void glowEffect::_renderOffset(GSgfxLayer* layer) {
     f32 weights[2];
     weights[0] = 0.24197073f;
@@ -176,9 +252,7 @@ void glowEffect::_renderOffset(GSgfxLayer* layer) {
     s32 colorScale;
     u8* operations;
     u8 lastStage;
-    u8 subtractColor;
     u8 stage;
-    u8 subtractAlpha;
     u8* inputs;
     s8 sample;
     u32 texCoord;
@@ -196,75 +270,17 @@ void glowEffect::_renderOffset(GSgfxLayer* layer) {
         texCoord = stageIndex;
         layer->tgenFunc(stageIndex, GlowMatrix2x4, static_cast<GSgfxTgenSrc>(texCoord + GlowTexCoord0),
                         0, false, 0);
-        subtractColor = 0;
-        if (((u8)subtract != 0) && ((u8)stageIndex == 3)) {
-            subtractColor = 1;
-        }
-        colorScale = GX_CS_SCALE_1;
-        if (subtractColor != 0) {
-            colorScale = GX_CS_DIVIDE_2;
-        }
+        colorScale = glowStageScale(subtract, stageIndex, 3);
         stage = (u8)stageIndex;
         // MWCC shares the stage stride across the color and alpha tables.
         operations = reinterpret_cast<u8*>(layer) + stage * sizeof(layer->colorOperations[0]);
-        GlowOperation* colorOperations =
-            reinterpret_cast<GlowOperation*>(operations + offsetof(GSgfxLayer, colorOperations));
-        colorOperations->op = GX_TEV_ADD;
         lastStage = stage == 3;
-        colorOperations->bias = GX_TB_ZERO;
-        colorOperations->scale = colorScale;
-        colorOperations->clamp = lastStage;
-        colorOperations->output = GX_TEVPREV;
-        stageMask = 1 << texCoord;
-        layer->colorOperationDirty |= stageMask;
-        layer->dirty |= 8;
-        layer->savedColorOperationDirty |= stageMask;
-        layer->savedDirty |= 8;
-        subtractAlpha = 0;
-        if (((u8)subtract != 0) && (stage == 3)) {
-            subtractAlpha = 1;
-        }
-        alphaScale = GX_CS_SCALE_1;
-        if (subtractAlpha != 0) {
-            alphaScale = GX_CS_DIVIDE_2;
-        }
-        GlowOperation* alphaOperations =
-            reinterpret_cast<GlowOperation*>(operations + offsetof(GSgfxLayer, alphaOperations));
-        alphaOperations->op = GX_TEV_ADD;
+        stageMask = setGlowColorOperation(layer, operations, colorScale, lastStage, texCoord);
+        alphaScale = glowStageScale(subtract, stage, 3);
         inputs = reinterpret_cast<u8*>(layer) + stage * sizeof(layer->colorArguments[0]);
-        alphaOperations->bias = GX_TB_ZERO;
-        alphaOperations->scale = alphaScale;
-        alphaOperations->clamp = lastStage;
-        alphaOperations->output = GX_TEVPREV;
-        layer->alphaOperationDirty |= stageMask;
-        layer->dirty |= 8;
-        layer->savedAlphaOperationDirty |= stageMask;
-        layer->savedDirty |= 8;
-        s32* colorArguments = reinterpret_cast<s32*>(inputs + offsetof(GSgfxLayer, colorArguments));
-        colorArguments[0] = GX_CC_TEXC;
-        colorArguments[1] = GX_CC_ZERO;
-        colorArguments[2] = GX_CC_ZERO;
-        colorArguments[3] = stageIndex != 0 ? GX_CC_CPREV : GX_CC_ZERO;
-        layer->colorArgumentDirty |= stageMask;
-        layer->dirty |= 8;
-        layer->savedColorArgumentDirty |= stageMask;
-        layer->savedDirty |= 8;
-        s32* alphaArguments = reinterpret_cast<s32*>(inputs + offsetof(GSgfxLayer, alphaArguments));
-        alphaArguments[0] = GX_CA_ZERO;
-        alphaArguments[1] = GX_CA_RASA;
-        alphaArguments[2] = GX_CA_TEXA;
-        alphaArguments[3] = stageIndex != 0 ? GX_CA_APREV : GX_CA_ZERO;
-        layer->alphaArgumentDirty |= stageMask;
-        layer->dirty |= 8;
-        layer->savedAlphaArgumentDirty |= stageMask;
-        layer->savedDirty |= 8;
-        layer->orders[stage].texCoord = (s32)texCoord;
-        layer->orders[stage].texture = GX_TEXMAP0;
-        layer->orders[stage].channel = GX_COLOR0A0;
-        layer->orderDirty |= stageMask;
-        layer->dirty |= 8;
-        layer->savedOrderDirty |= stageMask;
-        layer->savedDirty |= 8;
+        setGlowAlphaOperation(layer, operations, alphaScale, lastStage, stageMask);
+        setGlowStageInputs(layer, inputs, stageIndex, stageMask);
+        setGlowStageOrder(layer, stage, texCoord, stageMask);
     }
 
     samples = count;
@@ -353,9 +369,7 @@ void glowEffect::_renderScale(GSgfxLayer* layer) {
     s32 colorScale;
     u8* operations;
     u8 lastStage;
-    u8 subtractColor;
     u8 stage;
-    u8 subtractAlpha;
     u8* inputs;
     s8 sample;
     u32 texCoord;
@@ -375,75 +389,17 @@ void glowEffect::_renderScale(GSgfxLayer* layer) {
         texCoord = stageIndex;
         layer->tgenFunc(stageIndex, GlowMatrix2x4, static_cast<GSgfxTgenSrc>(texCoord + GlowTexCoord0),
                         0, false, 0);
-        subtractColor = 0;
-        if (((u8)subtract != 0) && ((u8)stageIndex == 1)) {
-            subtractColor = 1;
-        }
-        colorScale = GX_CS_SCALE_1;
-        if (subtractColor != 0) {
-            colorScale = GX_CS_DIVIDE_2;
-        }
+        colorScale = glowStageScale(subtract, stageIndex, 1);
         stage = (u8)stageIndex;
         // MWCC shares the stage stride across the color and alpha tables.
         operations = reinterpret_cast<u8*>(layer) + stage * sizeof(layer->colorOperations[0]);
-        GlowOperation* colorOperations =
-            reinterpret_cast<GlowOperation*>(operations + offsetof(GSgfxLayer, colorOperations));
-        colorOperations->op = GX_TEV_ADD;
         lastStage = stage == 1;
-        colorOperations->bias = GX_TB_ZERO;
-        colorOperations->scale = colorScale;
-        colorOperations->clamp = lastStage;
-        colorOperations->output = GX_TEVPREV;
-        stageMask = 1 << texCoord;
-        layer->colorOperationDirty |= stageMask;
-        layer->dirty |= 8;
-        layer->savedColorOperationDirty |= stageMask;
-        layer->savedDirty |= 8;
-        subtractAlpha = 0;
-        if (((u8)subtract != 0) && (stage == 1)) {
-            subtractAlpha = 1;
-        }
-        alphaScale = GX_CS_SCALE_1;
-        if (subtractAlpha != 0) {
-            alphaScale = GX_CS_DIVIDE_2;
-        }
-        GlowOperation* alphaOperations =
-            reinterpret_cast<GlowOperation*>(operations + offsetof(GSgfxLayer, alphaOperations));
-        alphaOperations->op = GX_TEV_ADD;
+        stageMask = setGlowColorOperation(layer, operations, colorScale, lastStage, texCoord);
+        alphaScale = glowStageScale(subtract, stage, 1);
         inputs = reinterpret_cast<u8*>(layer) + stage * sizeof(layer->colorArguments[0]);
-        alphaOperations->bias = GX_TB_ZERO;
-        alphaOperations->scale = alphaScale;
-        alphaOperations->clamp = lastStage;
-        alphaOperations->output = GX_TEVPREV;
-        layer->alphaOperationDirty |= stageMask;
-        layer->dirty |= 8;
-        layer->savedAlphaOperationDirty |= stageMask;
-        layer->savedDirty |= 8;
-        s32* colorArguments = reinterpret_cast<s32*>(inputs + offsetof(GSgfxLayer, colorArguments));
-        colorArguments[0] = GX_CC_TEXC;
-        colorArguments[1] = GX_CC_ZERO;
-        colorArguments[2] = GX_CC_ZERO;
-        colorArguments[3] = stageIndex != 0 ? GX_CC_CPREV : GX_CC_ZERO;
-        layer->colorArgumentDirty |= stageMask;
-        layer->dirty |= 8;
-        layer->savedColorArgumentDirty |= stageMask;
-        layer->savedDirty |= 8;
-        s32* alphaArguments = reinterpret_cast<s32*>(inputs + offsetof(GSgfxLayer, alphaArguments));
-        alphaArguments[0] = GX_CA_ZERO;
-        alphaArguments[1] = GX_CA_RASA;
-        alphaArguments[2] = GX_CA_TEXA;
-        alphaArguments[3] = stageIndex != 0 ? GX_CA_APREV : GX_CA_ZERO;
-        layer->alphaArgumentDirty |= stageMask;
-        layer->dirty |= 8;
-        layer->savedAlphaArgumentDirty |= stageMask;
-        layer->savedDirty |= 8;
-        layer->orders[stage].texCoord = (s32)texCoord;
-        layer->orders[stage].texture = GX_TEXMAP0;
-        layer->orders[stage].channel = GX_COLOR0A0;
-        layer->orderDirty |= stageMask;
-        layer->dirty |= 8;
-        layer->savedOrderDirty |= stageMask;
-        layer->savedDirty |= 8;
+        setGlowAlphaOperation(layer, operations, alphaScale, lastStage, stageMask);
+        setGlowStageInputs(layer, inputs, stageIndex, stageMask);
+        setGlowStageOrder(layer, stage, texCoord, stageMask);
     }
 
     layer->beginSurface((count * 8) & 0xFFF8);
