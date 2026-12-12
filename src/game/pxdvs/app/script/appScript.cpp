@@ -243,7 +243,7 @@ int AppScript::execExtendGlobalFunction(int cmd, tigaVariant* args, tigaVariant*
         break;
     }
     case 0x96:
-        appScriptSetVar(result, 1, pokemonDB_GetName(appScriptGetInt(&args[0])));
+        appScriptSetInt(result, pokemonDB_GetName(appScriptGetInt(&args[0])));
         break;
     case 0x97: {
         tigaArrayFixed* array;
@@ -530,7 +530,7 @@ int AppScript::cmpPokemon(int cmd, tigaVariant* args, tigaVariant* result) {
         appScriptSetInt(result, pokemonBiosGetFriend(p));
         break;
     case 0x1F:
-        appScriptSetVar(result, 1, pokemonDB_GetName(pokemonBiosGetPokemonDataId(p)));
+        appScriptSetInt(result, pokemonDB_GetName(pokemonBiosGetPokemonDataId(p)));
         break;
     case 0x20:
         appScriptSetInt(result, pokemonBiosGetItemDataId(p));

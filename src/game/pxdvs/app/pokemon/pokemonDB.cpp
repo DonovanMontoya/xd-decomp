@@ -1727,10 +1727,10 @@ u16 pokemonDB_GetBasisMaxHp(u32 id) {
     return status->maxHp;
 }
 
-const char16* pokemonDB_GetName(u32 id) {
+u32 pokemonDB_GetName(u32 id) {
     PokemonData* data = pokemonDataBiosGetPtr(id);
-    if (data == nullptr) return nullptr;
-    return reinterpret_cast<const char16*>(data->nameMsgId);
+    if (data == nullptr) return 0;
+    return data->nameMsgId;
 }
 
 }

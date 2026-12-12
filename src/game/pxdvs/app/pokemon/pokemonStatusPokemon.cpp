@@ -5,7 +5,7 @@
 
 extern "C" bool pokemonCheckValid(const Pokemon*);
 extern "C" u8 pokemonGetSex(const Pokemon*);
-extern "C" const char16* pokemonDB_GetName(u16);
+extern "C" u32 pokemonDB_GetName(u16);
 
 extern u32* legendPokemonData_number;
 extern u16* legendPokemonData;
@@ -49,7 +49,7 @@ bool Pokemon::isHatena() const {
     if (pokemonId == 0) {
         return true;
     }
-    if (pokemonDB_GetName(pokemonId) == nullptr) {
+    if (pokemonDB_GetName(pokemonId) == 0) {
         return true;
     }
     return static_cast<u8>(pokemonId >= *pokemon_data_number);

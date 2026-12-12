@@ -298,7 +298,7 @@ u16 pokemonBiosGetHp(Pokemon*);
 s32 pokemonBiosGetDp(Pokemon*);
 u16 pokemonBiosGetPokemonDataId(Pokemon*);
 u16 pokemonBiosGetFriend(Pokemon*);
-void* pokemonDB_GetName(u16);
+u32 pokemonDB_GetName(u16);
 u16 pokemonBiosGetItemDataId(Pokemon*);
 s32 pokemonBiosGetCatchTrainerRnd(Pokemon*);
 s8 pokemonSetWazaStatus(Pokemon*, u16, u8);
