@@ -1102,25 +1102,22 @@ u8 fightTrainerCreateFightTrainerPokemonDataIdToPokemon(u16 id, Pokemon* pokemon
     DeckPokemon* deck;
     u8 darkFlag;
     Hero* save;
-    u8 fightKind;
-    u16 pokemonId;
     u32 seed;
+    u16 pokemonId;
+    u8 fightKind;
     u8 level;
-    u32 friendLevel;
     u16 effortKinds[6] = {0x8D, 0x8E, 0x8F, 0x90, 0x91, 0x92};
     u8 seikaku;
     u8 tokusei;
     u16 item;
-    u8 combo;
+    u8 random;
     u8 i;
     DarkPokemon* dark;
     u32 floorId;
-    u8 random;
+    u8 combo;
     u16 total;
-    u16 tries;
     u8 j;
     u8 done;
-    u16 w;
 
     deck = DeckPokemon::getDeckPokemonObj(id);
     darkFlag = 0;
@@ -1135,7 +1132,7 @@ u8 fightTrainerCreateFightTrainerPokemonDataIdToPokemon(u16 id, Pokemon* pokemon
     }
     random = deck->getRandomSetting() != 0;
     level = deck->getLevel();
-    friendLevel = deck->getFriendLevel();
+    u32 friendLevel = deck->getFriendLevel();
     sex = deck->getSex();
     seikaku = deck->getSeikakuID();
     tokusei = deck->getTokuseiFlag();
@@ -1185,12 +1182,12 @@ u8 fightTrainerCreateFightTrainerPokemonDataIdToPokemon(u16 id, Pokemon* pokemon
             for (i = 0; i < 6; i++) {
                 statusEffort[i] = 0;
             }
-            tries = 0;
+            u16 tries = 0;
             do {
                 total = 0;
                 for (j = 0; j < 6; j++) {
-                    u8 increment = HSD_Rand() % 256;
-                    statusEffort[j] += increment;
+                    s32 roll = HSD_Rand();
+                    statusEffort[j] += (u8)(roll % 256);
                     total += statusEffort[j];
                 }
                 if (fightKind == 10 || fightKind == 17) {
@@ -1246,12 +1243,13 @@ u8 fightTrainerCreateFightTrainerPokemonDataIdToPokemon(u16 id, Pokemon* pokemon
     }
     pokemon_SetComboPartnerAll(pokemon, combo);
     pokemonDoItemSoubi(pokemon, item, 1);
-    for (i = 0; i < 4; i++) {
-        w = waza[i];
+    u16 w;
+    for (u8 slot = 0; slot < 4; slot++) {
+        w = waza[slot];
         if (w == 0 && wazaCheckDarkWaza(w) == 1 && w == 0x176 && w == 0x163) {
-            pokemonWazaInit(pokemon, (s32)i);
+            pokemonWazaInit(pokemon, (s32)slot);
         } else {
-            pokemonWazaCreate(pokemon, (u8)i, w);
+            pokemonWazaCreate(pokemon, (u8)slot, w);
         }
     }
     if (darkId != 0) {
