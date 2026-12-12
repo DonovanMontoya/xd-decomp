@@ -83,7 +83,6 @@ u16 fightTargetGetTragetPtrToRelativeHostSideFightTargetId(FightOutPokemon*, u8)
 void* fightSeq_GetWazaSeq(void);
 void fightSeq_JumpWazaSeq(void*);
 void fightSeq_CallWazaSeqCustom(void*, void*, u8);
-void fightSeqTypeCheckHikaePokemon(void*, u8, u8, u8);
 
 u8 fightSeqWazaOutBeforeCheckSub(void*, u16, void*);
 u8 fightSeqTameWazaCheck(u16);
@@ -101,7 +100,7 @@ void wazaSequenceSysFreeAllWaza(void);
 
 void fightOutPokemonBiosCopy(FightOutPokemon*, FightOutPokemon*);
 void pokemonBiosCopy(Pokemon*, Pokemon*);
-Pokemon* fightPokemon_GetPokemonBuffPtr(void*);
+Pokemon* fightPokemon_GetPokemonBuffPtr(FightPokemon*);
 FightWaza* fightOutPokemon_GetFightWazaPtr(FightOutPokemon*);
 void fightWazaInit(FightWaza*);
 void fightWazaCreate(FightWaza*, u32, u16, u32, u32);
@@ -218,7 +217,7 @@ void fightMenuAllFightOutPokemonCloseStatusMenu(void*);
 }
 
 extern "C" {
-void CriticalCheckHikaePokemon(void* hikae);
+void CriticalCheckHikaePokemon(FightPokemon* hikae);
 void DamageCalcHikaePokemon(FightPokemon* hikae);
 void fightSeqClearOneTurnCount(u8 flag);
 void fightSeqClearOneSelfTurnCount(void);
@@ -835,7 +834,7 @@ void DamageCalcHikaePokemon(FightPokemon* hikae) {
     fightWaza_SetDamage(waza, damage);
 }
 
-void CriticalCheckHikaePokemon(void* hikae) {
+void CriticalCheckHikaePokemon(FightPokemon* hikae) {
     u8 luckyPunch;
     FightWaza* waza;
     u16 rnd;
