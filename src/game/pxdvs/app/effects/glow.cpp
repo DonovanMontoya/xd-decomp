@@ -15,8 +15,6 @@ void GSmtx44Ortho(Mtx44,f32,f32,f32,f32,f32,f32);
 extern Mtx mtxIdent;
 s32 Add__16GSgfxLayerConfigFPcUlUlUl14GSgfxLayerTypebbb12GSgfxLayerID16GSgfxLayerOffset(char*,u32,u32,u32,s32,bool,bool,bool,s32,s32);
 void Remove__16GSgfxLayerConfigF12GSgfxLayerID(s32);
-void tgenFunc__10GSgfxLayerFUc13GSgfxTgenFunc12GSgfxTgenSrcP5GSmtxbP5GSmtx(GSgfxLayer*,u8,s32,s32,Mtx,bool,Mtx);
-void cunitChannelGen__10GSgfxLayerFUc15GSgfxCunitAlpha13GSgfxCunitSrc13GSgfxCunitSrcUlPP10GSgfxLight14GSgfxLightType16GSgfxDiffuseFunc(GSgfxLayer*,u8,s32,s32,s32,u32,void**,s32,s32);
 }
 static inline u8 glowAlpha(f32 value){return __OSf32tou8(value);}
 glowEffect::~glowEffect(){
@@ -30,132 +28,133 @@ glowEffect::~glowEffect(){
     }
 }
 
-void glowEffect::_render(GSgfxLayer *arg1, GSgfxLayerPass arg2) {
+void glowEffect::_render(GSgfxLayer* layer, GSgfxLayerPass pass) {
     Mtx44 projection;
-    GlowMatrixFrame *temp_r3_2;
-    s32 var_r8;
-    u8 temp_r0;
-    GlowMatrixStack *temp_r28;
-    GStexture *temp_r3;
+    GSgfxMatrixStack::Entry* entry;
+    s32 destinationFactor;
+    u8 renderMode;
+    GSgfxMatrixStack* stack;
+    GStexture* texture;
     GSgfxLayer* capture;
 
-    if (((s32) texture_layer_id != -1) && ((s32) arg1->unk28 == 6) && (arg2 == 1) ) {
-        capture=GSgfxLayerFindByID(texture_layer_id);
-        if(!capture)return;
-        temp_r3 = capture->GetTextureCopy();
-        if (temp_r3 != 0) {
+    if (texture_layer_id != -1 && layer->id == 6 && pass == GlowSecondPass) {
+        capture = GSgfxLayerFindByID(texture_layer_id);
+        if (!capture) return;
+        texture = capture->GetTextureCopy();
+        if (texture != 0) {
             GSmtx44Ortho(projection, 0.0f, 480.0f, 0.0f, 640.0f, 0.0f, -30000.0f);
-            arg1->unkD54 = 1;
-            arg1->unkD58 = projection[0][0];
-            arg1->unkD5C = projection[0][3];
-            arg1->unkD60 = projection[1][1];
-            arg1->unkD64 = projection[1][3];
-            arg1->unkD68 = projection[2][2];
-            arg1->unkD6C = projection[2][3];
-            temp_r28 = arg1->unk19A0;
-            memcpy(temp_r28->frame->matrix, &mtxIdent, 0x30);
-            temp_r3_2 = temp_r28->frame;
-            temp_r3_2->flags |= 1;
-            arg1->unk1684 = 0.0f;
-            arg1->unk1688 = 30000.0f;
-            if ((u8) arg1->unk16A7 != 0) {
-                if ((u8) arg1->unk16A6 != 0) {
-                    arg1->unk170C = (s32) (arg1->unk170C | 0x100);
-                    arg1->unk17C4 = (s32) (arg1->unk17C4 | 0x100);
+            layer->projectionType = GX_ORTHOGRAPHIC;
+            layer->projectionScaleX = projection[0][0];
+            layer->projectionOffsetX = projection[0][3];
+            layer->projectionScaleY = projection[1][1];
+            layer->projectionOffsetY = projection[1][3];
+            layer->projectionScaleZ = projection[2][2];
+            layer->projectionOffsetZ = projection[2][3];
+            stack = layer->matrixStack;
+            memcpy(stack->current->matrix, &mtxIdent, sizeof(Mtx));
+            entry = stack->current;
+            entry->flags |= 1;
+            layer->fogNear = 0.0f;
+            layer->fogFar = 30000.0f;
+            if ((u8) layer->fogEnabled != 0) {
+                if ((u8) layer->fogRangeEnabled != 0) {
+                    layer->pixelDirty |= 0x100;
+                    layer->savedPixelDirty |= 0x100;
                 }
-                arg1->unk170C = (s32) (arg1->unk170C | 0x40);
-                arg1->unk16A8 = (s32) (arg1->unk16A8 | 0x40);
-                arg1->unk17C4 = (s32) (arg1->unk17C4 | 0x40);
-                arg1->unk1760 = (s32) (arg1->unk1760 | 0x40);
+                layer->pixelDirty |= 0x40;
+                layer->dirty |= 0x40;
+                layer->savedPixelDirty |= 0x40;
+                layer->savedDirty |= 0x40;
             }
-            var_r8 = 1;
-            arg1->unk16AC = (s32) (arg1->unk16AC | 0x20);
-            arg1->unk16A8 = (s32) (arg1->unk16A8 | 1);
-            arg1->unk1764 = (s32) (arg1->unk1764 | 0x20);
-            arg1->unk1760 = (s32) (arg1->unk1760 | 1);
+            destinationFactor = GX_BL_ONE;
+            layer->generalDirty |= 0x20;
+            layer->dirty |= 1;
+            layer->savedGeneralDirty |= 0x20;
+            layer->savedDirty |= 1;
             if ((u8) alphaBlend != 0) {
-                var_r8 = 5;
+                destinationFactor = GX_BL_INVSRCALPHA;
             }
-            if ((s32) arg1->unk1994 != 1) {
-                arg1->unk1994 = 1;
-                arg1->unk1990 = &arg1->records[arg1->unk1994];
+            if ((s32) layer->blendIndex != 1) {
+                layer->blendIndex = 1;
+                layer->currentBlend = &layer->blendRecords[layer->blendIndex];
             }
-            arg1->unk1644 = 1;
-            arg1->unk1648 = 4;
-            arg1->unk164C = var_r8;
-            arg1->unk1650 = 5;
-            arg1->unk170C = (s32) (arg1->unk170C | 1);
-            arg1->unk16A8 = (s32) (arg1->unk16A8 | 0x40);
-            arg1->unk17C4 = (s32) (arg1->unk17C4 | 1);
-            arg1->unk1760 = (s32) (arg1->unk1760 | 0x40);
-            arg1->unk1656 = 1;
-            arg1->unk1657 = 1;
-            arg1->unk1658 = 0;
-            arg1->unk170C = (s32) (arg1->unk170C | 4);
-            arg1->unk16A8 = (s32) (arg1->unk16A8 | 0x40);
-            arg1->unk17C4 = (s32) (arg1->unk17C4 | 4);
-            arg1->unk1760 = (s32) (arg1->unk1760 | 0x40);
-            arg1->unk1664 = 7;
-            arg1->unk1670 = 0;
-            arg1->unk1668 = 0;
-            arg1->unk166C = 7;
-            arg1->unk1671 = 0;
-            arg1->unk1672 = 1;
-            arg1->unk170C = (s32) (arg1->unk170C | 0x10);
-            arg1->unk16A8 = (s32) (arg1->unk16A8 | 0x40);
-            arg1->unk17C4 = (s32) (arg1->unk17C4 | 0x10);
-            arg1->unk1760 = (s32) (arg1->unk1760 | 0x40);
-            arg1->unk165C = 0;
-            arg1->unk1660 = 3;
-            arg1->unk170C = (s32) (arg1->unk170C | 8);
-            arg1->unk16A8 = (s32) (arg1->unk16A8 | 0x40);
-            arg1->unk17C4 = (s32) (arg1->unk17C4 | 8);
-            arg1->unk1760 = (s32) (arg1->unk1760 | 0x40);
-            arg1->unkD8C = 2;
-            arg1->unk16B8 = (s32) (arg1->unk16B8 | 2);
-            arg1->unk16A8 = (s32) (arg1->unk16A8 | 2);
-            arg1->unk1770 = (s32) (arg1->unk1770 | 2);
-            arg1->unk1760 = (s32) (arg1->unk1760 | 2);
-            if ((arg1->unk1740 != temp_r3) || (arg1->unk17F8 != temp_r3) || ((u8) temp_r3->dirty != 0)) {
-                arg1->unk1740 = temp_r3;
-                arg1->unk173C = (s32) (arg1->unk173C | 1);
-                arg1->unk17F8 = temp_r3;
-                arg1->unk17F4 = (s32) (arg1->unk17F4 | 1);
+            layer->blendMode = GX_BM_BLEND;
+            layer->blendSource = GX_BL_SRCALPHA;
+            layer->blendDestination = destinationFactor;
+            layer->logicOperation = GX_LO_NOOP;
+            layer->pixelDirty |= 1;
+            layer->dirty |= 0x40;
+            layer->savedPixelDirty |= 1;
+            layer->savedDirty |= 0x40;
+            layer->colorUpdate = 1;
+            layer->alphaUpdate = 1;
+            layer->depthBeforeTexture = 0;
+            layer->pixelDirty |= 4;
+            layer->dirty |= 0x40;
+            layer->savedPixelDirty |= 4;
+            layer->savedDirty |= 0x40;
+            layer->alphaCompare0 = GX_ALWAYS;
+            layer->alphaReference0 = 0;
+            layer->alphaCombine = GX_AOP_AND;
+            layer->alphaCompare1 = GX_ALWAYS;
+            layer->alphaReference1 = 0;
+            layer->alphaDisabled = 1;
+            layer->pixelDirty |= 0x10;
+            layer->dirty |= 0x40;
+            layer->savedPixelDirty |= 0x10;
+            layer->savedDirty |= 0x40;
+            layer->depthEnable = 0;
+            layer->depthCompare = GX_LEQUAL;
+            layer->pixelDirty |= 8;
+            layer->dirty |= 0x40;
+            layer->savedPixelDirty |= 8;
+            layer->savedDirty |= 0x40;
+            layer->cullMode = GX_CULL_BACK;
+            layer->cullDirty |= 2;
+            layer->dirty |= 2;
+            layer->savedCullDirty |= 2;
+            layer->savedDirty |= 2;
+            if ((layer->textures[0] != texture) || (layer->savedTextures[0] != texture) || ((u8) texture->dirty != 0)) {
+                layer->textures[0] = texture;
+                layer->textureDirty |= 1;
+                layer->savedTextures[0] = texture;
+                layer->savedTextureDirty |= 1;
             }
-            arg1->unk1998 = 0x80;
-            temp_r0 = mode;
-            switch (temp_r0) {
+            layer->primitiveType = GX_QUADS;
+            renderMode = mode;
+            switch (renderMode) {
             case 1:
-                _renderScale(arg1);
+                _renderScale(layer);
                 break;
             case 0:
             default:
-                _renderOffset(arg1);
+                _renderOffset(layer);
                 break;
             }
-            token = arg1->tokenMark();
+            token = layer->tokenMark();
         }
     }
 }
 
 static inline void setupGlowLayer(GSgfxLayer* layer, u8 stages) {
-    layer->unk199C = GSgfxVFBuildTemp(0, 2, 0, 0, 1, 5, stages, 1, 4);
-    layer->unkDB8 = 1;
-    layer->unk16BC |= 1;
-    layer->unk16A8 |= 4;
-    layer->unk1774 |= 1;
-    layer->unk1760 |= 4;
-    cunitChannelGen__10GSgfxLayerFUc15GSgfxCunitAlpha13GSgfxCunitSrc13GSgfxCunitSrcUlPP10GSgfxLight14GSgfxLightType16GSgfxDiffuseFunc(layer, 0, 1, 1, 1, 0, 0, 2, 0);
-    layer->unkC70 = stages;
-    layer->unk16AC |= 1;
-    layer->unk16A8 |= 1;
-    layer->unk1764 |= 1;
-    layer->unk1760 |= 1;
-    layer->unkEAC = stages;
-    layer->unk16CC |= 1;
-    layer->unk16A8 |= 8;
-    layer->unk1784 |= 1;
-    layer->unk1760 |= 8;
+    layer->vertexFormat = GSgfxVFBuildTemp(0, 2, 0, 0, 1, 5, stages, 1, 4);
+    layer->channelCount = 1;
+    layer->channelDirty |= 1;
+    layer->dirty |= 4;
+    layer->savedChannelDirty |= 1;
+    layer->savedDirty |= 4;
+    layer->cunitChannelGen(0, GlowAlphaChannel, GlowVertexColor, GlowVertexColor, 0, 0,
+                           GlowNoAttenuation, GlowNoDiffuse);
+    layer->texGenCount = stages;
+    layer->generalDirty |= 1;
+    layer->dirty |= 1;
+    layer->savedGeneralDirty |= 1;
+    layer->savedDirty |= 1;
+    layer->stageCount = stages;
+    layer->stageCountDirty |= 1;
+    layer->dirty |= 8;
+    layer->savedStageCountDirty |= 1;
+    layer->savedDirty |= 8;
 }
 
 void glowEffect::_renderOffset(GSgfxLayer* layer) {
@@ -175,13 +174,12 @@ void glowEffect::_renderOffset(GSgfxLayer* layer) {
     s32 stageMask;
     s32 alphaScale;
     s32 colorScale;
-    GSgfxLayer* operations;
+    u8* operations;
     u8 lastStage;
     u8 subtractColor;
     u8 stage;
     u8 subtractAlpha;
-    GSgfxLayer* inputs;
-    GSgfxLayer* order;
+    u8* inputs;
     s8 sample;
     u32 texCoord;
     u8 samples;
@@ -196,70 +194,77 @@ void glowEffect::_renderOffset(GSgfxLayer* layer) {
 
     for (stageIndex = 0; stageIndex < 4U; ++stageIndex) {
         texCoord = stageIndex;
-        tgenFunc__10GSgfxLayerFUc13GSgfxTgenFunc12GSgfxTgenSrcP5GSmtxbP5GSmtx(layer, stageIndex, 1, texCoord + 4, 0, 0, 0);
+        layer->tgenFunc(stageIndex, GlowMatrix2x4, static_cast<GSgfxTgenSrc>(texCoord + GlowTexCoord0),
+                        0, false, 0);
         subtractColor = 0;
         if (((u8)subtract != 0) && ((u8)stageIndex == 3)) {
             subtractColor = 1;
         }
-        colorScale = 0;
+        colorScale = GX_CS_SCALE_1;
         if (subtractColor != 0) {
-            colorScale = 3;
+            colorScale = GX_CS_DIVIDE_2;
         }
         stage = (u8)stageIndex;
-        operations = (GSgfxLayer*)((u8*)layer + (stage * 0x14));
-        operations->unk1170 = 0;
+        // MWCC shares the stage stride across the color and alpha tables.
+        operations = reinterpret_cast<u8*>(layer) + stage * sizeof(layer->colorOperations[0]);
+        GlowOperation* colorOperations =
+            reinterpret_cast<GlowOperation*>(operations + offsetof(GSgfxLayer, colorOperations));
+        colorOperations->op = GX_TEV_ADD;
         lastStage = stage == 3;
-        operations->unk1174 = 0;
-        operations->unk1178 = colorScale;
-        operations->unk117C = lastStage;
-        operations->unk1180 = 0;
+        colorOperations->bias = GX_TB_ZERO;
+        colorOperations->scale = colorScale;
+        colorOperations->clamp = lastStage;
+        colorOperations->output = GX_TEVPREV;
         stageMask = 1 << texCoord;
-        layer->unk16DC |= stageMask;
-        layer->unk16A8 |= 8;
-        layer->unk1794 |= stageMask;
-        layer->unk1760 |= 8;
+        layer->colorOperationDirty |= stageMask;
+        layer->dirty |= 8;
+        layer->savedColorOperationDirty |= stageMask;
+        layer->savedDirty |= 8;
         subtractAlpha = 0;
         if (((u8)subtract != 0) && (stage == 3)) {
             subtractAlpha = 1;
         }
-        alphaScale = 0;
+        alphaScale = GX_CS_SCALE_1;
         if (subtractAlpha != 0) {
-            alphaScale = 3;
+            alphaScale = GX_CS_DIVIDE_2;
         }
-        operations->unk12B0 = 0;
-        inputs = (GSgfxLayer*)((u8*)layer + (stage * 0x10));
-        operations->unk12B4 = 0;
-        operations->unk12B8 = alphaScale;
-        operations->unk12BC = lastStage;
-        operations->unk12C0 = 0;
-        layer->unk16E0 |= stageMask;
-        layer->unk16A8 |= 8;
-        layer->unk1798 |= stageMask;
-        layer->unk1760 |= 8;
-        inputs->unkF70 = GX_CC_TEXC;
-        inputs->unkF74 = GX_CC_ZERO;
-        inputs->unkF78 = GX_CC_ZERO;
-        inputs->unkF7C = stageIndex != 0 ? GX_CC_CPREV : GX_CC_ZERO;
-        layer->unk16D4 |= stageMask;
-        layer->unk16A8 |= 8;
-        layer->unk178C |= stageMask;
-        layer->unk1760 |= 8;
-        inputs->unk1070 = GX_CA_ZERO;
-        inputs->unk1074 = GX_CA_RASA;
-        inputs->unk1078 = GX_CA_TEXA;
-        inputs->unk107C = stageIndex != 0 ? GX_CA_APREV : GX_CA_ZERO;
-        layer->unk16D8 |= stageMask;
-        layer->unk16A8 |= 8;
-        layer->unk1790 |= stageMask;
-        layer->unk1760 |= 8;
-        order = (GSgfxLayer*)((u8*)layer + (stage * 0xC));
-        order->unkEB0 = (s32)texCoord;
-        order->unkEB4 = 0;
-        order->unkEB8 = 4;
-        layer->unk16D0 |= stageMask;
-        layer->unk16A8 |= 8;
-        layer->unk1788 |= stageMask;
-        layer->unk1760 |= 8;
+        GlowOperation* alphaOperations =
+            reinterpret_cast<GlowOperation*>(operations + offsetof(GSgfxLayer, alphaOperations));
+        alphaOperations->op = GX_TEV_ADD;
+        inputs = reinterpret_cast<u8*>(layer) + stage * sizeof(layer->colorArguments[0]);
+        alphaOperations->bias = GX_TB_ZERO;
+        alphaOperations->scale = alphaScale;
+        alphaOperations->clamp = lastStage;
+        alphaOperations->output = GX_TEVPREV;
+        layer->alphaOperationDirty |= stageMask;
+        layer->dirty |= 8;
+        layer->savedAlphaOperationDirty |= stageMask;
+        layer->savedDirty |= 8;
+        s32* colorArguments = reinterpret_cast<s32*>(inputs + offsetof(GSgfxLayer, colorArguments));
+        colorArguments[0] = GX_CC_TEXC;
+        colorArguments[1] = GX_CC_ZERO;
+        colorArguments[2] = GX_CC_ZERO;
+        colorArguments[3] = stageIndex != 0 ? GX_CC_CPREV : GX_CC_ZERO;
+        layer->colorArgumentDirty |= stageMask;
+        layer->dirty |= 8;
+        layer->savedColorArgumentDirty |= stageMask;
+        layer->savedDirty |= 8;
+        s32* alphaArguments = reinterpret_cast<s32*>(inputs + offsetof(GSgfxLayer, alphaArguments));
+        alphaArguments[0] = GX_CA_ZERO;
+        alphaArguments[1] = GX_CA_RASA;
+        alphaArguments[2] = GX_CA_TEXA;
+        alphaArguments[3] = stageIndex != 0 ? GX_CA_APREV : GX_CA_ZERO;
+        layer->alphaArgumentDirty |= stageMask;
+        layer->dirty |= 8;
+        layer->savedAlphaArgumentDirty |= stageMask;
+        layer->savedDirty |= 8;
+        layer->orders[stage].texCoord = (s32)texCoord;
+        layer->orders[stage].texture = GX_TEXMAP0;
+        layer->orders[stage].channel = GX_COLOR0A0;
+        layer->orderDirty |= stageMask;
+        layer->dirty |= 8;
+        layer->savedOrderDirty |= stageMask;
+        layer->savedDirty |= 8;
     }
 
     samples = count;
@@ -346,13 +351,12 @@ void glowEffect::_renderScale(GSgfxLayer* layer) {
     s32 stageMask;
     s32 alphaScale;
     s32 colorScale;
-    GSgfxLayer* operations;
+    u8* operations;
     u8 lastStage;
     u8 subtractColor;
     u8 stage;
     u8 subtractAlpha;
-    GSgfxLayer* inputs;
-    GSgfxLayer* order;
+    u8* inputs;
     s8 sample;
     u32 texCoord;
     u8 stageIndex;
@@ -369,70 +373,77 @@ void glowEffect::_renderScale(GSgfxLayer* layer) {
 
     for (stageIndex = 0; stageIndex < 2U; ++stageIndex) {
         texCoord = stageIndex;
-        tgenFunc__10GSgfxLayerFUc13GSgfxTgenFunc12GSgfxTgenSrcP5GSmtxbP5GSmtx(layer, stageIndex, 1, texCoord + 4, 0, 0, 0);
+        layer->tgenFunc(stageIndex, GlowMatrix2x4, static_cast<GSgfxTgenSrc>(texCoord + GlowTexCoord0),
+                        0, false, 0);
         subtractColor = 0;
         if (((u8)subtract != 0) && ((u8)stageIndex == 1)) {
             subtractColor = 1;
         }
-        colorScale = 0;
+        colorScale = GX_CS_SCALE_1;
         if (subtractColor != 0) {
-            colorScale = 3;
+            colorScale = GX_CS_DIVIDE_2;
         }
         stage = (u8)stageIndex;
-        operations = (GSgfxLayer*)((u8*)layer + (stage * 0x14));
-        operations->unk1170 = 0;
+        // MWCC shares the stage stride across the color and alpha tables.
+        operations = reinterpret_cast<u8*>(layer) + stage * sizeof(layer->colorOperations[0]);
+        GlowOperation* colorOperations =
+            reinterpret_cast<GlowOperation*>(operations + offsetof(GSgfxLayer, colorOperations));
+        colorOperations->op = GX_TEV_ADD;
         lastStage = stage == 1;
-        operations->unk1174 = 0;
-        operations->unk1178 = colorScale;
-        operations->unk117C = lastStage;
-        operations->unk1180 = 0;
+        colorOperations->bias = GX_TB_ZERO;
+        colorOperations->scale = colorScale;
+        colorOperations->clamp = lastStage;
+        colorOperations->output = GX_TEVPREV;
         stageMask = 1 << texCoord;
-        layer->unk16DC |= stageMask;
-        layer->unk16A8 |= 8;
-        layer->unk1794 |= stageMask;
-        layer->unk1760 |= 8;
+        layer->colorOperationDirty |= stageMask;
+        layer->dirty |= 8;
+        layer->savedColorOperationDirty |= stageMask;
+        layer->savedDirty |= 8;
         subtractAlpha = 0;
         if (((u8)subtract != 0) && (stage == 1)) {
             subtractAlpha = 1;
         }
-        alphaScale = 0;
+        alphaScale = GX_CS_SCALE_1;
         if (subtractAlpha != 0) {
-            alphaScale = 3;
+            alphaScale = GX_CS_DIVIDE_2;
         }
-        operations->unk12B0 = 0;
-        inputs = (GSgfxLayer*)((u8*)layer + (stage * 0x10));
-        operations->unk12B4 = 0;
-        operations->unk12B8 = alphaScale;
-        operations->unk12BC = lastStage;
-        operations->unk12C0 = 0;
-        layer->unk16E0 |= stageMask;
-        layer->unk16A8 |= 8;
-        layer->unk1798 |= stageMask;
-        layer->unk1760 |= 8;
-        inputs->unkF70 = GX_CC_TEXC;
-        inputs->unkF74 = GX_CC_ZERO;
-        inputs->unkF78 = GX_CC_ZERO;
-        inputs->unkF7C = stageIndex != 0 ? GX_CC_CPREV : GX_CC_ZERO;
-        layer->unk16D4 |= stageMask;
-        layer->unk16A8 |= 8;
-        layer->unk178C |= stageMask;
-        layer->unk1760 |= 8;
-        inputs->unk1070 = GX_CA_ZERO;
-        inputs->unk1074 = GX_CA_RASA;
-        inputs->unk1078 = GX_CA_TEXA;
-        inputs->unk107C = stageIndex != 0 ? GX_CA_APREV : GX_CA_ZERO;
-        layer->unk16D8 |= stageMask;
-        layer->unk16A8 |= 8;
-        layer->unk1790 |= stageMask;
-        layer->unk1760 |= 8;
-        order = (GSgfxLayer*)((u8*)layer + (stage * 0xC));
-        order->unkEB0 = (s32)texCoord;
-        order->unkEB4 = 0;
-        order->unkEB8 = 4;
-        layer->unk16D0 |= stageMask;
-        layer->unk16A8 |= 8;
-        layer->unk1788 |= stageMask;
-        layer->unk1760 |= 8;
+        GlowOperation* alphaOperations =
+            reinterpret_cast<GlowOperation*>(operations + offsetof(GSgfxLayer, alphaOperations));
+        alphaOperations->op = GX_TEV_ADD;
+        inputs = reinterpret_cast<u8*>(layer) + stage * sizeof(layer->colorArguments[0]);
+        alphaOperations->bias = GX_TB_ZERO;
+        alphaOperations->scale = alphaScale;
+        alphaOperations->clamp = lastStage;
+        alphaOperations->output = GX_TEVPREV;
+        layer->alphaOperationDirty |= stageMask;
+        layer->dirty |= 8;
+        layer->savedAlphaOperationDirty |= stageMask;
+        layer->savedDirty |= 8;
+        s32* colorArguments = reinterpret_cast<s32*>(inputs + offsetof(GSgfxLayer, colorArguments));
+        colorArguments[0] = GX_CC_TEXC;
+        colorArguments[1] = GX_CC_ZERO;
+        colorArguments[2] = GX_CC_ZERO;
+        colorArguments[3] = stageIndex != 0 ? GX_CC_CPREV : GX_CC_ZERO;
+        layer->colorArgumentDirty |= stageMask;
+        layer->dirty |= 8;
+        layer->savedColorArgumentDirty |= stageMask;
+        layer->savedDirty |= 8;
+        s32* alphaArguments = reinterpret_cast<s32*>(inputs + offsetof(GSgfxLayer, alphaArguments));
+        alphaArguments[0] = GX_CA_ZERO;
+        alphaArguments[1] = GX_CA_RASA;
+        alphaArguments[2] = GX_CA_TEXA;
+        alphaArguments[3] = stageIndex != 0 ? GX_CA_APREV : GX_CA_ZERO;
+        layer->alphaArgumentDirty |= stageMask;
+        layer->dirty |= 8;
+        layer->savedAlphaArgumentDirty |= stageMask;
+        layer->savedDirty |= 8;
+        layer->orders[stage].texCoord = (s32)texCoord;
+        layer->orders[stage].texture = GX_TEXMAP0;
+        layer->orders[stage].channel = GX_COLOR0A0;
+        layer->orderDirty |= stageMask;
+        layer->dirty |= 8;
+        layer->savedOrderDirty |= stageMask;
+        layer->savedDirty |= 8;
     }
 
     layer->beginSurface((count * 8) & 0xFFF8);
