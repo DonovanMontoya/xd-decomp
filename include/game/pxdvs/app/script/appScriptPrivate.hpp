@@ -237,7 +237,6 @@ void GSresFreeResource(u32, u32);
 void scriptGlowStart(u8, u8, u8, u8, u8, f32);
 void scriptGlowEnd(void);
 void scriptSetLensFlare(u32, u8, f32, f32, f32);
-u8 GSgfxVideoGetVsyncRate(void);
 s32 pokecoloGetCountryCode(void);
 s32 pokecoloGetLanguage(void);
 s32 scriptModelOpen(s32);

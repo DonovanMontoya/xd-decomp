@@ -1,3 +1,4 @@
+#include <game/pxdvs/GSAPI/GSgfxM/video.hpp>
 #include <game/pxdvs/GSAPI/GSmovie/THPDraw.hpp>
 #include <game/pxdvs/GSAPI/GSmovie/moviePrivate.hpp>
 #include <libc/string.h>
@@ -17,7 +18,6 @@ extern "C" {
 void GSgfxRenderWaitForDrawComplete__Fv();
 void Remove__16GSgfxLayerConfigF12GSgfxLayerID(s32);
 void GSfsysCancel(u32); void GSthreadSwitch(); void GSscratchSetValid();
-void (*GSgfxVideoSetVSyncCallback(void(*)(u32)))(u32);
 u32 GSfsysStreamGetCacheSize();
 u8 GSfsysStreamGetData(u32,u32,void*,u32,u32,void(*)(s32,void*,s32),void*,s32);
 }
@@ -169,7 +169,6 @@ static inline u8 movieInitialFieldReady(__GSmovieStreaming *movie) {
 
 extern "C" {
 u32 OSGetTick();
-void GSgfxVideoGetEFBSize(u16 *,u16 *);
 void GSscratchSetInvalid();
 void THPInit();
 }

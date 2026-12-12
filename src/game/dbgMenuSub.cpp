@@ -1,3 +1,4 @@
+#include <game/pxdvs/GSAPI/GSgfxM/video.hpp>
 #pragma defer_codegen on
 #define POKEMON_HPP_NO_PROTOTYPES
 #include <game/pxdvs/app/hero/hero.hpp>
@@ -16,11 +17,6 @@ void GSflagOff(u32);
 u32 GSfloorGetCurrent(void);
 s32 GSgfxPerfbarGetRenderMode(void);
 void GSgfxPerfbarSetRenderMode(s32);
-u8 GSgfxVideoGetLockFrameActive(void);
-void GSgfxVideoSetFilter(u8*);
-void GSgfxVideoSetLockFrameActive(bool);
-void GSgfxVideoSetLockFrameRate(s32);
-void GSgfxVideoSetMode(s32, s32, s32, s32, s32);
 void GSlogWrite(const char*, ...);
 u8 GSmemCheckHeap(s32);
 void GSmemDumpHeap(s32);
@@ -472,12 +468,12 @@ s32 dbgMenuGSmemOptimize(void) {
 }
 
 s32 dbgMenuSetPAL50(void) {
-    GSgfxVideoSetMode(1, 1, 0, 1, 0);
+    GSgfxVideoSetMode(VideoPal, VideoFullFrame, false, VideoFilterSoft, false);
     return 0;
 }
 
 s32 dbgMenuSetPAL60(void) {
-    GSgfxVideoSetMode(2, 1, 0, 1, 0);
+    GSgfxVideoSetMode(VideoEuRgb60, VideoFullFrame, false, VideoFilterSoft, false);
     return 0;
 }
 

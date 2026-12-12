@@ -73,7 +73,6 @@ void peopleDetach(u32,u32,s32);
 void peopleGetPos(u32,u32,GSvec *);
 void peopleAttach(u32,u32,u32,u32,u8);
 void peopleSetPosXYZ(u32,u32,f32,f32,f32);
-u8 GSgfxVideoGetVsyncRate();
 void scriptSetCol(s16,s32);
 s32 peopleGetFlags(u32,u32);
 void peopleSetFlags(u32,u32,u32);

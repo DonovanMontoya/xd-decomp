@@ -1,3 +1,4 @@
+#include <game/pxdvs/GSAPI/GSgfxM/video.hpp>
 #include <game/pxdvs/app/fade/fade.hpp>
 #include <game/menuSubLayout.hpp>
 
@@ -98,10 +99,6 @@ u32 GSresGetResourceAllGroup(u32);
 double sin(double);
 void* memcpy(void*, const void*, u32);
 extern f32 mtxIdent[3][4];
-u8 GSgfxVideoGetVsyncRate(void);
-f32 GSgfxVideoGetLastRenderTime(void);
-void GSgfxVideoSetFilter(u8*);
-void GSgfxVideoSetMode(s32, s32, s32, s32, s32);
 void GSinputReadEnd(void);
 void GSinputReadStart(void);
 s32 GSinputRead(s32);
@@ -891,10 +888,10 @@ static void _ProgressiveModeChange(void) {
         GSgfxVideoGetVsyncRate();
         OSSetProgressiveMode(_progressive_mode_change);
         if ((u32)_progressive_mode_change == 1) {
-            GSgfxVideoSetMode(0, 1, 0, 1, 1);
+            GSgfxVideoSetMode(VideoNtsc, VideoFullFrame, false, VideoFilterSoft, true);
             return;
         }
-        GSgfxVideoSetMode(0, 1, 0, 1, 0);
+        GSgfxVideoSetMode(VideoNtsc, VideoFullFrame, false, VideoFilterSoft, false);
     }
 }
 

@@ -1,3 +1,4 @@
+#include <game/pxdvs/GSAPI/GSgfxM/video.hpp>
 #pragma defer_codegen on
 // MWCC emits these definitions in reverse order.
 #include <game/pxdvs/GSAPI/GSgfxM/copyFilter.hpp>
@@ -386,7 +387,6 @@ static inline void GCFlushCP(u8 address, u32 value) {
     GCWriteByte(8); GCWriteByte(address); GCWriteWord(value);
 }
 
-extern void GSgfxVideoGetEFBSize(u16 *width, u16 *height);
 
 void GSgfx_GCWriteFog(u32 type, f32 start, f32 end, f32 nearPlane, f32 farPlane);
 void GSgfx_GCWriteTexCoordGen(u32 coordinate, s32 type, u32 source, s32 matrix, u8 normalize, s32 postMatrix);

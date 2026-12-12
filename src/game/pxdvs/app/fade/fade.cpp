@@ -1,3 +1,4 @@
+#include <game/pxdvs/GSAPI/GSgfxM/video.hpp>
 #include <game/pxdvs/app/fade/fade.hpp>
 #include <game/pxdvs/GSAPI/GSgfxM/vf.hpp>
 #include <game/pxdvs/GSAPI/GSprim/GSprim.hpp>
@@ -16,7 +17,6 @@ extern "C" {
 void GSthreadSwitch(); void GSsndPlayNow(s32); void fadeEffectHookFunction_Doku_Init(); void fadeEffectInit(); GStexture* menuOffScreenGetPtr(); u8 menuOffScreenIsDoing();  s32 GSmemGetCurrentHeap(); s32 GSmemSetAllocMethodHeap(s32,s32);
 s32 GSgfxBeginBackFBCapture(GStexture*, BackFBCaptureCallback, void*);
 
-u8 GSgfxVideoGetVsyncRate();
 u32 timeGetLastFrameTime();
 }
 

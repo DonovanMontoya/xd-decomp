@@ -1,3 +1,4 @@
+#include <game/pxdvs/GSAPI/GSgfxM/video.hpp>
 #include "layer_private.h"
 #include <game/pxdvs/GSAPI/GSgfxM/vfPrivate.hpp>
 #include <dolphin/os/OSFastCast.h>
@@ -279,8 +280,6 @@ void GSgfx_GCWriteFog(u32 type, f32 start, f32 end, f32 nearPlane, f32 farPlane)
 void GSgfx_GCWriteTevIndBumpST(s32 stage, s32 indirectStage, s32 matrix);
 void GSgfx_GCWriteTevIndTile(u32 stage, u8 indirectStage, u16 sizeS, u16 sizeT, u16 spaceS, u16 spaceT,
                              u32 format, s32 matrix, u32 bias, u32 alpha);
-void* GSgfxVideoGetViewport();
-void GSgfxVideoSetViewport__Fffffb(float,float,float,float,bool);
 __declspec(weak) void GSgfx_GCSetFogRangeAdj(u8 arg0, u16 arg1, u8 *arg2);
 __declspec(weak) void GSgfx_GCSetAlphaCompare(s32 arg0, u8 arg1, s32 arg2, s32 arg3, u8 arg4);
 __declspec(weak) void GSgfx_GCSetBlendMode(s32 arg0, s32 arg1, s32 arg2, s32 arg3);
@@ -1115,7 +1114,7 @@ void SetupGPUState__10GSgfxLayerFv(void *arg0) {
     u8 indirectStageCount;
     u8 dstAlphaEnabled;
     u8 dstAlpha;
-    u8 *viewport;
+    GSgfxViewport *viewport;
 
     LayerPassView* layer = static_cast<LayerPassView*>(arg0);
     u8* render;
@@ -1190,7 +1189,7 @@ void SetupGPUState__10GSgfxLayerFv(void *arg0) {
                 GSgfx_GCSetScissor(LAYER_STATE_FIELD(u16, render, 0x100), LAYER_STATE_FIELD(u16, render, 0x102), LAYER_STATE_FIELD(u16, render, 0x104), LAYER_STATE_FIELD(u16, render, 0x106), 0, 0);
             }
             if (LAYER_STATE_FIELD(s32, pass, 0x10) & 0x10) {
-                GSgfxVideoSetViewport__Fffffb( LAYER_STATE_FIELD(float, render, 0x108), LAYER_STATE_FIELD(float, render, 0x10C), LAYER_STATE_FIELD(float, render, 0x110), LAYER_STATE_FIELD(float, render, 0x114), false);
+                GSgfxVideoSetViewport( LAYER_STATE_FIELD(float, render, 0x108), LAYER_STATE_FIELD(float, render, 0x10C), LAYER_STATE_FIELD(float, render, 0x110), LAYER_STATE_FIELD(float, render, 0x114), false);
             }
             LAYER_STATE_FIELD(s32, pass, 0x10) = 0;
         }
@@ -1512,7 +1511,7 @@ void SetupGPUState__10GSgfxLayerFv(void *arg0) {
             }
             if (LAYER_STATE_FIELD(s32, pass, 0x64) & 0x100) {
                 Mtx44 fogProjection = {0};
-                viewport = static_cast<u8*>(GSgfxVideoGetViewport());
+                viewport = GSgfxVideoGetViewport();
                 if (LAYER_STATE_FIELD(s32, render, 0xE4) == 0) {
                     fogProjection[0][0] = LAYER_STATE_FIELD(float, render, 0xE8);
                     fogProjection[0][2] = LAYER_STATE_FIELD(float, render, 0xEC);
@@ -1536,7 +1535,7 @@ void SetupGPUState__10GSgfxLayerFv(void *arg0) {
                     fogProjection[3][2] = -1.0f;
                     fogProjection[3][3] = 0.0f;
                 }
-                u16 fogWidth = __OSf32tou16(LAYER_STATE_FIELD(float, viewport, 8));
+                u16 fogWidth = __OSf32tou16(viewport->width);
                 GXInitFogAdjTable(reinterpret_cast<GXFogAdjTable*>(render + 0xA20), fogWidth, fogProjection);
             }
             if (LAYER_STATE_FIELD(s32, pass, 0x64) & 0x200) {

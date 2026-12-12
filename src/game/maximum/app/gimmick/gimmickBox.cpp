@@ -1,6 +1,7 @@
 #pragma defer_codegen off
 extern "C" int sprintf(char*, const char*, ...);
 #include <game/maximum/app/gimmick/gimmickBox.hpp>
+#include <game/pxdvs/GSAPI/GSgfxM/video.hpp>
 
 extern "C" {
 long dbgMenuGetLayerID(void);
@@ -42,7 +43,6 @@ void peopleSetFlagOff(s32, s32, u32);
 f32 GScolsys2HumanGetWalkHighest(GSvec*);
 bool GScolsys2HitCollision(GSvec*, GSvec*, f32, GSvec*);
 bool GScolsys2HitNpcCollision(GSvec*, GSvec*, f32, GSvec*);
-u8 GSgfxVideoGetVsyncRate(void);
 u32 timeGetLastFrameTime(void);
 void soundOpenPlay(s32, s32, s32);
 void GSthreadSwitch(void);
@@ -115,39 +115,15 @@ void gimmickBoxFloorInit(void);
 
 }
 
-extern "C" {
 
-}
-
-extern "C" {
-
-}
 
 GimmickBoxPushData pd;
 
-extern "C" {
 
-}
 
-extern "C" {
 
-}
 
-extern "C" {
 
-}
-
-extern "C" {
-
-}
-
-extern "C" {
-
-}
-
-extern "C" {
-
-}
 
 #define GB_CANJUMP_CHECK(FLAG)                                                    \
     dst.y = pd.kenPos.y;                                                          \

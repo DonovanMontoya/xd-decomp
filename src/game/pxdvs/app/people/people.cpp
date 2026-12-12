@@ -1,3 +1,4 @@
+#include <game/pxdvs/GSAPI/GSgfxM/video.hpp>
 #include <game/pxdvs/GSAPI/GScolsys/GScolsys2Walk.hpp>
 #include <game/pxdvs/app/people/runtime.hpp>
 #include <game/pxdvs/app/hero/hero.hpp>
@@ -171,7 +172,6 @@ void GSmodelDisableAnimBlend(GSmodel*);
 void _peopleUpdateBlendAnimation__FP13tagPeopleWorkf(tagPeopleWork*, f32);
 void _peopleUpdateNoBlendAnimation__FP13tagPeopleWorkf(tagPeopleWork*, f32);
 
-u8 GSgfxVideoGetVsyncRate();
 s32 peopleMoveAlongAngle(u32, u32, f32, f32);
 
 void PSVECScale(GSvec*, GSvec*, f32);

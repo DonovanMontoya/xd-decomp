@@ -1,3 +1,4 @@
+#include <game/pxdvs/GSAPI/GSgfxM/video.hpp>
 #include <game/pxdvs/app/gamedata/gamedatasaveBiosLayout.hpp>
 #pragma defer_codegen on
 // MWCC emits deferred definitions in reverse order; retain the order below.
@@ -141,7 +142,6 @@ void GSgfxPerfbarSetRenderMode(s32);
 void GSthreadInit(u32);
 u32 OSGetProgressiveMode();
 u32 OSGetResetCode();
-void GSgfxVideoSetMode(u32,u32,u32,u32,u32);
 void pauseInit();
 void GStextureInit(u32);
 void GSmodelInit();
@@ -200,8 +200,6 @@ void GSvtrInit();
 void GSlensFlareInit();
 void GSmovieInit();
 void menuInit(u32);
-void GSgfxVideoSetLockFrameRate(s32);
-void GSgfxVideoSetLockFrameActive(bool);
 void *GSgappCreate(u32,u32,u32,void (*)(unsigned long,unsigned long));
 void GSgappSetName(void *,const char *);
 void GSgappSetPauseLevel(void *,u32);
@@ -339,7 +337,7 @@ void pokecoloMain() {
         s32 reset=(OSGetResetCode()&0x80000000)?1:0;
         if(reset==1)progressive=1;
     }
-    if(progressive!=0)GSgfxVideoSetMode(0,1,0,0,1);
+    if(progressive!=0)GSgfxVideoSetMode(VideoNtsc, VideoFullFrame, false, VideoFilterNone, true);
     pauseInit();GStextureInit(16);GSmodelInit();GSpartInit(8);GSmaterialInit();
     GScameraInit(32);GSlightInit(32);shapeInit(32);GSparticleInit(32);GSinputInit();
     for(s32 i=1;i<=4;++i) {

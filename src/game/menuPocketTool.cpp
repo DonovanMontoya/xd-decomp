@@ -1,3 +1,4 @@
+#include <game/pxdvs/GSAPI/GSgfxM/video.hpp>
 #pragma defer_codegen on
 #pragma force_active on
 #include <game/pxdvs/app/fade/fade.hpp>
@@ -37,7 +38,6 @@ void fadeSetToBlackOutIfNotBlack(f32);
 void fadeSetToBlackInIfBlack(f32);
 void GSprimSetQuadVertexOrder(s32);
 void GSprimDraw2DQuad4V(const f32 (*)[2], GSgfxColAu8);
-u8 GSgfxVideoGetVsyncRate(void);
 s32 windowGetActiveID(void);
 u16 windowGetKeyOn(void);
 void windowCloseMain(tagWINDOW_WORK *);

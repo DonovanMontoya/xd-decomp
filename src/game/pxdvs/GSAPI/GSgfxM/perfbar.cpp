@@ -1,3 +1,4 @@
+#include <game/pxdvs/GSAPI/GSgfxM/video.hpp>
 #include <dolphin/types.h>
 #include <libc/string.h>
 #include <game/pxdvs/GSAPI/GSgfxM/gamecube_private.hpp>
@@ -48,9 +49,6 @@ void GSprimDraw2DQuadWH(GXColor, f32, f32, f32, f32);
 void GSprimDraw2DHLine(GXColor, f32, f32, f32);
 void GSprimDraw2DVLine(GXColor, f32, f32, f32);
 void GSprimWriteStr(f32, f32, const char *, ...);
-s32 GSgfxVideoGetLockFrameRate(void);
-f32 GSgfxVideoGetLastRenderTime(void);
-u8 GSgfxVideoGetVsyncRate(void);
 extern const f32 __float_epsilon[];
 void GSgfxGPUGetBPTick__FPlPl(s32 *, s32 *);
 void FlushState__10GSgfxLayerFv(GSgfxLayer *);

@@ -1,3 +1,4 @@
+#include <game/pxdvs/GSAPI/GSgfxM/video.hpp>
 #include <game/pxdvs/app/wazaSequence/modelSequence.hpp>
 #include <dolphin/os/OSFastCast.h>
 

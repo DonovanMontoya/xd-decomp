@@ -72,7 +72,6 @@ extern "C" {
 extern GSgfxLayer* _TargetLayer;
 GSgfxLayer* GSgfxLayerFindByID(s32);
 s32 floorGetMenuLayerID();
-void GSgfxVideoGetEFBSize(u16*,u16*);
 void GSmtx44Perspective(Mtx44,f32,f32,f32,f32);
 extern Mtx mtxIdent;
 }

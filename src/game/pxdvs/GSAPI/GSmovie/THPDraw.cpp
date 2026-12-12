@@ -1,9 +1,9 @@
+#include <game/pxdvs/GSAPI/GSgfxM/video.hpp>
 #include <game/pxdvs/GSAPI/GSmovie/THPDraw.hpp>
 #include <game/pxdvs/GSAPI/GSmovie/THPDrawPrivate.hpp>
 #include <libc/string.h>
 extern "C" {
 void* GSgfxVFGetPredef(s32);
-void GSgfxVideoGetEFBSize(u16*, u16*);
 void GSmtx44Ortho(f32*, f32, f32, f32, f32, f32, f32);
 extern f32 mtxIdent[3][4];
 GSgfxLayer* thpLayer;

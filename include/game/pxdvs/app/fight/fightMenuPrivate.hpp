@@ -23,7 +23,6 @@ extern u8 fight_action_data_turn[];
 extern FightActionData fight_action_data_waza;
 extern u32 msgCtrlVal[4];
 
-u8 GSgfxVideoGetVsyncRate();
 char* GSmsgGetGSchar(u32);
 void GSthreadSwitch();
 void Sequence_ResetStatus(void*, u32);

@@ -1,9 +1,9 @@
+#include <game/pxdvs/GSAPI/GSgfxM/video.hpp>
 #include <game/pxdvs/app/fade/fade.hpp>
 #include <game/menuPokemonChangeLayout.hpp>
 
 extern "C" {
 s32 windowGetParam(tagWINDOW_WORK*, s32);
-u8 GSgfxVideoGetVsyncRate();
 double sin(double);
 u32 GSmsgGetGSchar(u32);
 u32 GSmsgGetRect(u32);

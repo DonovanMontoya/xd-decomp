@@ -4,6 +4,7 @@ extern "C" {
 #include <libc/stdio.h>
 }
 #include <game/pxdvs/app/script/appScriptPrivate.hpp>
+#include <game/pxdvs/GSAPI/GSgfxM/video.hpp>
 
 using namespace GSscript;
 

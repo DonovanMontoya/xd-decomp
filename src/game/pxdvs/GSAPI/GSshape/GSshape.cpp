@@ -1,3 +1,4 @@
+#include <game/pxdvs/GSAPI/GSgfxM/video.hpp>
 #pragma defer_codegen on
 // Deferred code generation emits these definitions in reverse order.
 #pragma force_active on
@@ -10,9 +11,6 @@ static s16 g_primitiveInstanceId = -1;
 static u16 g_shapeRenderNum;
 static GsShapeRender** g_shapeRender;
 
-extern "C" {
-
-}
 
 struct GSgfxVF;
 class GSgfxMatrixStack {
@@ -56,8 +54,6 @@ extern "C" {
 GSgfxLayer *GSgfxLayerFindByID(GSgfxLayerID);
 void GScameraLoadActiveCameraMatrix(GSgfxLayerID);
 GSgfxVF *GSgfxVFGetPredef(s32);
-u8 GSgfxVideoGetVsyncRate();
-f32 GSgfxVideoGetLastRenderTime();
 void GSprint(GSgfxLayerID,s32,s32,u32,const char *,...);
 }
 

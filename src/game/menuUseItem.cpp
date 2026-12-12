@@ -1,3 +1,4 @@
+#include <game/pxdvs/GSAPI/GSgfxM/video.hpp>
 #pragma defer_codegen on
 #define POKEMON_HPP_NO_PROTOTYPES
 #include <game/pxdvs/GSAPI/GSmsg/GSchar.hpp>
@@ -55,7 +56,6 @@ struct ItemParam {
 
 extern "C" {
 u32 GSflagGet(s32);
-f32 GSgfxVideoGetLastRenderTime(void);
 void GSsndPlayNow(u32);
 void GSthreadSwitch(void);
 void fadeCheck(s32);

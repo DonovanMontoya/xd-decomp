@@ -1,5 +1,6 @@
 #include <game/pxdvs/app/fade/fade.hpp>
 #include <game/menuWorldMapMXLayout.hpp>
+#include <game/pxdvs/GSAPI/GSgfxM/video.hpp>
 #define POKEMON_HPP_NO_PROTOTYPES
 #include <game/pxdvs/app/hero/hero.hpp>
 
@@ -573,7 +574,6 @@ extern "C" {
 
 
 u16 HSD_Rand();
-void GSgfxVideoSetLockFrameRate(s32);
 void GSmodelSetShadowFlags(void *,u32);
 void GSmodelSetShadowLight(void *,void *);
 void GSmodelSetShadowSurface(void *,u32,void **);

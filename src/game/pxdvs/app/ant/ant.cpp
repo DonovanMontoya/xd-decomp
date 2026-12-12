@@ -1,3 +1,4 @@
+#include <game/pxdvs/GSAPI/GSgfxM/video.hpp>
 #include <game/pxdvs/GSAPI/GSgfxM/vf.hpp>
 #include <game/pxdvs/app/ant/antPrivate.hpp>
 #include <libc/string.h>
@@ -74,7 +75,6 @@ static inline void *pokeDanceUse(u32 id) {
     return e->resource;
 }
 
-extern "C" u8 GSgfxVideoGetVsyncRate();
 
 static inline void *antResource(CAnt *ant,u32 &id) {
     id=ant->unk0;

@@ -1,3 +1,4 @@
+#include <game/pxdvs/GSAPI/GSgfxM/video.hpp>
 #include <game/pxdvs/GSAPI/GSmodel/GSmodel.hpp>
 #include <dolphin/mtx.h>
 #include <dolphin/os/OSFastCast.h>
@@ -156,7 +157,6 @@ extern "C" {
 void GSgfxTokenIfClearedReset(u16*);
 void modelShadowRender__FP10GSgfxLayer(GSgfxLayer*);
 void GScameraLoadActiveCameraMatrix(s32);
-void GSgfxVideoGetEFBSize(u16*, u16*);
 extern s32 modelShadowLayerID;
 }
 template <class T> static inline T& modelLayerField(void* base, u32 offset) { return *(T*)((u8*)base + offset); }

@@ -1,9 +1,8 @@
+#include <game/pxdvs/GSAPI/GSgfxM/video.hpp>
 #include <game/pxdvs/app/menu/menuOffScreenPrivate.hpp>
 #include <dolphin/gx.h>
 #include <libc/string.h>
 extern "C" {
-f32 GSgfxVideoGetLastRenderTime();
-u8 GSgfxVideoGetVsyncRate();
 GSgfxLayer *GSgfxLayerFindByID(s32);
 GSgfxVF *GSgfxVFGetPredef(s32);
 void GSmtx44Ortho(f32 *,f32,f32,f32,f32,f32,f32);

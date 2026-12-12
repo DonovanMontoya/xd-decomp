@@ -1,3 +1,4 @@
+#include <game/pxdvs/GSAPI/GSgfxM/video.hpp>
 #pragma defer_codegen on
 #include "game/pxdvs/app/fade/fade_effect.hpp"
 #include <game/pxdvs/GSAPI/GSgfxM/vf.hpp>
@@ -103,7 +104,6 @@ void GSmemFree(void*);
 void fadeEffectDokuStop();
 s32 HSD_Rand();
 f32 HSD_Randf();
-void GSgfxVideoSetLockFrameRate(s32);
 void GSgfxVFInit(GSgfxVF*);
 void GSgfxVFCreate(GSgfxVF*);
 void GSgfxVFFree(GSgfxVF*);

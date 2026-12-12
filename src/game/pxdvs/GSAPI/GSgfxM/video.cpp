@@ -1,20 +1,16 @@
 #include <game/pxdvs/GSAPI/GSgfxM/copyFilter.hpp>
+#include <game/pxdvs/GSAPI/GSgfxM/GSgfxColAu8.hpp>
 #include "graphics_round1.h"
 #include <dolphin/gx/GXVert.h>
-// This revision's VI mode uses the original 0x3c-byte GX layout.
-struct VideoMode { u32 tv; u16 width,height,xfbHeight,xOrigin,yOrigin,viWidth,viHeight; u8 pad12[2]; u32 xfbMode; u8 field,aa; u8 samples[12][2]; u8 filter[7]; u8 pad39[3]; };
 enum videoXFBStatus {
     XfbUnused, XfbDisplayed, XfbQueued, XfbFree, XfbCopying
 };
 struct VideoBuffer { videoXFBStatus state; void *ptr; };
-struct Viewport { float x,y,width,height,nearZ,farZ; };
-struct VideoState { VideoMode mode; VideoBuffer buffers[3]; VideoBuffer * volatile displayed; volatile u8 count; u8 rate,field,pad5b; volatile u16 requestedHeight;u16 maxHeight; volatile s32 vsync; GSgfxVideoMode system; void(* volatile callback)(u32); s32 missed,presented; float elapsed,lastElapsed; u8 pad7c[4]; s64 lastTime; volatile s32 lockRate; volatile u8 lockCount; u8 lockActive; u8 pad8e[2]; s32 gamma,pixelFormat; float yScale; union { volatile GXColor color; u32 clearColorWord; }; u32 depth; u8 padA4[4]; };
-ABI_SIZE(VideoMode,0x3c); ABI_OFF(VideoMode,samples,0x1a); ABI_OFF(VideoMode,filter,0x32);
-ABI_SIZE(VideoBuffer,8); ABI_SIZE(Viewport,0x18); ABI_SIZE(VideoState,0xa8); ABI_OFF(VideoState,count,0x58); ABI_OFF(VideoState,lastTime,0x80); ABI_OFF(VideoState,color,0x9c);
+struct VideoState { GSgfxRenderMode mode; VideoBuffer buffers[3]; VideoBuffer * volatile displayed; volatile u8 count; u8 rate,field,pad5b; volatile u16 requestedHeight;u16 maxHeight; volatile s32 vsync; GSgfxVideoMode system; GSgfxVSyncCallback volatile callback; s32 missed,presented; float elapsed,lastElapsed; u8 pad7c[4]; s64 lastTime; volatile s32 lockRate; volatile u8 lockCount; u8 lockActive; u8 pad8e[2]; s32 gamma,pixelFormat; float yScale; union { volatile GXColor color; u32 clearColorWord; }; u32 depth; u8 padA4[4]; };
+ABI_SIZE(GSgfxRenderMode,0x3c); ABI_OFF(GSgfxRenderMode,samples,0x1a); ABI_OFF(GSgfxRenderMode,filter,0x32);
+ABI_SIZE(VideoBuffer,8); ABI_SIZE(GSgfxViewport,0x18); ABI_SIZE(VideoState,0xa8); ABI_OFF(VideoState,count,0x58); ABI_OFF(VideoState,lastTime,0x80); ABI_OFF(VideoState,color,0x9c);
 struct ModeEntry { s32 id; GXRenderModeObj *ntsc,*pal,*eurgb,*mpal; };
 ABI_SIZE(ModeEntry,0x14);
-enum GSgfxVideoFrame { VideoHalfFrame, VideoFullFrame };
-enum GSgfxVideoFilter { VideoFilterNone, VideoFilterSoft, VideoFilterAA };
 
 static u8 _videoSetupRenderMode(GSgfxVideoMode mode, GSgfxVideoFrame frame, bool interlace,
                                 GSgfxVideoFilter filter, bool progressive);
@@ -27,7 +23,6 @@ extern GXRenderModeObj GXPal264Ds,GXPal264DsAa,GXPal264Int,GXPal264IntAa,GXPal52
 
 
 void GSgfxSSGetViewportOffset__FPfPf(float*,float*);
-void GSgfxVideoSetViewport__Fffffb(float,float,float,float,bool);
 }
 static ModeEntry _videoModeList[]={
  {1,&GXNtsc240Ds,&GXPal264Ds,&GXEurgb60Hz240Ds,&GXMpal240Ds},
@@ -39,7 +34,7 @@ static ModeEntry _videoModeList[]={
  {7,&GXNtsc480IntAa,&GXPal524IntAa,&GXEurgb60Hz480IntAa,&GXMpal480IntAa},
  {8,&GXNtsc480Prog,0,0,0},{9,&GXNtsc480ProgSoft,0,0,0},{10,&GXNtsc480ProgAa,0,0,0},{0,0,0,0,0}
 };
-static VideoState _videoState; static Viewport _viewport; static u8 _videoDefaultFilter[7]={8,8,10,12,10,8,8};
+static VideoState _videoState; static GSgfxViewport _viewport; static u8 _videoDefaultFilter[7]={8,8,10,12,10,8,8};
 static void (*volatile _videoOneShotPostCB)(void*);
 static inline VideoBuffer* _videoFindXFBByPtr(void* pointer) {
     VideoState* video = &_videoState;
@@ -133,26 +128,25 @@ static inline void _videoCopyEFBToXFB(void* destination) {
     GSgfx_GCWriteCopyDisp(&params, destination, 1, 1, 1);
 }
 
-extern "C" {
-u32 GSgfxVideoBuildEFB2XFBCopy__FPvPv(void *cmd,void *xfb) {
+u32 GSgfxVideoBuildEFB2XFBCopy(void *cmd,void *xfb) {
     VideoBuffer *b=_videoFindXFBByPtr(xfb); b->state=XfbCopying; GCCopyDisplayInfo p;copyParams(p);
     u8 *out=GSgfx_GCWriteCopyFilterDirect(static_cast<u8*>(cmd),_videoState.mode.aa,_videoState.mode.samples,1,_videoState.mode.filter);
     u8 *end=GSgfx_GCWriteCopyDispDirect(out,&p,b->ptr,1,1,1); u32 size=end-(u8*)cmd; u32 rounded=(size+31)&~31; if(rounded-size) memset(end,0,rounded-size); DCFlushRange(cmd,rounded); return rounded;
 }
-VideoMode *GSgfxVideoGetRenderMode__Fv() { return &_videoState.mode; }
-Viewport *GSgfxVideoGetViewport() { return &_viewport; }
-void GSgfxVideoResetViewport__Fb(bool noOffset) { GSgfxVideoSetViewport__Fffffb(0,0,0.5f*_videoState.mode.width,0.5f*_videoState.mode.height,noOffset); }
-void GSgfxVideoSetViewport__Fffffb(float x,float y,float right,float bottom,bool noOffset) {
+GSgfxRenderMode *GSgfxVideoGetRenderMode() { return &_videoState.mode; }
+GSgfxViewport *GSgfxVideoGetViewport() { return &_viewport; }
+void GSgfxVideoResetViewport(bool noOffset) { GSgfxVideoSetViewport(0,0,0.5f*_videoState.mode.width,0.5f*_videoState.mode.height,noOffset); }
+void GSgfxVideoSetViewport(float x,float y,float right,float bottom,bool noOffset) {
     _viewport.x=x; _viewport.y=y; _viewport.width=2.0f*(right-x); _viewport.height=2.0f*(bottom-y); _viewport.nearZ=0; _viewport.farZ=1; _videoUpdateViewport(noOffset);
 }
-inline void GSgfx_GCWritePixelFmt(s32 format,u8 depth) {
+extern "C" inline void GSgfx_GCWritePixelFmt(s32 format,u8 depth) {
     static u8 pxf2hw[8]={0,1,2,3,4,4,4,5}; static u8 yuvmap[4]={0,1,2,2};
     _gcGlobalRegState.pixelFormat=pxf2hw[format]; _gcGlobalRegState.depthFormat=depth; if(format<4) _gcGlobalRegState.field4=0;else _gcGlobalRegState.field4=yuvmap[format-4];gsgfxState->dirty|=0x18;
 }
-void GSgfxVideoSetupNextFrame__Fv() {
+void GSgfxVideoSetupNextFrame() {
     u8 f0=(_videoState.mode.viHeight>=2*_videoState.mode.xfbHeight); _videoState.lastElapsed=_videoState.elapsed; _gcGlobalRegState.field1=_videoState.mode.field; _gcGlobalRegState.field0=f0; gsgfxState->dirty|=0x1400;
     if(_videoState.mode.aa==1) GSgfx_GCWritePixelFmt(2,0);else GSgfx_GCWritePixelFmt(_videoState.pixelFormat,0);
-    _videoState.field=VIGetNextField(); GSgfxVideoResetViewport__Fb(false); GSgfx_GCFlushState();
+    _videoState.field=VIGetNextField(); GSgfxVideoResetViewport(false); GSgfx_GCFlushState();
 }
 static inline void replaceQueuedFrame() {
     if (_videoState.count == 3) {
@@ -183,7 +177,7 @@ static inline void readyForRetrace() {
 #pragma push
 #pragma opt_common_subs off
 #pragma opt_dead_assignments off
-void *GSgfxVideoCopyEFBToXFB__Fv() {
+void *GSgfxVideoCopyEFBToXFB() {
     if (_videoState.count == 1) {
         readyForRetrace();
         VIWaitForRetrace();
@@ -201,7 +195,7 @@ float GSgfxVideoGetLastRenderTime() { if(GSgfxRenderIsPaused()==1) return 0; if(
 s32 GSgfxVideoGetVsyncCount() { return _videoState.vsync; }
 u8 GSgfxVideoGetVsyncRate() { return _videoState.rate; }
 #pragma opt_common_subs off
-u8 GSgfxVideoSetXFBReady__FPv(void* pointer) {
+u8 GSgfxVideoSetXFBReady(void* pointer) {
     VideoBuffer* buffer;
     BOOL interrupts = OSDisableInterrupts();
     if (_videoState.count == 1) {
@@ -220,7 +214,7 @@ u8 GSgfxVideoSetXFBReady__FPv(void* pointer) {
 }
 #pragma push
 #pragma opt_dead_assignments off
-void* GSgfxVideoFindFreeXFB__Fb(bool wait) {
+void* GSgfxVideoFindFreeXFB(bool wait) {
     VideoBuffer* buffer = freeBuffer(wait);
     return buffer == 0 ? 0 : buffer->ptr;
 }
@@ -232,10 +226,32 @@ s32 GSgfxVideoGetLockFrameRate() { return _videoState.lockRate; }
 void GSgfxVideoSetLockFrameActive(bool active) { _videoState.lockActive=active; }
 void GSgfxVideoSetLockFrameRate(s32 rate) { if(_videoState.lockRate!=rate) { _videoState.lockRate=rate;_videoState.lockCount=_videoState.lockRate; } }
 void GSgfxVideoSetFilter(u8 *filter) { VideoState *state=&_videoState; if(!filter) { memcpy(state->mode.filter,_videoDefaultFilter,7);return; } memcpy(state->mode.filter,filter,7); }
-void GSgfxVideoGetClearColor(GXColor *color) { VideoState *state=&_videoState; u8 r=state->color.r; u8 g=state->color.g; u8 b=state->color.b; u8 a=state->color.a; color->r=r;color->g=g;color->b=b;color->a=a; }
-void GSgfxVideoSetClearColor(GXColor *color) { _videoState.color.r=color->r;_videoState.color.g=color->g;_videoState.color.b=color->b;_videoState.color.a=color->a; }
-void (*GSgfxVideoSetVSyncCallback(void(*cb)(u32)))(u32) { void(*old)(u32)=_videoState.callback;_videoState.callback=cb;return old; }
-void GSgfxVideoSetOneShotPostCallback__FPFPv_v(void(*cb)(void*)) { _videoOneShotPostCB=cb; }
+void GSgfxVideoGetClearColor(GSgfxColAu8* color) {
+    VideoState* state = &_videoState;
+    u8 r = state->color.r;
+    u8 g = state->color.g;
+    u8 b = state->color.b;
+    u8 a = state->color.a;
+    color->r = r;
+    color->g = g;
+    color->b = b;
+    color->a = a;
+}
+
+void GSgfxVideoSetClearColor(volatile GSgfxColAu8 color) {
+    _videoState.color.r = color.r;
+    _videoState.color.g = color.g;
+    _videoState.color.b = color.b;
+    _videoState.color.a = color.a;
+}
+
+GSgfxVSyncCallback GSgfxVideoSetVSyncCallback(GSgfxVSyncCallback callback) {
+    GSgfxVSyncCallback old = _videoState.callback;
+    _videoState.callback = callback;
+    return old;
+}
+
+void GSgfxVideoSetOneShotPostCallback(void(*cb)(void*)) { _videoOneShotPostCB=cb; }
 u8 GSgfxVideoSetMode(GSgfxVideoMode mode, GSgfxVideoFrame frame, bool interlace,
                      GSgfxVideoFilter filter, bool progressive) {
     if (progressive == 1) {
@@ -247,15 +263,14 @@ u8 GSgfxVideoSetMode(GSgfxVideoMode mode, GSgfxVideoFrame frame, bool interlace,
     _videoApplyNewMode(true);
     return 1;
 }
-void GSgfxVideoShutdown__Fv() { VISetPreRetraceCallback(0);VISetPostRetraceCallback(0);VISetBlack(1);VIFlush();VIWaitForRetrace(); }
+void GSgfxVideoShutdown() { VISetPreRetraceCallback(0);VISetPostRetraceCallback(0);VISetBlack(1);VIFlush();VIWaitForRetrace(); }
 #pragma opt_common_subs off
-void GSgfxVideoSecondInit__Fv() {
+void GSgfxVideoSecondInit() {
     _videoCopyEFBToXFB(_videoState.displayed->ptr);
     _videoCopyEFBToXFB(_videoState.displayed->ptr);
     GXDrawDone();
     VISetBlack(0);
     VIFlush();
-}
 }
 
 void GSgfxVideoInit(u8 count, u16 height, GSgfxVideoMode mode) {
@@ -388,7 +403,7 @@ static u8 _videoSetupRenderMode(GSgfxVideoMode mode, GSgfxVideoFrame frame, bool
     }
     if (!chosen) return 0;
 
-    VideoMode* renderMode = &_videoState.mode;
+    GSgfxRenderMode* renderMode = &_videoState.mode;
     memcpy(renderMode, chosen, sizeof(*renderMode));
     if (_videoState.requestedHeight != 0) renderMode->height = _videoState.requestedHeight;
     renderMode->xOrigin = 30;

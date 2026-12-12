@@ -99,8 +99,6 @@ s32 menuGetCursorFromItemID(s32, s32);
 void cursorBiosSetPos(s32, CursorPos*);
 void menuFieldMain(s32);
 u8 peopleMoveCheck(u32, u32, s32);
-f32 GSgfxVideoGetLastRenderTime();
-u8 GSgfxVideoGetVsyncRate();
 void GSmodelSetAnimIndex(_GSmodel*, s32);
 void GSmodelSetAnimFrame(_GSmodel*, f32);
 void GSmodelSetAnimRate(_GSmodel*, f32);

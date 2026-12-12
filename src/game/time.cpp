@@ -1,10 +1,9 @@
+#include <game/pxdvs/GSAPI/GSgfxM/video.hpp>
 #pragma defer_codegen off
 #include <global.h>
 
 extern "C" {
 u8 pauseIsPause();
-f32 GSgfxVideoGetLastRenderTime();
-u8 GSgfxVideoGetVsyncRate();
 }
 
 // This unused API retains the shared zero and conversion literals.

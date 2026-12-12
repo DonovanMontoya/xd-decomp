@@ -1,3 +1,4 @@
+#include <game/pxdvs/GSAPI/GSgfxM/video.hpp>
 #include <game/pxdvs/app/flashmenu/flashmenuPrivate.hpp>
 
 #include <libc/string.h>
@@ -8,7 +9,6 @@ void GSprimSetBlendMode(s32);
 void GSgfxLayerSetActive(s32);
 void *GSgfxLayerFindByID(s32);
 s32 winSpriteGetLayerID(tagWINDOW_WORK *, tagSPRITE_WORK *);
-u8 GSgfxVideoGetVsyncRate();
 u32 timeGetLastFrameTime();
 }
 void GSprimSetup2DRender(GSgfxLayer *);

@@ -1,3 +1,4 @@
+#include <game/pxdvs/GSAPI/GSgfxM/video.hpp>
 #pragma defer_codegen on
 #pragma force_active on
 enum GSgfxLayerID { GSGFX_LAYER_INVALID = -1, GSGFX_LAYER_DEFAULT = 2, GSGFX_LAYER_MENU = 7 };
@@ -77,7 +78,6 @@ void GSmsgPrint2(s32, s32, s32, u32, s32);
 void windowDrawSprite2(s16, s16, s16, s16, u32, tagWINDOW_WORK*, s32, s32, s32);
 s32 winSpriteGetLayerID(tagWINDOW_WORK*, tagSPRITE_WORK*);
 u8 winSeqCheckMove(s32);
-u8 GSgfxVideoGetVsyncRate(void);
 void floorSetFadeScript(s32, s32);
 void floorWaitForChange(void);
 void fightFreeResourceID(s32, s32);

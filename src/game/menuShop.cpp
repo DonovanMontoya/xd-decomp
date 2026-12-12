@@ -1,3 +1,4 @@
+#include <game/pxdvs/GSAPI/GSgfxM/video.hpp>
 #pragma dollar_identifiers on
 #include <game/menuShopLayout.hpp>
 #include <game/pxdvs/app/item/item.h>
@@ -79,8 +80,6 @@ void heroSetStatus(s32, s32, s32);
 void winMsgOpenWithSE(s32, s32, s32, s32, u8);
 void winMsgClose(s32);
 s8 menuSubOpenYesNo(u8, s16, s16, s32);
-f32 GSgfxVideoGetLastRenderTime(void);
-u8 GSgfxVideoGetVsyncRate(void);
 void GSthreadSwitch(void);
 void heroDecPokecoupon(s32, s32);
 void pcboxAddItem(s32, u16, u16);

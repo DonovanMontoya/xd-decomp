@@ -1,3 +1,4 @@
+#include <game/pxdvs/GSAPI/GSgfxM/video.hpp>
 #pragma defer_codegen on
 #include <game/menuFightStatus.hpp>
 #include "game/pxdvs/app/fight/fightMenuPrivate.hpp"

@@ -1,3 +1,4 @@
+#include <game/pxdvs/GSAPI/GSgfxM/video.hpp>
 #include <game/pxdvs/app/script/scriptPrivate.hpp>
 
 extern "C" u8 scriptPeopleInsideCheck(GSvec*, GSvec*, f32, GSvec*);

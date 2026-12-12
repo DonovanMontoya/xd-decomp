@@ -1,3 +1,4 @@
+#include <game/pxdvs/GSAPI/GSgfxM/video.hpp>
 #include <game/menuScriptLayout.hpp>
 #include <game/pxdvs/GSAPI/GSflag/GSflag.hpp>
 
@@ -5,7 +6,6 @@ struct FLAGETC;
 enum GSgfxLayerID { GS_LAYER_INVALID = -1, GS_LAYER_MENU = 7, GS_LAYER_AUTO = 255 };
 
 extern "C" {
-void GSgfxVideoSetLockFrameRate(s32);
 void menuOffScreenSetPriority(s32);
 void menuPdaSetModelPointer(void);
 void menuPdaModelVisibility(u32, bool);
@@ -56,7 +56,6 @@ void msgctrlSetValue(s32, u32);
 void GSresFreeGroup(s32);
 void *fightEncountDataBiosGetPtr(s32);
 void fightEncountDataBiosSetDiskId(void *, u16);
-u8 GSgfxVideoGetVsyncRate(void);
 void menuCreateOffScreen(f32, f32);
 void menuOffScreenCheckEnable(s32);
 void menuReleaseOffScreen(f32);

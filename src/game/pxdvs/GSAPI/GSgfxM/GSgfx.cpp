@@ -16,10 +16,10 @@ extern "C" void GSgfxRelocToScratch() {
     GCGraphicsState *state = (GCGraphicsState*)GSscratchAlloc(12,_gfxScratchNotify__F15GSscratchNotifyPvUc);
     memcpy(state,gsgfxState,sizeof(GCGraphicsState)); gsgfxState=state;
 }
-extern "C" void GSgfxShutdown__Fv() { GSgfxVideoShutdown__Fv(); GSgfxGPUShutdown__Fv(); }
+extern "C" void GSgfxShutdown__Fv() { GSgfxVideoShutdown(); GSgfxGPUShutdown__Fv(); }
 extern "C" void GSgfxInit__FP15_GSgfxInitParms(_GSgfxInitParms *p) {
     gsgfxState=&_gfxMemoryState; memset(&_gfxMemoryState,0,sizeof(GCGraphicsState));
-    GSgfx_GCFirstInit(); GSgfx_GCInitState(); GSgfxVideoInit(p->buffers, p->height, p->mode); GSgfxGPUInit__Fv(); GSgfxVideoSecondInit__Fv();
+    GSgfx_GCFirstInit(); GSgfx_GCInitState(); GSgfxVideoInit(p->buffers, p->height, p->mode); GSgfxGPUInit__Fv(); GSgfxVideoSecondInit();
     if(p->halt==1) GSgfxHaltInit__Fv();
     GSmathInit(); GSgfxRenderInit__Fv(); GSgfxVFInit__Fv(); GSgfxLayerInit__Fv(); GSgfxTokenInit__Fv(); GSgfxPerfbarInit__FUc(4); GSgfxBackFBInit__Fv(); GSgfxResetInit__Fv(); HSD_Init();
     void *layer=operator new(0x1a14); if(layer) __ct__10GSgfxLayerF12GSgfxLayerIDPcUlUlUl14GSgfxLayerType(layer,2,"main",p->a,p->b,p->c,0);

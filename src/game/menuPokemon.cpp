@@ -1,3 +1,4 @@
+#include <game/pxdvs/GSAPI/GSgfxM/video.hpp>
 #pragma defer_codegen on
 #pragma force_active on
 #pragma dollar_identifiers on
@@ -43,7 +44,6 @@ void* memset(void *, int, u32);
 u32 GSflagGet(s32);
 void GSfloorPop(void);
 void GSfloorPush(s32);
-u8 GSgfxVideoGetVsyncRate(void);
 void GSthreadSwitch(void);
 void floorSetFadeScript(s32, s32);
 void floorWaitForChange(void);

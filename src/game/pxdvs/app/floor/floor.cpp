@@ -1,3 +1,4 @@
+#include <game/pxdvs/GSAPI/GSgfxM/video.hpp>
 #include <game/pxdvs/app/floor/floorPrivate.hpp>
 
 extern "C" {
@@ -160,8 +161,6 @@ void GSlightPopState(void *, void *);
 void GSlensFlareSetVisible(void *, s32);
 void GSlensFlareSetSunPosition(void *, GSvec *);
 GSgfxLayer *GSgfxLayerFindByID(s32);
-void GSgfxVideoSetClearColor(GSgfxColAu8);
-void GSgfxVideoSetLockFrameRate(s32);
 void *GScameraGetActiveCamera();
 void GScameraGetPerspective(void *, f32 *, f32 *, f32 *, f32 *);
 void GScameraSetPerspective(void *, f32, f32, f32, f32);
@@ -326,9 +325,9 @@ void GSgfxLayer::setFogRange(bool on, u16 range) {
     if (range != 0xFFFF) {
         fogRange = range;
     } else {
-        GSsizeS16 size;
-        GSgfxVideoGetEFBSize(&size, 0);
-        fogRange = size.w >> 1;
+        u16 width;
+        GSgfxVideoGetEFBSize(&width, 0);
+        fogRange = width >> 1;
     }
     if (fogOn) {
         flags170c |= 0x200;

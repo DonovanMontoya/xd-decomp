@@ -1,3 +1,4 @@
+#include <game/pxdvs/GSAPI/GSgfxM/video.hpp>
 #pragma dollar_identifiers on
 #include <game/menuFightLayout.hpp>
 #include <game/menuFightAction.hpp>
@@ -195,7 +196,6 @@ void fightMenuOpenInfoMenu(s32);
 void *fightEncountDataBiosGetPtr(s32);
 u8 fightEncountDataBiosGetDiskId(void *);
 s32 menuBattleDiskOpenDocPush(s32);
-u8 GSgfxVideoGetVsyncRate();
 void menuCreateOffScreen(f32, f32);
 void menuReleaseOffScreen(f32);
 void menuOffScreenSetPriority(s32);

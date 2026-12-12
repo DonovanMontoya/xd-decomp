@@ -1,6 +1,7 @@
+#include <game/pxdvs/GSAPI/GSgfxM/video.hpp>
 #include <game/menuReliveHallTutorialPrivate.hpp>
 extern "C" void *memset(void*,int,unsigned long);
-extern "C" {u8 GSgfxVideoGetVsyncRate();u16*windowGetKeyInfo();}
+extern "C" {u16*windowGetKeyInfo();}
 u16 CMetaMenu::tutorialManagePrime() {
     static u16 tbl2009[]={0,1024,1024,1024,1024};
     static u16 tbl2024[]={0,8,8,8,8,16,16};

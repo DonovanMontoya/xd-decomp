@@ -1,3 +1,4 @@
+#include <game/pxdvs/GSAPI/GSgfxM/video.hpp>
 #include <global.h>
 struct GSgfxLayer;
 enum GSgfxLayerPass { EFFECT_PASS_DEFAULT };
@@ -13,7 +14,6 @@ static void _effectRender(GSgfxLayer*,GSgfxLayerPass);
 static void _effectFastRender();
 struct GSgfxRenderModule { void* reserved00; void (*update)(f32); void (*render)(GSgfxLayer*,GSgfxLayerPass); void (*fastRender)(); void* reserved10; void* reserved14; u32 id; };
 extern void GSgfxRenderModuleRegister(u8,GSgfxRenderModule*,void*);
-extern "C" u8 GSgfxVideoGetVsyncRate();
 extern "C" void GSeffectInitSystem() {
     GSgfxRenderModule module = {0,_effectUpdate,_effectRender,_effectFastRender,0,0,0xb29a48e1};
     GSgfxRenderModuleRegister(0x60,&module,0);

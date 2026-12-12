@@ -1,3 +1,4 @@
+#include <game/pxdvs/GSAPI/GSgfxM/video.hpp>
 #include <game/pxdvs/GSAPI/GStexture/GStexture.hpp>
 #include <dolphin/os.h>
 #include <libc/string.h>
@@ -283,7 +284,6 @@ extern "C" s32 GStextureCreateFromMemory(GStexture* texture, u16 width, u16 heig
     return 1;
 }
 
-extern "C" void GSgfxVideoGetEFBSize(u16* width, u16* height);
 extern "C" void GSlogWrite(const char* format, ...);
 extern "C" void* GSmemAllocAlign(u32 size, u16 alignment);
 

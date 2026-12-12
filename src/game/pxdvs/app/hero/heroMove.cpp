@@ -1,3 +1,4 @@
+#include <game/pxdvs/GSAPI/GSgfxM/video.hpp>
 #pragma defer_codegen on
 #pragma dollar_identifiers on
 
@@ -47,7 +48,6 @@ s8 GSinputGetLeftStickXData(s32, s32);
 s8 GSinputGetLeftStickYData(s32, s32);
 s8 GSinputGetRightStickXData(s32, s32);
 s8 GSinputGetRightStickYData(s32, s32);
-f32 GSgfxVideoGetLastRenderTime();
 void* GSmodelGetPart(_GSmodel*,s32);
 void GSpartGetTransform(void*,GSvec*,GSvec*,GSvec*);
 void GSpartFree(void*);
