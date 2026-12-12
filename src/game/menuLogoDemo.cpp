@@ -256,7 +256,7 @@ u32 heroGetStatus(void*,s32,s32);
 s8 menuSubOpenYesNo(s32,s32,s32,s32);
 s32 fn_801E3C5C(s32);
 u8 pauseIsPause();
-double pokecoloGetFrameTime();
+f32 pokecoloGetFrameTime();
 double lbl_804EA9F0;
 
 void menuStaffRollMain(void);

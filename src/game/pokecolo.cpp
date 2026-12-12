@@ -68,7 +68,7 @@ u32 pokecoloGetPlayTimeValue();
 s32 pokecoloGetCountryCode();
 s32 pokecoloGetRomVersion();
 void pokecoloInitRomVersion();
-f64 pokecoloGetFrameTime();
+f32 pokecoloGetFrameTime();
 void pokecoloCheckDiskTray();
 }
 static void _countPlayTime();
@@ -384,7 +384,7 @@ void pokecoloCheckDiskTray() {
     }
 }
 
-f64 pokecoloGetFrameTime() {return ((f32)_frameTime/1000.0f)/1000.0f;}
+f32 pokecoloGetFrameTime() {return ((f32)_frameTime/1000.0f)/1000.0f;}
 
 s32 pokecoloGetRomVersion() {return _RomVer;}
 
