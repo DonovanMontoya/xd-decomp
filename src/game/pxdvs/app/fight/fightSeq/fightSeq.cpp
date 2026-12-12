@@ -12,6 +12,7 @@ extern "C" {
 typedef struct FIGHT_TRAINER FIGHT_TRAINER; typedef FIGHT_TRAINER FightTrainer;
 typedef struct FightOutPokemon FightOutPokemon;
 typedef struct FightPokemon FightPokemon;
+struct FIGHT_FLOOR;
 typedef struct FightSide FightSide;
 typedef struct FightTarget FightTarget;
 typedef struct FightWaza FightWaza;
@@ -58,12 +59,12 @@ u8 fightFloorCheckWriteJoutaiDataId(void *, s32);
 void fightFloorCreateFightOutPokemonPtrAry(void *);
 FightOutPokemon * fightFloorGetFightOutPokemonPtrRandom(void *,u8,u8,FightOutPokemon *);
 FightTrainer* fightFloorGetFightOutPokemonPtrToFightTrainerPtr(void*, FightOutPokemon*);
-void * fightFloorGetFightOutPokemonPtrToHeroPtr(void *,FightOutPokemon *);
+Hero *fightFloorGetFightOutPokemonPtrToHeroPtr(FIGHT_FLOOR *, FightOutPokemon *);
 FIGHT_TRAINER * fightFloorGetFightPokemonPtrToFightTrainerPtr(void *, FightPokemon *);
 s8 fightFloorGetKaisuuJoutaiDataId(void *, s32);
 s8 fightFloorGetNowKaisuuJoutaiDataId(void *, s32);
-u32 fightFloorGetNowTenkouDataId(void *, u8);
-u16 fightFloorGetValidFightOutPokemonCount(void *,u8,FightOutPokemon *,u8);
+u32 fightFloorGetNowTenkouDataId(FIGHT_FLOOR *, u8);
+u16 fightFloorGetValidFightOutPokemonCount(FIGHT_FLOOR *, u8, void *, u8);
 FightSide * fightFloorGetValidFightSidePtr(void *,u8);
 void fightFloorInitJoutaiDataId(void *, s32);
 u8 fightFloorIsJoutaiDataId(void *, s32);
@@ -73,8 +74,8 @@ void fightFloorSortFightOutPokemonPtrAry(void *, s32);
 void fightFloorWriteJoutaiDataId(void *, s32, s32);
 FightOutPokemon * fightFloor_GetAttackPokemonPtr(void *);
 u8 fightFloor_GetFightKindDarkpokemonHypermodeFlag(void *);
-u32 fightFloor_GetFightKindDoBadgeCheckFlag(void *);
-s32 fightFloor_GetFightKindDoItemSoubiTokukoutokubouupFlag(void *);
+u32 fightFloor_GetFightKindDoBadgeCheckFlag(FIGHT_FLOOR *);
+u32 fightFloor_GetFightKindDoItemSoubiTokukoutokubouupFlag(FIGHT_FLOOR *);
 u16 fightFloor_GetFightSideFightOutPokemonSideMax(void *);
 u32 fightFloor_GetFightType(void*);
 s32 fightFloor_SetAppointItemDataId(void *, u16);
@@ -195,7 +196,7 @@ void fightWazaWriteJoutaiDataId(FightWaza*, u16, u32);
 u8 fightWaza_GetCritical(FightWaza*);
 u32 fightWaza_GetDamage(FightWaza*);
 void fightWaza_SetDamage(FightWaza*, u32);
-u8 figthOutPokemonGetLevel(FightOutPokemon *);
+u32 figthOutPokemonGetLevel(FightOutPokemon *);
 u16 figthOutPokemonGetPokemonDataId(FightOutPokemon *);
 u32 figthOutPokemonGetSoubiItemBuff(FightOutPokemon*);
 u32 heroGetStatus(Hero*, u32, u32);
@@ -3004,13 +3005,23 @@ void fightSeqPressurePpdecCheck(FightOutPokemon *arg0, FightOutPokemon *arg1, u1
     }
 }
 
+static inline bool hasBattleBadge(Hero *hero, u32 id) {
+    return heroGetStatus(hero, id, 0U) != 0;
+}
+
+static inline void applyBattleBadge(u32 checkBadges, Hero *hero, u32 id, u16 &stat) {
+    if ((u8)checkBadges == 1 && hasBattleBadge(hero, id) == 1) {
+        stat = (u16)(stat * 110 / 100);
+    }
+}
+
 s32 fightSeqWazaDamageCalcHikaePokemon(FightOutPokemon *attacker, FightPokemon *defender, FightSide *side, u16 moveId, u16 powerOverride, s32 typeOverride) {
-    u8 level;
+    u32 level;
     u8 specialAttackStage;
     u8 physicalAttackStage;
     u32 itemBonus;
     u8 moveKind;
-    s32 checkItemBoost;
+    u32 checkItemBoost;
     u16 defenderAbility;
     Hero *attackerHero;
     const SeqItemTypePower *boost;
@@ -3066,7 +3077,7 @@ s32 fightSeqWazaDamageCalcHikaePokemon(FightOutPokemon *attacker, FightPokemon *
     attackerPokemon = fightOutPokemonGetPokemonPtr(attacker);
     physicalAttack = pokemon_GetPhyAtk(attackerPokemon);
     specialAttack = pokemon_GetSpeAtk(attackerPokemon);
-    attackerHero = (Hero *)fightFloorGetFightOutPokemonPtrToHeroPtr(NULL, attacker);
+    attackerHero = fightFloorGetFightOutPokemonPtrToHeroPtr(NULL, attacker);
     physicalAttackStage = fightOutPokemon_GetAbicntPhyAtk(attacker);
     specialAttackStage = fightOutPokemon_GetAbicntSpeAtk(attacker);
     level = figthOutPokemonGetLevel(attacker);
@@ -3080,18 +3091,10 @@ s32 fightSeqWazaDamageCalcHikaePokemon(FightOutPokemon *attacker, FightPokemon *
     if ((attackerAbility == 0x25) || (attackerAbility == 0x4A)) {
         physicalAttack = (physicalAttack * 2) & 0xFFFE;
     }
-    if (((u8)checkBadges == 1) && ((u8) (heroGetStatus(attackerHero, 0xFU, 0U) != 0) == 1)) {
-        physicalAttack = (u16) ((s32) ((u16) physicalAttack * 0x6E) / 100);
-    }
-    if (((u8)checkBadges == 1) && ((u8) (heroGetStatus(defenderHero, 0x13U, 0U) != 0) == 1)) {
-        basePhysicalDefense = (u16) ((s32) ((u16) basePhysicalDefense * 0x6E) / 100);
-    }
-    if (((u8)checkBadges == 1) && ((u8) (heroGetStatus(attackerHero, 0x15U, 0U) != 0) == 1)) {
-        specialAttack = (u16) ((s32) ((u16) specialAttack * 0x6E) / 100);
-    }
-    if (((u8)checkBadges == 1) && ((u8) (heroGetStatus(defenderHero, 0x15U, 0U) != 0) == 1)) {
-        baseSpecialDefense = (u16) ((s32) ((u16) baseSpecialDefense * 0x6E) / 100);
-    }
+    applyBattleBadge(checkBadges, attackerHero, 0xFU, physicalAttack);
+    applyBattleBadge(checkBadges, defenderHero, 0x13U, basePhysicalDefense);
+    applyBattleBadge(checkBadges, attackerHero, 0x15U, specialAttack);
+    applyBattleBadge(checkBadges, defenderHero, 0x15U, baseSpecialDefense);
     for (i = 0; i < 17; i++) {
         boost = &SoubiItemWazaTypePowUpTbl[i];
         if (((s32) (u16) attackerItem == (s32) boost->item) && ((s32) (u16) moveType == (s32) boost->type)) {
@@ -3261,15 +3264,15 @@ s32 fightSeqWazaDamageCalcHikaePokemon(FightOutPokemon *attacker, FightPokemon *
 s32 fightSeqWazaDamageCalc(FightOutPokemon *attacker, FightOutPokemon *defender, FightSide *side, u16 moveId, u16 powerOverride, s32 typeOverride) {
     u8 specialDefenseStage;
     u8 physicalDefenseStage;
-    s32 defenderAbility;
-    u8 level;
+    u16 defenderAbility;
+    u32 level;
     u8 specialAttackStage;
     u8 physicalAttackStage;
     u32 itemBonus;
     u8 range;
     u8 moveKind;
-    s32 checkItemBoost;
-    s32 weather;
+    u32 checkItemBoost;
+    u32 weather;
     Hero *attackerHero;
     const SeqItemTypePower *boost;
     s32 i;
@@ -3325,36 +3328,28 @@ s32 fightSeqWazaDamageCalc(FightOutPokemon *attacker, FightOutPokemon *defender,
     attackerPokemon = fightOutPokemonGetPokemonPtr(attacker);
     physicalAttack = pokemon_GetPhyAtk(attackerPokemon);
     specialAttack = pokemon_GetSpeAtk(attackerPokemon);
-    attackerHero = (Hero *)fightFloorGetFightOutPokemonPtrToHeroPtr(NULL, attacker);
+    attackerHero = fightFloorGetFightOutPokemonPtrToHeroPtr(NULL, attacker);
     physicalAttackStage = fightOutPokemon_GetAbicntPhyAtk(attacker);
     specialAttackStage = fightOutPokemon_GetAbicntSpeAtk(attacker);
     level = figthOutPokemonGetLevel(attacker);
-    defenderAbility = ((u32 (*)(FightOutPokemon *))fightOutPokemonGetTokuseiDataId)(defender);
+    defenderAbility = fightOutPokemonGetTokuseiDataId(defender);
     defenderItem = fightOutPokemonGetSoubiItemSoubiDataId(defender);
     figthOutPokemonGetSoubiItemBuff(defender);
     defenderSpecies = figthOutPokemonGetPokemonDataId(defender);
     defenderPokemon = fightOutPokemonGetPokemonPtr(defender);
     basePhysicalDefense = pokemon_GetPhyDef(defenderPokemon);
     baseSpecialDefense = pokemon_GetSpeDef(defenderPokemon);
-    defenderHero = (Hero *)fightFloorGetFightOutPokemonPtrToHeroPtr(NULL, defender);
+    defenderHero = fightFloorGetFightOutPokemonPtrToHeroPtr(NULL, defender);
     physicalDefenseStage = fightOutPokemon_GetAbicntPhyDef(defender);
     specialDefenseStage = fightOutPokemon_GetAbicntSpeDef(defender);
     validCount = fightFloorGetValidFightOutPokemonCount(NULL, 1U, defender, 0U);
     if ((attackerAbility == 0x25) || (attackerAbility == 0x4A)) {
         physicalAttack = (physicalAttack * 2) & 0xFFFE;
     }
-    if (((u8)checkBadges == 1) && ((u8) (heroGetStatus(attackerHero, 0xFU, 0U) != 0) == 1)) {
-        physicalAttack = (u16) ((s32) ((u16) physicalAttack * 0x6E) / 100);
-    }
-    if (((u8)checkBadges == 1) && ((u8) (heroGetStatus(defenderHero, 0x13U, 0U) != 0) == 1)) {
-        basePhysicalDefense = (u16) ((s32) ((u16) basePhysicalDefense * 0x6E) / 100);
-    }
-    if (((u8)checkBadges == 1) && ((u8) (heroGetStatus(attackerHero, 0x15U, 0U) != 0) == 1)) {
-        specialAttack = (u16) ((s32) ((u16) specialAttack * 0x6E) / 100);
-    }
-    if (((u8)checkBadges == 1) && ((u8) (heroGetStatus(defenderHero, 0x15U, 0U) != 0) == 1)) {
-        baseSpecialDefense = (u16) ((s32) ((u16) baseSpecialDefense * 0x6E) / 100);
-    }
+    applyBattleBadge(checkBadges, attackerHero, 0xFU, physicalAttack);
+    applyBattleBadge(checkBadges, defenderHero, 0x13U, basePhysicalDefense);
+    applyBattleBadge(checkBadges, attackerHero, 0x15U, specialAttack);
+    applyBattleBadge(checkBadges, defenderHero, 0x15U, baseSpecialDefense);
     for (i = 0; i < 17; i++) {
         boost = &SoubiItemWazaTypePowUpTbl[i];
         if (((s32) (u16) attackerItem == (s32) boost->item) && ((s32) (u16) moveType == (s32) boost->type)) {
@@ -3392,7 +3387,7 @@ s32 fightSeqWazaDamageCalc(FightOutPokemon *attacker, FightOutPokemon *defender,
     if (((u16) attackerItem == 0x41) && ((attackerSpecies == 0x68) || (attackerSpecies == 0x69))) {
         physicalAttack = (physicalAttack * 2) & 0xFFFE;
     }
-    if (((u16) defenderAbility == 0x2F) && (((u16) moveType == 0xA) || ((u16) moveType == 0xF))) {
+    if ((defenderAbility == 0x2F) && (((u16) moveType == 0xA) || ((u16) moveType == 0xF))) {
         specialAttack = (u16) ((specialAttack & 0xffff) / 2);
     }
     if (attackerAbility == 0x37) {
@@ -3407,7 +3402,7 @@ s32 fightSeqWazaDamageCalc(FightOutPokemon *attacker, FightOutPokemon *defender,
     if ((attackerAbility == 0x3E) && (fightOutPokemonIsJoutaiNormal(attacker) == 0)) {
         physicalAttack = (u16) ((s32) ((u16) physicalAttack * 0x96) / 100);
     }
-    if (((u16) defenderAbility == 0x3F) && (fightOutPokemonIsJoutaiNormal(defender) == 0)) {
+    if ((defenderAbility == 0x3F) && (fightOutPokemonIsJoutaiNormal(defender) == 0)) {
         basePhysicalDefense = (u16) ((s32) ((u16) basePhysicalDefense * 0x96) / 100);
     }
     if (((u16) moveType == 0xD) && (fightFloorCheckFightOutPokemonPtrAryJoutaiDataId(NULL, 0x38) != 0)) {
