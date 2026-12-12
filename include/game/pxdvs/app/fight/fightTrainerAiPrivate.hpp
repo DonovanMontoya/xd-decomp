@@ -1,6 +1,7 @@
 #ifndef FIGHT_TRAINER_AI_PRIVATE_HPP
 #define FIGHT_TRAINER_AI_PRIVATE_HPP
 #include <dolphin/types.h>
+struct FIGHT_FLOOR;
 struct FIGHT_TRAINER;struct FightOutPokemon;struct Pokemon;struct FightPokemon;struct Hero;
 typedef u8 (*AiDirectHitFunction)(FIGHT_TRAINER*,FightOutPokemon*,u16,FightOutPokemon*);
 struct AiWordPair {u32 data[2];};
@@ -12,8 +13,12 @@ struct AiFightPokemonRecord {
 };
 typedef char AiFightPokemonRecordSize[sizeof(AiFightPokemonRecord)==0x300?1:-1];
 extern "C" {
-u8 fightFloor_GetFightTypeTrainerNum(void*);u8 fightFloor_GetFightTypeEntryPokemonNum(void*);u8 fightFloor_GetFightTypeFightoutPokemonNum(void*);
-void fightSideGetHikaeFightPokemonNum(void*,u32,u32,u32);u8 pokemon_GetLevel(Pokemon*);
+u32 fightFloor_GetFightTypeTrainerNum(FIGHT_FLOOR*);
+u32 fightFloor_GetFightTypeEntryPokemonNum(FIGHT_FLOOR*);
+u32 fightFloor_GetFightTypeFightoutPokemonNum(FIGHT_FLOOR*);
+
+s32 fightSideGetHikaeFightPokemonNum(void*,u16,u32,u32);
+u8 pokemon_GetLevel(Pokemon*);
 u8 fightTrainerAiWazaDoWazaHitFunc(FIGHT_TRAINER*,FightOutPokemon*,u16,FightOutPokemon*);
 AiDirectHitFunction wazaDB_GetFightTrainerAiWazaHitFuncPtr(u16);
 u8 fightTrainerAiDB_GetStrokeValue(u32);

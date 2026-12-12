@@ -52,7 +52,7 @@ s32 fightTrainerAiAddValue(s32, s32);
 s32 fightTrainerAiAddValueByAddsubDataId(s32, FIGHT_TRAINER *, u16);
 u8 fightTrainerAiGetFightFloorNowTenkouDataId(FIGHT_TRAINER *, void *, u8);
 u8 fightTrainerAiIsWazaTypeId(FIGHT_TRAINER *, u16, u8);
-void * fightTargetGetPtrAsNowFightType(u8, FightOutPokemon *);
+void *fightTargetGetPtrAsNowFightType(u16, void *);
 s32 fightTrainerAiCmpFightOutPokemonSubayasa(FIGHT_TRAINER *, FightOutPokemon *, FightOutPokemon *);
 u16 fightOutPokemon_GetFightoutTurnCount(FightOutPokemon *);
 s32 fightTrainerAiValueAddsubDB_GetValue(u16);
@@ -3159,9 +3159,9 @@ s16 fightAi_ThreatEnemyValue(FIGHT_TRAINER *trainer,FightOutPokemon *attacker,Fi
     u16 move;
     s16 value=0;
     u8 highestLevel=0;
-    u8 trainers=((u32 (*)(void *))fightFloor_GetFightTypeTrainerNum)(0);
-    u8 entries=((u32 (*)(void *))fightFloor_GetFightTypeEntryPokemonNum)(0);
-    u8 outCount=((u32 (*)(void *))fightFloor_GetFightTypeFightoutPokemonNum)(0);
+    u8 trainers=fightFloor_GetFightTypeTrainerNum(0);
+    u8 entries=fightFloor_GetFightTypeEntryPokemonNum(0);
+    u8 outCount=fightFloor_GetFightTypeFightoutPokemonNum(0);
     if(!attacker)return 0;
     if(!defender)return 0;
     FightPokemon *attackFight=fightOutPokemon_GetFightPokemonPtr(attacker);
@@ -3170,8 +3170,8 @@ s16 fightAi_ThreatEnemyValue(FIGHT_TRAINER *trainer,FightOutPokemon *attacker,Fi
     Pokemon *defendPokemon=fightPokemon_GetPokemonBuffPtr(defendFight);
     fightFloorGetFightPokemonPtrToFightTrainerPtr(0,attackFight);
     FIGHT_TRAINER *enemyTrainer=fightFloorGetFightPokemonPtrToFightTrainerPtr(0,defendFight);
-    u32 level=((u32 (*)(Pokemon *))pokemon_GetLevel)(defendPokemon);
-    void *side=fightTargetGetPtrAsNowFightType(2,(FightOutPokemon*)trainer);
+    u8 level=pokemon_GetLevel(defendPokemon);
+    void *side=fightTargetGetPtrAsNowFightType(2,trainer);
     u32 attackSpeed=pokemon_GetNimbleness(attackPokemon);
     u32 defendSpeed=pokemon_GetNimbleness(defendPokemon);
     u16 allyCount=fightFloorGetFightTrainerFightOutPokemonPtrAry(0,trainer,allies,1,1);
@@ -3196,7 +3196,7 @@ s16 fightAi_ThreatEnemyValue(FIGHT_TRAINER *trainer,FightOutPokemon *attacker,Fi
     }
     fightSideGetHikaeFightPokemonNum(side,trainers,entries,outCount);
     for(u8 i=0;i<8;i++){
-        u32 flag=((u32 (*)(FIGHT_TRAINER *,FightPokemon *,u16 *,u8))fightAi_GetEnemyWazaAndFlag)(trainer,defendFight,&move,i);
+        u32 flag=fightAi_GetEnemyWazaAndFlag(trainer,defendFight,&move,i);
         if(move&&fightAi_AppointWazaKoukaFlag(attacker,defender,fightAi_GetWazaZokuseiData_ThinkWeatherBall(move,(u16)weather))==0x41){
             if((u8)flag==2)value=fightTrainerAiAddValueByAddsubDataId(value,trainer,0x288);
             if((u8)flag==1)value=fightTrainerAiAddValueByAddsubDataId(value,trainer,0x289);
@@ -3206,14 +3206,14 @@ s16 fightAi_ThreatEnemyValue(FIGHT_TRAINER *trainer,FightOutPokemon *attacker,Fi
         move=pokemon_GetPokemonWazaDataId(attackPokemon,i);
         if(move&&fightAi_AppointWazaKoukaFlag(attacker,defender,fightAi_GetWazaZokuseiData_ThinkWeatherBall(move,(u16)weather))==0x41)value=fightTrainerAiAddValueByAddsubDataId(value,trainer,0x28A);
     }
-    value+=(s16)(((u8)level-highestLevel)*fightTrainerAiValueAddsubDB_GetValue(0x28B));
+    value+=(s16)((level-highestLevel)*fightTrainerAiValueAddsubDB_GetValue(0x28B));
     for(u8 i=3;i<12;i++){
         fightAi_GetEnemyWazaAndFlag(trainer,defendFight,&move,i);
         if(move==0x78||move==0x99)value=fightTrainerAiAddValueByAddsubDataId(value,trainer,0x28C);
         if(move==0x59)value=fightTrainerAiAddValueByAddsubDataId(value,trainer,0x28E);
     }
     for(u8 i=0;i<12;i++){
-        u32 flag=((u32 (*)(FIGHT_TRAINER *,FightPokemon *,u16 *,u8))fightAi_GetEnemyWazaAndFlag)(trainer,defendFight,&move,i);
+        u32 flag=fightAi_GetEnemyWazaAndFlag(trainer,defendFight,&move,i);
         if(fightAi_DamageKizetsuFlag(allies,fightTrainerAiWazaDoWazaDamageFunc(trainer,defender,move,attacker,0))==1){
             if((u8)flag==2)value=fightTrainerAiAddValueByAddsubDataId(value,trainer,0x28F);
             if((u8)flag==1)value=fightTrainerAiAddValueByAddsubDataId(value,trainer,0x290);
@@ -3513,7 +3513,7 @@ u8 fightTrainerAi_SelComboPartner(Pokemon **candidates, Pokemon **out, u8 count,
     // Each of the six candidates can qualify on both sides of a single selection.
     u8 single[12], first[6], second[6];
     void *deck = getDeckTrainerObj__11DeckTrainerFUl(fightTrainer_GetFightTrainerDataId(trainer));
-    u8 outCount = fightFloor_GetFightTypeFightoutPokemonNum(0);
+    u32 outCount = fightFloor_GetFightTypeFightoutPokemonNum(0);
     for (u8 i = 0; i < 20; i++) {
         u8 y, x;
         s32 a = HSD_Rand();
@@ -3532,7 +3532,7 @@ u8 fightTrainerAi_SelComboPartner(Pokemon **candidates, Pokemon **out, u8 count,
             combo = &comboid[id];
             inverted = combo->inverted;
             if (combo->count == 2) {
-                if (outCount == 1) continue;
+                if ((u8)outCount == 1) continue;
                 firstCount = 0;
                 for (u8 j = 0; j < count; j++) {
                     if ((u8)isPokemonComboPartner(candidates[j], order[slot], 1) != 0) first[firstCount++] = j;
@@ -3583,7 +3583,7 @@ u8 fightTrainerAi_SelComboPartner(Pokemon **candidates, Pokemon **out, u8 count,
                 }
                 if (singleCount) {
                     out[selected++] = candidates[single[(u8)(HSD_Rand() % singleCount)]];
-                    if (selected >= outCount) return selected;
+                    if (selected >= (u8)outCount) return selected;
                 }
             }
         }
