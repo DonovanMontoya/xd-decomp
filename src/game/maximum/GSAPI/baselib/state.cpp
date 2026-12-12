@@ -6,10 +6,8 @@
 #include "game/maximum/GSAPI/baselib/lobj.h"
 void HSD_ClearVtxDesc(void);
 void HSD_MulColor(GXColor*, GXColor*, GXColor*);
-static inline void HSD_StateSetLineWidth(u8 width, int tex_offsets);
 static inline void HSD_StateSetBlendMode(int type, int src_factor, int dst_factor, int op);
 static inline void HSD_StateSetZMode(u32, int, u32);
-static inline void HSD_StateSetPointSize(u8, int);
 static inline void HSD_StateSetAlphaCompare(int, u8, int, int, u8);
 static inline void HSD_StateSetColorUpdate(u32);
 static inline void HSD_StateSetAlphaUpdate(u32);
@@ -21,9 +19,7 @@ static void _HSD_StateInvalidateVtxAttr(void);
 static void _HSD_StateInvalidateRenderMode(void);
 
 static u8 state_line_width;
-static int state_line_tex_offsets;
 static u8 state_point_size;
-static int HSD_State_804D75BC;
 static int state_cull_mode;
 static int state_blend_type;
 static int state_src_factor;
@@ -224,15 +220,6 @@ void HSD_SetMaterialShininess(f32 shininess)
     matstate.shininess = shininess;
 }
 
-static inline void HSD_StateSetLineWidth(u8 arg0, int arg1)
-{
-    if (state_line_width != arg0 || state_line_tex_offsets != arg1) {
-        GXSetLineWidth(arg0, arg1);
-        state_line_width = arg0;
-        state_line_tex_offsets = arg1;
-    }
-}
-
 void HSD_StateSetCullMode(int mode)
 {
     if (state_cull_mode != mode) {
@@ -266,15 +253,6 @@ static inline void HSD_StateSetZMode(u32 arg0, int arg1, u32 arg2)
         state_z_enable = enable;
         state_z_func = arg1;
         state_z_update = update;
-    }
-}
-
-static inline void HSD_StateSetPointSize(u8 arg0, int arg1)
-{
-    if (state_point_size != arg0 || HSD_State_804D75BC != arg1) {
-        GXSetPointSize(arg0, arg1);
-        state_point_size = arg0;
-        HSD_State_804D75BC = arg1;
     }
 }
 
