@@ -26,144 +26,6 @@ void GSthreadSwitch();
 void peopleWalkTo(u32, u32, u8, GSvecData*);
 f32 adjustPIPI__Ff(f32);
 void peopleSetCollision(u32, u32, u8);
-tagPeopleWork* peopleGet(u32 group, u32 resource) { return peopleBiosGetPeopleWork(group, resource); }
-void peopleSpeakStop(u32 group, u32 resource) { peoplePartAnimationSpeakStop(peopleGet(group, resource)); }
-void peopleSpeakStart(u32 group, u32 resource) { peoplePartAnimationSpeakStart(peopleGet(group, resource)); }
-void peopleBlinkStop(u32 group, u32 resource) { peoplePartAnimationBlinkStop(peopleGet(group, resource)); }
-void peopleBlinkStart(u32 group, u32 resource) { peoplePartAnimationBlinkStart(peopleGet(group, resource)); }
-void peopleBlinkOnce(u32 group, u32 resource) { peoplePartAnimationBlinkOnce(peopleGet(group, resource)); }
-f32 peopleGetSpeed(u32 group, u32 resource) {
-    GSvec position;
-    tagPeopleWork* work = peopleGet(group, resource);
-    peopleBiosGetPos(work, &position);
-    f32 distance = PSVECDistance(&position, &work->speedPosition);
-    work->speedPosition.param1 = position.param1;
-    work->speedPosition.param2 = position.param2;
-    work->speedPosition.param3 = position.param3;
-    return distance;
-}
-s32 peopleRunOrNot(u32 group, u32 resource) {
-    GSvec position;
-    tagPeopleWork* work = peopleGet(group, resource);
-    peopleBiosGetPos(work, &position);
-    f32 distance = PSVECDistance(&position, &work->speedPosition);
-    work->speedPosition.param1 = position.param1;
-    work->speedPosition.param2 = position.param2;
-    work->speedPosition.param3 = position.param3;
-    return distance > work->unknown20;
-}
-s32 peopleSpeedSlowDownOff(u32 group, u32 resource) {
-    tagPeopleWork* work = peopleGet(group, resource);
-    if (!work) return 0;
-    work->slowDown = 0; return 1;
-}
-s32 peopleSpeedSlowDownOn(u32 group, u32 resource) {
-    tagPeopleWork* work = peopleGet(group, resource);
-    if (!work) return 0;
-    work->slowDown = 1; return 1;
-}
-s32 peopleManualAnimation(u32 group, u32 resource) {
-    tagPeopleWork* work = peopleGet(group, resource);
-    if (!work) return 0;
-    work->manualAnimation = 1; return 1;
-}
-s32 peopleAutoAnimation(u32 group, u32 resource) {
-    tagPeopleWork* work = peopleGet(group, resource);
-    if (!work) return 0;
-    work->manualAnimation = 0; return 1;
-}
-void peopleTaskSwich() { GSthreadSwitch(); }
-void peopleGetRot(u32 group, u32 resource, GSvec* value) {
-    tagPeopleWork* work = peopleGet(group, resource);
-    if (work) peopleBiosGetRot(work, value);
-}
-void peopleGetPos(u32 group, u32 resource, GSvec* value) {
-    if (value) {
-        tagPeopleWork* work = peopleGet(group, resource);
-        if (work) peopleBiosGetPos(work, value);
-    }
-}
-void peopleSetRot(u32 group, u32 resource, GSvec* value) {
-    tagPeopleWork* work = peopleGet(group, resource);
-    if (work) {
-        value->param1 = (f32)fmod(6.2831855f + value->param1, 6.2831854820251465);
-        value->param2 = (f32)fmod(6.2831855f + value->param2, 6.2831854820251465);
-        value->param3 = (f32)fmod(6.2831855f + value->param3, 6.2831854820251465);
-        peopleBiosSetRot(work, value);
-        work->targetRotation = value->param2;
-    }
-}
-void peopleSetPos(u32 group, u32 resource, GSvec* value) {
-    tagPeopleWork* work = peopleGet(group, resource);
-    if (work) {
-        peopleBiosSetPos(work, value);
-        peopleBiosSetPrevPos(work, value);
-        work->originPosition.param1 = value->param1;
-        work->originPosition.param2 = value->param2;
-        work->originPosition.param3 = value->param3;
-    }
-}
-void peopleSetDisp(u32 group, u32 resource, u8 visible) {
-    tagPeopleWork* work = peopleGet(group, resource);
-    if (work) {
-        peopleBiosSetDispFlag(work, visible);
-        peopleSetCollision(group, resource, visible);
-    }
-}
-bool peopleCheckFlag(u32 group, u32 resource, u32 flags) {
-    tagPeopleWork* work = peopleGet(group, resource);
-    if (work == 0) {
-        return 0;
-    } else {
-        return peopleBiosCheckFlag(work, flags);
-    }
-}
-s32 peopleGetFlags(u32 group, u32 resource) {
-    tagPeopleWork* work = peopleGet(group, resource);
-    if (work == 0) {
-        return 0;
-    } else {
-        return work->flags;
-    }
-}
-void peopleSetFlagOff(u32 group, u32 resource, u32 flags) {
-    tagPeopleWork* work = peopleGet(group, resource);
-    if (work) peopleBiosSetFlagOff(work, flags);
-}
-void peopleSetFlagOn(u32 group, u32 resource, u32 flags) {
-    tagPeopleWork* work = peopleGet(group, resource);
-    if (work) peopleBiosSetFlagOn(work, flags);
-}
-void peopleSetFlags(u32 group, u32 resource, u32 flags) {
-    tagPeopleWork* work = peopleGet(group, resource);
-    if (work) peopleBiosSetFlags(work, flags);
-}
-void peopleSetCollision(u32 group, u32 resource, u8 enabled) {
-    tagPeopleWork* work = peopleGet(group, resource);
-    if (work) {
-        if (!work->visible) enabled = 0;
-        peopleBiosSetCollision(work, enabled);
-    }
-}
-void peopleWalkToXYZ(u32 group, u32 resource, u8 mode, f32 x, f32 y, f32 z) {
-    GSvec position; position.param1 = x; position.param2 = y; position.param3 = z;
-    peopleWalkTo(group, resource, mode, &position);
-}
-void peopleSetRotXYZ(u32 group, u32 resource, f32 x, f32 y, f32 z) {
-    GSvec rotation; rotation.param1 = 0.017453292f * x; rotation.param2 = 0.017453292f * y; rotation.param3 = 0.017453292f * z;
-    peopleSetRot(group, resource, &rotation);
-}
-void peopleSetPosXYZ(u32 group, u32 resource, f32 x, f32 y, f32 z) {
-    GSvec position; position.param1 = x; position.param2 = y; position.param3 = z;
-    peopleSetPos(group, resource, &position);
-}
-f32 peopleGetYDegreeRotation(u32 group, u32 resource) {
-    GSvec rotation;
-    tagPeopleWork* work = peopleGet(group, resource);
-    if (!work) return 0.0f;
-    peopleBiosGetRot(work, &rotation);
-    return 57.29578f * adjustPIPI__Ff(rotation.param2);
-}
 
 void GSmodelAllPauseAnimation();
 void GSmodelAllUnpauseAnimation();
@@ -178,85 +40,10 @@ void peopleMakeAnywaySaveData(void*, u32);
 void peopleBiosPopData(void*, u32);
 void peopleBiosPushData(void*, u32);
 void _peopleCloseSub__FP13tagPeopleWorkbb(tagPeopleWork*, u8, u8);
-static u8 m_peopleBlock;
-u8 peopleIsBlock() { return m_peopleBlock; }
-void peopleUnblock() {
-    if (m_peopleBlock) { m_peopleBlock = 0; GSmodelAllUnpauseAnimation(); }
-}
-void peopleBlock() {
-    if (!m_peopleBlock) { m_peopleBlock = 1; GSmodelAllPauseAnimation(); }
-}
-void _peopleExitFloor__FUi14FloorEnterMode(u32 floor, s32 mode) {
-    peopleTalkLeaveFloor();
-    if (mode != 1) {
-        s32 index = peopleBiosGetMaxNum();
-        while (index-- > 0) {
-            tagPeopleWork* work = peopleBiosGetWorkPtr(index);
-            if (work->used) work->walkActive = 0;
-        }
-    }
-}
-const char* _peopleGetModuleName__Fv() { return "people"; }
-s32 _peopleGetMagicNumber__Fv() { return 0x13; }
-s32 _peopleGetStateSize__F14FloorStateMode(s32 mode) {
-    if (mode == 3) return peopleGetAnywaySaveSize();
-    if (mode == 1) return peopleBiosGetPushDataSize();
-    return 0;
-}
-void _peopleRestoreStateData__F14FloorStateModePvUl(s32 mode, void* buffer, u32 size) {
-    if (mode == 3) peopleRestoreAnywaySaveData(buffer, size);
-    else if (mode == 1) peopleBiosPopData(buffer, size);
-}
-void _peopleMakeStateData__F14FloorStateModePvUl(s32 mode, void* buffer, u32 size) {
-    if (mode == 3) peopleMakeAnywaySaveData(buffer, size);
-    else if (mode == 1) peopleBiosPushData(buffer, size);
-}
-s32 _peopleBlockMoveScript__FP13tagPeopleWork(tagPeopleWork* work) {
-    if (!work) return 0;
-    work->state = 0;
-    floorBlockScriptThread(work->moveScriptThread);
-    return 1;
-}
+
 u32 _peopleAdjustPositionSub__FP13tagPeopleWorkP5GSvecP5GSvec(tagPeopleWork*, GSvec*, GSvec*);
 u32 GSinputButtonsPressed(u32);
 void* GSresGetResource(u32, u32);
-u32 _peopleAdjustPosition__FP13tagPeopleWorkP5GSvecP5GSvec(tagPeopleWork* work, GSvec* position, GSvec* previous) {
-    u8* debug = (u8*)GSresGetResource(0, 2);
-    if (debug && debug[1] && (GSinputButtonsPressed(1) & 0x200)) {
-        peopleBiosSetPos(work, position);
-        return 1;
-    }
-    _peopleAdjustPositionSub__FP13tagPeopleWorkP5GSvecP5GSvec(work, position, previous);
-    peopleBiosSetPos(work, position);
-    return work->unknown17E ? 0 : 1;
-}
-void peopleAllBlockMoveScript() {
-    for (s32 index = 0; index < peopleBiosGetMaxNum(); ++index) {
-        tagPeopleWork* work = peopleBiosGetWorkPtr(index);
-        if (work->used) _peopleBlockMoveScript__FP13tagPeopleWork(work);
-    }
-}
-void peopleAllClose(u8 freeResource) {
-    for (s32 index = 0; index < peopleBiosGetMaxNum(); ++index) {
-        tagPeopleWork* work = peopleBiosGetWorkPtr(index);
-        if (work->used) _peopleCloseSub__FP13tagPeopleWorkbb(work, freeResource, 0);
-    }
-}
-void peopleClose(u32 group, u32 resource, u8 freeResource) {
-    tagPeopleWork* work = peopleGet(group, resource);
-    if (work) _peopleCloseSub__FP13tagPeopleWorkbb(work, 1, freeResource);
-}
-s32 peopleRotateCheck(u32 group, u32 resource, u8 wait) {
-    tagPeopleWork* work = peopleGet(group, resource);
-    if (!work) return 0;
-    for (;;) {
-        if (!work->unknown0E) return 0;
-        if (wait) GSthreadSwitch();
-        else return 1;
-    }
-}
-f32 _getLastFrameSec__Fv() { return timeGetLastFrameSec(); }
-u32 _getLastFrameTime__Fv() { return timeGetLastFrameTime(); }
 
 void GSmodelGetAnimIndex(GSmodel*, s32*, s32*);
 u8 GSmodelHasAnimationEnded(GSmodel*);
@@ -281,251 +68,12 @@ void GSlogWrite(const char*, ...);
 void peopleSetMotionType(tagPeopleWork*, s32);
 void _peopleSetMotionSub__FP13tagPeopleWorkP8_GSmodelllb(tagPeopleWork*, GSmodel*, int, int, bool);
 
-s32 peopleWalkPauseTalkMode(u32 group, u32 resource, u8 pause) {
-    tagPeopleWork* work = peopleGet(group, resource);
-    if (!work) return 0;
-    if (pause) {
-        work->savedWalkMode = work->walkActive;
-        switch (work->walkActive) {
-        case 4: case 5: work->walkActive = 0; break;
-        }
-    } else {
-        switch (work->savedWalkMode) {
-        case 4: case 5:
-            work->walkActive = work->savedWalkMode;
-            work->walkPhase = 0;
-            work->motionFrame = 1.0f;
-            break;
-        }
-    }
-    return 1;
-}
-s32 peopleWalkPause(u32 group, u32 resource, u8 pause) {
-    tagPeopleWork* work = peopleGet(group, resource);
-    if (!work) return 0;
-    if (!work->walkActive) return 1;
-    if (pause) {
-        if (!work->walkPaused) {
-            work->walkPaused = 1;
-            peopleSetMotionType(work, 1);
-        }
-        return 1;
-    }
-    if (work->walkPaused) work->walkPaused = 0;
-    return 0;
-}
-void peopleStopMotion(u32 group, u32 resource) {
-    tagPeopleWork* work = peopleGet(group, resource);
-    if (work) {
-        GSmodel* model = peopleBiosGetModelPtr(work);
-        if (model) GSmodelStopAnimation(model);
-    }
-}
-void peopleSetMotionForce(u32 group, u32 resource, s32 index, s32 frame, bool loop) {
-    if (index >= 0) {
-        tagPeopleWork* work = peopleGet(group, resource);
-        if (work) {
-            GSmodel* model = peopleBiosGetModelPtr(work);
-            if (model) _peopleSetMotionSub__FP13tagPeopleWorkP8_GSmodelllb(work, model, index, frame, loop);
-        }
-    }
-}
-void _peopleSetMotionSub__FP13tagPeopleWorkP8_GSmodelllb(tagPeopleWork* work, GSmodel* model, int index, int frame, bool loop) {
-    work->requestedMotion = (u32)index;
-    work->motionBlendStep = 0.0f;
-    setAnimIndex__13tagPeopleWorkFi(work, index);
-    setAnimFrame__13tagPeopleWorkFf(work, (f32)frame);
-    setAnimRate__13tagPeopleWorkFfb(work, 0.5f, 1);
-    GSmodelSetTexAnimIndex(model, index);
-    GSmodelSetTexAnimFrame(model, (f32)frame);
-    GSmodelSetTexAnimRate(model, 0.5f * peopleViewerGetPlaySpeedRate(work));
-    if (loop) setAnimType__13tagPeopleWorkF15GSmodelAnimType(work, 1);
-    else setAnimType__13tagPeopleWorkF15GSmodelAnimType(work, 0);
-    work->flags |= 0x4000;
-}
-u8 _peopleSetMotionMain(u32 group, u32 resource, s32 index, s32 frame, bool loop) {
-    GSmodel* model;
-    u8 changed;
-    tagPeopleWork* work;
-    changed = 0;
-    if (index < 0) return 0;
-    work = peopleGet(group, resource);
-    if (!work) return 0;
-    model = peopleBiosGetModelPtr(work);
-    if (!model) return 0;
-    if (GSmodelHasAnimationEnded(model)) changed = 1;
-    else if (!GSmodelIsAnimating(model)) changed = 1;
-    else {
-        s32 first, second;
-        GSmodelGetAnimIndex(model, &first, &second);
-        if (first != index || second != -1) changed = 1;
-    }
-    if (changed) _peopleSetMotionSub__FP13tagPeopleWorkP8_GSmodelllb(work, model, index, frame, loop);
-    if (loop) setAnimType__13tagPeopleWorkF15GSmodelAnimType(work, 1);
-    else setAnimType__13tagPeopleWorkF15GSmodelAnimType(work, 0);
-    return changed;
-}
-s32 peopleSetMotion(u32 group, u32 resource, s32 index, s32 frame, bool loop) {
-    tagPeopleWork* work = peopleGet(group, resource);
-    if (!work) return 0;
-    u8 manual = work->manualAnimation;
-    u8 changed = _peopleSetMotionMain(group, resource, index, frame, loop);
-    return changed ? manual : 0;
-}
-s32 peopleSetAnimBlend(u32 group, u32 resource, s32 first, s32 second, u32 frames) {
-    GSmodel* model;
-    tagPeopleWork* work;
-    if (first < 0 || second < 0) return 0;
-    if (frames < 1) return 0;
-    work = peopleGet(group, resource);
-    if (!work) return 0;
-    model = peopleBiosGetModelPtr(work);
-    if (!model) return 0;
-    work->requestedMotion = second;
-    work->motionBlendStep = 1.0f / (f32)frames;
-    work->motionBlend = 0.0f;
-    GSmodelEnableAnimBlend(work->model);
-    work->animationBlend = 1;
-    setAnimBlend__13tagPeopleWorkFii(work, first, second);
-    setAnimFrame__13tagPeopleWorkFf(work, 0.0f);
-    GSmodelSetAnimRate(model, 0.0f);
-    GSmodelSetBlendFactor(model, work->motionBlend);
-    setAnimType__13tagPeopleWorkF15GSmodelAnimType(work, 0);
-    f32 count;
-    GSmodelGetFrameCount(model, &count, 0);
-    GSmodelSetBlendAnimFrameForce(model, count - 1.5f, 0.0f);
-    return 1;
-}
-s32 peopleWaitSyncMotionBlend(u32 group, u32 resource, u8 wait) {
-    tagPeopleWork* work = peopleGet(group, resource);
-    if (!work) return 0;
-    GSmodel* model = peopleBiosGetModelPtr(work);
-    if (!model) return 0;
-    for (;;) {
-        if (1.0f == work->motionBlend) return 0;
-        if (wait) {
-            if (*(s32*)((u8*)model + 0x74) == 1) return 0;
-            GSthreadSwitch();
-        } else {
-            return 1;
-        }
-    }
-}
-s32 peopleWaitSyncMotion(u32 group, u32 resource, u8 wait) {
-    tagPeopleWork* work = peopleGet(group, resource);
-    if (!work) return 0;
-    GSlogWrite("[%s] people[%d,%d]\n", __FUNCTION__, group, resource);
-    for (;;) {
-        if (isAnimLast__13tagPeopleWorkCFv(work)) {
-            GSlogWrite("anm endl people[%d,%d]  %08xh\n", group, resource, work->flags);
-            break;
-        } else if (wait) GSthreadSwitch();
-        else break;
-    }
-    return 1;
-}
-
 u32 GSmodelGetMaxAnimIndex(GSmodel*);
 f32 GSmodelGetAnimFrameCount(GSmodel*, u32);
 u8 GSmodelIsNullAnimation(GSmodel*, u32);
 f32 peopleInfoBiosGetWalkLength(PeopleInfo*);
 f32 peopleInfoBiosGetRunLength(PeopleInfo*);
 s32 _peopleSetAutoMotionFrameCount__FP13tagPeopleWork(tagPeopleWork*);
-void _peopleValidMotionTable__FP8_GSmodelP18_peopleMotionTable(GSmodel* model, PeopleMotionTable* table) {
-    if (model) {
-        if (GSmodelIsNullAnimation(model, table->walkStart)) table->walkStart = -1;
-        if (GSmodelIsNullAnimation(model, table->walk)) table->walk = -1;
-        if (GSmodelIsNullAnimation(model, table->runStart)) table->runStart = -1;
-        if (GSmodelIsNullAnimation(model, table->run)) table->run = -1;
-    }
-}
-s32 peopleSetDefaultMotionTable(u32 group, u32 resource) {
-    tagPeopleWork* work = peopleGet(group, resource);
-    if (!work) return 0;
-    work->motions.idle = 3;
-    work->motions.walk = 5;
-    work->motions.run = 8;
-    work->motions.walkStart = 4;
-    work->motions.runStart = 7;
-    _peopleValidMotionTable__FP8_GSmodelP18_peopleMotionTable(work->model, &work->motions);
-    _peopleSetAutoMotionFrameCount__FP13tagPeopleWork(work);
-    return 1;
-}
-s32 peopleSetMotionTable(u32 group, u32 resource, const PeopleMotionTable* table) {
-    tagPeopleWork* work = peopleGet(group, resource);
-    if (!work) return 0;
-    work->motions.idle = table->idle;
-    work->motions.walk = table->walk;
-    work->motions.run = table->run;
-    work->motions.walkStart = table->walkStart;
-    work->motions.runStart = table->runStart;
-    _peopleValidMotionTable__FP8_GSmodelP18_peopleMotionTable(work->model, &work->motions);
-    _peopleSetAutoMotionFrameCount__FP13tagPeopleWork(work);
-    return 1;
-}
-s32 _peopleSetAutoMotionFrameCount__FP13tagPeopleWork(tagPeopleWork* work) {
-    s32 maxIndex;
-    u8 running;
-    PeopleInfo* info;
-    f32 walkLength = 1.0f;
-    running = 0;
-    f32 runLength = 1.0f;
-    if (work->unknown28 > (0.3f + work->unknown20)) running = 1;
-    maxIndex = GSmodelGetMaxAnimIndex(work->model);
-    info = peopleInfoBiosGetPtr(work->object);
-    if (info) {
-        walkLength = peopleInfoBiosGetWalkLength(info);
-        runLength = peopleInfoBiosGetRunLength(info);
-    }
-    if (maxIndex >= work->motions.walkStart && maxIndex >= work->motions.walk &&
-        maxIndex >= work->motions.runStart && maxIndex >= work->motions.run &&
-        (!info || !((info->flags >> 1) & 1))) {
-        if (work->motions.walkStart >= 0) work->walkStartFrames = GSmodelGetAnimFrameCount(work->model, work->motions.walkStart);
-        if (work->motions.walk >= 0) work->walkFrames = GSmodelGetAnimFrameCount(work->model, work->motions.walk);
-        if (work->motions.runStart >= 0) work->runStartFrames = GSmodelGetAnimFrameCount(work->model, work->motions.runStart);
-        if (work->motions.run >= 0) work->runFrames = GSmodelGetAnimFrameCount(work->model, work->motions.run);
-        if (!info) return 0;
-        work->unknown20 = walkLength / (work->walkFrames > 0.0f ? work->walkFrames : 30.0f);
-        work->unknown24 = runLength / (work->runFrames > 0.0f ? work->runFrames : 17.0f);
-        if (GSmodelIsNullAnimation(work->model, work->motions.walk)) work->unknown20 = 0.35f;
-        if (GSmodelIsNullAnimation(work->model, work->motions.run)) work->unknown24 = 1.53f;
-        if (!running) work->unknown28 = work->unknown20;
-        else work->unknown28 = work->unknown24;
-        return 1;
-    }
-    if (info) {
-        work->unknown20 = walkLength / 30.0f;
-        work->unknown24 = runLength / 17.0f;
-    } else {
-        work->unknown20 = 0.35f;
-        work->unknown24 = 1.53f;
-    }
-    work->unknown28 = work->unknown20;
-    return 0;
-}
-void peopleUnsetWaitAnimation(u32 group, u32 resource) {
-    tagPeopleWork* work = peopleGet(group, resource);
-    work->waitAnimation = 0;
-}
-void peopleSetWaitAnimation(u32 group, u32 resource) {
-    tagPeopleWork* work = peopleGet(group, resource);
-    _peopleSetMotionMain(group, resource, work->motions.idle, 0, 1);
-    work->waitAnimation = 1;
-}
-f32 peopleGetBlendFactor(f32 value, f32 start, f32 end) {
-    f32 difference = start - end;
-    if (difference < 0.00001f && difference > -0.00001f) return 0.0f;
-    f32 factor = (value - start) / (end - start);
-    if (factor > 1.0f) return 1.0f;
-    if (factor < 0.0f) return 0.0f;
-    return factor;
-}
-void peopleSetWalkSpeed(u32 group, u32 resource, f32 speed, u32 mode) {
-    tagPeopleWork* work = peopleGet(group, resource);
-    if (!work || !work->model) return;
-    if (mode == 1) { work->unknown20 = speed / work->walkFrames; return; }
-    work->unknown24 = speed / work->runFrames;
-}
 
 inline f64 fabs(f64 value) { return __fabs(value); }
 inline f32 fabsf(f32 value) { return (f32)fabs(value); }
@@ -548,138 +96,13 @@ void floorUnblockScriptThread(u16);
 u16 floorExecScriptResThread(u32, u32, u32);
 void _peopleUpdateNeck__FP13tagPeopleWorkf(tagPeopleWork*, f32);
 
-f32 _peopleGetNearAngle__Ff(f32 angle) {
-    if ((f32)fabs(angle) >= 3.1415927f) {
-        if (angle < 0.0f) return 6.2831855f + angle;
-        return angle - 6.2831855f;
-    }
-    return angle;
-}
-f32 adjustPIPI__Ff(f32 angle) {
-    f32 result = (f32)fmod(6.2831855f + angle, 6.2831854820251465);
-    if (result > 3.1415927f) result -= 6.2831855f;
-    return result;
-}
-f32 adjust2PI__Ff(f32 angle) { return (f32)fmod(6.2831855f + angle, 6.2831854820251465); }
-f32 _peopleGetDiffAngle__Fff(f32 first, f32 second) {
-    f32 wrapped = adjustPIPI__Ff(first);
-    return _peopleGetNearAngle__Ff(wrapped - adjustPIPI__Ff(second));
-}
-f32 _peopleGetDiffAngleFix__Fff(f32 first, f32 second) { return _peopleGetDiffAngle__Fff(first, second); }
-f32 _peopleGetDiffAngleFixForNeck__FffP13tagPeopleWork(f32 first, f32 second, tagPeopleWork* work) { return _peopleGetDiffAngle__Fff(first, second); }
-void peopleGetPartsPos(u32 group, u32 resource, s32 index, GSvec* result) {
-    tagPeopleWork* work = peopleGet(group, resource);
-    if (work) {
-        if (index >= 0) {
-            GSpart* part = GSmodelGetPart(work->model, index);
-            if (part) { GSpartGetTransform(part, result, 0, 0); GSpartFree(part); }
-        } else {
-            GSvec* position = peopleBiosGetPosPtr(work);
-            result->param1 = position->param1;
-            result->param2 = position->param2;
-            result->param3 = position->param3;
-        }
-    }
-}
-void peopleGetNeckPos(u32 group, u32 resource, GSvec* result) {
-    tagPeopleWork* work = peopleGet(group, resource);
-    if (work) {
-        PeopleInfo* info = peopleInfoBiosGetPtr(work->object);
-        if (info) {
-            s8 neck = peopleInfoBiosGetNeckIndex(info);
-            peopleGetPartsPos(group, resource, neck, result);
-            result->param2 = peopleBiosGetPosPtr(work)->param2;
-        }
-    }
-}
 struct PeopleNeckInfo {
     s8 index;
     u8 reserved[3];
     f32 left, right, up, down;
     GSvec position, rotation;
 };
-u8 _getNeck__FP13tagPeopleWorkP14PeopleNeckInfo(tagPeopleWork* work, PeopleNeckInfo* neck) {
-    if (!neck) return 0;
-    peopleBiosGetRot(work, &neck->rotation);
-    PeopleInfo* info = peopleInfoBiosGetPtr(work->object);
-    if (!info) return 0;
-    neck->index = peopleInfoBiosGetNeckIndex(info);
-    if (neck->index < 0) return 0;
-    neck->left = peopleInfoBiosGetNeckLeftLimit(info);
-    neck->right = peopleInfoBiosGetNeckRightLimit(info);
-    neck->up = peopleInfoBiosGetNeckUpLimit(info);
-    neck->down = peopleInfoBiosGetNeckDownLimit(info);
-    GSpart* part = GSmodelGetPart(work->model, neck->index);
-    if (!part) return 0;
-    GSpartGetTransform(part, &neck->position, 0, 0);
-    GSpartFree(part);
-    return 1;
-}
-bool _peopleIsMoving__FP13tagPeopleWork(tagPeopleWork* work) {
-    if (work->state) return 1;
-    return floorIsRunningThread(work->moveScriptThread) == 0;
-}
-void _peopleDoNeckUpdate(tagPeopleWork* work) { _peopleUpdateNeck__FP13tagPeopleWorkf(work, 75.0f); }
-f32 _peopleGetNeckRotationCB__FP6GSpart13GSpartMixTypePvP5GSvec(GSpart* part, s32 type, void* context, GSvec* result) {
-    tagPeopleWork* work = (tagPeopleWork*)context;
-    if (_peopleIsMoving__FP13tagPeopleWork(work) && !work->walkPaused) _peopleDoNeckUpdate(work);
-    result->param1 = work->neckRotation.param1;
-    result->param2 = work->neckRotation.param2;
-    result->param3 = work->neckRotation.param3;
-    return 1.0f;
-}
-f32 _peopleGetChestRotationCB__FP6GSpart13GSpartMixTypePvP5GSvec(GSpart* part, s32 type, tagPeopleWork* work, GSvec* result) {
-    result->param1 = work->chestRotation.param1;
-    result->param2 = work->chestRotation.param2;
-    result->param3 = work->chestRotation.param3;
-    return 1.0f;
-}
-void peopleSetNeckTargetXYZ(u32 group, u32 resource, s32 x, s32 y, s32 z) {
-    tagPeopleWork* work = peopleGet(group, resource);
-    if (work) {
-        work->neckTargetPosition.param1 = (f32)x;
-        work->neckTargetPosition.param2 = (f32)y;
-        work->neckTargetPosition.param3 = (f32)z;
-        work->neckEnabled = 2;
-        work->neckMaxStep = 3.1415927f;
-        work->neckMinStep = 3.1415927f;
-        work->neckUnknownC3 = 0;
-        work->neckInstant = 1;
-    }
-}
-void peopleSetNeckTarget(u32 group, u32 resource, u32 targetGroup, u32 targetResource) {
-    tagPeopleWork* work = peopleGet(group, resource);
-    if (work) {
-        work->neckEnabled = 1;
-        work->neckTargetGroup = targetGroup;
-        work->neckTargetResource = targetResource;
-        work->neckMaxStep = 3.1415927f;
-        work->neckMinStep = 3.1415927f;
-        work->neckUnknownC3 = 0;
-        work->neckInstant = 1;
-    }
-}
-void peopleSetNeckTargetHero(u32 group, u32 resource) { peopleSetNeckTarget(group, resource, 0, 100); }
-void peopleMoveNeckTarget(u32 group, u32 resource, u32 targetGroup, u32 targetResource, f32 rate) {
-    tagPeopleWork* work = peopleGet(group, resource);
-    if (work) {
-        work->neckEnabled = 1;
-        work->neckTargetGroup = targetGroup;
-        work->neckTargetResource = targetResource;
-        work->neckUpdating = 1;
-        work->neckUnknownC3 = 0;
-        work->neckInstant = 0;
-        if (rate > 0.0f) {
-            f32 step = 0.07853982f * rate;
-            work->neckMaxStep = step;
-            work->neckMinStep = step / 2.0f;
-            return;
-        }
-        work->neckMaxStep = 3.1415927f;
-        work->neckMinStep = 3.1415927f;
-    }
-}
-void peopleMoveNeckTargetHero(u32 group, u32 resource, f32 rate) { peopleMoveNeckTarget(group, resource, 0, 100, rate); }
+
 f64 sin(f64);
 f64 cos(f64);
 #pragma auto_inline reset
@@ -714,652 +137,43 @@ inline f32 sqrtf(f32 x) {
     return x;
 }
 
-void peopleMoveNeckAngleWorld(u32 group, u32 resource, f32 yaw, f32 pitch, f32 rate) {
-    f32 x, z, angle, y;
-    PeopleNeckInfo info;
-    tagPeopleWork* work = peopleGet(group, resource);
-    if (work) {
-        if (_getNeck__FP13tagPeopleWorkP14PeopleNeckInfo(work, &info)) {
-            GSvec* rotation = peopleBiosGetRotPtr(work);
-            yaw = 0.017453292f * yaw;
-            pitch = 0.017453292f * pitch;
-            f32 diff = adjustPIPI__Ff(yaw - rotation->param2);
-            if (diff < info.left) diff = info.left;
-            if (diff > info.right) diff = info.right;
-            angle = adjust2PI__Ff(diff + rotation->param2);
-            x = 1000000.0f * (f32)sin(angle) + info.position.param1;
-            z = 1000000.0f * (f32)cos(angle) + info.position.param3;
-            y = info.position.param2 - 1000000.0f * (f32)sin(pitch);
-            work->neckTargetPosition.param1 = x;
-            work->neckTargetPosition.param2 = y;
-            work->neckTargetPosition.param3 = z;
-            work->neckEnabled = 3;
-            f32 first = _peopleGetNearAngle__Ff(pitch - info.rotation.param1);
-            f32 second = _peopleGetNearAngle__Ff(angle - info.rotation.param2);
-            sqrtf(first * first + second * second);
-            work->neckUpdating = 1;
-            work->neckUnknownC3 = 0;
-            work->neckInstant = 0;
-            if (rate > 0.0f) {
-                f32 step = 0.07853982f * rate;
-                work->neckMaxStep = step;
-                work->neckMinStep = step / 2.0f;
-            } else {
-                work->neckMaxStep = 3.1415927f;
-                work->neckMinStep = 3.1415927f;
-            }
-            _peopleUpdateNeck__FP13tagPeopleWorkf(work, 75.0f);
-        }
-    }
-}
-void peopleMoveNeckAngle(u32 group, u32 resource, f32 yaw, f32 pitch, f32 rate) {
-    PeopleNeckInfo info;
-    tagPeopleWork* work = peopleGet(group, resource);
-    if (work) {
-        if (_getNeck__FP13tagPeopleWorkP14PeopleNeckInfo(work, &info)) {
-            yaw = 0.017453292f * yaw;
-            pitch = 0.017453292f * pitch;
-            f32 x = 1000000.0f * (f32)sin(yaw) + info.position.param1;
-            f32 z = 1000000.0f * (f32)cos(yaw) + info.position.param3;
-            f32 y = info.position.param2 - 1000000.0f * (f32)sin(pitch);
-            work->neckTargetPosition.param1 = x;
-            work->neckTargetPosition.param2 = y;
-            work->neckTargetPosition.param3 = z;
-            work->neckEnabled = 3;
-            f32 first = _peopleGetNearAngle__Ff(pitch);
-            f32 second = _peopleGetNearAngle__Ff(yaw);
-            sqrtf(first * first + second * second);
-            work->neckUpdating = 1;
-            work->neckUnknownC3 = 0;
-            work->neckInstant = 0;
-            if (rate > 0.0f) {
-                f32 step = 0.07853982f * rate;
-                work->neckMaxStep = step;
-                work->neckMinStep = step / 2.0f;
-            } else {
-                work->neckMaxStep = 3.1415927f;
-                work->neckMinStep = 3.1415927f;
-            }
-            _peopleUpdateNeck__FP13tagPeopleWorkf(work, 75.0f);
-        }
-    }
-}
 #pragma auto_inline off
-void fn_8029CD20(u32 group, u32 resource, u32 targetGroup, u32 targetResource, f32 rate) {
-    PeopleNeckInfo info;
-    tagPeopleWork* work = peopleGet(group, resource);
-    tagPeopleWork* target = peopleGet(targetGroup, targetResource);
-    if (work == 0 || target == 0) return;
-    {
-        if (_getNeck__FP13tagPeopleWorkP14PeopleNeckInfo(target, &info)) {
-            work->neckTargetPosition.param1 = info.position.param1;
-            work->neckTargetPosition.param2 = info.position.param2;
-            work->neckTargetPosition.param3 = info.position.param3;
-            work->neckEnabled = 2;
-            work->neckUpdating = 1;
-            work->neckUnknownC3 = 0;
-            work->neckInstant = 0;
-            if (rate > 0.0f) {
-                f32 step = 0.07853982f * rate;
-                work->neckMaxStep = step;
-                work->neckMinStep = step / 2.0f;
-            } else {
-                work->neckMaxStep = 3.1415927f;
-                work->neckMinStep = 3.1415927f;
-            }
-        }
-    }
-}
-void peopleMoveNeckTargetXYZ(u32 group, u32 resource, s32 x, s32 y, s32 z, f32 rate) {
-    tagPeopleWork* work = peopleGet(group, resource);
-    if (work) {
-        work->neckTargetPosition.param1 = (f32)x;
-        work->neckTargetPosition.param2 = (f32)y;
-        work->neckTargetPosition.param3 = (f32)z;
-        work->neckEnabled = 2;
-        work->neckUpdating = 1;
-        work->neckUnknownC3 = 0;
-        work->neckInstant = 0;
-        if (rate > 0.0f) {
-            f32 step = 0.07853982f * rate;
-            work->neckMaxStep = step;
-            work->neckMinStep = step / 2.0f;
-        } else {
-            work->neckMaxStep = 3.1415927f;
-            work->neckMinStep = 3.1415927f;
-        }
-    }
-}
-void peopleRemoveNeckTarget(u32 group, u32 resource, f32 rate) {
-    tagPeopleWork* work = peopleGet(group, resource);
-    if (work) {
-        work->neckEnabled = 0;
-        work->neckTargetRotation.param1 = 0.0f;
-        work->neckTargetRotation.param2 = 0.0f;
-        work->neckTargetRotation.param3 = 0.0f;
-        work->neckUpdating = 1;
-        work->neckUnknownC3 = 0;
-        if (rate > 0.0f) {
-            f32 step = 0.07853982f * rate;
-            work->neckMaxStep = step;
-            work->neckMinStep = step / 2.0f;
-            work->neckInstant = 0;
-            return;
-        }
-        work->neckInstant = 1;
-        work->neckMaxStep = 3.1415927f;
-        work->neckMinStep = 3.1415927f;
-        work->neckRotation.param1 = 0.0f;
-        work->neckRotation.param2 = 0.0f;
-        work->neckRotation.param3 = 0.0f;
-    }
-}
-void peopleSetMotionType(tagPeopleWork* work, s32 type) {
-    s32 motion;
-    bool loop;
-    work->motionType = type;
-    PeopleInfo* info = peopleInfoBiosGetPtr(work->object);
-    if (info) {
-        peopleInfoBiosGetMotion(info, (u8)work->motionType, &motion, &loop);
-        if (motion != -1) peopleSetMotion(work->group, work->resource, motion, 0, loop);
-    }
-}
-void peopleSetTresureSearchDistance(u16 treasure, f32 distance) {
-    tagPeopleWork* work = peopleBiosGetTresureIDToPeopleWork(treasure);
-    if (work) work->treasureSearchDistance = distance;
-}
-tagPeopleWork* peopleSearchID(u32 identifier) {
-    for (s32 index = 0; index < peopleBiosGetMaxNum(); ++index) {
-        tagPeopleWork* work = peopleBiosGetWorkPtr(index);
-        if (work->used && (u32)work->self == identifier) return work;
-    }
-    return 0;
-}
-u32 peopleGetHumanID(u32 group, u32 resource) {
-    for (s32 index = 0; index < peopleBiosGetMaxNum(); ++index) {
-        tagPeopleWork* work = peopleBiosGetWorkPtr(index);
-        if (work->used && work->group == group && work->resource == resource) return (u32)work->self;
-    }
-    for (s32 index = 0; index < peopleBiosGetMaxNum(); ++index) {
-        tagPeopleWork* work = peopleBiosGetWorkPtr(index);
-        if (work->used && work->resource == resource) return (u32)work->self;
-    }
-    return 0;
-}
-s32 peopleUnblockMoveScript(u32 identifier) {
-    tagPeopleWork* work = peopleSearchID(identifier);
-    if (!work) return 0;
-    work->state = 1;
-    if (floorIsCurentScriptMode()) floorUnblockScriptThread(work->moveScriptThread);
-    return 1;
-}
-void peopleBlockMoveScript(u32 identifier) { _peopleBlockMoveScript__FP13tagPeopleWork(peopleSearchID(identifier)); }
-s32 peopleExecMoveScript(u32 group, u32 resource, u32 script) {
-    tagPeopleWork* work = peopleGet(group, resource);
-    if (!work) return 0;
-    if (!script) return 0;
-    work->moveScriptThread = floorExecScriptResThread(script, group, resource);
-    return 1;
-}
-void _peopleClearTargetIfFollower__FUlUl(u32 group, u32 resource) {
-    if (!group && (resource == 101 || resource == 104 || resource == 105)) {
-        tagPeopleWork* work = peopleGet(group, resource);
-        if (work) {
-            work->walkTarget.param1 = peopleBiosGetPosPtr(work)->param1;
-            work->walkTarget.param2 = peopleBiosGetPosPtr(work)->param2;
-            work->walkTarget.param3 = peopleBiosGetPosPtr(work)->param3;
-            work->walkActive = 0;
-        }
-    }
-}
-void peopleTermEvent(u32 group, u32 resource) {
-    _peopleClearTargetIfFollower__FUlUl(group, resource);
-    peopleSetFlagOn(group, resource, 0x100);
-    peopleSetFlagOn(group, resource, 0x400);
-    peopleSetFlagOff(group, resource, 0x80000000);
-}
-void peopleInitEvent(u32 group, u32 resource) {
-    tagPeopleWork* work = peopleGet(group, resource);
-    if (work && work->followerMotion == 0) _peopleClearTargetIfFollower__FUlUl(group, resource);
-    peopleSetFlagOff(group, resource, 0x100);
-    peopleSetFlagOff(group, resource, 0x400);
-    peopleSetFlagOn(group, resource, 0x80000000);
-}
 
 f64 atan2(f64, f64);
 void PSVECSubtract(GSvec*, GSvec*, GSvec*);
 f32 PSVECMag(GSvec*);
 GSvec* GSmodelGetPositionPtr(GSmodel*);
-void* GSresGetResource(u32, u32);
 f32 GScolsys2HumanGetWalkHeight(GSvec*);
 void _peopleSetMoveAnimation(tagPeopleWork*);
-void peopleRotateToAngle(u32 group, u32 resource, f32 angle, f32 rate) {
-    GSvec rotation;
-    tagPeopleWork* work = peopleGet(group, resource);
-    if (work) {
-        f32 target = adjustPIPI__Ff(angle);
-        work->unknown0E = 1;
-        work->targetRotation = target;
-        peopleBiosGetRot(work, &rotation);
-        work->initialRotation = rotation.param2;
-        work->rotationProgress = 0.0f;
-        work->rotationRate = rate;
-    }
-}
+
 f32 HSD_Randf();
-void _peopleMoveTypeRandomRot__FP13tagPeopleWork(tagPeopleWork* work) {
-    switch (work->walkPhase) {
-    case 0:
-        if (work->motionFrame > 0.0f) {
-            work->motionFrame = work->motionFrame - _getLastFrameSec__Fv();
-            if (work->motionFrame < 0.0f) work->motionFrame = 0.0f;
-            break;
-        }
-        work->walkPhase = 1;
-    case 1: {
-        f32 offset = 2.0f * HSD_Randf() - 1.0f;
-        f32 angle = (f32)fmod(6.2831855f + (1.5707964f * offset + (3.1415927f + work->targetRotation)), 6.2831854820251465);
-        f32 rate = 1.0f;
-        if (work->moveSpeed > 0.1f + work->unknown20) rate = 2.0f;
-        peopleRotateToAngle(work->group, work->resource, angle, rate);
-        work->walkPhase = 2;
-    }
-    case 2:
-        work->motionFrame = work->randomRange * (2.0f * HSD_Randf() - 1.0f) + work->randomCentre;
-        work->walkPhase = 0;
-        break;
-    }
-}
+
 u8 gimmickBoxIsBox(tagPeopleWork*);
 f32 GSmodelGetAnimFrame(GSmodel*);
-void _peopleUpdateNoBlendAnimation__FP13tagPeopleWorkf(tagPeopleWork* work, f32 delta) {
-    s32 firstIndex, secondIndex;
-    f32 firstFrames, secondFrames;
-    GSmodel* model = peopleBiosGetModelPtr(work);
-    if (model) {
-        GSmodelGetAnimIndex(model, &firstIndex, &secondIndex);
-        GSmodelGetFrameCount(model, &firstFrames, &secondFrames);
-        if (!gimmickBoxIsBox(work)) {
-            if (firstIndex == work->motions.walkStart || firstIndex == work->motions.runStart) return;
-        }
-        f32 frame = GSmodelGetAnimFrame(model);
-        f32 firstRatio = firstFrames > 0.0f ? frame / firstFrames : 0.0f;
-        f32 secondRatio = secondFrames > 0.0f ? frame / secondFrames : 0.0f;
-        if (work->unknown160 < 0.00001f && work->unknown160 > -0.00001f) {
-            if (firstIndex == work->motions.idle && secondIndex == -1) return;
-            setAnimIndex__13tagPeopleWorkFi(work, work->motions.idle);
-            f32 newFirst, newSecond;
-            GSmodelGetFrameCount(model, &newFirst, &newSecond);
-            firstRatio = secondIndex != -1 ? firstRatio : secondRatio;
-            setAnimFrame__13tagPeopleWorkFf(work, newFirst * firstRatio);
-            setAnimType__13tagPeopleWorkF15GSmodelAnimType(work, 1);
-            setAnimRate__13tagPeopleWorkFfb(work, 0.5f, 1);
-        } else {
-            _peopleSetMoveAnimation(work);
-        }
-    }
-}
+
 u8 isAlwayBlendChara__13tagPeopleWorkCFv(tagPeopleWork*);
 void GSmodelStartAnimation(GSmodel*);
-s32 peopleStartWalkRandom(u32 group, u32 resource, f32 range) {
-    s32 firstIndex, secondIndex;
-    f32 firstFrames, secondFrames;
-    tagPeopleWork* work = peopleGet(group, resource);
-    if (!work) return 0;
-    work->walkActive = 4;
-    work->walkPhase = 0;
-    peopleSetFlagOn(group, resource, 8);
-    peopleBiosGetPos(work, &work->originPosition);
-    *(f32*)work->unknown8C = range;
-    work->motionFrame = 0.0f;
-    work->randomCentre = 5.0f;
-    work->randomRange = 3.0f;
-    work->unknown28 = work->unknown20;
-    if (isAlwayBlendChara__13tagPeopleWorkCFv(work)) {
-        GSmodel* model = work->model;
-        GSmodelGetAnimIndex(model, &firstIndex, &secondIndex);
-        GSmodelGetFrameCount(model, &firstFrames, &secondFrames);
-        f32 frame = GSmodelGetAnimFrame(model);
-        f32 firstRatio = firstFrames > 0.0f ? frame / firstFrames : 0.0f;
-        f32 secondRatio = secondFrames > 0.0f ? frame / secondFrames : 0.0f;
-        if (!(firstIndex == work->motions.idle && secondIndex == -1)) {
-            setAnimIndex__13tagPeopleWorkFi(work, work->motions.idle);
-            f32 newFirst, newSecond;
-            GSmodelGetFrameCount(model, &newFirst, &newSecond);
-            firstRatio = secondIndex != -1 ? firstRatio : secondRatio;
-            setAnimFrame__13tagPeopleWorkFf(work, newFirst * firstRatio);
-            setAnimType__13tagPeopleWorkF15GSmodelAnimType(work, 1);
-            setAnimRate__13tagPeopleWorkFfb(work, 0.5f, 1);
-            GSmodelStartAnimation(work->model);
-        }
-    }
-    return 1;
-}
+
 s32 peopleViewerDisplayRandWalk(tagPeopleWork*);
 s32 _peopleMoveSub__FP13tagPeopleWork(tagPeopleWork*);
-void _peopleSetMoveAnimation(tagPeopleWork*);
 f32 _distanceXZ__FP5GSvecP5GSvec(GSvec*, GSvec*);
-static f32 END_NEED_DISTANCE = 1.0f;
-f64 atan2(f64, f64);
-u8 GSmodelHasAnimationEnded(GSmodel*);
-void _peopleMoveTypeRandomWalk__FP13tagPeopleWork(tagPeopleWork* work) {
-    f32 distanceZ;
-    f32 rate = 1.0f;
-    switch (work->walkPhase) {
-    case 0:
-        peopleViewerDisplayRandWalk(work);
-        if (work->motionFrame > 0.0f) {
-            work->motionFrame = work->motionFrame - _getLastFrameSec__Fv();
-            if (!(work->motionFrame <= 0.0f)) break;
-            work->motionFrame = 0.0f;
-        }
-        if (!GSmodelHasAnimationEnded(work->model)) break;
-        work->walkPhase = 1;
-    case 1: {
-        peopleBiosGetPos(work, &work->walkStartPosition);
-        peopleBiosGetPos(work, &work->walkTarget);
-        for (s32 i = 0; i < 10; i++) {
-            f32 angle = 6.2831855f * HSD_Randf();
-            work->walkTarget.param1 = (*(f32*)work->unknown8C) * (f32)sin(angle) + work->originPosition.param1;
-            work->walkTarget.param3 = (*(f32*)work->unknown8C) * (f32)cos(angle) + work->originPosition.param3;
-            work->walkTarget.param2 = GScolsys2HumanGetWalkHeight(&work->walkTarget);
-            if (_distanceXZ__FP5GSvecP5GSvec(&work->walkTarget, &work->walkStartPosition) > 6.0f * END_NEED_DISTANCE) break;
-        }
-        distanceZ = work->walkTarget.param3 - peopleBiosGetPosPtr(work)->param3;
-        f32 angle = (f32)atan2(work->walkTarget.param1 - peopleBiosGetPosPtr(work)->param1, distanceZ);
-        if (work->moveSpeed > 0.1f + work->unknown20) rate = 2.0f;
-        peopleRotateToAngle(work->group, work->resource, angle, rate);
-        _peopleSetMoveAnimation(work);
-        work->walkPhase = 2;
-    }
-    case 2:
-        if (_peopleMoveSub__FP13tagPeopleWork(work) != 0) {
-            if (work->unknown17E & 1) {
-                if (work->moveSpeed > 0.1f + work->unknown20) rate = 2.0f;
-                peopleRotateToAngle(work->group, work->resource, 3.1415927f + work->targetRotation, rate);
-            }
-            work->motionFrame = work->randomRange * (2.0f * HSD_Randf() - 1.0f) + work->randomCentre;
-            work->walkPhase = 0;
-        }
-        break;
-    }
-}
-static bool m_bMoveByHero;
+
 u8 gimmickBoxIsGimmickMoving();
 void GSmodelDisableAnimBlend(GSmodel*);
 void _peopleUpdateBlendAnimation__FP13tagPeopleWorkf(tagPeopleWork*, f32);
 void _peopleUpdateNoBlendAnimation__FP13tagPeopleWorkf(tagPeopleWork*, f32);
-extern void* g_pMana;
-void peopleUpdateAnimation(tagPeopleWork* work, u8 moveByHero) {
-    m_bMoveByHero = moveByHero == 0;
-    if (work->walkActive != 6 && !work->waitAnimation) {
-        PeopleInfo* info = peopleInfoBiosGetPtr(work->object);
-        if (info && !((info->flags >> 1) & 1) && !work->manualAnimation && !gimmickBoxIsGimmickMoving()) {
-            f32 speed = work->unknown28;
-            if ((void*)work != g_pMana && (peopleBiosCheckFlag(work, 8) || work->resource != 0x64)) {
-                f32 distance = PSVECDistance(peopleBiosGetPosPtr(work), &work->walkTarget);
-                peopleViewerGetPlaySpeedRate(work);
-                if (!isAlwayBlendChara__13tagPeopleWorkCFv(work)) {
-                    f32 limit = work->running ? 2.0f * END_NEED_DISTANCE : END_NEED_DISTANCE;
-                    if (distance < limit && (!(distance < 0.00001f) || !(distance > -0.00001f))) {
-                        if (!work->animationBlend) {
-                            GSmodelEnableAnimBlend(work->model);
-                            work->animationBlend = 1;
-                        }
-                    } else if (work->unknown13E[1] && work->animationBlend) {
-                        s32 index;
-                        GSmodelGetAnimIndex(work->model, &index, 0);
-                        GSmodelDisableAnimBlend(work->model);
-                        setAnimIndex__13tagPeopleWorkFi(work, index);
-                        work->animationBlend = 0;
-                    }
-                }
-            }
-            if (work->attachIndex >= 0) speed = 0.0f;
-            if (speed > work->unknown24) speed = work->unknown24;
-            if (speed < 0.0f) speed = 0.0f;
-            if (work->animationBlend) _peopleUpdateBlendAnimation__FP13tagPeopleWorkf(work, speed);
-            else _peopleUpdateNoBlendAnimation__FP13tagPeopleWorkf(work, speed);
-        }
-    }
-}
+
 u8 GSgfxVideoGetVsyncRate();
 s32 peopleMoveAlongAngle(u32, u32, f32, f32);
-void _peopleMoveTypeList__FP13tagPeopleWorkb(tagPeopleWork* work, bool loop) {
-    f32 angle;
-    f32 speed;
-    f32 rotationSpeed = 2.0f;
-    f32 direction;
-    u8 started = 0;
-    u8 arrived;
-    GSvec* point;
-    if (work->running) speed = work->unknown24;
-    else speed = work->unknown20;
-    switch (work->walkPhase) {
-    case 0:
-    case 1:
-        if (work->walkPoints == 0) break;
-        started = 1;
-        point = &work->walkPoints[work->walkPointIndex];
-        work->walkTarget.param1 = point->param1;
-        work->walkTarget.param2 = point->param2;
-        work->walkTarget.param3 = point->param3;
-        work->walkPhase = 2;
-    case 2:
-        arrived = 0;
-        if ((work->walkPointIndex >= work->walkPointCount - 1 && work->walkActive == 2) || work->unknown7C[0] != 0) {
-            f32 step;
-            f32 distance;
-            distance = PSVECDistance(peopleBiosGetPosPtr(work), &work->walkTarget);
-            step = speed * (30.0f * (f32)timeGetLastFrameTime() / (f32)GSgfxVideoGetVsyncRate());
-            f32 play = peopleViewerGetPlaySpeedRate(work);
-            if (distance < play * step) arrived = 1;
-        } else if (PSVECDistance(peopleBiosGetPosPtr(work), &work->walkTarget) < 5.0f) {
-            arrived = 1;
-        }
-        if (arrived) {
-            if (++work->walkPointIndex >= work->walkPointCount) {
-                if (loop) {
-                    work->walkPointIndex = 0;
-                } else {
-                    peopleSetPos(work->group, work->resource, &work->walkTarget);
-                    work->walkActive = 0;
-                    break;
-                }
-            }
-            point = &work->walkPoints[work->walkPointIndex];
-            work->walkTarget.param1 = point->param1;
-            work->walkTarget.param2 = point->param2;
-            work->walkTarget.param3 = point->param3;
-        }
-        {
-            f32 dz = work->walkTarget.param3 - peopleBiosGetPosPtr(work)->param3;
-            angle = (f32)atan2(work->walkTarget.param1 - peopleBiosGetPosPtr(work)->param1, dz);
-        }
-        if (work->unknown7C[0] != 0 || work->walkPointCount <= 2 || started) {
-            direction = angle;
-            if (started) peopleBiosGetRotPtr(work)->param2 = angle;
-        } else {
-            if (work->walkPointIndex != 0) {
-                static f32 max_rot_speed = 5.0f;
-                f32 first = PSVECDistance(&work->walkPoints[work->walkPointIndex], peopleBiosGetPosPtr(work));
-                f32 second = PSVECDistance(&work->walkPoints[work->walkPointIndex - 1], &work->walkPoints[work->walkPointIndex]);
-                if (first < second) {
-                    f32 factor = peopleGetBlendFactor(first, 0.0f, second);
-                    f32 value = 2.0f * factor + max_rot_speed * (1.0f - factor);
-                    if (2.0f < value) rotationSpeed = value;
-                }
-                GSvec* position = peopleBiosGetPosPtr(work);
-                first = PSVECDistance(&work->walkPoints[work->walkPointIndex - 1], position);
-                second = PSVECDistance(&work->walkPoints[work->walkPointIndex - 1], &work->walkPoints[work->walkPointIndex]);
-                if (first < second) {
-                    f32 factor = peopleGetBlendFactor(first, 0.0f, second);
-                    f32 value = 2.0f * factor + max_rot_speed * (1.0f - factor);
-                    if (rotationSpeed < value) rotationSpeed = value;
-                }
-            }
-            GSvec rotation;
-            peopleBiosGetRot(work, &rotation);
-            direction = adjustPIPI__Ff(rotation.param2);
-            if ((f32)fabs(57.29578f * adjustPIPI__Ff(direction - angle)) > 90.0f) direction = angle;
-        }
-        peopleRotateToAngle(work->group, work->resource, angle, rotationSpeed);
-        peopleMoveAlongAngle(work->group, work->resource, speed, direction);
-        break;
-    }
-}
-void peopleRotateStop(u32 group, u32 resource) {
-    tagPeopleWork* work = peopleGet(group, resource);
-    if (work) {
-        work->unknown0E = 0;
-        work->targetRotation = peopleBiosGetRotPtr(work)->param2;
-    }
-}
-void peopleRotateTo(u32 group, u32 resource, f32 angle) {
-    tagPeopleWork* work = peopleGet(group, resource);
-    if (work) {
-        f32 rate = 1.0f;
-        if (work->moveSpeed > (0.1f + work->unknown20)) rate = 2.0f;
-        peopleBiosSetFlagOn(work, 8);
-        peopleRotateToAngle(group, resource, 0.017453292f * angle, rate);
-    }
-}
-f32 peopleVecCalcRotY(GSvec* from, GSvec* to, f32 current) {
-    GSvec difference;
-    PSVECSubtract(to, from, &difference);
-    f32 angle = atan2(difference.param1, difference.param3);
-    f32 result = (f32)fmod(6.2831855f + (angle - current), 6.2831854820251465);
-    if (result > 3.1415927f) return result - 6.2831855f;
-    if (result < -3.1415927f) result = 6.2831855f + result;
-    return result;
-}
-void peopleRotateToXYZ(u32 group, u32 resource, f32 x, f32 y, f32 z, f32 rate) {
-    GSvec difference, target, rotation;
-    tagPeopleWork* work = peopleGet(group, resource);
-    if (work) {
-        target.param1 = x;
-        target.param2 = y;
-        target.param3 = z;
-        PSVECSubtract(&target, peopleBiosGetPosPtr(work), &difference);
-        difference.param2 = 0.0f;
-        f32 angle;
-        if (!(PSVECMag(&difference) < 0.00001f) || !(PSVECMag(&difference) > -0.00001f))
-        {
-            f32 result = atan2(difference.param1, difference.param3);
-            angle = result;
-        }
-        else { peopleBiosGetRot(work, &rotation); angle = rotation.param2; }
-        peopleRotateToAngle(group, resource, angle, rate);
-    }
-}
-void peopleRotateToTarget(u32 group, u32 resource, u32 targetGroup, u32 targetResource, f32 rate) {
-    GSvec difference, target, rotation;
-    tagPeopleWork* work = peopleGet(group, resource);
-    if (work) {
-        GSmodel* model = (GSmodel*)GSresGetResource(targetGroup, targetResource);
-        if (model) {
-            GSvec* position = GSmodelGetPositionPtr(model);
-            target.param1 = position->param1;
-            target.param2 = position->param2;
-            target.param3 = position->param3;
-            PSVECSubtract(&target, peopleBiosGetPosPtr(work), &difference);
-            difference.param2 = 0.0f;
-            f32 angle;
-            if (!(PSVECMag(&difference) < 0.00001f) || !(PSVECMag(&difference) > -0.00001f)) {
-                f32 result = atan2(difference.param1, difference.param3);
-                angle = result;
-            }
-            else { peopleBiosGetRot(work, &rotation); angle = rotation.param2; }
-            if (rate < 0.00001f && rate > -0.00001f) {
-                peopleSetRotXYZ(group, resource, 0.0f, 57.29578f * angle, 0.0f);
-                return;
-            }
-            peopleRotateToAngle(group, resource, angle, rate);
-        }
-    }
-}
-void peopleWalkTo(u32 group, u32 resource, u8 rotate, GSvecData* target) {
-    GSvec difference, rotation;
-    tagPeopleWork* work = peopleGet(group, resource);
-    if (work) {
-        work->walkActive = 1;
-        work->walkTarget.param1 = target->param1;
-        work->walkTarget.param2 = target->param2;
-        work->walkTarget.param3 = target->param3;
-        PSVECSubtract(&work->walkTarget, peopleBiosGetPosPtr(work), &difference);
-        difference.param2 = 0.0f;
-        f32 angle;
-        if (!(PSVECMag(&difference) < 0.00001f) || !(PSVECMag(&difference) > -0.00001f)) {
-            f32 result = atan2(difference.param1, difference.param3);
-            angle = result;
-        }
-        else { peopleBiosGetRot(work, &rotation); angle = rotation.param2; }
-        work->walkTarget.param2 = GScolsys2HumanGetWalkHeight(&work->walkTarget);
-        _peopleSetMoveAnimation(work);
-        f32 rate = 1.0f;
-        if (work->moveSpeed > (0.1f + work->unknown20)) rate = 2.0f;
-        peopleRotateToAngle(group, resource, angle, rate);
-        if (!rotate) work->unknown0E = 0;
-        peopleBiosGetPos(work, &work->walkStartPosition);
-    }
-}
 
 void PSVECScale(GSvec*, GSvec*, f32);
 void PSVECAdd(GSvec*, GSvec*, GSvec*);
 f32 peopleInfoBiosGetColBallSize(PeopleInfo*);
 bool GScolsys2HitNpcCollision(GSvec*, GSvec*, f32, GSvec*);
-s32 _peopleMoveSub__FP13tagPeopleWork(tagPeopleWork*);
 s32 peopleMoveForward(u32, u32, f32);
-f32 _distanceXZ__FP5GSvecP5GSvec(GSvec*, GSvec*);
 u8 isHero__13tagPeopleWorkCFv(tagPeopleWork*);
 u8 isAnimBlend__13tagPeopleWorkCFv(tagPeopleWork*);
-s32 _peopleMoveSub__FP13tagPeopleWork(tagPeopleWork* work) {
-    GSvec difference;
-    f32 speed;
-    PSVECSubtract(&work->walkTarget, peopleBiosGetPosPtr(work), &difference);
-    difference.param2 = 0.0f;
-    if (!(PSVECMag(&difference) < 0.00001f) || !(PSVECMag(&difference) > -0.00001f)) {
-        work->targetRotation = (f32)atan2(difference.param1, difference.param3);
-    }
-    switch (work->followerMotion) {
-    case 1:
-    case 2:
-    case 4:
-        speed = 0.53333336f;
-        break;
-    case 3:
-        speed = work->unknown2C;
-        break;
-    default:
-        if (work->running == 0) speed = work->unknown20;
-        else speed = work->unknown24;
-        break;
-    }
-    if (!(u8)peopleMoveForward(work->group, work->resource, speed)) return 2;
-    f32 distance = _distanceXZ__FP5GSvecP5GSvec(&work->walkTarget, peopleBiosGetPosPtr(work));
-    if (distance < 0.00001f && distance > -0.00001f) {
-        if (isHero__13tagPeopleWorkCFv(work)) {
-            peopleBiosSetFlagOff(work, 8);
-        } else if (peopleBiosCheckFlag(work, 8) && !isAlwayBlendChara__13tagPeopleWorkCFv(work) && isAnimBlend__13tagPeopleWorkCFv(work) && work->unknown13E[1] == 0) {
-            return 0;
-        }
-        work->unknown160 = 0.0f;
-        return 1;
-    }
-    return 0;
-}
-u8 _peopleBreakWithWalkList__FP13tagPeopleWork(tagPeopleWork* work) {
-    u8 mode = work->walkActive;
-    if (mode == 3) return 0;
-    if (mode != 2 || work->walkPointIndex == 0 || work->walkPointIndex >= work->walkPointCount - 1) return 1;
-    return 0;
-}
-void _peopleMoveTypeLinear__FP13tagPeopleWork(tagPeopleWork* work) {
-    if (_peopleMoveSub__FP13tagPeopleWork(work) == 1) {
-        if (_peopleBreakWithWalkList__FP13tagPeopleWork(work)) work->walkActive = 0;
-        work->followerMotion = 0;
-    }
-}
+
 struct PeopleCollisionParams {
     u32 group;
     u32 resource;
@@ -1375,105 +189,7 @@ f32 gimmickBoxGetBoxHeight();
 s32 GScolsys2HumanAddCurrentFloor(s32*, PeopleCollisionParams*);
 void C_QUATRotAxisRad(PeopleQuat*, GSvec*, f32);
 void GSvecTransformQuat(GSvec*, PeopleQuat*, GSvec*);
-void peopleAddCollision(u32 group, u32 resource) {
-    s32 handle;
-    PeopleCollisionParams params;
-    tagPeopleWork* work = peopleGet(group, resource);
-    if (work) {
-        PeopleInfo* info = peopleInfoBiosGetPtr(work->object);
-        if (info) {
-            if (work->collisionHandle < 0) {
-                switch ((u8)peopleInfoBiosGetColType(info)) {
-                case 1:
-                    params.group = group;
-                    params.resource = resource;
-                    params.radius = peopleInfoBiosGetColBallSize(info);
-                    params.height = 12.0f;
-                    if (GScolsys2HumanAddCurrentFloor(&handle, &params) == 0) work->collisionHandle = handle;
-                    else work->collisionHandle = -1;
-                    break;
-                case 2:
-                    params.group = group;
-                    params.resource = resource;
-                    params.radius = peopleInfoBiosGetColBallSize(info);
-                    params.height = gimmickBoxGetBoxHeight();
-                    if (GScolsys2HumanAddCurrentFloor(&handle, &params) == 0) work->collisionHandle = handle;
-                    else work->collisionHandle = -1;
-                    break;
-                }
-            }
-        }
-    }
-}
-s32 peopleInsideCheck(GSvec* from, GSvec* to, GSvec* out, f32 size) {
-    GSvec centre, local;
-    PeopleQuat rotation;
-    PSVECAdd(from, to, &centre);
-    PSVECScale(&centre, &centre, 0.5f);
-    C_QUATRotAxisRad(&rotation, &yAxisVector, peopleVecCalcRotY(from, to, 0.0f));
-    PSVECSubtract(out, &centre, out);
-    GSvecTransformQuat(&local, &rotation, out);
-    f32 distance = PSVECDistance(&centre, to);
-    if (size >= (f32)fabs(local.param1) && distance >= (f32)fabs(local.param3)) return 1;
-    return 0;
-}
-u8 peopleCheckTresure(u32 group, u32 resource) {
-    tagPeopleWork* work = peopleGet(group, resource);
-    if (work == 0) {
-        return 0;
-    } else {
-        return (work->resource & 0x7FFF0000) == 0x7FFF0000;
-    }
-}
-void peopleWalkToTarget(u32 group, u32 resource, u32 targetGroup, u32 targetResource, u8 rotate, f32 distance) {
-    GSvec difference, target, current;
-    distance = 10.0f * distance;
-    peopleGetPos(group, resource, &current);
-    peopleGetPos(targetGroup, targetResource, &target);
-    PSVECSubtract(&current, &target, &difference);
-    f32 length = PSVECMag(&difference);
-    f32 scale;
-    if (length < 0.00001f && length > -0.00001f) scale = 1.0f;
-    else scale = distance / length;
-    if (scale >= 1.0f) {
-        tagPeopleWork* work = peopleGet(group, resource);
-        if (work) work->walkActive = 0;
-    } else {
-        PSVECScale(&difference, &difference, scale);
-        PSVECAdd(&target, &difference, &target);
-        peopleWalkTo(group, resource, rotate, &target);
-    }
-}
-s32 peopleGazeCheck(u32 group, u32 resource, u32 targetGroup, u32 targetResource, f32 distance, f32 degrees) {
-    GSvec position, target, rotation, difference;
-    f32 radius = 4.0f;
-    tagPeopleWork* targetWork = peopleGet(targetGroup, targetResource);
-    if (!targetWork) return 0;
-    GSvec* value = peopleBiosGetPosPtr(targetWork);
-    target.param1 = value->param1;
-    target.param2 = value->param2;
-    target.param3 = value->param3;
-    tagPeopleWork* work = peopleGet(group, resource);
-    if (!work) return 0;
-    value = peopleBiosGetPosPtr(work);
-    position.param1 = value->param1;
-    position.param2 = value->param2;
-    position.param3 = value->param3;
-    PSVECSubtract(&position, &target, &difference);
-    distance = 10.0f * distance;
-    if (PSVECMag(&difference) > distance) return 0;
-    peopleBiosGetRot(work, &rotation);
-    f64 angle = fabs(peopleVecCalcRotY(&position, &target, rotation.param2));
-    degrees = 0.5f * (0.017453292f * degrees);
-    if ((f32)angle > degrees) return 0;
-    PeopleInfo* info = peopleInfoBiosGetPtr(work->object);
-    if (info) radius = peopleInfoBiosGetColBallSize(info);
-    if (GScolsys2HitNpcCollision(&position, &target, radius, 0)) return 0;
-    return 1;
-}
-s32 peopleGazeHeroCheck(u32 group, u32 resource) { return peopleGazeCheck(group, resource, 0, 100, 3.0f, 30.0f); }
 
-u8 isAlwayBlendChara__13tagPeopleWorkCFv(tagPeopleWork*);
 void peopleFreeWalkList(u32, u32);
 void GSresFreeResourceAllGroup(u32);
 void GSresFreeResource(u32, u32);
@@ -1481,158 +197,16 @@ void GSmodelFree(GSmodel*);
 u32 peopleBiosGetUseObjIDSize(u32);
 s32 peopleBiosFreeWork(tagPeopleWork*);
 void floorFreeResource(u32, u32);
-f32 _distanceXZ__FP5GSvecP5GSvec(GSvec* first, GSvec* second) {
-    GSvec firstFlat, secondFlat;
-    firstFlat.param1 = first->param1;
-    firstFlat.param2 = first->param2;
-    firstFlat.param3 = first->param3;
-    secondFlat.param1 = second->param1;
-    secondFlat.param2 = second->param2;
-    secondFlat.param3 = second->param3;
-    firstFlat.param2 = 0.0f;
-    secondFlat.param2 = 0.0f;
-    return PSVECDistance(&firstFlat, &secondFlat);
-}
-void _peopleSetMoveAnimation(tagPeopleWork* work) {
-    bool loop = 0;
-    if (!work || !work->model) return;
-    if (!work->manualAnimation && (work->walkActive != 4 || work->walkPhase != 0) && !isAlwayBlendChara__13tagPeopleWorkCFv(work)) {
-        s32 first, second;
-        GSmodelGetAnimIndex(work->model, &first, &second);
-        if (!work->running) {
-            if (first != work->motions.walk || second != -1) {
-                s32 start = work->motions.walkStart;
-                if (start == -1) { start = work->motions.walk; loop = 1; }
-                peopleSetMotion(work->group, work->resource, start, 0, loop);
-            }
-        } else {
-            if (first != work->motions.run || second != -1) {
-                s32 start = work->motions.runStart;
-                if (start == -1) { start = work->motions.run; loop = 1; }
-                peopleSetMotion(work->group, work->resource, start, 0, loop);
-            }
-        }
-    }
-}
-void _peopleCloseSub__FP13tagPeopleWorkbb(tagPeopleWork* work, u8 clearWalks, u8 freeResource) {
-    if (work->visible) peopleSetDisp(work->group, work->resource, 0);
-    if (clearWalks) peopleFreeWalkList(work->group, work->resource);
-    GSresFreeResourceAllGroup(work->resource);
-    if (work->model) {
-        GSmodelFree(work->model);
-        work->model = 0;
-        if (freeResource && peopleBiosGetUseObjIDSize(work->object) == 1U) {
-            GSresFreeResource(work->group, work->object);
-            floorFreeResource(0x9A, work->object);
-        }
-    }
-    peopleBiosFreeWork(work);
-    for (s32 index = 0; index < peopleBiosGetMaxNum(); ++index) {
-        tagPeopleWork* other = peopleBiosGetWorkPtr(index);
-        if (other->used && other->neckTargetGroup == work->group && other->neckTargetResource == work->resource) other->neckEnabled = 0;
-    }
-}
-void peopleSetSpeedRate(u32 group, u32 resource, f32 rate) {
-    s32 first, second;
-    tagPeopleWork* work = peopleGet(group, resource);
-    if (!work || !work->model) return;
-    GSmodelGetAnimIndex(work->model, &first, &second);
-    if (rate < 0.00001f && rate > -0.00001f) {
-        work->moveSpeed = 0.0f;
-        if (!work->manualAnimation) peopleSetMotion(work->group, work->resource, work->motions.idle, 0, 1);
-    } else if (rate < 1.5f) {
-        work->moveSpeed = work->unknown20;
-        if (work->running) {
-            work->running = 0;
-            if ((first == work->motions.walk || first == work->motions.run) && !isAlwayBlendChara__13tagPeopleWorkCFv(work) && !work->manualAnimation)
-                peopleSetMotion(work->group, work->resource, work->motions.walk, 0, 1);
-        }
-    } else {
-        work->moveSpeed = work->unknown24;
-        if (!work->running) {
-            work->running = 1;
-            if ((first == work->motions.walk || first == work->motions.run) && !isAlwayBlendChara__13tagPeopleWorkCFv(work) && !work->manualAnimation)
-                peopleSetMotion(work->group, work->resource, work->motions.run, 0, 1);
-        }
-    }
-}
 
 struct floorCharacter_dd_;
 floorCharacter_dd_* floorCharacterBiosFindByResID(u32, u32);
 u32 floorCharacterBiosGetMoveSctID(floorCharacter_dd_*);
 u32 floorCharacterBiosGetTalkSctID(floorCharacter_dd_*);
 GSscript::Tiga* floorGetCurentScript__Fv();
-u32 peopleGetMoveSctID(u32 group, u32 resource) {
-    return floorCharacterBiosGetMoveSctID(floorCharacterBiosFindByResID(group, resource));
-}
-u32 peopleGetTalkSctID(u32 group, u32 resource) {
-    if (resource == 101 || resource == 104 || resource == 105) return floorGetCurentScript__Fv()->getNameToFuncId("talk_follower");
-    floorCharacter_dd_* character = floorCharacterBiosFindByResID(group, resource);
-    if (character) return floorCharacterBiosGetTalkSctID(character);
-    return 0;
-}
-void* g_pMana;
-void peopleSetFollowerPtr(void* mana) { g_pMana = mana; }
-void _peopleRegisterAnimMix() {}
+
 void GSmodelDetachFromGSpart(GSmodel*, s32);
 void GSmodelAttachToGSpart(GSmodel*, GSpart*, s32, s32, u8);
-static u8 m_b_bikkuri;
-void peopleDetach(u32 group, u32 resource, s32 flag) {
-    tagPeopleWork* work = peopleGet(group, resource);
-    if (work) {
-        GSmodel* model = (GSmodel*)GSresGetResource(group, resource);
-        if (model && work->attachIndex >= 0) {
-            work->attachGroup = -1;
-            work->attachResource = -1;
-            work->attachIndex = -1;
-            GSmodelDetachFromGSpart(model, flag);
-            _peopleClearTargetIfFollower__FUlUl(group, resource);
-        }
-    }
-}
-void peopleDoAttach(GSmodel* model, s32 group, s32 resource, s32 index, u8 mode) {
-    GSmodel* target = (GSmodel*)GSresGetResource(group, resource);
-    if (target) {
-        s32 type = 7;
-        if (mode == 1) type = 8;
-        GSpart* part = GSmodelGetPart(target, index);
-        if (part) {
-            GSmodelAttachToGSpart(model, part, type, 0, m_b_bikkuri);
-            GSpartFree(part);
-        }
-    }
-}
-void peopleAttachWithMode(u32 group, u32 resource, s32 targetGroup, s32 targetResource, s32 index, u8 mode) {
-    tagPeopleWork* work = peopleGet(group, resource);
-    if (work) {
-        GSmodel* model = (GSmodel*)GSresGetResource(group, resource);
-        if (model) {
-            GSvec rotation;
-            peopleDetach(group, resource, 1);
-            work->attachGroup = targetGroup;
-            work->attachResource = targetResource;
-            work->attachIndex = index;
-            peopleDoAttach(model, targetGroup, targetResource, index, mode);
-            work->unknown0E = 0;
-            peopleBiosGetRot(work, &rotation);
-            work->targetRotation = rotation.param2;
-        }
-    }
-}
-void peopleAttach(u32 group, u32 resource, s32 targetGroup, s32 targetResource, s32 index) {
-    peopleAttachWithMode(group, resource, targetGroup, targetResource, index, 0);
-}
-bool peopleSetNeckLimitHold(u32 group, u32 resource, u8 hold) {
-    bool previous;
-    tagPeopleWork* work = peopleGet(group, resource);
-    if (!work) return 0;
-    previous = peopleBiosCheckFlag(work, 2);
-    if (hold) peopleBiosSetFlagOn(work, 2);
-    else peopleBiosSetFlagOff(work, 2);
-    return previous;
-}
 
-// Batch 2.
 struct FloorModuleInterface {
     void (*create)(u32, s32);
     void (*pre)(u32, s32);
@@ -1671,74 +245,13 @@ void GSmodelSetRotation(GSmodel*, GSvec*);
 void* floorReadResourceID(u32, u32);
 u8 peopleChangeModel(tagPeopleWork*, u32, u32, u32);
 u8 peopleSetInfo(tagPeopleWork*, u32, u32, u32);
-s32 peopleMoveAlongAngle(u32, u32, f32, f32);
 void _peopleEnterFloor__FUi14FloorEnterMode(u32, s32);
 void _peopleAnimEndCallback__FP8_GSmodelP18_GSmodelAnimCBData(GSmodel*, _GSmodelAnimCBData*);
 void _peopleLoadThread__Fv();
 u32 peopleGetHumanID(u32, u32);
 tagPeopleWork* peopleSearchID(u32);
 u8 peopleReadObject(u32, u32, u32);
-static u32 m_change_people_objID;
-static u32 _hModulePeople;
-static FloorModuleInterface _floorModulePeople;
-static void* shadowLight[2];
 
-void peopleChangeFollower(u32 objectId) {
-    m_change_people_objID = objectId;
-    if (GSthreadGetCurrentThread() == 0) floorCreateThread(0x20, 0, 1, _peopleLoadThread__Fv);
-    else _peopleLoadThread__Fv();
-}
-void _peopleLoadThread__Fv() {
-    Hero* hero = Hero::getHeroPtr();
-    u32 group = hero->getFollowerGrpID();
-    u32 resource = hero->getFollowerResID();
-    if (peopleGet(group, resource)) {
-        switch (resource) {
-        case 0x65:
-            heroMoveDismissMember(2);
-            heroMoveDismissMember(3);
-            heroMoveJoinMember(1);
-            break;
-        case 0x68:
-            heroMoveDismissMember(1);
-            heroMoveDismissMember(3);
-            heroMoveJoinMember(2);
-            break;
-        case 0x69:
-            heroMoveDismissMember(1);
-            heroMoveDismissMember(2);
-            heroMoveJoinMember(3);
-            break;
-        }
-        peopleReadObject(group, resource, m_change_people_objID);
-    }
-}
-void _peopleInitShadow__Fv() {
-    for (s32 i = 0; i < 2; ++i) {
-        shadowLight[i] = GSlightCreate();
-        GSlightSetType(shadowLight[i], 2);
-        GSlightSetActive(shadowLight[i], 0);
-    }
-}
-void peopleInit(s32 count) {
-    peopleBiosAllocWork(count);
-    _peopleInitShadow__Fv();
-    FloorModuleInterface_clear(&_floorModulePeople);
-    _floorModulePeople.saveState = _peopleMakeStateData__F14FloorStateModePvUl;
-    _floorModulePeople.loadState = _peopleRestoreStateData__F14FloorStateModePvUl;
-    _floorModulePeople.getStateSize = _peopleGetStateSize__F14FloorStateMode;
-    _floorModulePeople.getStateID = _peopleGetMagicNumber__Fv;
-    _floorModulePeople.getName = _peopleGetModuleName__Fv;
-    _floorModulePeople.pre = _peopleEnterFloor__FUi14FloorEnterMode;
-    _floorModulePeople.post = _peopleExitFloor__FUi14FloorEnterMode;
-    _hModulePeople = floorRegisterModule(10, 0, &_floorModulePeople);
-    m_peopleBlock = 0;
-}
-void _peopleMarkAnimEndCallback__FP8_GSmodelP18_GSmodelAnimCBData(GSmodel* model, _GSmodelAnimCBData* data) {
-    u32* ids = (u32*)data->user;
-    GSmodelSetVisibility(model, 0);
-    peopleSetFlagOn(ids[0], ids[1], 0x40000);
-}
 u32 floorGetCurrentGroupID();
 void GSmodelClearShadowFlags(GSmodel*, u32);
 u32 scriptModelOpen(u32);
@@ -1746,108 +259,10 @@ void GSmodelSetAnimEndedCallback(GSmodel*, void (*)(GSmodel*, _GSmodelAnimCBData
 void scriptModelSetMotion(u32, u32, u32, u32);
 void GSsndPlayNow(u32);
 void GSmodelSetRenderLayer(GSmodel*, s32, s32*);
-void peopleDispMark(u32 group, u32 resource) {
-    u32 floorGroup;
-    u32 mark;
-    s8 neck = 0;
-    floorGroup = floorGetCurrentGroupID();
-    mark = scriptModelOpen(0x0EBB0400);
-    tagPeopleWork* work = peopleGet(group, resource);
-    if (work) {
-        PeopleInfo* info = peopleInfoBiosGetPtr(work->object);
-        if (info) neck = peopleInfoBiosGetNeckIndex(info);
-    }
-    m_b_bikkuri = 1;
-    if (neck >= 0) peopleAttach(floorGroup, mark, group, resource, neck);
-    else peopleAttach(floorGroup, mark, group, resource, 0);
-    m_b_bikkuri = 0;
-    work = peopleGet(floorGroup, mark);
-    if (work) peopleBiosSetFlagOn(work, 0x2000);
-    GSmodel* model = (GSmodel*)GSresGetResource(floorGroup, mark);
-    if (model) {
-        s32 layer[1] = {4};
-        GSmodelSetRenderLayer(model, 1, layer);
-        GSmodelClearShadowFlags(model, 1);
-    }
-    static u32 markRes[2];
-    markRes[0] = floorGroup;
-    markRes[1] = mark;
-    GSmodelSetAnimEndedCallback(model, _peopleMarkAnimEndCallback__FP8_GSmodelP18_GSmodelAnimCBData, markRes);
-    scriptModelSetMotion(mark, 0, 0, 0);
-    GSsndPlayNow(0x16);
-}
-void _peopleExecAnimEndCallBack__FP13tagPeopleWork(tagPeopleWork* work) {
-    s32 first, second;
-    _GSmodelAnimCBData data;
-    GSmodelGetAnimIndex(work->model, &first, &second);
-    s32 v = second;
-    data.index = first;
-    if (v != -1) data.index = v;
-    data.user = work;
-    _peopleAnimEndCallback__FP8_GSmodelP18_GSmodelAnimCBData(work->model, &data);
-}
-s32 peopleMoveForward(u32 group, u32 resource, f32 distance) {
-    tagPeopleWork* work = peopleGet(group, resource);
-    if (!work || !work->model) return 1;
-    return peopleMoveAlongAngle(group, resource, distance, work->targetRotation);
-}
-u8 peopleOpenSub(tagPeopleWork* work, u32 group, u32 resource, u32 object) {
-    void* model = floorOpenObject(object);
-    if (!model) return 0;
-    GSresRegisterResource(model, group, resource, 0);
-    work->model = (GSmodel*)model;
-    work->unknown13E[0] = 0;
-    return peopleSetInfo(work, group, resource, object);
-}
-u8 _peopleOpenSubWithoutModel__FP13tagPeopleWorkUlUlUl(tagPeopleWork* work, u32 group, u32 resource, u32 object) {
-    work->model = 0;
-    work->unknown13E[0] = 0;
-    return peopleSetInfo(work, group, resource, object);
-}
-u8 peopleReadObject(u32 group, u32 resource, u32 objectId) {
-    GSvec position;
-    GSvec rotation;
-    GSmodel* model;
-    u8 visible;
-    tagPeopleWork* work;
-    u32 previous;
-    u32 human = peopleGetHumanID(group, resource);
-    if (!human) return 0;
-    work = peopleSearchID(human);
-    if (!work) return 0;
-    if (objectId == work->object) return 1;
-    visible = work->visible;
-    model = peopleBiosGetModelPtr(work);
-    previous = work->object;
-    if (!floorReadResourceID(0x9A, objectId)) return 0;
-    if (model) {
-        GSmodelSetVisibility(model, 0);
-        GSmodelGetPosition(model, &position);
-        GSmodelGetRotation(model, &rotation);
-    }
-    if (!peopleChangeModel(work, group, resource, objectId)) {
-        work->object = 0;
-        return 0;
-    }
-    work->object = objectId;
-    model = peopleBiosGetModelPtr(work);
-    if (model) {
-        GSmodelSetVisibility(model, visible);
-        GSmodelSetPosition(model, &position);
-        GSmodelSetRotation(model, &rotation);
-    }
-    if (work->unknown13E[0]) floorFreeResource(0x9A, previous);
-    work->unknown13E[0] = 1;
-    if (!peopleSetInfo(work, group, resource, objectId)) return 0;
-    peopleSetDisp(group, resource, visible);
-    return 1;
-}
 
-// Batch 3.
 void GSpartRegisterAnimMix(GSpart*, s32, u32, void*, void*);
 void GSpartUnregisterAnimMix(GSpart*, s32);
 s8 peopleInfoBiosGetChestIndex(PeopleInfo*);
-void GSmodelClearShadowFlags(GSmodel*, u32);
 void GSmodelSetShadowFlags(GSmodel*, u32);
 void _peopleUpdateShadows__FP13tagPeopleWork(tagPeopleWork*);
 void _peoplePostUpdateShadows__Fv();
@@ -1856,13 +271,156 @@ u8 GScolsys2WalkGetLayer(GSvec*, u8*, u8*);
 s32 floorDataBiosGetShadowReciveNum(void*);
 u32 floorDataBiosGetShadowReciveID(void*, u32);
 u8 heroIsPlayerPeople(u32, u32);
-u32 floorGetCurrentGroupID();
 void* floorDataBiosGetCurrentPtr();
 void gimmickBoxSetKenShadowOnBoxIfOnBoxFloor(tagPeopleWork*, void**, s32*);
 void GSmodelSetShadowSurface(GSmodel*, s32, void**);
 u8 GSmodelGetVisibility(GSmodel*);
 void GSlightSetTarget(void*, GSvec*);
 void GSlightSetPosition(void*, GSvec*);
+
+u8 peopleViewerIsCheckNpc(tagPeopleWork*);
+s32 peopleViewerDisplayMoveRotInfo(tagPeopleWork*,f32);
+
+u32 HSD_Rand();
+void soundOpenPlay(u32, u32, u32);
+
+u8 floorDataBiosGetFloorKind(void*);
+void peopleTalkEnterFloor();
+s32 peopleViewerThread(void*);
+void peopleViewerSetPlaySpeedRate(f32);
+void gimmickBoxFloorInit();
+u8 isWalkStartMotion__13tagPeopleWorkCFv(tagPeopleWork*);
+u8 gimmickBoxOnBox(tagPeopleWork*, GSvec*, GSvec*);
+u32 _peopleAdjustPosition__FP13tagPeopleWorkP5GSvecP5GSvec(tagPeopleWork*, GSvec*, GSvec*);
+
+enum PeopleEnterMode { PEOPLE_ENTER_0 = 0, PEOPLE_ENTER_1 = 1, PEOPLE_ENTER_3 = 3 };
+
+f32 peopleInfoBiosGetTalkDistance(PeopleInfo*);
+void* memset(void*, int, u32);
+
+struct PeopleCharacterFlags {
+    u8 reserved : 5;
+    u8 alwaysBlend : 1;
+    u8 reserved2 : 2;
+};
+void GSresChangeResourceAdress(void*, u32, u32, u32);
+u32 floorDataBiosGetShadowLightID(void*);
+void GSmodelSetShadowLight(GSmodel*, void*);
+
+struct PeopleCharacterInfo {
+    u8 reserved : 5;
+    u8 alwaysBlend : 1;
+    u8 reserved2 : 2;
+    u8 unknown1;
+    u8 unknown2;
+    u8 animation;
+};
+void peopleSetNeckTargetHero(u32, u32);
+void GSmodelSetBoundCheck(GSmodel*, u8);
+u8 peopleInfoBiosGetBoundCheck(PeopleInfo*);
+void GSmodelRecalculateBound(GSmodel*);
+
+s32 GSmodelGetAnimType(GSmodel*);
+void GSmodelLinkTexAnimToAnim(GSmodel*,u8);
+void GSmodelSetTexAnimIndex(GSmodel*,s32);
+
+u32 getFlags__13tagPeopleWorkCFv(tagPeopleWork*);
+bool GScolsys2HitCollision(GSvec*,GSvec*,f32,GSvec*);
+
+u32 heroGetFollower();
+f32 GScolsys2HumanGetHumanRadius(s32);
+s32 GScolsys2HumanCollision(s32,GSvec*,GSvec*,GSvec*);
+void PSVECNormalize(GSvec*,GSvec*);
+
+s32 GScolsys2ThruGetEventID(GSvec*,GSvec*,HeroMoveQueuedEvent*,f32);
+s32 GScolsys2ThruPassEventID(GSvec*,GSvec*,HeroMoveQueuedEvent*);
+u8 gimmickBoxIsPushBoxFloor();
+GSvec* peopleBiosGetPrevPosPtr(tagPeopleWork*);
+
+u8 dbgMenuIsOpen();
+s32 floorGetFloorState();
+void heroMoveMoveParty();
+void peopleTalkMessageDaemon();
+void peoplePartAnimationBlink(tagPeopleWork*);
+void peopleViewerDisplayDaemonInfo(tagPeopleWork*);
+void peopleViewerSetHeroPos(u8);
+void gimmickBoxPushBox(tagPeopleWork*);
+
+void* getHeroPtr__4HeroFv();
+u32 getFollowerResID__4HeroFv(void*);
+s32 getWalkMotion__13tagPeopleWorkFv(tagPeopleWork*);
+s32 getRunMotion__13tagPeopleWorkFv(tagPeopleWork*);
+void peopleViewerDisplayAnimRate(tagPeopleWork*,f32);
+
+#pragma auto_inline on
+static inline f32 peopleFrameFraction(f32 frame,f32 count) {
+    f32 fraction=0.0f;if(count>0.0f)fraction=frame/count;return fraction;
+}
+
+#pragma auto_inline off
+
+static f32 END_NEED_DISTANCE = 1.0f;
+static u8 m_hero_move = 1;
+static u8 m_bPeopleOpenWithModel = 1;
+static u8 m_b_bikkuri;
+static u32 m_change_people_objID;
+static bool m_bMoveByHero;
+static f32 m_hero_idling_time;
+static f32 m_hero_next_special_idling_time;
+static s32 m_before_special_effect;
+static u8 m_peopleBlock;
+static u32 _hModulePeople;
+void* g_pHero;
+void* g_pMana;
+static void* shadowLight[2];
+static FloorModuleInterface _floorModulePeople;
+
+s32 peopleSetMotion(u32 group, u32 resource, s32 index, s32 frame, bool loop);
+tagPeopleWork* peopleGet(u32 group, u32 resource);
+u8 _getNeck__FP13tagPeopleWorkP14PeopleNeckInfo(tagPeopleWork* work, PeopleNeckInfo* neck);
+f32 _peopleGetDiffAngleFix__Fff(f32 first, f32 second);
+void _peopleMakeStateData__F14FloorStateModePvUl(s32 mode, void* buffer, u32 size);
+void _peopleRestoreStateData__F14FloorStateModePvUl(s32 mode, void* buffer, u32 size);
+s32 _peopleGetStateSize__F14FloorStateMode(s32 mode);
+s32 _peopleGetMagicNumber__Fv();
+const char* _peopleGetModuleName__Fv();
+void _peopleExitFloor__FUi14FloorEnterMode(u32 floor, s32 mode);
+s32 peopleGetFlags(u32 group, u32 resource);
+void peopleSetFlags(u32 group, u32 resource, u32 flags);
+s32 peopleSetDefaultMotionTable(u32 group, u32 resource);
+void _registerNeck__FP13tagPeopleWork(tagPeopleWork* work);
+void peopleSetDisp(u32 group, u32 resource, u8 visible);
+u8 _peopleSetMotionMain(u32 group, u32 resource, s32 index, s32 frame, bool loop);
+void peopleRotateToAngle(u32 group, u32 resource, f32 angle, f32 rate);
+f32 _peopleGetNearAngle__Ff(f32 angle);
+f32 adjust2PI__Ff(f32 angle);
+u8 _peopleBreakWithWalkList__FP13tagPeopleWork(tagPeopleWork* work);
+f32 peopleGetBlendFactor(f32 value, f32 start, f32 end);
+void peopleSetRotXYZ(u32 group, u32 resource, f32 x, f32 y, f32 z);
+f32 _peopleGetDiffAngle__Fff(f32 first, f32 second);
+void peopleDetach(u32 group, u32 resource, s32 flag);
+void _peopleClearTargetIfFollower__FUlUl(u32 group, u32 resource);
+void _peopleMarkAnimEndCallback__FP8_GSmodelP18_GSmodelAnimCBData(GSmodel* model, _GSmodelAnimCBData* data);
+s32 _peopleSideStepCheck__Fv();
+void peopleUpdateShadow();
+
+u32 _getLastFrameTime__Fv() { return timeGetLastFrameTime(); }
+
+f32 _getLastFrameSec__Fv() { return timeGetLastFrameSec(); }
+
+void peopleSetTresureSearchDistance(u16 treasure, f32 distance) {
+    tagPeopleWork* work = peopleBiosGetTresureIDToPeopleWork(treasure);
+    if (work) work->treasureSearchDistance = distance;
+}
+
+void _peopleInitShadow__Fv() {
+    for (s32 i = 0; i < 2; ++i) {
+        shadowLight[i] = GSlightCreate();
+        GSlightSetType(shadowLight[i], 2);
+        GSlightSetActive(shadowLight[i], 0);
+    }
+}
+
 void _peopleUpdateShadows__FP13tagPeopleWork(tagPeopleWork* work) {
     void* floorData = floorDataBiosGetCurrentPtr();
     if (floorData) {
@@ -1889,6 +447,7 @@ void _peopleUpdateShadows__FP13tagPeopleWork(tagPeopleWork* work) {
         GSmodelSetShadowSurface(work->model, mode, resources);
     }
 }
+
 void _peoplePostUpdateShadows__Fv() {
     if (peopleBiosGetMaxNum() == 0) return;
     for (s32 i = 0; i < 2; i++) {
@@ -1919,42 +478,313 @@ void _peoplePostUpdateShadows__Fv() {
     }
 }
 
-void _registerNeck__FP13tagPeopleWork(tagPeopleWork* work) {
-    if (work->object != 0) {
-        PeopleInfo* info = peopleInfoBiosGetPtr(work->object);
-        if (info) {
-            s8 neck = peopleInfoBiosGetNeckIndex(info);
-            if (neck >= 0 && work->animationMixRegistered == 0) {
-                GSpart* part = GSmodelGetPart(work->model, neck);
-                if (part) {
-                    GSpartRegisterAnimMix(part, 2, 0x20202, (void*)_peopleGetNeckRotationCB__FP6GSpart13GSpartMixTypePvP5GSvec, work);
-                    GSpartFree(part);
-                    work->animationMixRegistered = 1;
-                }
-            }
-        }
+f32 peopleVecCalcRotY(GSvec* from, GSvec* to, f32 current) {
+    GSvec difference;
+    PSVECSubtract(to, from, &difference);
+    f32 angle = atan2(difference.param1, difference.param3);
+    f32 result = (f32)fmod(6.2831855f + (angle - current), 6.2831854820251465);
+    if (result > 3.1415927f) return result - 6.2831855f;
+    if (result < -3.1415927f) result = 6.2831855f + result;
+    return result;
+}
+
+void peopleSetMotionType(tagPeopleWork* work, s32 type) {
+    s32 motion;
+    bool loop;
+    work->motionType = type;
+    PeopleInfo* info = peopleInfoBiosGetPtr(work->object);
+    if (info) {
+        peopleInfoBiosGetMotion(info, (u8)work->motionType, &motion, &loop);
+        if (motion != -1) peopleSetMotion(work->group, work->resource, motion, 0, loop);
     }
 }
-void _peopleUnregisterChestPart__FP13tagPeopleWork(tagPeopleWork* work) {
-    if (work && work->used && work->model && work->chestHidden == 0 && work->object) {
-        PeopleInfo* info = peopleInfoBiosGetPtr(work->object);
-        if (info) {
-            s8 chest = peopleInfoBiosGetChestIndex(info);
-            if (chest >= 0) {
-                work->chestBlend = 0.0f;
-                if (work->secondaryMixRegistered == 1) {
-                    GSpart* part = GSmodelGetPart(work->model, chest);
-                    if (part) {
-                        GSpartUnregisterAnimMix(part, 2);
-                        GSpartFree(part);
-                        work->secondaryMixRegistered = 0;
+
+bool _peopleIsMoving__FP13tagPeopleWork(tagPeopleWork* work) {
+    if (work->state) return 1;
+    return floorIsRunningThread(work->moveScriptThread) == 0;
+}
+
+#pragma push
+#pragma opt_propagation off
+#pragma auto_inline reset
+void _peopleUpdateNeck__FP13tagPeopleWorkf(tagPeopleWork* work,f32 limit) {
+    PeopleNeckInfo info;
+    f32 left;
+    f32 right;
+    f32 pitch;
+    f32 frame=30.0f*_getLastFrameSec__Fv();
+    if(!work)return;
+    switch(work->neckEnabled) {
+    case 0:
+        if(work->unknown0E)return;
+        work->neckTargetRotation.param1=0.0f;
+        work->neckTargetRotation.param2=0.0f;
+        work->neckTargetRotation.param3=0.0f;
+        break;
+    case 1: {
+        tagPeopleWork* target=peopleGet(work->neckTargetGroup,work->neckTargetResource);
+        if(!target) {work->neckEnabled=0;return;}
+        if(!_getNeck__FP13tagPeopleWorkP14PeopleNeckInfo(target,&info))return;
+        work->neckTargetPosition.param1=info.position.param1;work->neckTargetPosition.param2=info.position.param2;work->neckTargetPosition.param3=info.position.param3;
+    }
+    case 2:case 3: {
+        if(!_getNeck__FP13tagPeopleWorkP14PeopleNeckInfo(work,&info))return;
+        f32 distance=PSVECDistance(&work->neckTargetPosition,&info.position);
+        if (distance > limit && limit >= 0.0f && work->neckEnabled != 3) {
+            break;
+        }
+        pitch = adjustPIPI__Ff(
+            (f32)atan2(info.position.param2 - work->neckTargetPosition.param2, distance) -
+            work->chestRotation.param1);
+        if ((distance < 0.00001f && distance > -0.00001f) ||
+            (info.position.param2 - work->neckTargetPosition.param2 < 0.00001f &&
+             info.position.param2 - work->neckTargetPosition.param2 > -0.00001f)) {
+            pitch = 0.0f;
+        }
+        f32 up = info.up;
+        f32 down = info.down;
+        if (pitch < up) pitch = up;
+        else if (pitch > down) pitch = down;
+        f32 yaw = -adjustPIPI__Ff(_peopleGetDiffAngleFix__Fff(
+            info.rotation.param2 + work->chestRotation.param2,
+            (f32)atan2(work->neckTargetPosition.param1 - info.position.param1,
+                       work->neckTargetPosition.param3 - info.position.param3)));
+        if (_distanceXZ__FP5GSvecP5GSvec(&info.position, &work->neckTargetPosition) < 0.00001f &&
+            _distanceXZ__FP5GSvecP5GSvec(&info.position, &work->neckTargetPosition) > -0.00001f) {
+            yaw = 0.0f;
+        }
+        u8 blocked = 0;
+        if ((getFlags__13tagPeopleWorkCFv(work) & 0x80200000) == 0x200000 &&
+            distance < limit && peopleBiosCheckFlag(work, 0x100) &&
+            GScolsys2HitCollision(&info.position, &work->neckTargetPosition, 3.0f, 0)) {
+            blocked = 1;
+        }
+        if (!blocked) {
+            if (yaw >= info.left && yaw <= info.right) {
+                work->neckTargetRotation.param2 = yaw;
+                work->neckTargetRotation.param1 = pitch;
+                break;
+            }
+            if (peopleBiosCheckFlag(work, 2)) {
+                left = info.left;
+                right = info.right;
+                if (yaw < left) yaw = left;
+                else if (yaw > right) yaw = right;
+                f32 previous = work->neckTargetRotation.param2;
+                // The comparison survives in retail even though both paths keep the clamped yaw.
+                if ((f32)fabs(previous - left) < 0.001f) yaw = yaw;
+                work->neckTargetRotation.param2 = yaw;
+                work->neckTargetRotation.param1 = pitch;
+                break;
+            }
+        }
+        if (yaw < info.left - 0.034906585f || yaw > 0.034906585f + info.right) {
+            work->neckTargetPosition.param1 = work->unknownEC.param1;
+            work->neckTargetPosition.param2 = work->unknownEC.param2;
+            work->neckTargetPosition.param3 = work->unknownEC.param3;
+            if (!peopleBiosCheckFlag(work, 2)) {
+                work->neckTargetRotation.param2 = 0.0f;
+                work->neckTargetRotation.param1 = 0.0f;
+            }
+        }
+        break;
+    }
+    }
+    if(work->neckUnknownC3==1) {
+        work->neckMaxStep=0.15707964f;
+        work->neckMinStep=0.07853982f;
+        work->neckUpdating=1;
+        work->neckUnknownC3=0;
+    }
+    f32 pitchDelta=work->neckTargetRotation.param1-work->neckRotation.param1;
+    f32 yawDelta=_peopleGetDiffAngleFix__Fff(work->neckTargetRotation.param2,work->neckRotation.param2);
+    f32 distance = sqrtf(pitchDelta * pitchDelta + yawDelta * yawDelta);
+    if(distance<0.00001f && distance>-0.00001f) {
+        work->neckUnknownC3=1;
+        if(work->neckInstant==1)work->neckInstant=0;
+    } else {
+        if(work->neckUpdating==1) {work->neckDistance=0.1f*distance;work->neckUpdating=0;}
+        f32 step;
+        if(work->neckInstant==1) {step=3.1415927f;work->neckInstant=0;}
+        else if(distance<work->neckDistance) {
+            if (work->neckMinStep > 0.05) {work->neckMinStep-=0.019634955f;step=work->neckMinStep;}
+            else {work->neckMinStep=0.015707964f;step=work->neckMinStep;}
+        } else {
+            if(work->neckMinStep<work->neckMaxStep) {work->neckMinStep+=0.0058904868f;step=work->neckMinStep;}
+            else step=work->neckMaxStep;
+        }
+        step*=frame*peopleViewerGetPlaySpeedRate(work);
+        f32 scaledPitch = step * pitchDelta;
+        f32 pitchStep = scaledPitch / distance;
+        f32 yawStep = step * yawDelta / distance;
+        f32 pitchMagnitude = fabsf(pitchDelta);
+        if (pitchMagnitude < fabsf(pitchStep)) work->neckRotation.param1 = work->neckTargetRotation.param1;
+        else work->neckRotation.param1+=pitchStep;
+        if(fabsf(yawDelta)<fabsf(yawStep))work->neckRotation.param2=work->neckTargetRotation.param2;
+        else work->neckRotation.param2+=yawStep;
+    }
+}
+#pragma auto_inline off
+#pragma pop
+
+u32 _peopleAdjustPosition__FP13tagPeopleWorkP5GSvecP5GSvec(tagPeopleWork* work, GSvec* position, GSvec* previous) {
+    u8* debug = (u8*)GSresGetResource(0, 2);
+    if (debug && debug[1] && (GSinputButtonsPressed(1) & 0x200)) {
+        peopleBiosSetPos(work, position);
+        return 1;
+    }
+    _peopleAdjustPositionSub__FP13tagPeopleWorkP5GSvecP5GSvec(work, position, previous);
+    peopleBiosSetPos(work, position);
+    return work->unknown17E ? 0 : 1;
+}
+
+u32 _peopleAdjustPositionSub__FP13tagPeopleWorkP5GSvecP5GSvec(tagPeopleWork* work,GSvec* output,GSvec* previous) {
+    f32 height;
+    GSwalkHit surfaces[8];
+    HeroMoveQueuedEvent events[4];
+    GSvec oldPosition,position,start,end,hit;
+    if(peopleBiosCheckFlag(work,0x700)) {
+        position.param1=output->param1;position.param2=output->param2;position.param3=output->param3;
+        oldPosition.param1=previous->param1;oldPosition.param2=previous->param2;oldPosition.param3=previous->param3;
+        start.param1=oldPosition.param1;start.param2=oldPosition.param2;start.param3=oldPosition.param3;
+        end.param1=position.param1;end.param2=position.param2;end.param3=position.param3;
+        start.param2+=6.0f;end.param2+=6.0f;
+        PeopleInfo* info=peopleInfoBiosGetPtr(work->object);
+        f32 radius = info == 0 ? 3.0f : peopleInfoBiosGetColBallSize(info);
+        if(peopleBiosCheckFlag(work,0x800) && work->resource==100)heroMoveSetEventList(2,events,GScolsys2ThruGetEventID(&start,&end,events,radius));
+        position.param1=end.param1;position.param2=end.param2;position.param3=end.param3;
+        if(gimmickBoxIsPushBoxFloor())position.param2=start.param2;
+        if(peopleBiosCheckFlag(work,0x400) && GScolsys2HumanCollision(work->collisionHandle,&oldPosition,&position,&hit)==6) {
+            work->unknown17E|=2;
+            position.param1=hit.param1;position.param2=hit.param2;position.param3=hit.param3;
+            if(gimmickBoxIsPushBoxFloor())position.param2=start.param2;
+        }
+        if(peopleBiosCheckFlag(work,0x100) && GScolsys2HitCollision(&start,&position,radius,&hit)) {
+            work->unknown17E|=1;
+            position.param1=hit.param1;position.param2=hit.param2;position.param3=hit.param3;
+            if(gimmickBoxIsPushBoxFloor())position.param2=start.param2;
+        }
+        if(peopleBiosCheckFlag(work,0x800) && work->resource==100) {
+            heroMoveSetEventList(1,events,GScolsys2ThruPassEventID(&start,&position,events));
+            if(gimmickBoxIsPushBoxFloor())position.param2=start.param2;
+        }
+        if (peopleBiosCheckFlag(work, 0x200)) {
+            s32 count = GScolsys2WalkGetHeight(&position, surfaces);
+            if (count >= 2) {
+                GSwalkHit* surface = surfaces;
+                f32 highest, preferred;
+                preferred = -1000000.0f;
+                highest = -1000000.0f;
+                bool found = false;
+                for (s32 i = 0; i < count; ++i) {
+                    height = surface->height;
+                    if (highest < height) highest = height;
+                    if (!(height - position.param2 >= 10.0f) && preferred < height) {
+                        preferred = height;
+                        found = true;
                     }
+                    ++surface;
                 }
-                work->chestHidden = 1;
+                if (found) position.param2 = preferred;
+                else position.param2 = highest;
+                if (fabsf(position.param2 - peopleBiosGetPrevPosPtr(work)->param2) >= 10.0f) {
+                    f32 chosen = surfaces[0].height;
+                    f32 nearest = fabsf(peopleBiosGetPrevPosPtr(work)->param2 - surfaces[0].height);
+                    GSwalkHit* surface = surfaces + 1;
+                    s32 i = 1;
+                    while (i < count) {
+                        f32 distance = fabsf(peopleBiosGetPrevPosPtr(work)->param2 - surface->height);
+                        if (nearest > distance) {
+                            nearest = distance;
+                            chosen = surface->height;
+                        }
+                        ++surface;
+                        ++i;
+                    }
+                    position.param2 = chosen;
+                }
+            } else if (count > 0) {
+                position.param2 = surfaces[0].height;
+            } else {
+                position.param2 = 0.0f;
             }
+        }
+        gimmickBoxOnBox(work,&oldPosition,&position);
+        output->param1=position.param1;output->param2=position.param2;output->param3=position.param3;
+    }
+    return work->unknown17E ? 0U : 1U;
+}
+
+s32 _peopleBlockMoveScript__FP13tagPeopleWork(tagPeopleWork* work) {
+    if (!work) return 0;
+    work->state = 0;
+    floorBlockScriptThread(work->moveScriptThread);
+    return 1;
+}
+
+void peopleInit(s32 count) {
+    peopleBiosAllocWork(count);
+    _peopleInitShadow__Fv();
+    FloorModuleInterface_clear(&_floorModulePeople);
+    _floorModulePeople.saveState = _peopleMakeStateData__F14FloorStateModePvUl;
+    _floorModulePeople.loadState = _peopleRestoreStateData__F14FloorStateModePvUl;
+    _floorModulePeople.getStateSize = _peopleGetStateSize__F14FloorStateMode;
+    _floorModulePeople.getStateID = _peopleGetMagicNumber__Fv;
+    _floorModulePeople.getName = _peopleGetModuleName__Fv;
+    _floorModulePeople.pre = _peopleEnterFloor__FUi14FloorEnterMode;
+    _floorModulePeople.post = _peopleExitFloor__FUi14FloorEnterMode;
+    _hModulePeople = floorRegisterModule(10, 0, &_floorModulePeople);
+    m_peopleBlock = 0;
+}
+
+void _peopleMakeStateData__F14FloorStateModePvUl(s32 mode, void* buffer, u32 size) {
+    if (mode == 3) peopleMakeAnywaySaveData(buffer, size);
+    else if (mode == 1) peopleBiosPushData(buffer, size);
+}
+
+void _peopleRestoreStateData__F14FloorStateModePvUl(s32 mode, void* buffer, u32 size) {
+    if (mode == 3) peopleRestoreAnywaySaveData(buffer, size);
+    else if (mode == 1) peopleBiosPopData(buffer, size);
+}
+
+s32 _peopleGetStateSize__F14FloorStateMode(s32 mode) {
+    if (mode == 3) return peopleGetAnywaySaveSize();
+    if (mode == 1) return peopleBiosGetPushDataSize();
+    return 0;
+}
+
+s32 _peopleGetMagicNumber__Fv() { return 0x13; }
+
+const char* _peopleGetModuleName__Fv() { return "people"; }
+
+void _peopleExitFloor__FUi14FloorEnterMode(u32 floor, s32 mode) {
+    peopleTalkLeaveFloor();
+    if (mode != 1) {
+        s32 index = peopleBiosGetMaxNum();
+        while (index-- > 0) {
+            tagPeopleWork* work = peopleBiosGetWorkPtr(index);
+            if (work->used) work->walkActive = 0;
         }
     }
 }
+
+void peopleBlock() {
+    if (!m_peopleBlock) { m_peopleBlock = 1; GSmodelAllPauseAnimation(); }
+}
+
+void peopleUnblock() {
+    if (m_peopleBlock) { m_peopleBlock = 0; GSmodelAllUnpauseAnimation(); }
+}
+
+u8 peopleIsBlock() { return m_peopleBlock; }
+
+f32 _peopleGetChestRotationCB__FP6GSpart13GSpartMixTypePvP5GSvec(GSpart* part, s32 type, tagPeopleWork* work, GSvec* result) {
+    result->param1 = work->chestRotation.param1;
+    result->param2 = work->chestRotation.param2;
+    result->param3 = work->chestRotation.param3;
+    return 1.0f;
+}
+
 void _peopleRegisterChestPart__FP13tagPeopleWork(tagPeopleWork* work) {
     if (work && work->used && work->model && work->chestHidden != 0 && work->object) {
         PeopleInfo* info = peopleInfoBiosGetPtr(work->object);
@@ -1975,419 +805,43 @@ void _peopleRegisterChestPart__FP13tagPeopleWork(tagPeopleWork* work) {
         }
     }
 }
-u8 peopleViewerIsCheckNpc(tagPeopleWork*);
-s32 peopleViewerDisplayMoveRotInfo(tagPeopleWork*,f32);
-#pragma push
-#pragma opt_propagation off
-void _peopleMoveRotate__FP13tagPeopleWork(tagPeopleWork* work) {
-    GSvec rotation;
-    f32 diff;
-    f32 speed;
-    f32 original;
-    f32 second;
-    f32 first;
-    f32 rateStep;
-    f32 signedStep;
-    peopleBiosGetRot(work, &rotation);
-    rotation.param2 = adjustPIPI__Ff(rotation.param2);
-    work->targetRotation = adjustPIPI__Ff(work->targetRotation);
-    original = rotation.param2;
-    if (peopleBiosCheckFlag(work, 8) || work->resource != 0x64) {
-        if (work->unknown0E) {
-            diff = adjustPIPI__Ff(_peopleGetDiffAngleFixForNeck__FffP13tagPeopleWork(work->targetRotation, rotation.param2, work));
-            rateStep = 0.03f * work->rotationRate;
-            first = fabsf(_peopleGetDiffAngleFixForNeck__FffP13tagPeopleWork(work->initialRotation, rotation.param2, work));
-            second = fabsf(_peopleGetDiffAngleFixForNeck__FffP13tagPeopleWork(work->targetRotation, rotation.param2, work));
-            f32 increment = first < second ? rateStep : -rateStep;
-            work->rotationProgress += increment;
-            if (work->rotationProgress < rateStep) work->rotationProgress = rateStep;
-            _peopleRegisterChestPart__FP13tagPeopleWork(work);
-            if (work->rotationProgress * peopleViewerGetPlaySpeedRate(work) *
-                    (30.0f * (f32)timeGetLastFrameTime() / (f32)GSgfxVideoGetVsyncRate()) > second) {
-                rotation.param2 = work->targetRotation;
-                work->unknown0E = 0;
-                work->rotationProgress = 0.0f;
-                work->rotationRate = 1.0f;
-                work->chestRotation.param2 = 0.0f;
-                if (work->neckEnabled == 0) work->neckRotation.param2 = 0.0f;
-            } else {
-                if (diff > 0.0f) signedStep = work->rotationProgress;
-                else signedStep = -work->rotationProgress;
-                signedStep *= peopleViewerGetPlaySpeedRate(work) *
-                              (30.0f * (f32)timeGetLastFrameTime() / (f32)GSgfxVideoGetVsyncRate());
-                rotation.param2 = rotation.param2 + signedStep;
-            }
-        }
-    } else if (work->group == 0 && work->resource == 0x64) {
-        if (!work->unknown0E) {
-            _peopleUnregisterChestPart__FP13tagPeopleWork(work);
-        } else {
-            if (rotation.param2 - work->targetRotation > 3.2986722f) rotation.param2 = rotation.param2 - 6.2831855f;
-            else if (work->targetRotation - rotation.param2 > 3.2986722f) rotation.param2 += 6.2831855f;
-            f32 target = work->targetRotation;
-            f32 current = rotation.param2;
-            speed = (target - current) / (10.0f * (2.3f - work->rotationRate));
-            _peopleRegisterChestPart__FP13tagPeopleWork(work);
-            rotation.param2 = speed * peopleViewerGetPlaySpeedRate(work) *
-                                  (30.0f * (f32)timeGetLastFrameTime() / (f32)GSgfxVideoGetVsyncRate()) +
-                              rotation.param2;
-        }
-    }
-    if (work->attachIndex < 0) {
-        if (peopleViewerIsCheckNpc(work)) {
-            f32 difference=_peopleGetDiffAngleFixForNeck__FffP13tagPeopleWork(rotation.param2, original, work);
-            peopleViewerDisplayMoveRotInfo(work,difference);
-        }
-        peopleBiosSetRot(work, &rotation);
-    }
-}
-#pragma pop
-void peopleUpdateShadow() {
-    tagPeopleWork* work;
-    s32 index = peopleBiosGetMaxNum();
-    while (index-- > 0) {
-        work = peopleBiosGetWorkPtr(index);
-        if (work->used && work->model && work->visible) {
-            if (peopleBiosCheckFlag(work, 0x2000)) GSmodelClearShadowFlags(work->model, 1);
-            else GSmodelSetShadowFlags(work->model, 1);
-            _peopleUpdateShadows__FP13tagPeopleWork(work);
-        }
-    }
-    _peoplePostUpdateShadows__Fv();
-}
-s32 peopleCheckNeckRotate(u32 group, u32 resource, u8 wait) {
-    tagPeopleWork* work = peopleGet(group, resource);
-    if (!work) return 0;
-    GSthreadSwitch();
-    for (;;) {
-        f32 dx = work->neckRotation.param1 - work->neckTargetRotation.param1;
-        f32 dy = work->neckRotation.param2 - work->neckTargetRotation.param2;
-        if (dx < 0.00001f && dx > -0.00001f && dy < 0.00001f && dy > -0.00001f) return 0;
-        if (wait) GSthreadSwitch();
-        else return 1;
-    }
-}
-s32 peopleMoveCheck(u32 group, u32 resource, u8 wait) {
-    s32 count = 0;
-    s32 animation;
-    tagPeopleWork* work = peopleGet(group, resource);
-    if (!work) return 0;
-    peopleBiosSetFlagOn(work, 8);
-    for (;;) {
-        GSmodelGetAnimIndex(work->model, &animation, 0);
-        if (animation == 0) {
-            if (++count > 180) {
-                work->walkActive = 0;
-                return 0;
-            }
-        }
-        if (!work->walkActive && !work->unknown0E) return 0;
-        if (!peopleBiosCheckFlag(work, 8)) return 0;
-        if (!_peopleIsMoving__FP13tagPeopleWork(work) && !work->unknown0E) return 0;
-        if (wait) GSthreadSwitch();
-        else return 1;
-    }
-}
 
-// Batch 4.
-f32 HSD_Randf();
-u32 HSD_Rand();
-void soundOpenPlay(u32, u32, u32);
-s32 peopleStartRotRandom(u32 group, u32 resource, f32 centre, f32 range) {
-    tagPeopleWork* work = peopleGet(group, resource);
-    if (!work) return 0;
-    work->walkActive = 5;
-    work->walkPhase = 0;
-    peopleSetFlagOn(group, resource, 8);
-    peopleBiosGetPos(work, &work->originPosition);
-    f32 randomOffset = 2.0f * HSD_Randf() - 1.0f;
-    work->motionFrame = work->randomRange * randomOffset + work->randomCentre;
-    work->randomCentre = centre;
-    work->randomRange = range;
-    work->unknown28 = work->unknown20;
-    return 1;
-}
-void peopleFallAppear(u32 group, u32 resource, f32 height) {
-    GSvec position;
-    s32 count = 0;
-    tagPeopleWork* work = peopleGet(group, resource);
-    if (work) {
-        peopleGetPos(group, resource, &position);
-        position.param2 = height;
-        peopleSetDisp(group, resource, 1);
-        soundOpenPlay(0x5A2, 0, 0x7F);
-        peopleSetMotionType(work, 7);
-        for (;;) {
-            count++;
-            position.param2 = position.param2 - ((f32)count * (0.4f * (f32)count) / 2.0f - (f32)(count - 1) * (0.4f * (f32)(count - 1)) / 2.0f);
-            peopleSetPos(group, resource, &position);
-            if (position.param2 <= 0.0f) {
-                position.param2 = 0.0f;
-                peopleSetPos(group, resource, &position);
-                break;
-            }
-            GSthreadSwitch();
-        }
-        soundOpenPlay(0x5A3, 0, 0x7F);
-        peopleSetMotionType(work, 8);
-        peopleWaitSyncMotion(group, resource, 1);
-        peopleSetMotionType(work, 1);
-    }
-}
-
-// Batch 5.
-void* floorDataBiosGetCurrentPtr();
-u8 floorDataBiosGetFloorKind(void*);
-void peopleTalkEnterFloor();
-s32 peopleViewerThread(void*);
-void peopleViewerSetPlaySpeedRate(f32);
-void gimmickBoxFloorInit();
-static u8 m_hero_move = 1;
-static u8 m_bPeopleOpenWithModel = 1;
-static f32 m_hero_idling_time;
-static f32 m_hero_next_special_idling_time;
-#pragma auto_inline reset
-u8 isWalkStartMotion__13tagPeopleWorkCFv(tagPeopleWork*);
-u8 gimmickBoxOnBox(tagPeopleWork*, GSvec*, GSvec*);
-u32 _peopleAdjustPosition__FP13tagPeopleWorkP5GSvecP5GSvec(tagPeopleWork*, GSvec*, GSvec*);
-#pragma dollar_identifiers on
-// Keep the retail static identities independent of preceding local declarations.
-static f32 d0_fix$1767;
-static u8 init$1768;
-s32 peopleMoveAlongAngle(u32 group, u32 resource, f32 speed, f32 angle) {
-    f32 move;
-    GSvec position;
-    GSvec first;
-    GSvec second;
-    tagPeopleWork* work = peopleGet(group, resource);
-    if ((resource == 0x65 || resource == 0x68 || resource == 0x69) && work->attachIndex > 0) {
-        work->unknown28 = 0.0f;
-        work->unknown160 = 0.0f;
-        work->followerMotion = 0;
-        return 1;
-    }
-    peopleBiosGetPos(work, &position);
-    if ((s8)init$1768 == 0) {
-        init$1768 = 1;
-        d0_fix$1767 = 1.0f;
-    }
-    f32 step = speed * (30.0f * (f32)timeGetLastFrameTime() / (f32)GSgfxVideoGetVsyncRate());
-    f32 playRate = peopleViewerGetPlaySpeedRate(work);
-    work->unknown160 = speed;
-    move = playRate * step;
-    if (!peopleInfoBiosGetPtr(work->object)) return 0;
-    if (isWalkStartMotion__13tagPeopleWorkCFv(work)) return 1;
-    if (group == 0 && resource == 0x64 && !m_hero_move) move = 0.0f;
-    work->flag17F = 0;
-    if (_peopleBreakWithWalkList__FP13tagPeopleWork(work)) {
-        if (peopleBiosCheckFlag(work, 8) || work->resource != 0x64) {
-            f32 distance = _distanceXZ__FP5GSvecP5GSvec(peopleBiosGetPosPtr(work), &work->walkTarget);
-            f32 minimum = 0.001f * (30.0f * (f32)timeGetLastFrameTime() / (f32)GSgfxVideoGetVsyncRate());
-            { f32 rate = peopleViewerGetPlaySpeedRate(work); minimum = rate * minimum; }
-            if (work->slowDown && work->followerMotion == 0) {
-                f32 limit = work->running ? 2.0f * END_NEED_DISTANCE : END_NEED_DISTANCE;
-                if (distance < limit) {
-                    move = move * peopleGetBlendFactor(distance, 0.0f, limit);
-                    if (move < minimum) move = minimum;
-                    work->flag17F = 1;
+void _peopleUnregisterChestPart__FP13tagPeopleWork(tagPeopleWork* work) {
+    if (work && work->used && work->model && work->chestHidden == 0 && work->object) {
+        PeopleInfo* info = peopleInfoBiosGetPtr(work->object);
+        if (info) {
+            s8 chest = peopleInfoBiosGetChestIndex(info);
+            if (chest >= 0) {
+                work->chestBlend = 0.0f;
+                if (work->secondaryMixRegistered == 1) {
+                    GSpart* part = GSmodelGetPart(work->model, chest);
+                    if (part) {
+                        GSpartUnregisterAnimMix(part, 2);
+                        GSpartFree(part);
+                        work->secondaryMixRegistered = 0;
+                    }
                 }
-            }
-            if (distance < move) {
-                position.param1 = work->walkTarget.param1;
-                position.param2 = work->walkTarget.param2;
-                position.param3 = work->walkTarget.param3;
-                peopleBiosSetPos(work, &position);
-                move = 0.0f;
+                work->chestHidden = 1;
             }
         }
     }
-    if (move > 0.0f) {
-        first.param1 = position.param1; first.param2 = position.param2; first.param3 = position.param3;
-        second.param1 = position.param1; second.param2 = position.param2; second.param3 = position.param3;
-        first.param1 = move * (f32)sin(angle) + first.param1;
-        first.param3 = move * (f32)cos(angle) + first.param3;
-        first.param2 = GScolsys2HumanGetWalkHeight(&first);
-        f32 rise = position.param2 - first.param2;
-        f32 moveSq = move * move;
-        f32 riseSq = rise * rise;
-        f32 scaled = moveSq / sqrtf(moveSq + riseSq);
-        second.param1 = scaled * (f32)sin(angle) + second.param1;
-        second.param3 = scaled * (f32)cos(angle) + second.param3;
-        second.param2 = GScolsys2HumanGetWalkHeight(&second);
-        if (scaled > move) scaled = move;
-        if (!gimmickBoxOnBox(work, peopleBiosGetPosPtr(work), &first)) {
-            position.param1 = scaled * (f32)sin(angle) + position.param1;
-            position.param3 = scaled * (f32)cos(angle) + position.param3;
-            position.param2 = GScolsys2HumanGetWalkHeight(&position);
-        } else {
-            position.param1 = move * (f32)sin(angle) + position.param1;
-            position.param3 = move * (f32)cos(angle) + position.param3;
-            position.param2 = GScolsys2HumanGetWalkHeight(&position);
-        }
-    }
-    return _peopleAdjustPosition__FP13tagPeopleWorkP5GSvecP5GSvec(work, &position, &work->previousPosition);
-}
-#pragma auto_inline off
-static s32 m_before_special_effect;
-enum PeopleEnterMode { PEOPLE_ENTER_0 = 0, PEOPLE_ENTER_1 = 1, PEOPLE_ENTER_3 = 3 };
-void _peopleEnterFloor__FUi14FloorEnterMode(u32 floor, s32 modeValue) {
-    PeopleEnterMode mode = (PeopleEnterMode)modeValue;
-    s32 index;
-    if (floorDataBiosGetFloorKind(floorDataBiosGetCurrentPtr()) == 2) return;
-    if (mode != PEOPLE_ENTER_0 && mode != PEOPLE_ENTER_1 && mode != PEOPLE_ENTER_3) return;
-    m_bPeopleOpenWithModel = 1;
-    peopleTalkEnterFloor();
-    if (floor == 0xFA1) floorCreateThread(0x40, 0, 1, (void (*)())peopleViewerThread);
-    for (index = 0; index < peopleBiosGetMaxNum(); ++index) {
-        tagPeopleWork* work = peopleBiosGetWorkPtr(index);
-        if (work) work->idleTimer = 0.0f;
-    }
-    peopleViewerSetPlaySpeedRate(1.0f);
-    m_hero_move = 1;
-    gimmickBoxFloorInit();
-    switch ((u16)HSD_Rand() % 3) {
-    case 0: m_before_special_effect = 0x13; break;
-    case 1: m_before_special_effect = 0x14; break;
-    default: m_before_special_effect = 0x15; break;
-    }
-    m_hero_idling_time = 0.0f;
-    m_hero_next_special_idling_time = 4.0f * HSD_Randf() + 8.0f;
-    peopleSetMotion(0, 100, 3, 0, 1);
 }
 
-// Batch 6.
-f32 peopleInfoBiosGetTalkDistance(PeopleInfo*);
-void _peopleUpdateNeck__FP13tagPeopleWorkf(tagPeopleWork*, f32);
-void* memset(void*, int, u32);
-void* g_pHero;
-u32 peopleOpen(u32 group, u32 resource, u32 object) {
-    tagPeopleWork* work;
-    PeopleInfo* info;
-    Hero* hero;
-    u32 followerGroup;
-    u32 followerResource;
-    if (peopleGetHumanID(group, resource) != 0) return 0;
-    work = peopleBiosGetNewWork();
-    if (!work) return 0;
-    if (m_bPeopleOpenWithModel != 0) {
-        if (!peopleOpenSub(work, group, resource, object)) {
-            memset(work, 0, 0x1B0);
-            return 0;
-        }
-    } else {
-        if (!_peopleOpenSubWithoutModel__FP13tagPeopleWorkUlUlUl(work, group, resource, object)) {
-            memset(work, 0, 0x1B0);
-            return 0;
-        }
-    }
-    work->slowDown = 1;
-    if (work->group == 0 && work->resource == 0x64) g_pHero = work;
-    hero = Hero::getHeroPtr();
-    followerGroup = hero->getFollowerGrpID();
-    followerResource = hero->getFollowerResID();
-    if (work->group == followerGroup && work->resource == followerResource) g_pMana = work;
-    info = peopleInfoBiosGetPtr(work->object);
-    if (info == 0) work->treasureSearchDistance = 3.0f;
-    else work->treasureSearchDistance = peopleInfoBiosGetTalkDistance(info);
-    work->unknown7C[0] = 0;
-    work->walkPoints = 0;
-    work->walkPointCount = 0;
-    work->unknown2C = 1.1764706f;
-    work->motionFrame = 0.0f;
-    work->randomCentre = 5.0f;
-    work->randomRange = 3.0f;
-    f32 randomOffset = 2.0f * HSD_Randf() - 1.0f;
-    work->motionFrame = work->randomRange * randomOffset + work->randomCentre;
-    work->secondaryMixRegistered = 0;
-    work->rotationProgress = 0.0f;
-    work->rotationRate = 1.0f;
-    work->neckEnabled = 0;
-    work->neckMinStep = 0.07853982f;
-    work->neckTargetRotation.param1 = 0.0f;
-    work->neckTargetRotation.param2 = 0.0f;
-    work->neckTargetRotation.param3 = 0.0f;
-    work->neckRotation.param1 = 0.0f;
-    work->neckRotation.param2 = 0.0f;
-    work->neckRotation.param3 = 0.0f;
-    work->chestRotation.param1 = 0.0f;
-    work->chestRotation.param2 = 0.0f;
-    work->chestRotation.param3 = 0.0f;
-    work->targetRotation = 0.0f;
-    if (work->model) {
-        _peopleRegisterChestPart__FP13tagPeopleWork(work);
-        _peopleUpdateNeck__FP13tagPeopleWorkf(work, 75.0f);
-    }
-    return (u32)work->self;
-}
-
-// Batch 7.
-struct PeopleCharacterFlags {
-    u8 reserved : 5;
-    u8 alwaysBlend : 1;
-    u8 reserved2 : 2;
-};
-void GSresChangeResourceAdress(void*, u32, u32, u32);
-u8 heroIsPlayerPeople(u32, u32);
-u32 floorDataBiosGetShadowLightID(void*);
-u32 floorGetCurrentGroupID();
-void GSmodelSetShadowLight(GSmodel*, void*);
-u8 peopleChangeModel(tagPeopleWork* work, u32 group, u32 resource, u32 object) {
-    GSmodel* model;
-    PeopleCharacterFlags* character;
-    s32 shadow;
-    u32 lightId;
-    void* light;
-    if (object == work->object) return 1;
-    peoplePartAnimationBlinkStop(work);
-    model = (GSmodel*)floorOpenObject(object);
+u8 peopleOpenSub(tagPeopleWork* work, u32 group, u32 resource, u32 object) {
+    void* model = floorOpenObject(object);
     if (!model) return 0;
-    GSmodelFree(work->model);
-    GSresChangeResourceAdress(model, group, resource, 0);
-    work->model = model;
-    work->group = group;
-    work->resource = resource;
-    work->object = object;
-    peopleSetMotionType(work, 1);
-    work->attachGroup = -1;
-    work->attachResource = -1;
-    work->attachIndex = -1;
-    work->neckEnabled = 0;
-    character = (PeopleCharacterFlags*)floorCharacterBiosFindByResID(group, resource);
-    if (character) {
-        if (isAlwayBlendChara__13tagPeopleWorkCFv(work) || character->alwaysBlend == 1) {
-            GSmodelEnableAnimBlend(work->model);
-            work->animationBlend = 1;
-        } else {
-            work->animationBlend = 0;
-        }
-    }
-    floorDataBiosGetCurrentPtr();
-    shadow = heroIsPlayerPeople(group, resource) != 1;
-    lightId = floorDataBiosGetShadowLightID(floorDataBiosGetCurrentPtr());
-    if (lightId) light = GSresGetResource(floorGetCurrentGroupID(), lightId);
-    else light = shadowLight[shadow];
-    GSmodelSetShadowFlags(model, 1);
-    if (shadow == 0) GSmodelSetShadowFlags(model, 4);
-    GSmodelSetShadowLight(model, light);
-    work->secondaryMixRegistered = 0;
-    return 1;
+    GSresRegisterResource(model, group, resource, 0);
+    work->model = (GSmodel*)model;
+    work->unknown13E[0] = 0;
+    return peopleSetInfo(work, group, resource, object);
 }
 
-// Batch 8.
-struct PeopleCharacterInfo {
-    u8 reserved : 5;
-    u8 alwaysBlend : 1;
-    u8 reserved2 : 2;
-    u8 unknown1;
-    u8 unknown2;
-    u8 animation;
-};
-void peopleSetNeckTargetHero(u32, u32);
-void GSmodelSetBoundCheck(GSmodel*, u8);
-u8 peopleInfoBiosGetBoundCheck(PeopleInfo*);
-u8 peopleViewerIsCheckNpc(tagPeopleWork*);
-void GSmodelStartAnimation(GSmodel*);
-void GSmodelRecalculateBound(GSmodel*);
+u8 _peopleOpenSubWithoutModel__FP13tagPeopleWorkUlUlUl(tagPeopleWork* work, u32 group, u32 resource, u32 object) {
+    work->model = 0;
+    work->unknown13E[0] = 0;
+    return peopleSetInfo(work, group, resource, object);
+}
+
 u8 peopleSetInfo(tagPeopleWork* work, u32 group, u32 resource, u32 object) {
     s32 firstIndex, secondIndex;
     f32 firstFrames, secondFrames;
@@ -2506,12 +960,1219 @@ u8 peopleSetInfo(tagPeopleWork* work, u32 group, u32 resource, u32 object) {
     _registerNeck__FP13tagPeopleWork(work);
     return 1;
 }
+
+u8 peopleChangeModel(tagPeopleWork* work, u32 group, u32 resource, u32 object) {
+    GSmodel* model;
+    PeopleCharacterFlags* character;
+    s32 shadow;
+    u32 lightId;
+    void* light;
+    if (object == work->object) return 1;
+    peoplePartAnimationBlinkStop(work);
+    model = (GSmodel*)floorOpenObject(object);
+    if (!model) return 0;
+    GSmodelFree(work->model);
+    GSresChangeResourceAdress(model, group, resource, 0);
+    work->model = model;
+    work->group = group;
+    work->resource = resource;
+    work->object = object;
+    peopleSetMotionType(work, 1);
+    work->attachGroup = -1;
+    work->attachResource = -1;
+    work->attachIndex = -1;
+    work->neckEnabled = 0;
+    character = (PeopleCharacterFlags*)floorCharacterBiosFindByResID(group, resource);
+    if (character) {
+        if (isAlwayBlendChara__13tagPeopleWorkCFv(work) || character->alwaysBlend == 1) {
+            GSmodelEnableAnimBlend(work->model);
+            work->animationBlend = 1;
+        } else {
+            work->animationBlend = 0;
+        }
+    }
+    floorDataBiosGetCurrentPtr();
+    shadow = heroIsPlayerPeople(group, resource) != 1;
+    lightId = floorDataBiosGetShadowLightID(floorDataBiosGetCurrentPtr());
+    if (lightId) light = GSresGetResource(floorGetCurrentGroupID(), lightId);
+    else light = shadowLight[shadow];
+    GSmodelSetShadowFlags(model, 1);
+    if (shadow == 0) GSmodelSetShadowFlags(model, 4);
+    GSmodelSetShadowLight(model, light);
+    work->secondaryMixRegistered = 0;
+    return 1;
 }
 
-extern "C" {
-s32 GSmodelGetAnimType(GSmodel*);
-void GSmodelLinkTexAnimToAnim(GSmodel*,u8);
-void GSmodelSetTexAnimIndex(GSmodel*,s32);
+u32 peopleOpen(u32 group, u32 resource, u32 object) {
+    tagPeopleWork* work;
+    PeopleInfo* info;
+    Hero* hero;
+    u32 followerGroup;
+    u32 followerResource;
+    if (peopleGetHumanID(group, resource) != 0) return 0;
+    work = peopleBiosGetNewWork();
+    if (!work) return 0;
+    if (m_bPeopleOpenWithModel != 0) {
+        if (!peopleOpenSub(work, group, resource, object)) {
+            memset(work, 0, 0x1B0);
+            return 0;
+        }
+    } else {
+        if (!_peopleOpenSubWithoutModel__FP13tagPeopleWorkUlUlUl(work, group, resource, object)) {
+            memset(work, 0, 0x1B0);
+            return 0;
+        }
+    }
+    work->slowDown = 1;
+    if (work->group == 0 && work->resource == 0x64) g_pHero = work;
+    hero = Hero::getHeroPtr();
+    followerGroup = hero->getFollowerGrpID();
+    followerResource = hero->getFollowerResID();
+    if (work->group == followerGroup && work->resource == followerResource) g_pMana = work;
+    info = peopleInfoBiosGetPtr(work->object);
+    if (info == 0) work->treasureSearchDistance = 3.0f;
+    else work->treasureSearchDistance = peopleInfoBiosGetTalkDistance(info);
+    work->unknown7C[0] = 0;
+    work->walkPoints = 0;
+    work->walkPointCount = 0;
+    work->unknown2C = 1.1764706f;
+    work->motionFrame = 0.0f;
+    work->randomCentre = 5.0f;
+    work->randomRange = 3.0f;
+    f32 randomOffset = 2.0f * HSD_Randf() - 1.0f;
+    work->motionFrame = work->randomRange * randomOffset + work->randomCentre;
+    work->secondaryMixRegistered = 0;
+    work->rotationProgress = 0.0f;
+    work->rotationRate = 1.0f;
+    work->neckEnabled = 0;
+    work->neckMinStep = 0.07853982f;
+    work->neckTargetRotation.param1 = 0.0f;
+    work->neckTargetRotation.param2 = 0.0f;
+    work->neckTargetRotation.param3 = 0.0f;
+    work->neckRotation.param1 = 0.0f;
+    work->neckRotation.param2 = 0.0f;
+    work->neckRotation.param3 = 0.0f;
+    work->chestRotation.param1 = 0.0f;
+    work->chestRotation.param2 = 0.0f;
+    work->chestRotation.param3 = 0.0f;
+    work->targetRotation = 0.0f;
+    if (work->model) {
+        _peopleRegisterChestPart__FP13tagPeopleWork(work);
+        _peopleUpdateNeck__FP13tagPeopleWorkf(work, 75.0f);
+    }
+    return (u32)work->self;
+}
+
+void _peopleRegisterAnimMix() {}
+
+void peopleSetFollowerPtr(void* mana) { g_pMana = mana; }
+
+void peopleChangeFollower(u32 objectId) {
+    m_change_people_objID = objectId;
+    if (GSthreadGetCurrentThread() == 0) floorCreateThread(0x20, 0, 1, _peopleLoadThread__Fv);
+    else _peopleLoadThread__Fv();
+}
+
+u8 peopleReadObject(u32 group, u32 resource, u32 objectId) {
+    GSvec position;
+    GSvec rotation;
+    GSmodel* model;
+    u8 visible;
+    tagPeopleWork* work;
+    u32 previous;
+    u32 human = peopleGetHumanID(group, resource);
+    if (!human) return 0;
+    work = peopleSearchID(human);
+    if (!work) return 0;
+    if (objectId == work->object) return 1;
+    visible = work->visible;
+    model = peopleBiosGetModelPtr(work);
+    previous = work->object;
+    if (!floorReadResourceID(0x9A, objectId)) return 0;
+    if (model) {
+        GSmodelSetVisibility(model, 0);
+        GSmodelGetPosition(model, &position);
+        GSmodelGetRotation(model, &rotation);
+    }
+    if (!peopleChangeModel(work, group, resource, objectId)) {
+        work->object = 0;
+        return 0;
+    }
+    work->object = objectId;
+    model = peopleBiosGetModelPtr(work);
+    if (model) {
+        GSmodelSetVisibility(model, visible);
+        GSmodelSetPosition(model, &position);
+        GSmodelSetRotation(model, &rotation);
+    }
+    if (work->unknown13E[0]) floorFreeResource(0x9A, previous);
+    work->unknown13E[0] = 1;
+    if (!peopleSetInfo(work, group, resource, objectId)) return 0;
+    peopleSetDisp(group, resource, visible);
+    return 1;
+}
+
+void _peopleCloseSub__FP13tagPeopleWorkbb(tagPeopleWork* work, u8 clearWalks, u8 freeResource) {
+    if (work->visible) peopleSetDisp(work->group, work->resource, 0);
+    if (clearWalks) peopleFreeWalkList(work->group, work->resource);
+    GSresFreeResourceAllGroup(work->resource);
+    if (work->model) {
+        GSmodelFree(work->model);
+        work->model = 0;
+        if (freeResource && peopleBiosGetUseObjIDSize(work->object) == 1U) {
+            GSresFreeResource(work->group, work->object);
+            floorFreeResource(0x9A, work->object);
+        }
+    }
+    peopleBiosFreeWork(work);
+    for (s32 index = 0; index < peopleBiosGetMaxNum(); ++index) {
+        tagPeopleWork* other = peopleBiosGetWorkPtr(index);
+        if (other->used && other->neckTargetGroup == work->group && other->neckTargetResource == work->resource) other->neckEnabled = 0;
+    }
+}
+
+void peopleClose(u32 group, u32 resource, u8 freeResource) {
+    tagPeopleWork* work = peopleGet(group, resource);
+    if (work) _peopleCloseSub__FP13tagPeopleWorkbb(work, 1, freeResource);
+}
+
+void peopleAllClose(u8 freeResource) {
+    for (s32 index = 0; index < peopleBiosGetMaxNum(); ++index) {
+        tagPeopleWork* work = peopleBiosGetWorkPtr(index);
+        if (work->used) _peopleCloseSub__FP13tagPeopleWorkbb(work, freeResource, 0);
+    }
+}
+
+void peopleAllBlockMoveScript() {
+    for (s32 index = 0; index < peopleBiosGetMaxNum(); ++index) {
+        tagPeopleWork* work = peopleBiosGetWorkPtr(index);
+        if (work->used) _peopleBlockMoveScript__FP13tagPeopleWork(work);
+    }
+}
+
+u32 peopleGetHumanID(u32 group, u32 resource) {
+    for (s32 index = 0; index < peopleBiosGetMaxNum(); ++index) {
+        tagPeopleWork* work = peopleBiosGetWorkPtr(index);
+        if (work->used && work->group == group && work->resource == resource) return (u32)work->self;
+    }
+    for (s32 index = 0; index < peopleBiosGetMaxNum(); ++index) {
+        tagPeopleWork* work = peopleBiosGetWorkPtr(index);
+        if (work->used && work->resource == resource) return (u32)work->self;
+    }
+    return 0;
+}
+
+tagPeopleWork* peopleSearchID(u32 identifier) {
+    for (s32 index = 0; index < peopleBiosGetMaxNum(); ++index) {
+        tagPeopleWork* work = peopleBiosGetWorkPtr(index);
+        if (work->used && (u32)work->self == identifier) return work;
+    }
+    return 0;
+}
+
+u8 peopleCheckTresure(u32 group, u32 resource) {
+    tagPeopleWork* work = peopleGet(group, resource);
+    if (work == 0) {
+        return 0;
+    } else {
+        return (work->resource & 0x7FFF0000) == 0x7FFF0000;
+    }
+}
+
+s32 peopleInsideCheck(GSvec* from, GSvec* to, GSvec* out, f32 size) {
+    GSvec centre, local;
+    PeopleQuat rotation;
+    PSVECAdd(from, to, &centre);
+    PSVECScale(&centre, &centre, 0.5f);
+    C_QUATRotAxisRad(&rotation, &yAxisVector, peopleVecCalcRotY(from, to, 0.0f));
+    PSVECSubtract(out, &centre, out);
+    GSvecTransformQuat(&local, &rotation, out);
+    f32 distance = PSVECDistance(&centre, to);
+    if (size >= (f32)fabs(local.param1) && distance >= (f32)fabs(local.param3)) return 1;
+    return 0;
+}
+
+void peopleAddCollision(u32 group, u32 resource) {
+    s32 handle;
+    PeopleCollisionParams params;
+    tagPeopleWork* work = peopleGet(group, resource);
+    if (work) {
+        PeopleInfo* info = peopleInfoBiosGetPtr(work->object);
+        if (info) {
+            if (work->collisionHandle < 0) {
+                switch ((u8)peopleInfoBiosGetColType(info)) {
+                case 1:
+                    params.group = group;
+                    params.resource = resource;
+                    params.radius = peopleInfoBiosGetColBallSize(info);
+                    params.height = 12.0f;
+                    if (GScolsys2HumanAddCurrentFloor(&handle, &params) == 0) work->collisionHandle = handle;
+                    else work->collisionHandle = -1;
+                    break;
+                case 2:
+                    params.group = group;
+                    params.resource = resource;
+                    params.radius = peopleInfoBiosGetColBallSize(info);
+                    params.height = gimmickBoxGetBoxHeight();
+                    if (GScolsys2HumanAddCurrentFloor(&handle, &params) == 0) work->collisionHandle = handle;
+                    else work->collisionHandle = -1;
+                    break;
+                }
+            }
+        }
+    }
+}
+
+void peopleSetCollision(u32 group, u32 resource, u8 enabled) {
+    tagPeopleWork* work = peopleGet(group, resource);
+    if (work) {
+        if (!work->visible) enabled = 0;
+        peopleBiosSetCollision(work, enabled);
+    }
+}
+
+void peopleSetFlags(u32 group, u32 resource, u32 flags) {
+    tagPeopleWork* work = peopleGet(group, resource);
+    if (work) peopleBiosSetFlags(work, flags);
+}
+
+void peopleSetFlagOn(u32 group, u32 resource, u32 flags) {
+    tagPeopleWork* work = peopleGet(group, resource);
+    if (work) peopleBiosSetFlagOn(work, flags);
+}
+
+void peopleSetFlagOff(u32 group, u32 resource, u32 flags) {
+    tagPeopleWork* work = peopleGet(group, resource);
+    if (work) peopleBiosSetFlagOff(work, flags);
+}
+
+s32 peopleGetFlags(u32 group, u32 resource) {
+    tagPeopleWork* work = peopleGet(group, resource);
+    if (work == 0) {
+        return 0;
+    } else {
+        return work->flags;
+    }
+}
+
+bool peopleCheckFlag(u32 group, u32 resource, u32 flags) {
+    tagPeopleWork* work = peopleGet(group, resource);
+    if (work == 0) {
+        return 0;
+    } else {
+        return peopleBiosCheckFlag(work, flags);
+    }
+}
+
+void peopleSetDisp(u32 group, u32 resource, u8 visible) {
+    tagPeopleWork* work = peopleGet(group, resource);
+    if (work) {
+        peopleBiosSetDispFlag(work, visible);
+        peopleSetCollision(group, resource, visible);
+    }
+}
+
+void peopleSetPos(u32 group, u32 resource, GSvec* value) {
+    tagPeopleWork* work = peopleGet(group, resource);
+    if (work) {
+        peopleBiosSetPos(work, value);
+        peopleBiosSetPrevPos(work, value);
+        work->originPosition.param1 = value->param1;
+        work->originPosition.param2 = value->param2;
+        work->originPosition.param3 = value->param3;
+    }
+}
+
+void peopleSetRot(u32 group, u32 resource, GSvec* value) {
+    tagPeopleWork* work = peopleGet(group, resource);
+    if (work) {
+        value->param1 = (f32)fmod(6.2831855f + value->param1, 6.2831854820251465);
+        value->param2 = (f32)fmod(6.2831855f + value->param2, 6.2831854820251465);
+        value->param3 = (f32)fmod(6.2831855f + value->param3, 6.2831854820251465);
+        peopleBiosSetRot(work, value);
+        work->targetRotation = value->param2;
+    }
+}
+
+void peopleGetPos(u32 group, u32 resource, GSvec* value) {
+    if (value) {
+        tagPeopleWork* work = peopleGet(group, resource);
+        if (work) peopleBiosGetPos(work, value);
+    }
+}
+
+void peopleGetRot(u32 group, u32 resource, GSvec* value) {
+    tagPeopleWork* work = peopleGet(group, resource);
+    if (work) peopleBiosGetRot(work, value);
+}
+
+f32 peopleGetYDegreeRotation(u32 group, u32 resource) {
+    GSvec rotation;
+    tagPeopleWork* work = peopleGet(group, resource);
+    if (!work) return 0.0f;
+    peopleBiosGetRot(work, &rotation);
+    return 57.29578f * adjustPIPI__Ff(rotation.param2);
+}
+
+void peopleGetPartsPos(u32 group, u32 resource, s32 index, GSvec* result) {
+    tagPeopleWork* work = peopleGet(group, resource);
+    if (work) {
+        if (index >= 0) {
+            GSpart* part = GSmodelGetPart(work->model, index);
+            if (part) { GSpartGetTransform(part, result, 0, 0); GSpartFree(part); }
+        } else {
+            GSvec* position = peopleBiosGetPosPtr(work);
+            result->param1 = position->param1;
+            result->param2 = position->param2;
+            result->param3 = position->param3;
+        }
+    }
+}
+
+void peopleGetNeckPos(u32 group, u32 resource, GSvec* result) {
+    tagPeopleWork* work = peopleGet(group, resource);
+    if (work) {
+        PeopleInfo* info = peopleInfoBiosGetPtr(work->object);
+        if (info) {
+            s8 neck = peopleInfoBiosGetNeckIndex(info);
+            peopleGetPartsPos(group, resource, neck, result);
+            result->param2 = peopleBiosGetPosPtr(work)->param2;
+        }
+    }
+}
+
+void _peopleSetMotionSub__FP13tagPeopleWorkP8_GSmodelllb(tagPeopleWork* work, GSmodel* model, int index, int frame, bool loop) {
+    work->requestedMotion = (u32)index;
+    work->motionBlendStep = 0.0f;
+    setAnimIndex__13tagPeopleWorkFi(work, index);
+    setAnimFrame__13tagPeopleWorkFf(work, (f32)frame);
+    setAnimRate__13tagPeopleWorkFfb(work, 0.5f, 1);
+    GSmodelSetTexAnimIndex(model, index);
+    GSmodelSetTexAnimFrame(model, (f32)frame);
+    GSmodelSetTexAnimRate(model, 0.5f * peopleViewerGetPlaySpeedRate(work));
+    if (loop) setAnimType__13tagPeopleWorkF15GSmodelAnimType(work, 1);
+    else setAnimType__13tagPeopleWorkF15GSmodelAnimType(work, 0);
+    work->flags |= 0x4000;
+}
+
+s32 peopleSetMotion(u32 group, u32 resource, s32 index, s32 frame, bool loop) {
+    tagPeopleWork* work = peopleGet(group, resource);
+    if (!work) return 0;
+    u8 manual = work->manualAnimation;
+    u8 changed = _peopleSetMotionMain(group, resource, index, frame, loop);
+    return changed ? manual : 0;
+}
+
+u8 _peopleSetMotionMain(u32 group, u32 resource, s32 index, s32 frame, bool loop) {
+    GSmodel* model;
+    u8 changed;
+    tagPeopleWork* work;
+    changed = 0;
+    if (index < 0) return 0;
+    work = peopleGet(group, resource);
+    if (!work) return 0;
+    model = peopleBiosGetModelPtr(work);
+    if (!model) return 0;
+    if (GSmodelHasAnimationEnded(model)) changed = 1;
+    else if (!GSmodelIsAnimating(model)) changed = 1;
+    else {
+        s32 first, second;
+        GSmodelGetAnimIndex(model, &first, &second);
+        if (first != index || second != -1) changed = 1;
+    }
+    if (changed) _peopleSetMotionSub__FP13tagPeopleWorkP8_GSmodelllb(work, model, index, frame, loop);
+    if (loop) setAnimType__13tagPeopleWorkF15GSmodelAnimType(work, 1);
+    else setAnimType__13tagPeopleWorkF15GSmodelAnimType(work, 0);
+    return changed;
+}
+
+s32 peopleSetAnimBlend(u32 group, u32 resource, s32 first, s32 second, u32 frames) {
+    GSmodel* model;
+    tagPeopleWork* work;
+    if (first < 0 || second < 0) return 0;
+    if (frames < 1) return 0;
+    work = peopleGet(group, resource);
+    if (!work) return 0;
+    model = peopleBiosGetModelPtr(work);
+    if (!model) return 0;
+    work->requestedMotion = second;
+    work->motionBlendStep = 1.0f / (f32)frames;
+    work->motionBlend = 0.0f;
+    GSmodelEnableAnimBlend(work->model);
+    work->animationBlend = 1;
+    setAnimBlend__13tagPeopleWorkFii(work, first, second);
+    setAnimFrame__13tagPeopleWorkFf(work, 0.0f);
+    GSmodelSetAnimRate(model, 0.0f);
+    GSmodelSetBlendFactor(model, work->motionBlend);
+    setAnimType__13tagPeopleWorkF15GSmodelAnimType(work, 0);
+    f32 count;
+    GSmodelGetFrameCount(model, &count, 0);
+    GSmodelSetBlendAnimFrameForce(model, count - 1.5f, 0.0f);
+    return 1;
+}
+
+void peopleSetMotionForce(u32 group, u32 resource, s32 index, s32 frame, bool loop) {
+    if (index >= 0) {
+        tagPeopleWork* work = peopleGet(group, resource);
+        if (work) {
+            GSmodel* model = peopleBiosGetModelPtr(work);
+            if (model) _peopleSetMotionSub__FP13tagPeopleWorkP8_GSmodelllb(work, model, index, frame, loop);
+        }
+    }
+}
+
+void peopleStopMotion(u32 group, u32 resource) {
+    tagPeopleWork* work = peopleGet(group, resource);
+    if (work) {
+        GSmodel* model = peopleBiosGetModelPtr(work);
+        if (model) GSmodelStopAnimation(model);
+    }
+}
+
+s32 peopleWaitSyncMotion(u32 group, u32 resource, u8 wait) {
+    tagPeopleWork* work = peopleGet(group, resource);
+    if (!work) return 0;
+    GSlogWrite("[%s] people[%d,%d]\n", __FUNCTION__, group, resource);
+    for (;;) {
+        if (isAnimLast__13tagPeopleWorkCFv(work)) {
+            GSlogWrite("anm endl people[%d,%d]  %08xh\n", group, resource, work->flags);
+            break;
+        } else if (wait) GSthreadSwitch();
+        else break;
+    }
+    return 1;
+}
+
+s32 peopleWaitSyncMotionBlend(u32 group, u32 resource, u8 wait) {
+    tagPeopleWork* work = peopleGet(group, resource);
+    if (!work) return 0;
+    GSmodel* model = peopleBiosGetModelPtr(work);
+    if (!model) return 0;
+    for (;;) {
+        if (1.0f == work->motionBlend) return 0;
+        if (wait) {
+            if (*(s32*)((u8*)model + 0x74) == 1) return 0;
+            GSthreadSwitch();
+        } else {
+            return 1;
+        }
+    }
+}
+
+void _peopleSetMoveAnimation(tagPeopleWork* work) {
+    bool loop = 0;
+    if (!work || !work->model) return;
+    if (!work->manualAnimation && (work->walkActive != 4 || work->walkPhase != 0) && !isAlwayBlendChara__13tagPeopleWorkCFv(work)) {
+        s32 first, second;
+        GSmodelGetAnimIndex(work->model, &first, &second);
+        if (!work->running) {
+            if (first != work->motions.walk || second != -1) {
+                s32 start = work->motions.walkStart;
+                if (start == -1) { start = work->motions.walk; loop = 1; }
+                peopleSetMotion(work->group, work->resource, start, 0, loop);
+            }
+        } else {
+            if (first != work->motions.run || second != -1) {
+                s32 start = work->motions.runStart;
+                if (start == -1) { start = work->motions.run; loop = 1; }
+                peopleSetMotion(work->group, work->resource, start, 0, loop);
+            }
+        }
+    }
+}
+
+void peopleWalkTo(u32 group, u32 resource, u8 rotate, GSvecData* target) {
+    GSvec difference, rotation;
+    tagPeopleWork* work = peopleGet(group, resource);
+    if (work) {
+        work->walkActive = 1;
+        work->walkTarget.param1 = target->param1;
+        work->walkTarget.param2 = target->param2;
+        work->walkTarget.param3 = target->param3;
+        PSVECSubtract(&work->walkTarget, peopleBiosGetPosPtr(work), &difference);
+        difference.param2 = 0.0f;
+        f32 angle;
+        if (!(PSVECMag(&difference) < 0.00001f) || !(PSVECMag(&difference) > -0.00001f)) {
+            f32 result = atan2(difference.param1, difference.param3);
+            angle = result;
+        }
+        else { peopleBiosGetRot(work, &rotation); angle = rotation.param2; }
+        work->walkTarget.param2 = GScolsys2HumanGetWalkHeight(&work->walkTarget);
+        _peopleSetMoveAnimation(work);
+        f32 rate = 1.0f;
+        if (work->moveSpeed > (0.1f + work->unknown20)) rate = 2.0f;
+        peopleRotateToAngle(group, resource, angle, rate);
+        if (!rotate) work->unknown0E = 0;
+        peopleBiosGetPos(work, &work->walkStartPosition);
+    }
+}
+
+void peopleWalkToTarget(u32 group, u32 resource, u32 targetGroup, u32 targetResource, u8 rotate, f32 distance) {
+    GSvec difference, target, current;
+    distance = 10.0f * distance;
+    peopleGetPos(group, resource, &current);
+    peopleGetPos(targetGroup, targetResource, &target);
+    PSVECSubtract(&current, &target, &difference);
+    f32 length = PSVECMag(&difference);
+    f32 scale;
+    if (length < 0.00001f && length > -0.00001f) scale = 1.0f;
+    else scale = distance / length;
+    if (scale >= 1.0f) {
+        tagPeopleWork* work = peopleGet(group, resource);
+        if (work) work->walkActive = 0;
+    } else {
+        PSVECScale(&difference, &difference, scale);
+        PSVECAdd(&target, &difference, &target);
+        peopleWalkTo(group, resource, rotate, &target);
+    }
+}
+
+void peopleRotateTo(u32 group, u32 resource, f32 angle) {
+    tagPeopleWork* work = peopleGet(group, resource);
+    if (work) {
+        f32 rate = 1.0f;
+        if (work->moveSpeed > (0.1f + work->unknown20)) rate = 2.0f;
+        peopleBiosSetFlagOn(work, 8);
+        peopleRotateToAngle(group, resource, 0.017453292f * angle, rate);
+    }
+}
+
+s32 peopleRotateCheck(u32 group, u32 resource, u8 wait) {
+    tagPeopleWork* work = peopleGet(group, resource);
+    if (!work) return 0;
+    for (;;) {
+        if (!work->unknown0E) return 0;
+        if (wait) GSthreadSwitch();
+        else return 1;
+    }
+}
+
+s32 peopleMoveCheck(u32 group, u32 resource, u8 wait) {
+    s32 count = 0;
+    s32 animation;
+    tagPeopleWork* work = peopleGet(group, resource);
+    if (!work) return 0;
+    peopleBiosSetFlagOn(work, 8);
+    for (;;) {
+        GSmodelGetAnimIndex(work->model, &animation, 0);
+        if (animation == 0) {
+            if (++count > 180) {
+                work->walkActive = 0;
+                return 0;
+            }
+        }
+        if (!work->walkActive && !work->unknown0E) return 0;
+        if (!peopleBiosCheckFlag(work, 8)) return 0;
+        if (!_peopleIsMoving__FP13tagPeopleWork(work) && !work->unknown0E) return 0;
+        if (wait) GSthreadSwitch();
+        else return 1;
+    }
+}
+
+bool peopleSetNeckLimitHold(u32 group, u32 resource, u8 hold) {
+    bool previous;
+    tagPeopleWork* work = peopleGet(group, resource);
+    if (!work) return 0;
+    previous = peopleBiosCheckFlag(work, 2);
+    if (hold) peopleBiosSetFlagOn(work, 2);
+    else peopleBiosSetFlagOff(work, 2);
+    return previous;
+}
+
+void peopleSetNeckTarget(u32 group, u32 resource, u32 targetGroup, u32 targetResource) {
+    tagPeopleWork* work = peopleGet(group, resource);
+    if (work) {
+        work->neckEnabled = 1;
+        work->neckTargetGroup = targetGroup;
+        work->neckTargetResource = targetResource;
+        work->neckMaxStep = 3.1415927f;
+        work->neckMinStep = 3.1415927f;
+        work->neckUnknownC3 = 0;
+        work->neckInstant = 1;
+    }
+}
+
+void peopleSetNeckTargetHero(u32 group, u32 resource) { peopleSetNeckTarget(group, resource, 0, 100); }
+
+void peopleSetNeckTargetXYZ(u32 group, u32 resource, s32 x, s32 y, s32 z) {
+    tagPeopleWork* work = peopleGet(group, resource);
+    if (work) {
+        work->neckTargetPosition.param1 = (f32)x;
+        work->neckTargetPosition.param2 = (f32)y;
+        work->neckTargetPosition.param3 = (f32)z;
+        work->neckEnabled = 2;
+        work->neckMaxStep = 3.1415927f;
+        work->neckMinStep = 3.1415927f;
+        work->neckUnknownC3 = 0;
+        work->neckInstant = 1;
+    }
+}
+
+void peopleMoveNeckTarget(u32 group, u32 resource, u32 targetGroup, u32 targetResource, f32 rate) {
+    tagPeopleWork* work = peopleGet(group, resource);
+    if (work) {
+        work->neckEnabled = 1;
+        work->neckTargetGroup = targetGroup;
+        work->neckTargetResource = targetResource;
+        work->neckUpdating = 1;
+        work->neckUnknownC3 = 0;
+        work->neckInstant = 0;
+        if (rate > 0.0f) {
+            f32 step = 0.07853982f * rate;
+            work->neckMaxStep = step;
+            work->neckMinStep = step / 2.0f;
+            return;
+        }
+        work->neckMaxStep = 3.1415927f;
+        work->neckMinStep = 3.1415927f;
+    }
+}
+
+void fn_8029CD20(u32 group, u32 resource, u32 targetGroup, u32 targetResource, f32 rate) {
+    PeopleNeckInfo info;
+    tagPeopleWork* work = peopleGet(group, resource);
+    tagPeopleWork* target = peopleGet(targetGroup, targetResource);
+    if (work == 0 || target == 0) return;
+    {
+        if (_getNeck__FP13tagPeopleWorkP14PeopleNeckInfo(target, &info)) {
+            work->neckTargetPosition.param1 = info.position.param1;
+            work->neckTargetPosition.param2 = info.position.param2;
+            work->neckTargetPosition.param3 = info.position.param3;
+            work->neckEnabled = 2;
+            work->neckUpdating = 1;
+            work->neckUnknownC3 = 0;
+            work->neckInstant = 0;
+            if (rate > 0.0f) {
+                f32 step = 0.07853982f * rate;
+                work->neckMaxStep = step;
+                work->neckMinStep = step / 2.0f;
+            } else {
+                work->neckMaxStep = 3.1415927f;
+                work->neckMinStep = 3.1415927f;
+            }
+        }
+    }
+}
+
+void peopleMoveNeckTargetHero(u32 group, u32 resource, f32 rate) { peopleMoveNeckTarget(group, resource, 0, 100, rate); }
+
+void peopleMoveNeckTargetXYZ(u32 group, u32 resource, s32 x, s32 y, s32 z, f32 rate) {
+    tagPeopleWork* work = peopleGet(group, resource);
+    if (work) {
+        work->neckTargetPosition.param1 = (f32)x;
+        work->neckTargetPosition.param2 = (f32)y;
+        work->neckTargetPosition.param3 = (f32)z;
+        work->neckEnabled = 2;
+        work->neckUpdating = 1;
+        work->neckUnknownC3 = 0;
+        work->neckInstant = 0;
+        if (rate > 0.0f) {
+            f32 step = 0.07853982f * rate;
+            work->neckMaxStep = step;
+            work->neckMinStep = step / 2.0f;
+        } else {
+            work->neckMaxStep = 3.1415927f;
+            work->neckMinStep = 3.1415927f;
+        }
+    }
+}
+
+#pragma auto_inline reset
+void peopleMoveNeckAngle(u32 group, u32 resource, f32 yaw, f32 pitch, f32 rate) {
+    PeopleNeckInfo info;
+    tagPeopleWork* work = peopleGet(group, resource);
+    if (work) {
+        if (_getNeck__FP13tagPeopleWorkP14PeopleNeckInfo(work, &info)) {
+            yaw = 0.017453292f * yaw;
+            pitch = 0.017453292f * pitch;
+            f32 x = 1000000.0f * (f32)sin(yaw) + info.position.param1;
+            f32 z = 1000000.0f * (f32)cos(yaw) + info.position.param3;
+            f32 y = info.position.param2 - 1000000.0f * (f32)sin(pitch);
+            work->neckTargetPosition.param1 = x;
+            work->neckTargetPosition.param2 = y;
+            work->neckTargetPosition.param3 = z;
+            work->neckEnabled = 3;
+            f32 first = _peopleGetNearAngle__Ff(pitch);
+            f32 second = _peopleGetNearAngle__Ff(yaw);
+            sqrtf(first * first + second * second);
+            work->neckUpdating = 1;
+            work->neckUnknownC3 = 0;
+            work->neckInstant = 0;
+            if (rate > 0.0f) {
+                f32 step = 0.07853982f * rate;
+                work->neckMaxStep = step;
+                work->neckMinStep = step / 2.0f;
+            } else {
+                work->neckMaxStep = 3.1415927f;
+                work->neckMinStep = 3.1415927f;
+            }
+            _peopleUpdateNeck__FP13tagPeopleWorkf(work, 75.0f);
+        }
+    }
+}
+
+void peopleMoveNeckAngleWorld(u32 group, u32 resource, f32 yaw, f32 pitch, f32 rate) {
+    f32 x, z, angle, y;
+    PeopleNeckInfo info;
+    tagPeopleWork* work = peopleGet(group, resource);
+    if (work) {
+        if (_getNeck__FP13tagPeopleWorkP14PeopleNeckInfo(work, &info)) {
+            GSvec* rotation = peopleBiosGetRotPtr(work);
+            yaw = 0.017453292f * yaw;
+            pitch = 0.017453292f * pitch;
+            f32 diff = adjustPIPI__Ff(yaw - rotation->param2);
+            if (diff < info.left) diff = info.left;
+            if (diff > info.right) diff = info.right;
+            angle = adjust2PI__Ff(diff + rotation->param2);
+            x = 1000000.0f * (f32)sin(angle) + info.position.param1;
+            z = 1000000.0f * (f32)cos(angle) + info.position.param3;
+            y = info.position.param2 - 1000000.0f * (f32)sin(pitch);
+            work->neckTargetPosition.param1 = x;
+            work->neckTargetPosition.param2 = y;
+            work->neckTargetPosition.param3 = z;
+            work->neckEnabled = 3;
+            f32 first = _peopleGetNearAngle__Ff(pitch - info.rotation.param1);
+            f32 second = _peopleGetNearAngle__Ff(angle - info.rotation.param2);
+            sqrtf(first * first + second * second);
+            work->neckUpdating = 1;
+            work->neckUnknownC3 = 0;
+            work->neckInstant = 0;
+            if (rate > 0.0f) {
+                f32 step = 0.07853982f * rate;
+                work->neckMaxStep = step;
+                work->neckMinStep = step / 2.0f;
+            } else {
+                work->neckMaxStep = 3.1415927f;
+                work->neckMinStep = 3.1415927f;
+            }
+            _peopleUpdateNeck__FP13tagPeopleWorkf(work, 75.0f);
+        }
+    }
+}
+#pragma auto_inline off
+
+void peopleRemoveNeckTarget(u32 group, u32 resource, f32 rate) {
+    tagPeopleWork* work = peopleGet(group, resource);
+    if (work) {
+        work->neckEnabled = 0;
+        work->neckTargetRotation.param1 = 0.0f;
+        work->neckTargetRotation.param2 = 0.0f;
+        work->neckTargetRotation.param3 = 0.0f;
+        work->neckUpdating = 1;
+        work->neckUnknownC3 = 0;
+        if (rate > 0.0f) {
+            f32 step = 0.07853982f * rate;
+            work->neckMaxStep = step;
+            work->neckMinStep = step / 2.0f;
+            work->neckInstant = 0;
+            return;
+        }
+        work->neckInstant = 1;
+        work->neckMaxStep = 3.1415927f;
+        work->neckMinStep = 3.1415927f;
+        work->neckRotation.param1 = 0.0f;
+        work->neckRotation.param2 = 0.0f;
+        work->neckRotation.param3 = 0.0f;
+    }
+}
+
+s32 peopleCheckNeckRotate(u32 group, u32 resource, u8 wait) {
+    tagPeopleWork* work = peopleGet(group, resource);
+    if (!work) return 0;
+    GSthreadSwitch();
+    for (;;) {
+        f32 dx = work->neckRotation.param1 - work->neckTargetRotation.param1;
+        f32 dy = work->neckRotation.param2 - work->neckTargetRotation.param2;
+        if (dx < 0.00001f && dx > -0.00001f && dy < 0.00001f && dy > -0.00001f) return 0;
+        if (wait) GSthreadSwitch();
+        else return 1;
+    }
+}
+
+s32 peopleMoveForward(u32 group, u32 resource, f32 distance) {
+    tagPeopleWork* work = peopleGet(group, resource);
+    if (!work || !work->model) return 1;
+    return peopleMoveAlongAngle(group, resource, distance, work->targetRotation);
+}
+
+#pragma auto_inline reset
+s32 peopleMoveAlongAngle(u32 group, u32 resource, f32 speed, f32 angle) {
+    f32 move;
+    GSvec position;
+    GSvec first;
+    GSvec second;
+    tagPeopleWork* work = peopleGet(group, resource);
+    if ((resource == 0x65 || resource == 0x68 || resource == 0x69) && work->attachIndex > 0) {
+        work->unknown28 = 0.0f;
+        work->unknown160 = 0.0f;
+        work->followerMotion = 0;
+        return 1;
+    }
+    peopleBiosGetPos(work, &position);
+    static f32 d0_fix = 1.0f;
+    f32 step = speed * (30.0f * (f32)timeGetLastFrameTime() / (f32)GSgfxVideoGetVsyncRate());
+    f32 playRate = peopleViewerGetPlaySpeedRate(work);
+    work->unknown160 = speed;
+    move = playRate * step;
+    if (!peopleInfoBiosGetPtr(work->object)) return 0;
+    if (isWalkStartMotion__13tagPeopleWorkCFv(work)) return 1;
+    if (group == 0 && resource == 0x64 && !m_hero_move) move = 0.0f;
+    work->flag17F = 0;
+    if (_peopleBreakWithWalkList__FP13tagPeopleWork(work)) {
+        if (peopleBiosCheckFlag(work, 8) || work->resource != 0x64) {
+            f32 distance = _distanceXZ__FP5GSvecP5GSvec(peopleBiosGetPosPtr(work), &work->walkTarget);
+            f32 minimum = 0.001f * (30.0f * (f32)timeGetLastFrameTime() / (f32)GSgfxVideoGetVsyncRate());
+            { f32 rate = peopleViewerGetPlaySpeedRate(work); minimum = rate * minimum; }
+            if (work->slowDown && work->followerMotion == 0) {
+                f32 limit = work->running ? 2.0f * END_NEED_DISTANCE : END_NEED_DISTANCE;
+                if (distance < limit) {
+                    move = move * peopleGetBlendFactor(distance, 0.0f, limit);
+                    if (move < minimum) move = minimum;
+                    work->flag17F = 1;
+                }
+            }
+            if (distance < move) {
+                position.param1 = work->walkTarget.param1;
+                position.param2 = work->walkTarget.param2;
+                position.param3 = work->walkTarget.param3;
+                peopleBiosSetPos(work, &position);
+                move = 0.0f;
+            }
+        }
+    }
+    if (move > 0.0f) {
+        first.param1 = position.param1; first.param2 = position.param2; first.param3 = position.param3;
+        second.param1 = position.param1; second.param2 = position.param2; second.param3 = position.param3;
+        first.param1 = move * (f32)sin(angle) + first.param1;
+        first.param3 = move * (f32)cos(angle) + first.param3;
+        first.param2 = GScolsys2HumanGetWalkHeight(&first);
+        f32 rise = position.param2 - first.param2;
+        f32 moveSq = move * move;
+        f32 riseSq = rise * rise;
+        f32 scaled = moveSq / sqrtf(moveSq + riseSq);
+        second.param1 = scaled * (f32)sin(angle) + second.param1;
+        second.param3 = scaled * (f32)cos(angle) + second.param3;
+        second.param2 = GScolsys2HumanGetWalkHeight(&second);
+        if (scaled > move) scaled = move;
+        if (!gimmickBoxOnBox(work, peopleBiosGetPosPtr(work), &first)) {
+            position.param1 = scaled * (f32)sin(angle) + position.param1;
+            position.param3 = scaled * (f32)cos(angle) + position.param3;
+            position.param2 = GScolsys2HumanGetWalkHeight(&position);
+        } else {
+            position.param1 = move * (f32)sin(angle) + position.param1;
+            position.param3 = move * (f32)cos(angle) + position.param3;
+            position.param2 = GScolsys2HumanGetWalkHeight(&position);
+        }
+    }
+    return _peopleAdjustPosition__FP13tagPeopleWorkP5GSvecP5GSvec(work, &position, &work->previousPosition);
+}
+#pragma auto_inline off
+
+void peopleRotateToAngle(u32 group, u32 resource, f32 angle, f32 rate) {
+    GSvec rotation;
+    tagPeopleWork* work = peopleGet(group, resource);
+    if (work) {
+        f32 target = adjustPIPI__Ff(angle);
+        work->unknown0E = 1;
+        work->targetRotation = target;
+        peopleBiosGetRot(work, &rotation);
+        work->initialRotation = rotation.param2;
+        work->rotationProgress = 0.0f;
+        work->rotationRate = rate;
+    }
+}
+
+void peopleRotateToXYZ(u32 group, u32 resource, f32 x, f32 y, f32 z, f32 rate) {
+    GSvec difference, target, rotation;
+    tagPeopleWork* work = peopleGet(group, resource);
+    if (work) {
+        target.param1 = x;
+        target.param2 = y;
+        target.param3 = z;
+        PSVECSubtract(&target, peopleBiosGetPosPtr(work), &difference);
+        difference.param2 = 0.0f;
+        f32 angle;
+        if (!(PSVECMag(&difference) < 0.00001f) || !(PSVECMag(&difference) > -0.00001f))
+        {
+            f32 result = atan2(difference.param1, difference.param3);
+            angle = result;
+        }
+        else { peopleBiosGetRot(work, &rotation); angle = rotation.param2; }
+        peopleRotateToAngle(group, resource, angle, rate);
+    }
+}
+
+void peopleRotateToTarget(u32 group, u32 resource, u32 targetGroup, u32 targetResource, f32 rate) {
+    GSvec difference, target, rotation;
+    tagPeopleWork* work = peopleGet(group, resource);
+    if (work) {
+        GSmodel* model = (GSmodel*)GSresGetResource(targetGroup, targetResource);
+        if (model) {
+            GSvec* position = GSmodelGetPositionPtr(model);
+            target.param1 = position->param1;
+            target.param2 = position->param2;
+            target.param3 = position->param3;
+            PSVECSubtract(&target, peopleBiosGetPosPtr(work), &difference);
+            difference.param2 = 0.0f;
+            f32 angle;
+            if (!(PSVECMag(&difference) < 0.00001f) || !(PSVECMag(&difference) > -0.00001f)) {
+                f32 result = atan2(difference.param1, difference.param3);
+                angle = result;
+            }
+            else { peopleBiosGetRot(work, &rotation); angle = rotation.param2; }
+            if (rate < 0.00001f && rate > -0.00001f) {
+                peopleSetRotXYZ(group, resource, 0.0f, 57.29578f * angle, 0.0f);
+                return;
+            }
+            peopleRotateToAngle(group, resource, angle, rate);
+        }
+    }
+}
+
+void peopleRotateStop(u32 group, u32 resource) {
+    tagPeopleWork* work = peopleGet(group, resource);
+    if (work) {
+        work->unknown0E = 0;
+        work->targetRotation = peopleBiosGetRotPtr(work)->param2;
+    }
+}
+
+s32 peopleGazeCheck(u32 group, u32 resource, u32 targetGroup, u32 targetResource, f32 distance, f32 degrees) {
+    GSvec position, target, rotation, difference;
+    f32 radius = 4.0f;
+    tagPeopleWork* targetWork = peopleGet(targetGroup, targetResource);
+    if (!targetWork) return 0;
+    GSvec* value = peopleBiosGetPosPtr(targetWork);
+    target.param1 = value->param1;
+    target.param2 = value->param2;
+    target.param3 = value->param3;
+    tagPeopleWork* work = peopleGet(group, resource);
+    if (!work) return 0;
+    value = peopleBiosGetPosPtr(work);
+    position.param1 = value->param1;
+    position.param2 = value->param2;
+    position.param3 = value->param3;
+    PSVECSubtract(&position, &target, &difference);
+    distance = 10.0f * distance;
+    if (PSVECMag(&difference) > distance) return 0;
+    peopleBiosGetRot(work, &rotation);
+    f64 angle = fabs(peopleVecCalcRotY(&position, &target, rotation.param2));
+    degrees = 0.5f * (0.017453292f * degrees);
+    if ((f32)angle > degrees) return 0;
+    PeopleInfo* info = peopleInfoBiosGetPtr(work->object);
+    if (info) radius = peopleInfoBiosGetColBallSize(info);
+    if (GScolsys2HitNpcCollision(&position, &target, radius, 0)) return 0;
+    return 1;
+}
+
+s32 peopleGazeHeroCheck(u32 group, u32 resource) { return peopleGazeCheck(group, resource, 0, 100, 3.0f, 30.0f); }
+
+void peopleSetPosXYZ(u32 group, u32 resource, f32 x, f32 y, f32 z) {
+    GSvec position; position.param1 = x; position.param2 = y; position.param3 = z;
+    peopleSetPos(group, resource, &position);
+}
+
+void peopleSetRotXYZ(u32 group, u32 resource, f32 x, f32 y, f32 z) {
+    GSvec rotation; rotation.param1 = 0.017453292f * x; rotation.param2 = 0.017453292f * y; rotation.param3 = 0.017453292f * z;
+    peopleSetRot(group, resource, &rotation);
+}
+
+void peopleWalkToXYZ(u32 group, u32 resource, u8 mode, f32 x, f32 y, f32 z) {
+    GSvec position; position.param1 = x; position.param2 = y; position.param3 = z;
+    peopleWalkTo(group, resource, mode, &position);
+}
+
+f32 peopleGetBlendFactor(f32 value, f32 start, f32 end) {
+    f32 difference = start - end;
+    if (difference < 0.00001f && difference > -0.00001f) return 0.0f;
+    f32 factor = (value - start) / (end - start);
+    if (factor > 1.0f) return 1.0f;
+    if (factor < 0.0f) return 0.0f;
+    return factor;
+}
+
+void peopleSetWaitAnimation(u32 group, u32 resource) {
+    tagPeopleWork* work = peopleGet(group, resource);
+    _peopleSetMotionMain(group, resource, work->motions.idle, 0, 1);
+    work->waitAnimation = 1;
+}
+
+void peopleUnsetWaitAnimation(u32 group, u32 resource) {
+    tagPeopleWork* work = peopleGet(group, resource);
+    work->waitAnimation = 0;
+}
+
+s32 _peopleSetAutoMotionFrameCount__FP13tagPeopleWork(tagPeopleWork* work) {
+    s32 maxIndex;
+    u8 running;
+    PeopleInfo* info;
+    f32 walkLength = 1.0f;
+    running = 0;
+    f32 runLength = 1.0f;
+    if (work->unknown28 > (0.3f + work->unknown20)) running = 1;
+    maxIndex = GSmodelGetMaxAnimIndex(work->model);
+    info = peopleInfoBiosGetPtr(work->object);
+    if (info) {
+        walkLength = peopleInfoBiosGetWalkLength(info);
+        runLength = peopleInfoBiosGetRunLength(info);
+    }
+    if (maxIndex >= work->motions.walkStart && maxIndex >= work->motions.walk &&
+        maxIndex >= work->motions.runStart && maxIndex >= work->motions.run &&
+        (!info || !((info->flags >> 1) & 1))) {
+        if (work->motions.walkStart >= 0) work->walkStartFrames = GSmodelGetAnimFrameCount(work->model, work->motions.walkStart);
+        if (work->motions.walk >= 0) work->walkFrames = GSmodelGetAnimFrameCount(work->model, work->motions.walk);
+        if (work->motions.runStart >= 0) work->runStartFrames = GSmodelGetAnimFrameCount(work->model, work->motions.runStart);
+        if (work->motions.run >= 0) work->runFrames = GSmodelGetAnimFrameCount(work->model, work->motions.run);
+        if (!info) return 0;
+        work->unknown20 = walkLength / (work->walkFrames > 0.0f ? work->walkFrames : 30.0f);
+        work->unknown24 = runLength / (work->runFrames > 0.0f ? work->runFrames : 17.0f);
+        if (GSmodelIsNullAnimation(work->model, work->motions.walk)) work->unknown20 = 0.35f;
+        if (GSmodelIsNullAnimation(work->model, work->motions.run)) work->unknown24 = 1.53f;
+        if (!running) work->unknown28 = work->unknown20;
+        else work->unknown28 = work->unknown24;
+        return 1;
+    }
+    if (info) {
+        work->unknown20 = walkLength / 30.0f;
+        work->unknown24 = runLength / 17.0f;
+    } else {
+        work->unknown20 = 0.35f;
+        work->unknown24 = 1.53f;
+    }
+    work->unknown28 = work->unknown20;
+    return 0;
+}
+
+void _peopleValidMotionTable__FP8_GSmodelP18_peopleMotionTable(GSmodel* model, PeopleMotionTable* table) {
+    if (model) {
+        if (GSmodelIsNullAnimation(model, table->walkStart)) table->walkStart = -1;
+        if (GSmodelIsNullAnimation(model, table->walk)) table->walk = -1;
+        if (GSmodelIsNullAnimation(model, table->runStart)) table->runStart = -1;
+        if (GSmodelIsNullAnimation(model, table->run)) table->run = -1;
+    }
+}
+
+s32 peopleSetMotionTable(u32 group, u32 resource, const PeopleMotionTable* table) {
+    tagPeopleWork* work = peopleGet(group, resource);
+    if (!work) return 0;
+    work->motions.idle = table->idle;
+    work->motions.walk = table->walk;
+    work->motions.run = table->run;
+    work->motions.walkStart = table->walkStart;
+    work->motions.runStart = table->runStart;
+    _peopleValidMotionTable__FP8_GSmodelP18_peopleMotionTable(work->model, &work->motions);
+    _peopleSetAutoMotionFrameCount__FP13tagPeopleWork(work);
+    return 1;
+}
+
+s32 peopleSetDefaultMotionTable(u32 group, u32 resource) {
+    tagPeopleWork* work = peopleGet(group, resource);
+    if (!work) return 0;
+    work->motions.idle = 3;
+    work->motions.walk = 5;
+    work->motions.run = 8;
+    work->motions.walkStart = 4;
+    work->motions.runStart = 7;
+    _peopleValidMotionTable__FP8_GSmodelP18_peopleMotionTable(work->model, &work->motions);
+    _peopleSetAutoMotionFrameCount__FP13tagPeopleWork(work);
+    return 1;
+}
+
+s32 peopleAutoAnimation(u32 group, u32 resource) {
+    tagPeopleWork* work = peopleGet(group, resource);
+    if (!work) return 0;
+    work->manualAnimation = 0; return 1;
+}
+
+s32 peopleManualAnimation(u32 group, u32 resource) {
+    tagPeopleWork* work = peopleGet(group, resource);
+    if (!work) return 0;
+    work->manualAnimation = 1; return 1;
+}
+
+#pragma auto_inline on
+void _peopleUpdateBlendAnimation__FP13tagPeopleWorkf(tagPeopleWork* work,f32 speed) {
+    GSvec position,rotation;
+    s32 firstIndex,secondIndex;
+    f32 newFirstFrames,newSecondFrames,firstFrames,secondFrames;
+    f32 direction;
+    f32 walkSpeed=work->unknown20,runSpeed=work->unknown24;
+    GSmodel* model=work->model;
+    f32 playRate=peopleViewerGetPlaySpeedRate(work);
+    if(!(playRate<0.00001f) || !(playRate>-0.00001f))speed/=playRate;
+    else {GSmodelStopAnimation(model);return;}
+    GSmodelGetAnimIndex(model,&firstIndex,&secondIndex);
+    GSmodelGetFrameCount(model,&firstFrames,&secondFrames);
+    f32 frame=GSmodelGetAnimFrame(model);
+    f32 firstRate=peopleFrameFraction(frame,firstFrames);
+    f32 secondRate=peopleFrameFraction(frame,secondFrames);
+    if(firstRate>1.0f)firstRate=0.0f;if(secondRate>1.0f)secondRate=0.0f;
+    if(!work->group && work->resource==0x64) {
+        if(speed<0.00001f && speed>-0.00001f && !peopleBiosCheckFlag(work,0x8000000c)) {
+            if((u32)(firstIndex-19)<=1 || firstIndex==21)return;
+            m_hero_idling_time+=_getLastFrameSec__Fv();
+        } else m_hero_idling_time=0.0f;
+    }
+    if(g_pHero && g_pMana && work==g_pMana && work->followerMotion) {
+        switch(work->followerMotion) {
+        case 1:setAnimIndex__13tagPeopleWorkFi(work,41);setAnimType__13tagPeopleWorkF15GSmodelAnimType(work,0);setAnimFrame__13tagPeopleWorkFf(work,0.0f);setAnimRate__13tagPeopleWorkFfb(work,0.5f,1);work->followerMotion=4;return;
+        case 2:setAnimIndex__13tagPeopleWorkFi(work,42);setAnimType__13tagPeopleWorkF15GSmodelAnimType(work,0);setAnimFrame__13tagPeopleWorkFf(work,0.0f);setAnimRate__13tagPeopleWorkFfb(work,0.5f,1);work->followerMotion=4;return;
+        case 3:setAnimIndex__13tagPeopleWorkFi(work,43);setAnimType__13tagPeopleWorkF15GSmodelAnimType(work,1);setAnimFrame__13tagPeopleWorkFf(work,0.0f);setAnimRate__13tagPeopleWorkFfb(work,0.5f,1);work->followerMotion=5;return;
+        case 4:case 5:default:work->flag17F=1;return;
+        }
+    }
+    work->followerMotion=0;
+    if(work!=g_pMana && (peopleBiosCheckFlag(work,8) || work->resource!=0x64)) {
+        direction=END_NEED_DISTANCE;
+        f32 distance=PSVECDistance(peopleBiosGetPosPtr(work),&work->walkTarget);
+        if(distance<direction) {speed*=peopleGetBlendFactor(distance,0.0f,direction);work->flag17F=1;}
+        else {
+            distance=PSVECDistance(peopleBiosGetPosPtr(work),&work->walkStartPosition);
+            static f32 start_dist_fix = 1.0f;
+            if(distance<direction*start_dist_fix) {speed*=peopleGetBlendFactor(distance,0.0f,direction*start_dist_fix);work->flag17F=1;}
+        }
+    }
+    peopleBiosGetPos(work,&position);peopleBiosGetRot(work,&rotation);
+    PSVECDistance(peopleBiosGetPosPtr(work),&work->walkTarget);
+    direction=atan2(position.param1-work->previousPosition.param1,position.param3-work->previousPosition.param3);
+    f32 distance=PSVECDistance(&position,&work->previousPosition);
+    u32 follower=getFollowerResID__4HeroFv(getHeroPtr__4HeroFv());
+    if((f32)fabs(_peopleGetDiffAngle__Fff(direction,rotation.param2))>1.5707964f && distance>0.001f && work->resource==follower && heroGetFollower() && !(distance<0.00001f && distance>-0.00001f)) {
+        if(!GSmodelIsAnimating(model) || firstIndex!=work->motions.idle || secondIndex!=43 || frame>secondFrames || frame<0.0f) {
+            setAnimBlend__13tagPeopleWorkFii(work,work->motions.idle,43);GSmodelGetFrameCount(model,&newFirstFrames,&newSecondFrames);
+            setAnimFrame__13tagPeopleWorkFf(work,newSecondFrames*(secondIndex==-1?firstRate:secondRate));setAnimType__13tagPeopleWorkF15GSmodelAnimType(work,1);
+        }
+        GSmodelSetBlendFactor(model,peopleGetBlendFactor(speed,0.0f,work->unknown2C));setAnimRate__13tagPeopleWorkFfb(work,0.5f*playRate,0);return;
+    }
+    f32 margin=work->flag17F?0.0f:0.3f;
+    if(!peopleBiosCheckFlag(work,0x8000000c) && work->resource==0x64)margin=0.0f;
+    if(speed<=work->unknown20+margin) {
+        if(!GSmodelIsAnimating(model) || firstIndex!=work->motions.idle || secondIndex!=work->motions.walk || frame>secondFrames || frame<0.0f) {
+            setAnimBlend__13tagPeopleWorkFii(work,work->motions.idle,getWalkMotion__13tagPeopleWorkFv(work));GSmodelGetFrameCount(model,&newFirstFrames,&newSecondFrames);
+            setAnimFrame__13tagPeopleWorkFf(work,newSecondFrames*(secondIndex==-1?firstRate:secondRate));setAnimType__13tagPeopleWorkF15GSmodelAnimType(work,1);
+        }
+        f32 factor=peopleGetBlendFactor(speed,0.0f,walkSpeed);GSmodelSetBlendFactor(model,factor);setAnimRate__13tagPeopleWorkFfb(work,0.5f*playRate,0);peopleViewerDisplayAnimRate(work,factor);return;
+    }
+    if(!GSmodelIsAnimating(model) || firstIndex!=work->motions.walk || secondIndex!=work->motions.run || frame>secondFrames || frame<0.0f) {
+        setAnimBlend__13tagPeopleWorkFii(work,work->motions.walk,getRunMotion__13tagPeopleWorkFv(work));GSmodelGetFrameCount(model,&newFirstFrames,&newSecondFrames);
+        setAnimFrame__13tagPeopleWorkFf(work,newSecondFrames*(secondIndex==-1?firstRate:secondRate));setAnimType__13tagPeopleWorkF15GSmodelAnimType(work,1);
+    }
+    f32 factor=peopleGetBlendFactor(speed,walkSpeed,runSpeed);GSmodelSetBlendFactor(model,factor);
+    setAnimRate__13tagPeopleWorkFfb(work,((0.5f*playRate)*(walkSpeed*(1.0f-factor)+runSpeed*factor))/runSpeed,0);peopleViewerDisplayAnimRate(work,factor);
+}
+#pragma auto_inline off
+
+void _peopleExecAnimEndCallBack__FP13tagPeopleWork(tagPeopleWork* work) {
+    s32 first, second;
+    _GSmodelAnimCBData data;
+    GSmodelGetAnimIndex(work->model, &first, &second);
+    s32 v = second;
+    data.index = first;
+    if (v != -1) data.index = v;
+    data.user = work;
+    _peopleAnimEndCallback__FP8_GSmodelP18_GSmodelAnimCBData(work->model, &data);
+}
+
 void _peopleAnimEndCallback__FP8_GSmodelP18_GSmodelAnimCBData(GSmodel* model,_GSmodelAnimCBData* data) {
     tagPeopleWork* work=(tagPeopleWork*)data->user;
     work->unknown13E[1]=1;
@@ -2583,141 +2244,796 @@ void _peopleAnimEndCallback__FP8_GSmodelP18_GSmodelAnimCBData(GSmodel* model,_GS
         }
     }
 }
+
+s32 peopleSpeedSlowDownOn(u32 group, u32 resource) {
+    tagPeopleWork* work = peopleGet(group, resource);
+    if (!work) return 0;
+    work->slowDown = 1; return 1;
 }
 
-extern "C" {
-u32 getFlags__13tagPeopleWorkCFv(tagPeopleWork*);
-bool GScolsys2HitCollision(GSvec*,GSvec*,f32,GSvec*);
-#pragma auto_inline reset
-#pragma push
-#pragma opt_propagation off
-void _peopleUpdateNeck__FP13tagPeopleWorkf(tagPeopleWork* work,f32 limit) {
-    PeopleNeckInfo info;
-    f32 left;
-    f32 right;
-    f32 pitch;
-    f32 frame=30.0f*_getLastFrameSec__Fv();
-    if(!work)return;
-    switch(work->neckEnabled) {
-    case 0:
-        if(work->unknown0E)return;
-        work->neckTargetRotation.param1=0.0f;
-        work->neckTargetRotation.param2=0.0f;
-        work->neckTargetRotation.param3=0.0f;
-        break;
-    case 1: {
-        tagPeopleWork* target=peopleGet(work->neckTargetGroup,work->neckTargetResource);
-        if(!target) {work->neckEnabled=0;return;}
-        if(!_getNeck__FP13tagPeopleWorkP14PeopleNeckInfo(target,&info))return;
-        work->neckTargetPosition.param1=info.position.param1;work->neckTargetPosition.param2=info.position.param2;work->neckTargetPosition.param3=info.position.param3;
+s32 peopleSpeedSlowDownOff(u32 group, u32 resource) {
+    tagPeopleWork* work = peopleGet(group, resource);
+    if (!work) return 0;
+    work->slowDown = 0; return 1;
+}
+
+void _peopleUpdateNoBlendAnimation__FP13tagPeopleWorkf(tagPeopleWork* work, f32 delta) {
+    s32 firstIndex, secondIndex;
+    f32 firstFrames, secondFrames;
+    GSmodel* model = peopleBiosGetModelPtr(work);
+    if (model) {
+        GSmodelGetAnimIndex(model, &firstIndex, &secondIndex);
+        GSmodelGetFrameCount(model, &firstFrames, &secondFrames);
+        if (!gimmickBoxIsBox(work)) {
+            if (firstIndex == work->motions.walkStart || firstIndex == work->motions.runStart) return;
+        }
+        f32 frame = GSmodelGetAnimFrame(model);
+        f32 firstRatio = firstFrames > 0.0f ? frame / firstFrames : 0.0f;
+        f32 secondRatio = secondFrames > 0.0f ? frame / secondFrames : 0.0f;
+        if (work->unknown160 < 0.00001f && work->unknown160 > -0.00001f) {
+            if (firstIndex == work->motions.idle && secondIndex == -1) return;
+            setAnimIndex__13tagPeopleWorkFi(work, work->motions.idle);
+            f32 newFirst, newSecond;
+            GSmodelGetFrameCount(model, &newFirst, &newSecond);
+            firstRatio = secondIndex != -1 ? firstRatio : secondRatio;
+            setAnimFrame__13tagPeopleWorkFf(work, newFirst * firstRatio);
+            setAnimType__13tagPeopleWorkF15GSmodelAnimType(work, 1);
+            setAnimRate__13tagPeopleWorkFfb(work, 0.5f, 1);
+        } else {
+            _peopleSetMoveAnimation(work);
+        }
     }
-    case 2:case 3: {
-        if(!_getNeck__FP13tagPeopleWorkP14PeopleNeckInfo(work,&info))return;
-        f32 distance=PSVECDistance(&work->neckTargetPosition,&info.position);
-        if (distance > limit && limit >= 0.0f && work->neckEnabled != 3) {
+}
+
+void peopleUpdateAnimation(tagPeopleWork* work, u8 moveByHero) {
+    m_bMoveByHero = moveByHero == 0;
+    if (work->walkActive != 6 && !work->waitAnimation) {
+        PeopleInfo* info = peopleInfoBiosGetPtr(work->object);
+        if (info && !((info->flags >> 1) & 1) && !work->manualAnimation && !gimmickBoxIsGimmickMoving()) {
+            f32 speed = work->unknown28;
+            if ((void*)work != g_pMana && (peopleBiosCheckFlag(work, 8) || work->resource != 0x64)) {
+                f32 distance = PSVECDistance(peopleBiosGetPosPtr(work), &work->walkTarget);
+                peopleViewerGetPlaySpeedRate(work);
+                if (!isAlwayBlendChara__13tagPeopleWorkCFv(work)) {
+                    f32 limit = work->running ? 2.0f * END_NEED_DISTANCE : END_NEED_DISTANCE;
+                    if (distance < limit && (!(distance < 0.00001f) || !(distance > -0.00001f))) {
+                        if (!work->animationBlend) {
+                            GSmodelEnableAnimBlend(work->model);
+                            work->animationBlend = 1;
+                        }
+                    } else if (work->unknown13E[1] && work->animationBlend) {
+                        s32 index;
+                        GSmodelGetAnimIndex(work->model, &index, 0);
+                        GSmodelDisableAnimBlend(work->model);
+                        setAnimIndex__13tagPeopleWorkFi(work, index);
+                        work->animationBlend = 0;
+                    }
+                }
+            }
+            if (work->attachIndex >= 0) speed = 0.0f;
+            if (speed > work->unknown24) speed = work->unknown24;
+            if (speed < 0.0f) speed = 0.0f;
+            if (work->animationBlend) _peopleUpdateBlendAnimation__FP13tagPeopleWorkf(work, speed);
+            else _peopleUpdateNoBlendAnimation__FP13tagPeopleWorkf(work, speed);
+        }
+    }
+}
+
+s32 _peopleMoveSub__FP13tagPeopleWork(tagPeopleWork* work) {
+    GSvec difference;
+    f32 speed;
+    PSVECSubtract(&work->walkTarget, peopleBiosGetPosPtr(work), &difference);
+    difference.param2 = 0.0f;
+    if (!(PSVECMag(&difference) < 0.00001f) || !(PSVECMag(&difference) > -0.00001f)) {
+        work->targetRotation = (f32)atan2(difference.param1, difference.param3);
+    }
+    switch (work->followerMotion) {
+    case 1:
+    case 2:
+    case 4:
+        speed = 0.53333336f;
+        break;
+    case 3:
+        speed = work->unknown2C;
+        break;
+    default:
+        if (work->running == 0) speed = work->unknown20;
+        else speed = work->unknown24;
+        break;
+    }
+    if (!(u8)peopleMoveForward(work->group, work->resource, speed)) return 2;
+    f32 distance = _distanceXZ__FP5GSvecP5GSvec(&work->walkTarget, peopleBiosGetPosPtr(work));
+    if (distance < 0.00001f && distance > -0.00001f) {
+        if (isHero__13tagPeopleWorkCFv(work)) {
+            peopleBiosSetFlagOff(work, 8);
+        } else if (peopleBiosCheckFlag(work, 8) && !isAlwayBlendChara__13tagPeopleWorkCFv(work) && isAnimBlend__13tagPeopleWorkCFv(work) && work->unknown13E[1] == 0) {
+            return 0;
+        }
+        work->unknown160 = 0.0f;
+        return 1;
+    }
+    return 0;
+}
+
+void _peopleMoveTypeLinear__FP13tagPeopleWork(tagPeopleWork* work) {
+    if (_peopleMoveSub__FP13tagPeopleWork(work) == 1) {
+        if (_peopleBreakWithWalkList__FP13tagPeopleWork(work)) work->walkActive = 0;
+        work->followerMotion = 0;
+    }
+}
+
+u8 _peopleBreakWithWalkList__FP13tagPeopleWork(tagPeopleWork* work) {
+    u8 mode = work->walkActive;
+    if (mode == 3) return 0;
+    if (mode != 2 || work->walkPointIndex == 0 || work->walkPointIndex >= work->walkPointCount - 1) return 1;
+    return 0;
+}
+
+void _peopleMoveTypeList__FP13tagPeopleWorkb(tagPeopleWork* work, bool loop) {
+    f32 angle;
+    f32 speed;
+    f32 rotationSpeed = 2.0f;
+    f32 direction;
+    u8 started = 0;
+    u8 arrived;
+    GSvec* point;
+    if (work->running) speed = work->unknown24;
+    else speed = work->unknown20;
+    switch (work->walkPhase) {
+    case 0:
+    case 1:
+        if (work->walkPoints == 0) break;
+        started = 1;
+        point = &work->walkPoints[work->walkPointIndex];
+        work->walkTarget.param1 = point->param1;
+        work->walkTarget.param2 = point->param2;
+        work->walkTarget.param3 = point->param3;
+        work->walkPhase = 2;
+    case 2:
+        arrived = 0;
+        if ((work->walkPointIndex >= work->walkPointCount - 1 && work->walkActive == 2) || work->unknown7C[0] != 0) {
+            f32 step;
+            f32 distance;
+            distance = PSVECDistance(peopleBiosGetPosPtr(work), &work->walkTarget);
+            step = speed * (30.0f * (f32)timeGetLastFrameTime() / (f32)GSgfxVideoGetVsyncRate());
+            f32 play = peopleViewerGetPlaySpeedRate(work);
+            if (distance < play * step) arrived = 1;
+        } else if (PSVECDistance(peopleBiosGetPosPtr(work), &work->walkTarget) < 5.0f) {
+            arrived = 1;
+        }
+        if (arrived) {
+            if (++work->walkPointIndex >= work->walkPointCount) {
+                if (loop) {
+                    work->walkPointIndex = 0;
+                } else {
+                    peopleSetPos(work->group, work->resource, &work->walkTarget);
+                    work->walkActive = 0;
+                    break;
+                }
+            }
+            point = &work->walkPoints[work->walkPointIndex];
+            work->walkTarget.param1 = point->param1;
+            work->walkTarget.param2 = point->param2;
+            work->walkTarget.param3 = point->param3;
+        }
+        {
+            f32 dz = work->walkTarget.param3 - peopleBiosGetPosPtr(work)->param3;
+            angle = (f32)atan2(work->walkTarget.param1 - peopleBiosGetPosPtr(work)->param1, dz);
+        }
+        if (work->unknown7C[0] != 0 || work->walkPointCount <= 2 || started) {
+            direction = angle;
+            if (started) peopleBiosGetRotPtr(work)->param2 = angle;
+        } else {
+            if (work->walkPointIndex != 0) {
+                static f32 max_rot_speed = 5.0f;
+                f32 first = PSVECDistance(&work->walkPoints[work->walkPointIndex], peopleBiosGetPosPtr(work));
+                f32 second = PSVECDistance(&work->walkPoints[work->walkPointIndex - 1], &work->walkPoints[work->walkPointIndex]);
+                if (first < second) {
+                    f32 factor = peopleGetBlendFactor(first, 0.0f, second);
+                    f32 value = 2.0f * factor + max_rot_speed * (1.0f - factor);
+                    if (2.0f < value) rotationSpeed = value;
+                }
+                GSvec* position = peopleBiosGetPosPtr(work);
+                first = PSVECDistance(&work->walkPoints[work->walkPointIndex - 1], position);
+                second = PSVECDistance(&work->walkPoints[work->walkPointIndex - 1], &work->walkPoints[work->walkPointIndex]);
+                if (first < second) {
+                    f32 factor = peopleGetBlendFactor(first, 0.0f, second);
+                    f32 value = 2.0f * factor + max_rot_speed * (1.0f - factor);
+                    if (rotationSpeed < value) rotationSpeed = value;
+                }
+            }
+            GSvec rotation;
+            peopleBiosGetRot(work, &rotation);
+            direction = adjustPIPI__Ff(rotation.param2);
+            if ((f32)fabs(57.29578f * adjustPIPI__Ff(direction - angle)) > 90.0f) direction = angle;
+        }
+        peopleRotateToAngle(work->group, work->resource, angle, rotationSpeed);
+        peopleMoveAlongAngle(work->group, work->resource, speed, direction);
+        break;
+    }
+}
+
+void _peopleMoveTypeRandomWalk__FP13tagPeopleWork(tagPeopleWork* work) {
+    f32 distanceZ;
+    f32 rate = 1.0f;
+    switch (work->walkPhase) {
+    case 0:
+        peopleViewerDisplayRandWalk(work);
+        if (work->motionFrame > 0.0f) {
+            work->motionFrame = work->motionFrame - _getLastFrameSec__Fv();
+            if (!(work->motionFrame <= 0.0f)) break;
+            work->motionFrame = 0.0f;
+        }
+        if (!GSmodelHasAnimationEnded(work->model)) break;
+        work->walkPhase = 1;
+    case 1: {
+        peopleBiosGetPos(work, &work->walkStartPosition);
+        peopleBiosGetPos(work, &work->walkTarget);
+        for (s32 i = 0; i < 10; i++) {
+            f32 angle = 6.2831855f * HSD_Randf();
+            work->walkTarget.param1 = (*(f32*)work->unknown8C) * (f32)sin(angle) + work->originPosition.param1;
+            work->walkTarget.param3 = (*(f32*)work->unknown8C) * (f32)cos(angle) + work->originPosition.param3;
+            work->walkTarget.param2 = GScolsys2HumanGetWalkHeight(&work->walkTarget);
+            if (_distanceXZ__FP5GSvecP5GSvec(&work->walkTarget, &work->walkStartPosition) > 6.0f * END_NEED_DISTANCE) break;
+        }
+        distanceZ = work->walkTarget.param3 - peopleBiosGetPosPtr(work)->param3;
+        f32 angle = (f32)atan2(work->walkTarget.param1 - peopleBiosGetPosPtr(work)->param1, distanceZ);
+        if (work->moveSpeed > 0.1f + work->unknown20) rate = 2.0f;
+        peopleRotateToAngle(work->group, work->resource, angle, rate);
+        _peopleSetMoveAnimation(work);
+        work->walkPhase = 2;
+    }
+    case 2:
+        if (_peopleMoveSub__FP13tagPeopleWork(work) != 0) {
+            if (work->unknown17E & 1) {
+                if (work->moveSpeed > 0.1f + work->unknown20) rate = 2.0f;
+                peopleRotateToAngle(work->group, work->resource, 3.1415927f + work->targetRotation, rate);
+            }
+            work->motionFrame = work->randomRange * (2.0f * HSD_Randf() - 1.0f) + work->randomCentre;
+            work->walkPhase = 0;
+        }
+        break;
+    }
+}
+
+void _peopleMoveTypeRandomRot__FP13tagPeopleWork(tagPeopleWork* work) {
+    switch (work->walkPhase) {
+    case 0:
+        if (work->motionFrame > 0.0f) {
+            work->motionFrame = work->motionFrame - _getLastFrameSec__Fv();
+            if (work->motionFrame < 0.0f) work->motionFrame = 0.0f;
             break;
         }
-        pitch = adjustPIPI__Ff(
-            (f32)atan2(info.position.param2 - work->neckTargetPosition.param2, distance) -
-            work->chestRotation.param1);
-        if ((distance < 0.00001f && distance > -0.00001f) ||
-            (info.position.param2 - work->neckTargetPosition.param2 < 0.00001f &&
-             info.position.param2 - work->neckTargetPosition.param2 > -0.00001f)) {
-            pitch = 0.0f;
-        }
-        f32 up = info.up;
-        f32 down = info.down;
-        if (pitch < up) pitch = up;
-        else if (pitch > down) pitch = down;
-        f32 yaw = -adjustPIPI__Ff(_peopleGetDiffAngleFix__Fff(
-            info.rotation.param2 + work->chestRotation.param2,
-            (f32)atan2(work->neckTargetPosition.param1 - info.position.param1,
-                       work->neckTargetPosition.param3 - info.position.param3)));
-        if (_distanceXZ__FP5GSvecP5GSvec(&info.position, &work->neckTargetPosition) < 0.00001f &&
-            _distanceXZ__FP5GSvecP5GSvec(&info.position, &work->neckTargetPosition) > -0.00001f) {
-            yaw = 0.0f;
-        }
-        u8 blocked = 0;
-        if ((getFlags__13tagPeopleWorkCFv(work) & 0x80200000) == 0x200000 &&
-            distance < limit && peopleBiosCheckFlag(work, 0x100) &&
-            GScolsys2HitCollision(&info.position, &work->neckTargetPosition, 3.0f, 0)) {
-            blocked = 1;
-        }
-        if (!blocked) {
-            if (yaw >= info.left && yaw <= info.right) {
-                work->neckTargetRotation.param2 = yaw;
-                work->neckTargetRotation.param1 = pitch;
-                break;
-            }
-            if (peopleBiosCheckFlag(work, 2)) {
-                left = info.left;
-                right = info.right;
-                if (yaw < left) yaw = left;
-                else if (yaw > right) yaw = right;
-                f32 previous = work->neckTargetRotation.param2;
-                // The comparison survives in retail even though both paths keep the clamped yaw.
-                if ((f32)fabs(previous - left) < 0.001f) yaw = yaw;
-                work->neckTargetRotation.param2 = yaw;
-                work->neckTargetRotation.param1 = pitch;
-                break;
-            }
-        }
-        if (yaw < info.left - 0.034906585f || yaw > 0.034906585f + info.right) {
-            work->neckTargetPosition.param1 = work->unknownEC.param1;
-            work->neckTargetPosition.param2 = work->unknownEC.param2;
-            work->neckTargetPosition.param3 = work->unknownEC.param3;
-            if (!peopleBiosCheckFlag(work, 2)) {
-                work->neckTargetRotation.param2 = 0.0f;
-                work->neckTargetRotation.param1 = 0.0f;
-            }
-        }
+        work->walkPhase = 1;
+    case 1: {
+        f32 offset = 2.0f * HSD_Randf() - 1.0f;
+        f32 angle = (f32)fmod(6.2831855f + (1.5707964f * offset + (3.1415927f + work->targetRotation)), 6.2831854820251465);
+        f32 rate = 1.0f;
+        if (work->moveSpeed > 0.1f + work->unknown20) rate = 2.0f;
+        peopleRotateToAngle(work->group, work->resource, angle, rate);
+        work->walkPhase = 2;
+    }
+    case 2:
+        work->motionFrame = work->randomRange * (2.0f * HSD_Randf() - 1.0f) + work->randomCentre;
+        work->walkPhase = 0;
         break;
     }
+}
+
+f32 adjust2PI__Ff(f32 angle) { return (f32)fmod(6.2831855f + angle, 6.2831854820251465); }
+
+f32 adjustPIPI__Ff(f32 angle) {
+    f32 result = (f32)fmod(6.2831855f + angle, 6.2831854820251465);
+    if (result > 3.1415927f) result -= 6.2831855f;
+    return result;
+}
+
+f32 _peopleGetNearAngle__Ff(f32 angle) {
+    if ((f32)fabs(angle) >= 3.1415927f) {
+        if (angle < 0.0f) return 6.2831855f + angle;
+        return angle - 6.2831855f;
     }
-    if(work->neckUnknownC3==1) {
-        work->neckMaxStep=0.15707964f;
-        work->neckMinStep=0.07853982f;
-        work->neckUpdating=1;
-        work->neckUnknownC3=0;
-    }
-    f32 pitchDelta=work->neckTargetRotation.param1-work->neckRotation.param1;
-    f32 yawDelta=_peopleGetDiffAngleFix__Fff(work->neckTargetRotation.param2,work->neckRotation.param2);
-    f32 distance = sqrtf(pitchDelta * pitchDelta + yawDelta * yawDelta);
-    if(distance<0.00001f && distance>-0.00001f) {
-        work->neckUnknownC3=1;
-        if(work->neckInstant==1)work->neckInstant=0;
-    } else {
-        if(work->neckUpdating==1) {work->neckDistance=0.1f*distance;work->neckUpdating=0;}
-        f32 step;
-        if(work->neckInstant==1) {step=3.1415927f;work->neckInstant=0;}
-        else if(distance<work->neckDistance) {
-            if (work->neckMinStep > 0.05) {work->neckMinStep-=0.019634955f;step=work->neckMinStep;}
-            else {work->neckMinStep=0.015707964f;step=work->neckMinStep;}
-        } else {
-            if(work->neckMinStep<work->neckMaxStep) {work->neckMinStep+=0.0058904868f;step=work->neckMinStep;}
-            else step=work->neckMaxStep;
+    return angle;
+}
+
+f32 _peopleGetDiffAngle__Fff(f32 first, f32 second) {
+    f32 wrapped = adjustPIPI__Ff(first);
+    return _peopleGetNearAngle__Ff(wrapped - adjustPIPI__Ff(second));
+}
+
+f32 _peopleGetDiffAngleFix__Fff(f32 first, f32 second) { return _peopleGetDiffAngle__Fff(first, second); }
+
+f32 _peopleGetDiffAngleFixForNeck__FffP13tagPeopleWork(f32 first, f32 second, tagPeopleWork* work) { return _peopleGetDiffAngle__Fff(first, second); }
+
+#pragma push
+#pragma opt_propagation off
+void _peopleMoveRotate__FP13tagPeopleWork(tagPeopleWork* work) {
+    GSvec rotation;
+    f32 diff;
+    f32 speed;
+    f32 original;
+    f32 second;
+    f32 first;
+    f32 rateStep;
+    f32 signedStep;
+    peopleBiosGetRot(work, &rotation);
+    rotation.param2 = adjustPIPI__Ff(rotation.param2);
+    work->targetRotation = adjustPIPI__Ff(work->targetRotation);
+    original = rotation.param2;
+    if (peopleBiosCheckFlag(work, 8) || work->resource != 0x64) {
+        if (work->unknown0E) {
+            diff = adjustPIPI__Ff(_peopleGetDiffAngleFixForNeck__FffP13tagPeopleWork(work->targetRotation, rotation.param2, work));
+            rateStep = 0.03f * work->rotationRate;
+            first = fabsf(_peopleGetDiffAngleFixForNeck__FffP13tagPeopleWork(work->initialRotation, rotation.param2, work));
+            second = fabsf(_peopleGetDiffAngleFixForNeck__FffP13tagPeopleWork(work->targetRotation, rotation.param2, work));
+            f32 increment = first < second ? rateStep : -rateStep;
+            work->rotationProgress += increment;
+            if (work->rotationProgress < rateStep) work->rotationProgress = rateStep;
+            _peopleRegisterChestPart__FP13tagPeopleWork(work);
+            if (work->rotationProgress * peopleViewerGetPlaySpeedRate(work) *
+                    (30.0f * (f32)timeGetLastFrameTime() / (f32)GSgfxVideoGetVsyncRate()) > second) {
+                rotation.param2 = work->targetRotation;
+                work->unknown0E = 0;
+                work->rotationProgress = 0.0f;
+                work->rotationRate = 1.0f;
+                work->chestRotation.param2 = 0.0f;
+                if (work->neckEnabled == 0) work->neckRotation.param2 = 0.0f;
+            } else {
+                if (diff > 0.0f) signedStep = work->rotationProgress;
+                else signedStep = -work->rotationProgress;
+                signedStep *= peopleViewerGetPlaySpeedRate(work) *
+                              (30.0f * (f32)timeGetLastFrameTime() / (f32)GSgfxVideoGetVsyncRate());
+                rotation.param2 = rotation.param2 + signedStep;
+            }
         }
-        step*=frame*peopleViewerGetPlaySpeedRate(work);
-        f32 scaledPitch = step * pitchDelta;
-        f32 pitchStep = scaledPitch / distance;
-        f32 yawStep = step * yawDelta / distance;
-        f32 pitchMagnitude = fabsf(pitchDelta);
-        if (pitchMagnitude < fabsf(pitchStep)) work->neckRotation.param1 = work->neckTargetRotation.param1;
-        else work->neckRotation.param1+=pitchStep;
-        if(fabsf(yawDelta)<fabsf(yawStep))work->neckRotation.param2=work->neckTargetRotation.param2;
-        else work->neckRotation.param2+=yawStep;
+    } else if (work->group == 0 && work->resource == 0x64) {
+        if (!work->unknown0E) {
+            _peopleUnregisterChestPart__FP13tagPeopleWork(work);
+        } else {
+            if (rotation.param2 - work->targetRotation > 3.2986722f) rotation.param2 = rotation.param2 - 6.2831855f;
+            else if (work->targetRotation - rotation.param2 > 3.2986722f) rotation.param2 += 6.2831855f;
+            f32 target = work->targetRotation;
+            f32 current = rotation.param2;
+            speed = (target - current) / (10.0f * (2.3f - work->rotationRate));
+            _peopleRegisterChestPart__FP13tagPeopleWork(work);
+            rotation.param2 = speed * peopleViewerGetPlaySpeedRate(work) *
+                                  (30.0f * (f32)timeGetLastFrameTime() / (f32)GSgfxVideoGetVsyncRate()) +
+                              rotation.param2;
+        }
+    }
+    if (work->attachIndex < 0) {
+        if (peopleViewerIsCheckNpc(work)) {
+            f32 difference=_peopleGetDiffAngleFixForNeck__FffP13tagPeopleWork(rotation.param2, original, work);
+            peopleViewerDisplayMoveRotInfo(work,difference);
+        }
+        peopleBiosSetRot(work, &rotation);
     }
 }
 #pragma pop
 
-#pragma auto_inline off
+void peopleSetSpeedRate(u32 group, u32 resource, f32 rate) {
+    s32 first, second;
+    tagPeopleWork* work = peopleGet(group, resource);
+    if (!work || !work->model) return;
+    GSmodelGetAnimIndex(work->model, &first, &second);
+    if (rate < 0.00001f && rate > -0.00001f) {
+        work->moveSpeed = 0.0f;
+        if (!work->manualAnimation) peopleSetMotion(work->group, work->resource, work->motions.idle, 0, 1);
+    } else if (rate < 1.5f) {
+        work->moveSpeed = work->unknown20;
+        if (work->running) {
+            work->running = 0;
+            if ((first == work->motions.walk || first == work->motions.run) && !isAlwayBlendChara__13tagPeopleWorkCFv(work) && !work->manualAnimation)
+                peopleSetMotion(work->group, work->resource, work->motions.walk, 0, 1);
+        }
+    } else {
+        work->moveSpeed = work->unknown24;
+        if (!work->running) {
+            work->running = 1;
+            if ((first == work->motions.walk || first == work->motions.run) && !isAlwayBlendChara__13tagPeopleWorkCFv(work) && !work->manualAnimation)
+                peopleSetMotion(work->group, work->resource, work->motions.run, 0, 1);
+        }
+    }
 }
 
-extern "C" {
-u32 heroGetFollower();
-f32 GScolsys2HumanGetHumanRadius(s32);
-s32 GScolsys2HumanCollision(s32,GSvec*,GSvec*,GSvec*);
-void PSVECNormalize(GSvec*,GSvec*);
+void peopleSetWalkSpeed(u32 group, u32 resource, f32 speed, u32 mode) {
+    tagPeopleWork* work = peopleGet(group, resource);
+    if (!work || !work->model) return;
+    if (mode == 1) { work->unknown20 = speed / work->walkFrames; return; }
+    work->unknown24 = speed / work->runFrames;
+}
+
+void peopleDoAttach(GSmodel* model, s32 group, s32 resource, s32 index, u8 mode) {
+    GSmodel* target = (GSmodel*)GSresGetResource(group, resource);
+    if (target) {
+        s32 type = 7;
+        if (mode == 1) type = 8;
+        GSpart* part = GSmodelGetPart(target, index);
+        if (part) {
+            GSmodelAttachToGSpart(model, part, type, 0, m_b_bikkuri);
+            GSpartFree(part);
+        }
+    }
+}
+
+void peopleAttachWithMode(u32 group, u32 resource, s32 targetGroup, s32 targetResource, s32 index, u8 mode) {
+    tagPeopleWork* work = peopleGet(group, resource);
+    if (work) {
+        GSmodel* model = (GSmodel*)GSresGetResource(group, resource);
+        if (model) {
+            GSvec rotation;
+            peopleDetach(group, resource, 1);
+            work->attachGroup = targetGroup;
+            work->attachResource = targetResource;
+            work->attachIndex = index;
+            peopleDoAttach(model, targetGroup, targetResource, index, mode);
+            work->unknown0E = 0;
+            peopleBiosGetRot(work, &rotation);
+            work->targetRotation = rotation.param2;
+        }
+    }
+}
+
+void peopleAttach(u32 group, u32 resource, s32 targetGroup, s32 targetResource, s32 index) {
+    peopleAttachWithMode(group, resource, targetGroup, targetResource, index, 0);
+}
+
+void peopleDetach(u32 group, u32 resource, s32 flag) {
+    tagPeopleWork* work = peopleGet(group, resource);
+    if (work) {
+        GSmodel* model = (GSmodel*)GSresGetResource(group, resource);
+        if (model && work->attachIndex >= 0) {
+            work->attachGroup = -1;
+            work->attachResource = -1;
+            work->attachIndex = -1;
+            GSmodelDetachFromGSpart(model, flag);
+            _peopleClearTargetIfFollower__FUlUl(group, resource);
+        }
+    }
+}
+
+void peopleTaskSwich() { GSthreadSwitch(); }
+
+s32 peopleStartWalkRandom(u32 group, u32 resource, f32 range) {
+    s32 firstIndex, secondIndex;
+    f32 firstFrames, secondFrames;
+    tagPeopleWork* work = peopleGet(group, resource);
+    if (!work) return 0;
+    work->walkActive = 4;
+    work->walkPhase = 0;
+    peopleSetFlagOn(group, resource, 8);
+    peopleBiosGetPos(work, &work->originPosition);
+    *(f32*)work->unknown8C = range;
+    work->motionFrame = 0.0f;
+    work->randomCentre = 5.0f;
+    work->randomRange = 3.0f;
+    work->unknown28 = work->unknown20;
+    if (isAlwayBlendChara__13tagPeopleWorkCFv(work)) {
+        GSmodel* model = work->model;
+        GSmodelGetAnimIndex(model, &firstIndex, &secondIndex);
+        GSmodelGetFrameCount(model, &firstFrames, &secondFrames);
+        f32 frame = GSmodelGetAnimFrame(model);
+        f32 firstRatio = firstFrames > 0.0f ? frame / firstFrames : 0.0f;
+        f32 secondRatio = secondFrames > 0.0f ? frame / secondFrames : 0.0f;
+        if (!(firstIndex == work->motions.idle && secondIndex == -1)) {
+            setAnimIndex__13tagPeopleWorkFi(work, work->motions.idle);
+            f32 newFirst, newSecond;
+            GSmodelGetFrameCount(model, &newFirst, &newSecond);
+            firstRatio = secondIndex != -1 ? firstRatio : secondRatio;
+            setAnimFrame__13tagPeopleWorkFf(work, newFirst * firstRatio);
+            setAnimType__13tagPeopleWorkF15GSmodelAnimType(work, 1);
+            setAnimRate__13tagPeopleWorkFfb(work, 0.5f, 1);
+            GSmodelStartAnimation(work->model);
+        }
+    }
+    return 1;
+}
+
+s32 peopleStartRotRandom(u32 group, u32 resource, f32 centre, f32 range) {
+    tagPeopleWork* work = peopleGet(group, resource);
+    if (!work) return 0;
+    work->walkActive = 5;
+    work->walkPhase = 0;
+    peopleSetFlagOn(group, resource, 8);
+    peopleBiosGetPos(work, &work->originPosition);
+    f32 randomOffset = 2.0f * HSD_Randf() - 1.0f;
+    work->motionFrame = work->randomRange * randomOffset + work->randomCentre;
+    work->randomCentre = centre;
+    work->randomRange = range;
+    work->unknown28 = work->unknown20;
+    return 1;
+}
+
+u32 peopleGetTalkSctID(u32 group, u32 resource) {
+    if (resource == 101 || resource == 104 || resource == 105) return floorGetCurentScript__Fv()->getNameToFuncId("talk_follower");
+    floorCharacter_dd_* character = floorCharacterBiosFindByResID(group, resource);
+    if (character) return floorCharacterBiosGetTalkSctID(character);
+    return 0;
+}
+
+u32 peopleGetMoveSctID(u32 group, u32 resource) {
+    return floorCharacterBiosGetMoveSctID(floorCharacterBiosFindByResID(group, resource));
+}
+
+s32 peopleExecMoveScript(u32 group, u32 resource, u32 script) {
+    tagPeopleWork* work = peopleGet(group, resource);
+    if (!work) return 0;
+    if (!script) return 0;
+    work->moveScriptThread = floorExecScriptResThread(script, group, resource);
+    return 1;
+}
+
+void peopleBlockMoveScript(u32 identifier) { _peopleBlockMoveScript__FP13tagPeopleWork(peopleSearchID(identifier)); }
+
+s32 peopleUnblockMoveScript(u32 identifier) {
+    tagPeopleWork* work = peopleSearchID(identifier);
+    if (!work) return 0;
+    work->state = 1;
+    if (floorIsCurentScriptMode()) floorUnblockScriptThread(work->moveScriptThread);
+    return 1;
+}
+
+void peopleInitEvent(u32 group, u32 resource) {
+    tagPeopleWork* work = peopleGet(group, resource);
+    if (work && work->followerMotion == 0) _peopleClearTargetIfFollower__FUlUl(group, resource);
+    peopleSetFlagOff(group, resource, 0x100);
+    peopleSetFlagOff(group, resource, 0x400);
+    peopleSetFlagOn(group, resource, 0x80000000);
+}
+
+void peopleTermEvent(u32 group, u32 resource) {
+    _peopleClearTargetIfFollower__FUlUl(group, resource);
+    peopleSetFlagOn(group, resource, 0x100);
+    peopleSetFlagOn(group, resource, 0x400);
+    peopleSetFlagOff(group, resource, 0x80000000);
+}
+
+void peopleFallAppear(u32 group, u32 resource, f32 height) {
+    GSvec position;
+    s32 count = 0;
+    tagPeopleWork* work = peopleGet(group, resource);
+    if (work) {
+        peopleGetPos(group, resource, &position);
+        position.param2 = height;
+        peopleSetDisp(group, resource, 1);
+        soundOpenPlay(0x5A2, 0, 0x7F);
+        peopleSetMotionType(work, 7);
+        for (;;) {
+            count++;
+            position.param2 = position.param2 - ((f32)count * (0.4f * (f32)count) / 2.0f - (f32)(count - 1) * (0.4f * (f32)(count - 1)) / 2.0f);
+            peopleSetPos(group, resource, &position);
+            if (position.param2 <= 0.0f) {
+                position.param2 = 0.0f;
+                peopleSetPos(group, resource, &position);
+                break;
+            }
+            GSthreadSwitch();
+        }
+        soundOpenPlay(0x5A3, 0, 0x7F);
+        peopleSetMotionType(work, 8);
+        peopleWaitSyncMotion(group, resource, 1);
+        peopleSetMotionType(work, 1);
+    }
+}
+
+void peopleDispMark(u32 group, u32 resource) {
+    u32 floorGroup;
+    u32 mark;
+    s8 neck = 0;
+    floorGroup = floorGetCurrentGroupID();
+    mark = scriptModelOpen(0x0EBB0400);
+    tagPeopleWork* work = peopleGet(group, resource);
+    if (work) {
+        PeopleInfo* info = peopleInfoBiosGetPtr(work->object);
+        if (info) neck = peopleInfoBiosGetNeckIndex(info);
+    }
+    m_b_bikkuri = 1;
+    if (neck >= 0) peopleAttach(floorGroup, mark, group, resource, neck);
+    else peopleAttach(floorGroup, mark, group, resource, 0);
+    m_b_bikkuri = 0;
+    work = peopleGet(floorGroup, mark);
+    if (work) peopleBiosSetFlagOn(work, 0x2000);
+    GSmodel* model = (GSmodel*)GSresGetResource(floorGroup, mark);
+    if (model) {
+        s32 layer[1] = {4};
+        GSmodelSetRenderLayer(model, 1, layer);
+        GSmodelClearShadowFlags(model, 1);
+    }
+    static u32 markRes[2];
+    markRes[0] = floorGroup;
+    markRes[1] = mark;
+    GSmodelSetAnimEndedCallback(model, _peopleMarkAnimEndCallback__FP8_GSmodelP18_GSmodelAnimCBData, markRes);
+    scriptModelSetMotion(mark, 0, 0, 0);
+    GSsndPlayNow(0x16);
+}
+
+void _peopleMarkAnimEndCallback__FP8_GSmodelP18_GSmodelAnimCBData(GSmodel* model, _GSmodelAnimCBData* data) {
+    u32* ids = (u32*)data->user;
+    GSmodelSetVisibility(model, 0);
+    peopleSetFlagOn(ids[0], ids[1], 0x40000);
+}
+
+void peopleDaemon() {
+    s32 oldFirst,oldSecond,newFirst,newSecond;
+    f32 rate=GSgfxVideoGetVsyncRate();
+    f32 frame=30.0f*(f32)timeGetLastFrameTime()/rate;
+    if(dbgMenuIsOpen() || !_getLastFrameTime__Fv() || _getLastFrameSec__Fv()==0.0f)return;
+    if(floorGetFloorState()==4 || floorGetFloorState()==5) {
+        heroMoveMoveParty();peopleTalkMessageDaemon();_peopleSideStepCheck__Fv();
+        s32 i=peopleBiosGetMaxNum();
+        while(i-->0)peopleBiosGetWorkPtr(i);
+        i=peopleBiosGetMaxNum();
+        while(i-->0) {
+            tagPeopleWork* work=peopleBiosGetWorkPtr(i);
+            if(work->used && work->model) {
+                if(peopleBiosCheckFlag(work,0x40000))_peopleCloseSub__FP13tagPeopleWorkbb(work,1,0);
+                else {
+                    GSmodelGetAnimIndex(work->model,&oldFirst,&oldSecond);work->unknown17E=0;
+                    if(GSmodelHasAnimationEnded(work->model))_peopleExecAnimEndCallBack__FP13tagPeopleWork(work);
+                    peoplePartAnimationBlink(work);work->unknown28=work->moveSpeed;work->unknown160=0.0f;
+                    if(_peopleIsMoving__FP13tagPeopleWork(work) && !work->walkPaused) {
+                        switch(work->walkActive) {
+                        case 0:break;
+                        case 1:_peopleMoveTypeLinear__FP13tagPeopleWork(work);break;
+                        case 2:_peopleMoveTypeList__FP13tagPeopleWorkb(work,0);break;
+                        case 3:_peopleMoveTypeList__FP13tagPeopleWorkb(work,1);break;
+                        case 4:_peopleMoveTypeRandomWalk__FP13tagPeopleWork(work);break;
+                        case 5:_peopleMoveTypeRandomRot__FP13tagPeopleWork(work);break;
+                        }
+                    }
+                    if(frame==0.0f || (_distanceXZ__FP5GSvecP5GSvec(peopleBiosGetPosPtr(work),peopleBiosGetPrevPosPtr(work))<0.00001f && _distanceXZ__FP5GSvecP5GSvec(peopleBiosGetPosPtr(work),peopleBiosGetPrevPosPtr(work))>-0.00001f))work->unknown28=0.0f;
+                    else work->unknown28=PSVECDistance(peopleBiosGetPosPtr(work),peopleBiosGetPrevPosPtr(work))/frame;
+                    peopleViewerDisplayDaemonInfo(work);_peopleMoveRotate__FP13tagPeopleWork(work);peopleUpdateAnimation(work,1);gimmickBoxPushBox(work);
+                    GSvec* position=peopleBiosGetPosPtr(work);GSvec* previous=peopleBiosGetPrevPosPtr(work);previous->param1=position->param1;previous->param2=position->param2;previous->param3=position->param3;
+                    work->unknown13E[1]=0;
+                    GSmodelGetAnimIndex(work->model,&newFirst,&newSecond);
+                    if(!work->animationBlend && newSecond!=-1)setAnimIndex__13tagPeopleWorkFi(work,newSecond);
+                    if(oldFirst!=newFirst || oldSecond!=newSecond || (work->flags&0x4000)) {work->flags&=~0x4000;GSmodelStartAnimation(work->model);}
+                }
+            }
+        }
+        static u8 bCameraMove = 1;
+        if(bCameraMove)peopleViewerSetHeroPos(0);
+        peopleUpdateShadow();
+    }
+}
+
+void peopleUpdateShadow() {
+    tagPeopleWork* work;
+    s32 index = peopleBiosGetMaxNum();
+    while (index-- > 0) {
+        work = peopleBiosGetWorkPtr(index);
+        if (work->used && work->model && work->visible) {
+            if (peopleBiosCheckFlag(work, 0x2000)) GSmodelClearShadowFlags(work->model, 1);
+            else GSmodelSetShadowFlags(work->model, 1);
+            _peopleUpdateShadows__FP13tagPeopleWork(work);
+        }
+    }
+    _peoplePostUpdateShadows__Fv();
+}
+
+s32 peopleWalkPause(u32 group, u32 resource, u8 pause) {
+    tagPeopleWork* work = peopleGet(group, resource);
+    if (!work) return 0;
+    if (!work->walkActive) return 1;
+    if (pause) {
+        if (!work->walkPaused) {
+            work->walkPaused = 1;
+            peopleSetMotionType(work, 1);
+        }
+        return 1;
+    }
+    if (work->walkPaused) work->walkPaused = 0;
+    return 0;
+}
+
+s32 peopleWalkPauseTalkMode(u32 group, u32 resource, u8 pause) {
+    tagPeopleWork* work = peopleGet(group, resource);
+    if (!work) return 0;
+    if (pause) {
+        work->savedWalkMode = work->walkActive;
+        switch (work->walkActive) {
+        case 4: case 5: work->walkActive = 0; break;
+        }
+    } else {
+        switch (work->savedWalkMode) {
+        case 4: case 5:
+            work->walkActive = work->savedWalkMode;
+            work->walkPhase = 0;
+            work->motionFrame = 1.0f;
+            break;
+        }
+    }
+    return 1;
+}
+
+void _peopleDoNeckUpdate(tagPeopleWork* work) { _peopleUpdateNeck__FP13tagPeopleWorkf(work, 75.0f); }
+
+s32 peopleRunOrNot(u32 group, u32 resource) {
+    GSvec position;
+    tagPeopleWork* work = peopleGet(group, resource);
+    peopleBiosGetPos(work, &position);
+    f32 distance = PSVECDistance(&position, &work->speedPosition);
+    work->speedPosition.param1 = position.param1;
+    work->speedPosition.param2 = position.param2;
+    work->speedPosition.param3 = position.param3;
+    return distance > work->unknown20;
+}
+
+f32 peopleGetSpeed(u32 group, u32 resource) {
+    GSvec position;
+    tagPeopleWork* work = peopleGet(group, resource);
+    peopleBiosGetPos(work, &position);
+    f32 distance = PSVECDistance(&position, &work->speedPosition);
+    work->speedPosition.param1 = position.param1;
+    work->speedPosition.param2 = position.param2;
+    work->speedPosition.param3 = position.param3;
+    return distance;
+}
+
+void _peopleEnterFloor__FUi14FloorEnterMode(u32 floor, s32 modeValue) {
+    PeopleEnterMode mode = (PeopleEnterMode)modeValue;
+    s32 index;
+    if (floorDataBiosGetFloorKind(floorDataBiosGetCurrentPtr()) == 2) return;
+    if (mode != PEOPLE_ENTER_0 && mode != PEOPLE_ENTER_1 && mode != PEOPLE_ENTER_3) return;
+    m_bPeopleOpenWithModel = 1;
+    peopleTalkEnterFloor();
+    if (floor == 0xFA1) floorCreateThread(0x40, 0, 1, (void (*)())peopleViewerThread);
+    for (index = 0; index < peopleBiosGetMaxNum(); ++index) {
+        tagPeopleWork* work = peopleBiosGetWorkPtr(index);
+        if (work) work->idleTimer = 0.0f;
+    }
+    peopleViewerSetPlaySpeedRate(1.0f);
+    m_hero_move = 1;
+    gimmickBoxFloorInit();
+    switch ((u16)HSD_Rand() % 3) {
+    case 0: m_before_special_effect = 0x13; break;
+    case 1: m_before_special_effect = 0x14; break;
+    default: m_before_special_effect = 0x15; break;
+    }
+    m_hero_idling_time = 0.0f;
+    m_hero_next_special_idling_time = 4.0f * HSD_Randf() + 8.0f;
+    peopleSetMotion(0, 100, 3, 0, 1);
+}
+
+void _peopleLoadThread__Fv() {
+    Hero* hero = Hero::getHeroPtr();
+    u32 group = hero->getFollowerGrpID();
+    u32 resource = hero->getFollowerResID();
+    if (peopleGet(group, resource)) {
+        switch (resource) {
+        case 0x65:
+            heroMoveDismissMember(2);
+            heroMoveDismissMember(3);
+            heroMoveJoinMember(1);
+            break;
+        case 0x68:
+            heroMoveDismissMember(1);
+            heroMoveDismissMember(3);
+            heroMoveJoinMember(2);
+            break;
+        case 0x69:
+            heroMoveDismissMember(1);
+            heroMoveDismissMember(2);
+            heroMoveJoinMember(3);
+            break;
+        }
+        peopleReadObject(group, resource, m_change_people_objID);
+    }
+}
+
+tagPeopleWork* peopleGet(u32 group, u32 resource) { return peopleBiosGetPeopleWork(group, resource); }
+
+void peopleBlinkOnce(u32 group, u32 resource) { peoplePartAnimationBlinkOnce(peopleGet(group, resource)); }
+
+void peopleBlinkStart(u32 group, u32 resource) { peoplePartAnimationBlinkStart(peopleGet(group, resource)); }
+
+void peopleBlinkStop(u32 group, u32 resource) { peoplePartAnimationBlinkStop(peopleGet(group, resource)); }
+
+void peopleSpeakStart(u32 group, u32 resource) { peoplePartAnimationSpeakStart(peopleGet(group, resource)); }
+
+void peopleSpeakStop(u32 group, u32 resource) { peoplePartAnimationSpeakStop(peopleGet(group, resource)); }
+
 #define PEOPLE_HERO ((tagPeopleWork*)g_pHero)
 #define PEOPLE_MANA ((tagPeopleWork*)g_pMana)
 s32 _peopleSideStepCheck__Fv() {
@@ -2817,235 +3133,73 @@ s32 _peopleSideStepCheck__Fv() {
 }
 #undef PEOPLE_HERO
 #undef PEOPLE_MANA
+
+u8 _getNeck__FP13tagPeopleWorkP14PeopleNeckInfo(tagPeopleWork* work, PeopleNeckInfo* neck) {
+    if (!neck) return 0;
+    peopleBiosGetRot(work, &neck->rotation);
+    PeopleInfo* info = peopleInfoBiosGetPtr(work->object);
+    if (!info) return 0;
+    neck->index = peopleInfoBiosGetNeckIndex(info);
+    if (neck->index < 0) return 0;
+    neck->left = peopleInfoBiosGetNeckLeftLimit(info);
+    neck->right = peopleInfoBiosGetNeckRightLimit(info);
+    neck->up = peopleInfoBiosGetNeckUpLimit(info);
+    neck->down = peopleInfoBiosGetNeckDownLimit(info);
+    GSpart* part = GSmodelGetPart(work->model, neck->index);
+    if (!part) return 0;
+    GSpartGetTransform(part, &neck->position, 0, 0);
+    GSpartFree(part);
+    return 1;
 }
 
-extern "C" {
-s32 GScolsys2ThruGetEventID(GSvec*,GSvec*,HeroMoveQueuedEvent*,f32);
-s32 GScolsys2ThruPassEventID(GSvec*,GSvec*,HeroMoveQueuedEvent*);
-u8 gimmickBoxIsPushBoxFloor();
-GSvec* peopleBiosGetPrevPosPtr(tagPeopleWork*);
-u32 _peopleAdjustPositionSub__FP13tagPeopleWorkP5GSvecP5GSvec(tagPeopleWork* work,GSvec* output,GSvec* previous) {
-    f32 height;
-    GSwalkHit surfaces[8];
-    HeroMoveQueuedEvent events[4];
-    GSvec oldPosition,position,start,end,hit;
-    if(peopleBiosCheckFlag(work,0x700)) {
-        position.param1=output->param1;position.param2=output->param2;position.param3=output->param3;
-        oldPosition.param1=previous->param1;oldPosition.param2=previous->param2;oldPosition.param3=previous->param3;
-        start.param1=oldPosition.param1;start.param2=oldPosition.param2;start.param3=oldPosition.param3;
-        end.param1=position.param1;end.param2=position.param2;end.param3=position.param3;
-        start.param2+=6.0f;end.param2+=6.0f;
-        PeopleInfo* info=peopleInfoBiosGetPtr(work->object);
-        f32 radius = info == 0 ? 3.0f : peopleInfoBiosGetColBallSize(info);
-        if(peopleBiosCheckFlag(work,0x800) && work->resource==100)heroMoveSetEventList(2,events,GScolsys2ThruGetEventID(&start,&end,events,radius));
-        position.param1=end.param1;position.param2=end.param2;position.param3=end.param3;
-        if(gimmickBoxIsPushBoxFloor())position.param2=start.param2;
-        if(peopleBiosCheckFlag(work,0x400) && GScolsys2HumanCollision(work->collisionHandle,&oldPosition,&position,&hit)==6) {
-            work->unknown17E|=2;
-            position.param1=hit.param1;position.param2=hit.param2;position.param3=hit.param3;
-            if(gimmickBoxIsPushBoxFloor())position.param2=start.param2;
-        }
-        if(peopleBiosCheckFlag(work,0x100) && GScolsys2HitCollision(&start,&position,radius,&hit)) {
-            work->unknown17E|=1;
-            position.param1=hit.param1;position.param2=hit.param2;position.param3=hit.param3;
-            if(gimmickBoxIsPushBoxFloor())position.param2=start.param2;
-        }
-        if(peopleBiosCheckFlag(work,0x800) && work->resource==100) {
-            heroMoveSetEventList(1,events,GScolsys2ThruPassEventID(&start,&position,events));
-            if(gimmickBoxIsPushBoxFloor())position.param2=start.param2;
-        }
-        if (peopleBiosCheckFlag(work, 0x200)) {
-            s32 count = GScolsys2WalkGetHeight(&position, surfaces);
-            if (count >= 2) {
-                GSwalkHit* surface = surfaces;
-                f32 highest, preferred;
-                preferred = -1000000.0f;
-                highest = -1000000.0f;
-                bool found = false;
-                for (s32 i = 0; i < count; ++i) {
-                    height = surface->height;
-                    if (highest < height) highest = height;
-                    if (!(height - position.param2 >= 10.0f) && preferred < height) {
-                        preferred = height;
-                        found = true;
-                    }
-                    ++surface;
-                }
-                if (found) position.param2 = preferred;
-                else position.param2 = highest;
-                if (fabsf(position.param2 - peopleBiosGetPrevPosPtr(work)->param2) >= 10.0f) {
-                    f32 chosen = surfaces[0].height;
-                    f32 nearest = fabsf(peopleBiosGetPrevPosPtr(work)->param2 - surfaces[0].height);
-                    GSwalkHit* surface = surfaces + 1;
-                    s32 i = 1;
-                    while (i < count) {
-                        f32 distance = fabsf(peopleBiosGetPrevPosPtr(work)->param2 - surface->height);
-                        if (nearest > distance) {
-                            nearest = distance;
-                            chosen = surface->height;
-                        }
-                        ++surface;
-                        ++i;
-                    }
-                    position.param2 = chosen;
-                }
-            } else if (count > 0) {
-                position.param2 = surfaces[0].height;
-            } else {
-                position.param2 = 0.0f;
-            }
-        }
-        gimmickBoxOnBox(work,&oldPosition,&position);
-        output->param1=position.param1;output->param2=position.param2;output->param3=position.param3;
-    }
-    return work->unknown17E ? 0U : 1U;
-}
+f32 _peopleGetNeckRotationCB__FP6GSpart13GSpartMixTypePvP5GSvec(GSpart* part, s32 type, void* context, GSvec* result) {
+    tagPeopleWork* work = (tagPeopleWork*)context;
+    if (_peopleIsMoving__FP13tagPeopleWork(work) && !work->walkPaused) _peopleDoNeckUpdate(work);
+    result->param1 = work->neckRotation.param1;
+    result->param2 = work->neckRotation.param2;
+    result->param3 = work->neckRotation.param3;
+    return 1.0f;
 }
 
-#pragma dollar_identifiers on
-extern "C" {
-static u8 bCameraMove$4019;
-static u8 init$4020;
-u8 dbgMenuIsOpen();
-s32 floorGetFloorState();
-void heroMoveMoveParty();
-void peopleTalkMessageDaemon();
-void peoplePartAnimationBlink(tagPeopleWork*);
-void peopleViewerDisplayDaemonInfo(tagPeopleWork*);
-void peopleViewerSetHeroPos(u8);
-void gimmickBoxPushBox(tagPeopleWork*);
-void peopleDaemon() {
-    s32 oldFirst,oldSecond,newFirst,newSecond;
-    f32 rate=GSgfxVideoGetVsyncRate();
-    f32 frame=30.0f*(f32)timeGetLastFrameTime()/rate;
-    if(dbgMenuIsOpen() || !_getLastFrameTime__Fv() || _getLastFrameSec__Fv()==0.0f)return;
-    if(floorGetFloorState()==4 || floorGetFloorState()==5) {
-        heroMoveMoveParty();peopleTalkMessageDaemon();_peopleSideStepCheck__Fv();
-        s32 i=peopleBiosGetMaxNum();
-        while(i-->0)peopleBiosGetWorkPtr(i);
-        i=peopleBiosGetMaxNum();
-        while(i-->0) {
-            tagPeopleWork* work=peopleBiosGetWorkPtr(i);
-            if(work->used && work->model) {
-                if(peopleBiosCheckFlag(work,0x40000))_peopleCloseSub__FP13tagPeopleWorkbb(work,1,0);
-                else {
-                    GSmodelGetAnimIndex(work->model,&oldFirst,&oldSecond);work->unknown17E=0;
-                    if(GSmodelHasAnimationEnded(work->model))_peopleExecAnimEndCallBack__FP13tagPeopleWork(work);
-                    peoplePartAnimationBlink(work);work->unknown28=work->moveSpeed;work->unknown160=0.0f;
-                    if(_peopleIsMoving__FP13tagPeopleWork(work) && !work->walkPaused) {
-                        switch(work->walkActive) {
-                        case 0:break;
-                        case 1:_peopleMoveTypeLinear__FP13tagPeopleWork(work);break;
-                        case 2:_peopleMoveTypeList__FP13tagPeopleWorkb(work,0);break;
-                        case 3:_peopleMoveTypeList__FP13tagPeopleWorkb(work,1);break;
-                        case 4:_peopleMoveTypeRandomWalk__FP13tagPeopleWork(work);break;
-                        case 5:_peopleMoveTypeRandomRot__FP13tagPeopleWork(work);break;
-                        }
-                    }
-                    if(frame==0.0f || (_distanceXZ__FP5GSvecP5GSvec(peopleBiosGetPosPtr(work),peopleBiosGetPrevPosPtr(work))<0.00001f && _distanceXZ__FP5GSvecP5GSvec(peopleBiosGetPosPtr(work),peopleBiosGetPrevPosPtr(work))>-0.00001f))work->unknown28=0.0f;
-                    else work->unknown28=PSVECDistance(peopleBiosGetPosPtr(work),peopleBiosGetPrevPosPtr(work))/frame;
-                    peopleViewerDisplayDaemonInfo(work);_peopleMoveRotate__FP13tagPeopleWork(work);peopleUpdateAnimation(work,1);gimmickBoxPushBox(work);
-                    GSvec* position=peopleBiosGetPosPtr(work);GSvec* previous=peopleBiosGetPrevPosPtr(work);previous->param1=position->param1;previous->param2=position->param2;previous->param3=position->param3;
-                    work->unknown13E[1]=0;
-                    GSmodelGetAnimIndex(work->model,&newFirst,&newSecond);
-                    if(!work->animationBlend && newSecond!=-1)setAnimIndex__13tagPeopleWorkFi(work,newSecond);
-                    if(oldFirst!=newFirst || oldSecond!=newSecond || (work->flags&0x4000)) {work->flags&=~0x4000;GSmodelStartAnimation(work->model);}
+void _registerNeck__FP13tagPeopleWork(tagPeopleWork* work) {
+    if (work->object != 0) {
+        PeopleInfo* info = peopleInfoBiosGetPtr(work->object);
+        if (info) {
+            s8 neck = peopleInfoBiosGetNeckIndex(info);
+            if (neck >= 0 && work->animationMixRegistered == 0) {
+                GSpart* part = GSmodelGetPart(work->model, neck);
+                if (part) {
+                    GSpartRegisterAnimMix(part, 2, 0x20202, (void*)_peopleGetNeckRotationCB__FP6GSpart13GSpartMixTypePvP5GSvec, work);
+                    GSpartFree(part);
+                    work->animationMixRegistered = 1;
                 }
             }
         }
-        if((s8)init$4020==0) {bCameraMove$4019=1;init$4020=1;}
-        if(bCameraMove$4019)peopleViewerSetHeroPos(0);
-        peopleUpdateShadow();
     }
-}
 }
 
-extern "C" {
-static f32 start_dist_fix$3424;
-static u8 init$3425;
-extern void* g_pHero;
-void* getHeroPtr__4HeroFv();
-u32 getFollowerResID__4HeroFv(void*);
-u32 heroGetFollower();
-s32 getWalkMotion__13tagPeopleWorkFv(tagPeopleWork*);
-s32 getRunMotion__13tagPeopleWorkFv(tagPeopleWork*);
-void peopleViewerDisplayAnimRate(tagPeopleWork*,f32);
-
-#pragma push
-#pragma auto_inline on
-static inline f32 peopleFrameFraction(f32 frame,f32 count) {
-    f32 fraction=0.0f;if(count>0.0f)fraction=frame/count;return fraction;
+f32 _distanceXZ__FP5GSvecP5GSvec(GSvec* first, GSvec* second) {
+    GSvec firstFlat, secondFlat;
+    firstFlat.param1 = first->param1;
+    firstFlat.param2 = first->param2;
+    firstFlat.param3 = first->param3;
+    secondFlat.param1 = second->param1;
+    secondFlat.param2 = second->param2;
+    secondFlat.param3 = second->param3;
+    firstFlat.param2 = 0.0f;
+    secondFlat.param2 = 0.0f;
+    return PSVECDistance(&firstFlat, &secondFlat);
 }
 
-void _peopleUpdateBlendAnimation__FP13tagPeopleWorkf(tagPeopleWork* work,f32 speed) {
-    GSvec position,rotation;
-    s32 firstIndex,secondIndex;
-    f32 newFirstFrames,newSecondFrames,firstFrames,secondFrames;
-    f32 direction;
-    f32 walkSpeed=work->unknown20,runSpeed=work->unknown24;
-    GSmodel* model=work->model;
-    f32 playRate=peopleViewerGetPlaySpeedRate(work);
-    if(!(playRate<0.00001f) || !(playRate>-0.00001f))speed/=playRate;
-    else {GSmodelStopAnimation(model);return;}
-    GSmodelGetAnimIndex(model,&firstIndex,&secondIndex);
-    GSmodelGetFrameCount(model,&firstFrames,&secondFrames);
-    f32 frame=GSmodelGetAnimFrame(model);
-    f32 firstRate=peopleFrameFraction(frame,firstFrames);
-    f32 secondRate=peopleFrameFraction(frame,secondFrames);
-    if(firstRate>1.0f)firstRate=0.0f;if(secondRate>1.0f)secondRate=0.0f;
-    if(!work->group && work->resource==0x64) {
-        if(speed<0.00001f && speed>-0.00001f && !peopleBiosCheckFlag(work,0x8000000c)) {
-            if((u32)(firstIndex-19)<=1 || firstIndex==21)return;
-            m_hero_idling_time+=_getLastFrameSec__Fv();
-        } else m_hero_idling_time=0.0f;
-    }
-    if(g_pHero && g_pMana && work==g_pMana && work->followerMotion) {
-        switch(work->followerMotion) {
-        case 1:setAnimIndex__13tagPeopleWorkFi(work,41);setAnimType__13tagPeopleWorkF15GSmodelAnimType(work,0);setAnimFrame__13tagPeopleWorkFf(work,0.0f);setAnimRate__13tagPeopleWorkFfb(work,0.5f,1);work->followerMotion=4;return;
-        case 2:setAnimIndex__13tagPeopleWorkFi(work,42);setAnimType__13tagPeopleWorkF15GSmodelAnimType(work,0);setAnimFrame__13tagPeopleWorkFf(work,0.0f);setAnimRate__13tagPeopleWorkFfb(work,0.5f,1);work->followerMotion=4;return;
-        case 3:setAnimIndex__13tagPeopleWorkFi(work,43);setAnimType__13tagPeopleWorkF15GSmodelAnimType(work,1);setAnimFrame__13tagPeopleWorkFf(work,0.0f);setAnimRate__13tagPeopleWorkFfb(work,0.5f,1);work->followerMotion=5;return;
-        case 4:case 5:default:work->flag17F=1;return;
+void _peopleClearTargetIfFollower__FUlUl(u32 group, u32 resource) {
+    if (!group && (resource == 101 || resource == 104 || resource == 105)) {
+        tagPeopleWork* work = peopleGet(group, resource);
+        if (work) {
+            work->walkTarget.param1 = peopleBiosGetPosPtr(work)->param1;
+            work->walkTarget.param2 = peopleBiosGetPosPtr(work)->param2;
+            work->walkTarget.param3 = peopleBiosGetPosPtr(work)->param3;
+            work->walkActive = 0;
         }
     }
-    work->followerMotion=0;
-    if(work!=g_pMana && (peopleBiosCheckFlag(work,8) || work->resource!=0x64)) {
-        direction=END_NEED_DISTANCE;
-        f32 distance=PSVECDistance(peopleBiosGetPosPtr(work),&work->walkTarget);
-        if(distance<direction) {speed*=peopleGetBlendFactor(distance,0.0f,direction);work->flag17F=1;}
-        else {
-            distance=PSVECDistance(peopleBiosGetPosPtr(work),&work->walkStartPosition);
-            if((s8)init$3425==0) {init$3425=1;start_dist_fix$3424=1.0f;}
-            if(distance<direction*start_dist_fix$3424) {speed*=peopleGetBlendFactor(distance,0.0f,direction*start_dist_fix$3424);work->flag17F=1;}
-        }
-    }
-    peopleBiosGetPos(work,&position);peopleBiosGetRot(work,&rotation);
-    PSVECDistance(peopleBiosGetPosPtr(work),&work->walkTarget);
-    direction=atan2(position.param1-work->previousPosition.param1,position.param3-work->previousPosition.param3);
-    f32 distance=PSVECDistance(&position,&work->previousPosition);
-    u32 follower=getFollowerResID__4HeroFv(getHeroPtr__4HeroFv());
-    if((f32)fabs(_peopleGetDiffAngle__Fff(direction,rotation.param2))>1.5707964f && distance>0.001f && work->resource==follower && heroGetFollower() && !(distance<0.00001f && distance>-0.00001f)) {
-        if(!GSmodelIsAnimating(model) || firstIndex!=work->motions.idle || secondIndex!=43 || frame>secondFrames || frame<0.0f) {
-            setAnimBlend__13tagPeopleWorkFii(work,work->motions.idle,43);GSmodelGetFrameCount(model,&newFirstFrames,&newSecondFrames);
-            setAnimFrame__13tagPeopleWorkFf(work,newSecondFrames*(secondIndex==-1?firstRate:secondRate));setAnimType__13tagPeopleWorkF15GSmodelAnimType(work,1);
-        }
-        GSmodelSetBlendFactor(model,peopleGetBlendFactor(speed,0.0f,work->unknown2C));setAnimRate__13tagPeopleWorkFfb(work,0.5f*playRate,0);return;
-    }
-    f32 margin=work->flag17F?0.0f:0.3f;
-    if(!peopleBiosCheckFlag(work,0x8000000c) && work->resource==0x64)margin=0.0f;
-    if(speed<=work->unknown20+margin) {
-        if(!GSmodelIsAnimating(model) || firstIndex!=work->motions.idle || secondIndex!=work->motions.walk || frame>secondFrames || frame<0.0f) {
-            setAnimBlend__13tagPeopleWorkFii(work,work->motions.idle,getWalkMotion__13tagPeopleWorkFv(work));GSmodelGetFrameCount(model,&newFirstFrames,&newSecondFrames);
-            setAnimFrame__13tagPeopleWorkFf(work,newSecondFrames*(secondIndex==-1?firstRate:secondRate));setAnimType__13tagPeopleWorkF15GSmodelAnimType(work,1);
-        }
-        f32 factor=peopleGetBlendFactor(speed,0.0f,walkSpeed);GSmodelSetBlendFactor(model,factor);setAnimRate__13tagPeopleWorkFfb(work,0.5f*playRate,0);peopleViewerDisplayAnimRate(work,factor);return;
-    }
-    if(!GSmodelIsAnimating(model) || firstIndex!=work->motions.walk || secondIndex!=work->motions.run || frame>secondFrames || frame<0.0f) {
-        setAnimBlend__13tagPeopleWorkFii(work,work->motions.walk,getRunMotion__13tagPeopleWorkFv(work));GSmodelGetFrameCount(model,&newFirstFrames,&newSecondFrames);
-        setAnimFrame__13tagPeopleWorkFf(work,newSecondFrames*(secondIndex==-1?firstRate:secondRate));setAnimType__13tagPeopleWorkF15GSmodelAnimType(work,1);
-    }
-    f32 factor=peopleGetBlendFactor(speed,walkSpeed,runSpeed);GSmodelSetBlendFactor(model,factor);
-    setAnimRate__13tagPeopleWorkFfb(work,((0.5f*playRate)*(walkSpeed*(1.0f-factor)+runSpeed*factor))/runSpeed,0);peopleViewerDisplayAnimRate(work,factor);
 }
 }
-
-#pragma pop

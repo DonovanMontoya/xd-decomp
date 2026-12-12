@@ -1460,7 +1460,7 @@ config.libs = [
             # people
             Object(MatchingFor("GXXE01"), "game/pxdvs/app/people/peopleInfoBios.cpp"),
             Object(MatchingFor("GXXE01"), "game/pxdvs/app/people/peopleBios.cpp"),
-            Object(NonMatching, "game/pxdvs/app/people/people.cpp", extra_cflags=["-str reuse,nopool,readonly"]),
+            Object(NonMatching, "game/pxdvs/app/people/people.cpp", extra_cflags=["-str reuse,nopool,readonly", "-inline noauto,deferred"]),
             Object(MatchingFor("GXXE01"), "game/pxdvs/app/people/peopleViewer.cpp", extra_cflags=["-inline noauto", "-str reuse,nopool,readonly"]),
             Object(MatchingFor("GXXE01"), "game/pxdvs/app/people/peoplePartAnimation.cpp"),
             Object(MatchingFor("GXXE01"), "game/pxdvs/app/people/peopleSave.cpp"),
