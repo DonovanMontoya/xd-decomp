@@ -1115,10 +1115,17 @@ u8 fightTrainerCreateFightTrainerPokemonDataIdToPokemon(u16 id, Pokemon* pokemon
     u8 i;
     DarkPokemon* dark;
     u32 floorId;
-    u8 combo;
     u16 total;
     u8 j;
     u8 done;
+
+    struct {
+        u8 combo;
+        u32 friendLevel;
+    } partner;
+    // Separate initialization keeps the sex and nature arguments in their retail registers.
+    partner.combo = 0;
+    partner.friendLevel = 0;
 
     u16 darkId = inputDarkId;
     u16 encountId = inputEncountId;
@@ -1135,12 +1142,12 @@ u8 fightTrainerCreateFightTrainerPokemonDataIdToPokemon(u16 id, Pokemon* pokemon
     }
     random = deck->getRandomSetting() != 0;
     level = deck->getLevel();
-    u32 friendLevel = deck->getFriendLevel();
+    partner.friendLevel = deck->getFriendLevel();
     sex = deck->getSex();
     seikaku = deck->getSeikakuID();
     tokusei = deck->getTokuseiFlag();
     item = deck->getHoldItem();
-    combo = deck->getComboPartnerAll();
+    partner.combo = deck->getComboPartnerAll();
     for (i = 0; i < 6; i++) {
         statusRnd[i] = deck->getStatusRnd(i);
     }
@@ -1169,7 +1176,7 @@ u8 fightTrainerCreateFightTrainerPokemonDataIdToPokemon(u16 id, Pokemon* pokemon
         pokemon_SetRnd(pokemon, darkPokemonBiosGetRnd(darkId));
     }
     if (darkId == 0) {
-        pokemon_SetFriend(pokemon, friendLevel);
+        pokemon_SetFriend(pokemon, partner.friendLevel);
         if (random == 0) {
             pokemon_SetRnd(pokemon, pokemonCreateRndFit(pokemon, sex, seikaku, 0, seed));
             pokemonSetTokuseiFlag(pokemon, tokusei != 0);
@@ -1244,7 +1251,7 @@ u8 fightTrainerCreateFightTrainerPokemonDataIdToPokemon(u16 id, Pokemon* pokemon
             }
         }
     }
-    pokemon_SetComboPartnerAll(pokemon, combo);
+    pokemon_SetComboPartnerAll(pokemon, partner.combo);
     pokemonDoItemSoubi(pokemon, item, 1);
     u16 w;
     for (u8 slot = 0; slot < 4; slot++) {
