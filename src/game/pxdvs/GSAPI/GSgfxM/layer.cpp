@@ -54,7 +54,7 @@ void SetTextureCopy__10GSgfxLayerFP9GStexturebPUc(void*,void*,bool,u8*);
 }
 
 #pragma inline_max_size(800)
-static void updateLayerFifoUsage(u8* f) {
+static inline void updateLayerFifoUsage(u8* f) {
     u8* write;
     u8* base;
     u32 used;
@@ -103,7 +103,7 @@ static inline u8 sdkFifoIsFull(u8* f) {
     }
     return full;
 }
-static void updateMarkedLayerFifoUsage(u8* f) {
+static inline void updateMarkedLayerFifoUsage(u8* f) {
     u32 used;
     u8* write;
     u8* base;
@@ -130,7 +130,7 @@ static void updateMarkedLayerFifoUsage(u8* f) {
     if (layerField<u32>(f,0xb4)>layerField<u32>(f,0xb8)) layerField<u32>(f,0xb8)=layerField<u32>(f,0xb4);
     if (layerField<u32>(f,0xb4)>=layerField<u32>(f,4)) layerField<u16>(f,0xae)=1;
 }
-static void updateMarkedLayerFifo(void* fifo,u32& wrapped) {
+static inline void updateMarkedLayerFifo(void* fifo,u32& wrapped) {
     u8* f=static_cast<u8*>(fifo);
     GXFifoObj* sdkFifo=reinterpret_cast<GXFifoObj*>(f+8);
     GXSaveCPUFifo(sdkFifo);
