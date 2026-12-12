@@ -2083,8 +2083,8 @@ u8* GSgfx_GCWriteCopyFilterDirect(u8* destination, u8 antialias, const u8 sample
         sample.fields.address = i + 1;
         sample.fields.sample0 = group[0];
         sample.fields.sample2 = group[2];
-        sample.fields.sample1 = group[1];
         sample.fields.sample4 = group[4];
+        sample.fields.sample1 = group[1];
         // The last two sample pairs repeat the same nibble in both coordinates.
         sample.fields.sample3 = group[2];
         sample.fields.sample5 = group[4];
