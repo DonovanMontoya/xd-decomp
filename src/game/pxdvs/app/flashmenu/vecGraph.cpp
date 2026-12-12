@@ -5,9 +5,10 @@ extern "C" {
 #include <dolphin/os/OSFastCast.h>
 }
 
+#include <game/maximum/GSAPI/baselib/math_support.h>
+#include <game/pxdvs/GSAPI/GStexture/GStexture.hpp>
 #include <game/pxdvs/app/flashmenu/flashShape.hpp>
 
-struct GStexture;
 struct VEC_GRAPH_DATA {
     s32 fill[2],shift[2],previous[2];
     struct Bounds {
@@ -35,12 +36,6 @@ typedef char VecGraphDataSize[sizeof(VEC_GRAPH_DATA)==0x1464?1:-1];
 typedef char VecGraphFillOffset[(u32)&((VEC_GRAPH_DATA*)0)->fill==0?1:-1];
 typedef char VecGraphShiftOffset[(u32)&((VEC_GRAPH_DATA*)0)->shift==8?1:-1];
 typedef char VecGraphPreviousOffset[(u32)&((VEC_GRAPH_DATA*)0)->previous==16?1:-1];
-struct GXColor {
-    u8 r, g, b, a;
-};
-struct GXColorS10 {
-    s16 r, g, b, a;
-};
 extern "C" {
 GStexture *FlashSystemGetGStexture(u32 id, long index);
 void GSprimDraw2DTexQuad4V(const GSvec2 *, const GSvec2 *, GStexture *, const GXColor *);
@@ -266,58 +261,47 @@ void getCrossPoint(long column,short y,short x1,short x2,short originX,short ori
     }
 }
 
-extern "C" {
-extern f32 __float_nan[];
-}
-static inline s32 vecFloatClass(f32 x) {
-    union {f32 value;s32 bits;} v;v.value=x;
-    switch(v.bits&0x7f800000) {
-    case 0x7f800000:return (v.bits&0x7fffff)?1:2;
-    case 0:return (v.bits&0x7fffff)?5:3;
-    default:return 4;
-    }
-}
-static inline f32 vecSqrt(f32 x) {
-    if(x>0.0f) {
-        f64 guess=__frsqrte(x);
-        guess=0.5*guess*(3.0-(f64)x*(guess*guess));
-        guess=0.5*guess*(3.0-(f64)x*(guess*guess));
-        guess=0.5*guess*(3.0-(f64)x*(guess*guess));
-        return (f32)((f64)x*guess);
-    }
-    if((f64)x<0.0)return __float_nan[0];
-    if(vecFloatClass(x)==1)return __float_nan[0];
-    return x;
-}
-static void getUV(GSvec2* output,GSvec2* uv,GSvec2* quad,FLASHMATRIXF* transform,FLASHMATRIXF* textureTransform,GStexture* texture) {
+static void getUV(GSvec2* output, GSvec2* uv, GSvec2* quad, FLASHMATRIXF* transform,
+                  FLASHMATRIXF* textureTransform, GStexture* texture) {
     GSvec2 origin;
-    FLASHMATRIXF* matrix=textureTransform;
+    FLASHMATRIXF* matrix = textureTransform;
     GSvec2* currentOutput;
-    origin.x=0.0f;origin.y=0.0f;
-    flcalcMatrix(uv,matrix,&origin);
-    f32 x=uv->x,y=uv->y;
-    f32 scaleX=vecSqrt(matrix->m[0]*matrix->m[0]+matrix->m[1]*matrix->m[1]);
-    f32 scaleY=vecSqrt(matrix->m[2]*matrix->m[2]+matrix->m[3]*matrix->m[3]);
-    f32 nearest=1.0e9f;
-    s32 index;
-    GSvec2* point=quad;
-    for(s32 i=0;i<4;point++,i++) {
-        f32 dx=point->x-x,dy=point->y-y;
-        f32 distance=vecSqrt(dx*dx+dy*dy);
-        if(nearest>distance) {index=i;nearest=distance;}
+    origin.x = 0.0f;
+    origin.y = 0.0f;
+    flcalcMatrix(uv, matrix, &origin);
+    struct {
+        f32 distance;
+        s32 index;
+    } nearest;
+    f32 x = uv->x, y = uv->y;
+    f32 scaleX = hsdSqrt(matrix->m[0] * matrix->m[0] + matrix->m[1] * matrix->m[1]);
+    f32 scaleY = hsdSqrt(matrix->m[2] * matrix->m[2] + matrix->m[3] * matrix->m[3]);
+    nearest.distance = 1.0e9f;
+    GSvec2* point = quad;
+    for (s32 i = 0; i < 4; point++, i++) {
+        f32 dx = point->x - x, dy = point->y - y;
+        f32 distance = hsdSqrt(dx * dx + dy * dy);
+        if (nearest.distance > distance) {
+            nearest.index = i;
+            nearest.distance = distance;
+        }
     }
-    currentOutput=output;
-    for(s32 i=0;i<4;currentOutput++,uv++,i++) {
-        *currentOutput=quad[(index+i)&3];
-        uv->x=(currentOutput->x-x)/(f32)*(u16*)texture;
-        uv->x/=scaleX;
-        if(uv->x<0.0f)uv->x=-uv->x;
-        if(uv->x>1.0f)uv->x=1.0f;
-        uv->y=(currentOutput->y-y)/(f32)*((u16*)texture+1);
-        uv->y/=scaleY;
-        if(uv->y<0.0f)uv->y=-uv->y;
-        if(uv->y>1.0f)uv->y=1.0f;
-        flcalcMatrix(currentOutput,transform,currentOutput);
+    currentOutput = output;
+    for (s32 i = 0; i < 4; currentOutput++, uv++, i++) {
+        *currentOutput = quad[(nearest.index + i) & 3];
+        uv->x = (currentOutput->x - x) / (f32)texture->width;
+        uv->x /= scaleX;
+        if (uv->x < 0.0f)
+            uv->x = -uv->x;
+        if (uv->x > 1.0f)
+            uv->x = 1.0f;
+        uv->y = (currentOutput->y - y) / (f32)texture->height;
+        uv->y /= scaleY;
+        if (uv->y < 0.0f)
+            uv->y = -uv->y;
+        if (uv->y > 1.0f)
+            uv->y = 1.0f;
+        flcalcMatrix(currentOutput, transform, currentOutput);
     }
 }
 
@@ -738,7 +722,7 @@ static void calcVecRect(VEC_RECT* rect,VEC_GRAPH_DATA* data,long style) {
         f32 second=(f32)fill->matrix.m[1];
         data->originX=fill->matrix.m[4]/20-data->bounds.centerX;
         data->originY=((VecFillStyle*)data->fillStyles)[style].matrix.m[5]/20-data->bounds.centerY;
-        f32 magnitude=vecSqrt(first*first+second*second);
+        f32 magnitude=hsdSqrt(first*first+second*second);
         data->transform.angle=(f32)acos((f32)first/magnitude);
         if(second<0.0f)data->transform.angle=-data->transform.angle;
         if(data->bounds.width-1)data->transform.scale=(1638.4f*(magnitude/65536.0f))/(f32)(data->bounds.width-1);
