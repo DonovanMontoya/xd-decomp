@@ -3425,6 +3425,42 @@ void WS_HP_DEC(void) {
     fightSeq_NextWazaSeq(2U);
 }
 
+void WS_EFFECT_WAIT(void) {
+    FightOutPokemon *defender;
+    FightOutPokemon *attacker;
+    u16 move;
+    void *defenderSequence;
+    FIGHT_TRAINER *trainer;
+    FightWaza *waza;
+    u32 mode;
+    u8 *seq;
+    void *trainerSequence;
+    seq=fightSeq_GetWazaSeq();
+    attacker=fightTargetGetPtrAsNowFightType(0x11,0);
+    if(!seq)seq=0;
+    if(!attacker)attacker=0;
+    move=fightOutPokemon_GetUseWazaDataId(attacker);
+    waza=fightOutPokemon_GetFightWazaPtr(attacker);
+    defender=fightTargetGetPtrAsNowFightType(0x12,0);
+    trainer=fightFloorGetFightOutPokemonPtrToFightTrainerPtr(0,defender);
+    trainerSequence=fightTrainer_GetSequencePtr(trainer);
+    defenderSequence=fightOutPokemon_GetSequencePtr(defender);
+    if(!(ServerStatusFlag&0x80)||move==0x90||move==0xA4){
+        mode=seq[1];
+        for(;;){if(wazaSequenceSysLastWazaIsImpactPoint(mode)==1)break;GSthreadSwitch();}
+        if(mode==0 && (s32)fightWaza_GetDamage(waza)>0 && fightWazaIsHit(waza)==1 && trainer!=fightFloorGetFightOutPokemonPtrToFightTrainerPtr(0,attacker) && trainerSequence){
+            if(*((u8*)trainerSequence+0x61))*((void**)((u8*)trainerSequence+0x78))=defenderSequence;
+            DoModelAnimation__13ModelSequenceFi(trainerSequence,4);
+        }
+    }
+    if(mode==3||mode==4){
+        fightMenuAllFightOutPokemonCloseStatusMenu(0);
+        if(trainerSequence && *((u8*)trainerSequence+0x61))*((void**)((u8*)trainerSequence+0x78))=0;
+    }
+    if(fightOutPokemon_GetUseWazaDataId(attacker)==0xE2 && fightFloorIsUseFightTimerCommand(0)==1){fightTimerCommandInit();fightTimerCommandStart();}
+    fightSeq_NextWazaSeq(2);
+}
+
 void WS_WAZA_EFFECT(void) {
     FightOutPokemon *temp_r3;
     FightWaza *temp_r30;
@@ -4631,40 +4667,4 @@ FightOutPokemon *fightSeqGetEnemyFightSideKonoyubitomareFightOutPokemonPtr(Fight
     }
     return (FightOutPokemon *) var_r30;
 }
-}
-
-extern "C" void WS_EFFECT_WAIT(void) {
-    FightOutPokemon *defender;
-    FightOutPokemon *attacker;
-    u16 move;
-    void *defenderSequence;
-    FIGHT_TRAINER *trainer;
-    FightWaza *waza;
-    u32 mode;
-    u8 *seq;
-    void *trainerSequence;
-    seq=fightSeq_GetWazaSeq();
-    attacker=fightTargetGetPtrAsNowFightType(0x11,0);
-    if(!seq)seq=0;
-    if(!attacker)attacker=0;
-    move=fightOutPokemon_GetUseWazaDataId(attacker);
-    waza=fightOutPokemon_GetFightWazaPtr(attacker);
-    defender=fightTargetGetPtrAsNowFightType(0x12,0);
-    trainer=fightFloorGetFightOutPokemonPtrToFightTrainerPtr(0,defender);
-    trainerSequence=fightTrainer_GetSequencePtr(trainer);
-    defenderSequence=fightOutPokemon_GetSequencePtr(defender);
-    if(!(ServerStatusFlag&0x80)||move==0x90||move==0xA4){
-        mode=seq[1];
-        for(;;){if(wazaSequenceSysLastWazaIsImpactPoint(mode)==1)break;GSthreadSwitch();}
-        if(mode==0 && (s32)fightWaza_GetDamage(waza)>0 && fightWazaIsHit(waza)==1 && trainer!=fightFloorGetFightOutPokemonPtrToFightTrainerPtr(0,attacker) && trainerSequence){
-            if(*((u8*)trainerSequence+0x61))*((void**)((u8*)trainerSequence+0x78))=defenderSequence;
-            DoModelAnimation__13ModelSequenceFi(trainerSequence,4);
-        }
-    }
-    if(mode==3||mode==4){
-        fightMenuAllFightOutPokemonCloseStatusMenu(0);
-        if(trainerSequence && *((u8*)trainerSequence+0x61))*((void**)((u8*)trainerSequence+0x78))=0;
-    }
-    if(fightOutPokemon_GetUseWazaDataId(attacker)==0xE2 && fightFloorIsUseFightTimerCommand(0)==1){fightTimerCommandInit();fightTimerCommandStart();}
-    fightSeq_NextWazaSeq(2);
 }
