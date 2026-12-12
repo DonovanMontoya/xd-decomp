@@ -198,12 +198,12 @@ static s32 _fightTrainerAiWazaSubWaza(
         }
     }
 
-    s32 slot;
+    u16 moveTypeIndex;
     u16 move;
     for (u16 i = 0; i < count; i++) {
         move = moves[i];
         if (move) {
-            slot = slots[i];
+            s32 slot = slots[i];
             if (slot >= 0) {
                 u16 element = fightTrainerAiGetWazaZokuseiDataId(trainer, move, pokemon);
                 u8 range = fightTrainerAiGetWazaRangeId(trainer, move);
@@ -240,7 +240,7 @@ static s32 _fightTrainerAiWazaSubWaza(
                                 62);
                     }
                 }
-                for (u16 moveTypeIndex = 0; moveTypeIndex < 3; moveTypeIndex++) {
+                for (moveTypeIndex = 0; moveTypeIndex < 3; moveTypeIndex++) {
                     u8 type = fightTrainerAiGetWazaTypeId(trainer, move, (u8)moveTypeIndex);
                     if (type) {
                         for (u16 preferredTypeIndex = 0; preferredTypeIndex < 2; preferredTypeIndex++) {
