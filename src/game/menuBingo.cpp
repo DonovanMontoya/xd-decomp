@@ -456,8 +456,7 @@ static inline bool hasGrid1() {
     return false;
 }
 
-static inline u32 faceKey(cBingo* self, BingoPanel* p, u32 n) {
-    void* pdata = mPokemon[p->idx].pkm.getPokemonDataPtr();
+static inline u32 faceKey(cBingo* self, void* pdata, u32 n) {
     u8 type = ((bingo_bios*)self)->getPanelType(self->sheet, self->panel[(u16)n].idx);
     return cBingo::ClosePanelIdx[pokemonDataBiosGetZokuseiDataId(pdata, (u16)(type % 18))];
 }
@@ -2420,7 +2419,7 @@ static inline void drawClosedPanel(cBingo* self, u32 n, tagWINDOW_WORK* w, tagSP
     if (self->panel[n].state != 0) {
         windowDrawSprite2(x, y, 0x46, 0x43, -1, w, 0x29E, 0, layer);
     } else {
-        u16 key = faceKey(self, &self->panel[n], n);
+        u16 key = faceKey(self, mPokemon[self->panel[n].idx].pkm.getPokemonDataPtr(), n);
         windowDrawSprite2(x, y, 0x46, 0x43, -1, w, key, 0, layer);
     }
     if (self->pkmState() != 1 && self->f144 != 13 && self->f144 != 14 && n != w->cursor) {
@@ -2508,7 +2507,8 @@ void cBingo::dispOpenPanel(u32 n, tagWINDOW_WORK* w, tagSPRITE_WORK* sp) {
                 f32 kc304 = 35.0f;
                 windowDrawSprite2(a + 0x23, 0, (s16)(c * kc304 - (f32)a), 0x43, -1, w, 0x29E, 0, layer);
             } else {
-                int key = faceKey(this, &panel[n], n);
+                void* pdata = mPokemon[panel[n].idx].pkm.getPokemonDataPtr();
+                int key = faceKey(this, pdata, n);
                 f32 c = (f32)fabsInline(cosfInline(ang));
                 f32 ka = -35.0f;
                 s16 a = (s16)(c * ka);
