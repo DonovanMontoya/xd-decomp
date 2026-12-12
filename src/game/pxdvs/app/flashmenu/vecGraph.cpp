@@ -226,18 +226,13 @@ void getCrossPoint(long column,short y,short x1,short x2,short originX,short ori
     s32 dy1 = x2 - originY;
     s32 dx = y - originX;
     f32 cosine = data->transform.cosAngle;
-    s16 leftX = __fmsubs(cosine, (f32)dx, data->transform.sinAngle * (f32)dy0);
-    s16 leftY = __fmadds(data->transform.sinAngle, (f32)dx, cosine * (f32)dy0);
-    s16 rightX = __fmsubs(cosine, (f32)dx, data->transform.sinAngle * (f32)dy1);
-    s16 rightY = __fmadds(data->transform.sinAngle, (f32)dx, cosine * (f32)dy1);
-    vecRect.x0 = leftX;
-    vecRect.y0 = leftY;
-    vecRect.x1 = rightX;
-    vecRect.y1 = rightY;
-    vecRect.dx = rightX > leftX ? rightX - leftX : leftX - rightX;
-    s16 height = vecRect.y1 > vecRect.y0 ? vecRect.y1 - vecRect.y0 : vecRect.y0 - vecRect.y1;
-    vecRect.dy = height;
-    if (vecRect.dx == 0 || height == 0) {
+    vecRect.x0 = __fmsubs(cosine, (f32)dx, data->transform.sinAngle * (f32)dy0);
+    vecRect.y0 = __fmadds(data->transform.sinAngle, (f32)dx, cosine * (f32)dy0);
+    vecRect.x1 = __fmsubs(cosine, (f32)dx, data->transform.sinAngle * (f32)dy1);
+    vecRect.y1 = __fmadds(data->transform.sinAngle, (f32)dx, cosine * (f32)dy1);
+    vecRect.dx = vecRect.x1 > vecRect.x0 ? vecRect.x1 - vecRect.x0 : vecRect.x0 - vecRect.x1;
+    vecRect.dy = vecRect.y1 > vecRect.y0 ? vecRect.y1 - vecRect.y0 : vecRect.y0 - vecRect.y1;
+    if (vecRect.dx == 0 || vecRect.dy == 0) {
         s16 value = vecRect.x0 + originX;
         for (s32 i=0;i<256;i++) data->crossPoints[i][column] = value;
     } else {
