@@ -126,13 +126,13 @@ FightTrainerAiValueAddsubData *fightTrainerAiValueAddsubDataBiosGetPtr(u16);
 
 
 void *getDeckTrainerAIObj__13DeckTrainerAIFUl(u32); void *fightTrainerDataBiosGetPtr(u16); PokemonPart *fightTrainerPokemonPartDataBiosGetPtr(u16);
-s32 getAIID__11DeckTrainerCFv(void *);
+u16 getAIID__11DeckTrainerCFv(void *);
 s32 getAbilityDetermination__13DeckTrainerAICFv(void *);
 s32 getAnnihilateDetermRate__13DeckTrainerAICFv(void *);
 s32 getAttrDetermination__13DeckTrainerAICFv(void *);
-s32 getAttrTypeID__13DeckTrainerAICFUc(void *, u8);
-s32 getAttrTypeParam__13DeckTrainerAICFUc(void *, u8);
-s32 getCalcWazaDamage__13DeckTrainerAICFv(void *);
+u8 getAttrTypeID__13DeckTrainerAICFUc(void *, u8);
+u8 getAttrTypeParam__13DeckTrainerAICFUc(void *, u8);
+bool getCalcWazaDamage__13DeckTrainerAICFv(void *);
 s32 getHitRate__13DeckTrainerAICFv(void *);
 s32 getIntroWZX__11DeckTrainerCFv(void *);
 s32 getItemUseRate__13DeckTrainerAICFv(void *);
@@ -144,25 +144,25 @@ s32 getPokeChgRate__13DeckTrainerAICFv(void *);
 s32 getRespectKeyPlayer__13DeckTrainerAICFv(void *);
 s32 getRespectPokemonCondJuge__13DeckTrainerAICFv(void *);
 s32 getRespectRole__13DeckTrainerAICFv(void *);
-s32 getRespectWazaAssmntVal__13DeckTrainerAICFv(void *);
-s32 getRespectWazaHit__13DeckTrainerAICFv(void *);
+bool getRespectWazaAssmntVal__13DeckTrainerAICFv(void *);
+bool getRespectWazaHit__13DeckTrainerAICFv(void *);
 s32 getRespectWazaRiskJudge__13DeckTrainerAICFv(void *);
 s32 getSelectAceBoss__13DeckTrainerAICFv(void *);
-s32 getSelectRandomDefence__13DeckTrainerAICFv(void *);
+bool getSelectRandomDefence__13DeckTrainerAICFv(void *);
 s32 getSelectRandomPokemon__13DeckTrainerAICFv(void *);
-s32 getSelectRandomWaza__13DeckTrainerAICFv(void *);
+bool getSelectRandomWaza__13DeckTrainerAICFv(void *);
 s32 getStatusDetermValMax__13DeckTrainerAICFUc(void *, u8);
 s32 getStatusDetermValMin__13DeckTrainerAICFUc(void *, u8);
 s32 getStatusDetermValTotalMax__13DeckTrainerAICFv(void *);
 s32 getStatusDetermValTotalMin__13DeckTrainerAICFv(void *);
-s32 getTotalCorrection__13DeckTrainerAICFv(void *);
+u8 getTotalCorrection__13DeckTrainerAICFv(void *);
 s32 getTrainerItem__11DeckTrainerCFUc(void *, u8);
 s32 getTrainerKind__11DeckTrainerCFv(void *);
 s32 getTrainerMsg__11DeckTrainerCFUc(void *, u8);
 s32 getTrainerName__11DeckTrainerCFv(void *);
 s32 getTrainerPKX__11DeckTrainerCFv(void *);
 s32 getWazaKindID__13DeckTrainerAICFUc(void *, u8);
-s32 getWazaKindParam__13DeckTrainerAICFUc(void *, u8);
+u8 getWazaKindParam__13DeckTrainerAICFUc(void *, u8);
 void setAIID__11DeckTrainerFUs(void *, u16);
 void setAbilityDetermination__13DeckTrainerAIFb(void *, u8);
 void setAttrDetermination__13DeckTrainerAIFb(void *, u8);
@@ -872,7 +872,7 @@ void fightTrainerAiDB_SetLastValueRevise(u16 arg0, u8 arg1) {
     }
 }
 
-s32 fightTrainerAiDB_GetLastValueRevise(u16 arg0) {
+u8 fightTrainerAiDB_GetLastValueRevise(u16 arg0) {
     void *temp_r3;
 
     temp_r3 = getDeckTrainerAIObj__13DeckTrainerAIFUl((u32) arg0);
@@ -891,7 +891,7 @@ void fightTrainerAiDB_SetWazaTypeReviseValue(u16 arg0, u8 arg1, u8 arg2) {
     }
 }
 
-s32 fightTrainerAiDB_GetWazaTypeReviseValue(u16 arg0, u8 arg1) {
+u8 fightTrainerAiDB_GetWazaTypeReviseValue(u16 arg0, u8 arg1) {
     void *temp_r3;
 
     temp_r3 = getDeckTrainerAIObj__13DeckTrainerAIFUl((u32) arg0);
@@ -935,7 +935,7 @@ void fightTrainerAiDB_SetZokuseiReviseValue(u16 arg0, u8 arg1, u8 arg2) {
     }
 }
 
-s32 fightTrainerAiDB_GetZokuseiReviseValue(u16 arg0, u8 arg1) {
+u8 fightTrainerAiDB_GetZokuseiReviseValue(u16 arg0, u8 arg1) {
     void *temp_r3;
 
     temp_r3 = getDeckTrainerAIObj__13DeckTrainerAIFUl((u32) arg0);
@@ -957,7 +957,7 @@ void fightTrainerAiDB_SetZokuseiReviseZokuseiDataId(u16 arg0, u8 arg1, u8 arg2) 
     }
 }
 
-s32 fightTrainerAiDB_GetZokuseiReviseZokuseiDataId(u16 arg0, u8 arg1) {
+u8 fightTrainerAiDB_GetZokuseiReviseZokuseiDataId(u16 arg0, u8 arg1) {
     void *temp_r3;
 
     temp_r3 = getDeckTrainerAIObj__13DeckTrainerAIFUl((u32) arg0);
@@ -1230,7 +1230,7 @@ void fightTrainerAiDB_SetWazaHitFlag(u16 arg0, u8 arg1) {
     }
 }
 
-s32 fightTrainerAiDB_GetWazaHitFlag(u16 arg0) {
+bool fightTrainerAiDB_GetWazaHitFlag(u16 arg0) {
     void *temp_r3;
 
     temp_r3 = getDeckTrainerAIObj__13DeckTrainerAIFUl((u32) arg0);
@@ -1268,7 +1268,7 @@ void fightTrainerAiDB_SetWazaInitValueFlag(u16 arg0, u8 arg1) {
     }
 }
 
-s32 fightTrainerAiDB_GetWazaInitValueFlag(u16 arg0) {
+bool fightTrainerAiDB_GetWazaInitValueFlag(u16 arg0) {
     void *temp_r3;
 
     temp_r3 = getDeckTrainerAIObj__13DeckTrainerAIFUl((u32) arg0);
@@ -1287,7 +1287,7 @@ void fightTrainerAiDB_SetWazaRndSelectFlag(u16 arg0, u8 arg1) {
     }
 }
 
-s32 fightTrainerAiDB_GetWazaRndSelectFlag(u16 arg0) {
+bool fightTrainerAiDB_GetWazaRndSelectFlag(u16 arg0) {
     void *temp_r3;
 
     temp_r3 = getDeckTrainerAIObj__13DeckTrainerAIFUl((u32) arg0);
@@ -1306,7 +1306,7 @@ void fightTrainerAiDB_SetDefensePokemonRndSelectFlag(u16 arg0, u8 arg1) {
     }
 }
 
-s32 fightTrainerAiDB_GetDefensePokemonRndSelectFlag(u16 arg0) {
+bool fightTrainerAiDB_GetDefensePokemonRndSelectFlag(u16 arg0) {
     void *temp_r3;
 
     temp_r3 = getDeckTrainerAIObj__13DeckTrainerAIFUl((u32) arg0);
@@ -1325,7 +1325,7 @@ void fightTrainerAiDB_SetWazaDamageFlag(u16 arg0, u8 arg1) {
     }
 }
 
-s32 fightTrainerAiDB_GetWazaDamageFlag(u16 arg0) {
+bool fightTrainerAiDB_GetWazaDamageFlag(u16 arg0) {
     void *temp_r3;
 
     temp_r3 = getDeckTrainerAIObj__13DeckTrainerAIFUl((u32) arg0);
@@ -1813,7 +1813,7 @@ void fightTrainerDB_SetAiDataId(u16 arg0, u16 arg1) {
     }
 }
 
-s32 fightTrainerDB_GetAiDataId(u16 arg0) {
+u16 fightTrainerDB_GetAiDataId(u16 arg0) {
     void *temp_r3;
 
     temp_r3 = DeckTrainer::getDeckTrainerObj((u32) arg0);
