@@ -27,6 +27,8 @@ python3 tools/update_readme_progress.py build/GXXE01/report.json
 
 Commit the updated README with the corresponding source changes. Full builds require private inputs, so CI only checks the configuration; see [docs/github_actions.md](docs/github_actions.md).
 
+The [optional packed command check](docs/packed_commands.md) compares the two US battle command streams with unaligned pointer relocations in a separate report. It leaves the standard build and badges unchanged.
+
 ## Supported Versions
 
 Work in progress:
