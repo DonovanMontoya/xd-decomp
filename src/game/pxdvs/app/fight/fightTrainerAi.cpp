@@ -3214,11 +3214,13 @@ s16 fightAi_ThreatEnemyValue(FIGHT_TRAINER *inputTrainer, FightOutPokemon *input
         if(highestLevel<pokemon_GetLevel(fightOutPokemonGetPokemonPtr(allies[i])))highestLevel=pokemon_GetLevel(fightOutPokemonGetPokemonPtr(allies[i]));
     }
     fightSideGetHikaeFightPokemonNum(side,trainers,entries,outCount);
-    for(i=0;i<8;i++){
-        u32 flag=fightAi_GetEnemyWazaAndFlag(trainer,defendFight,&move,i);
-        if(move&&fightAi_AppointWazaKoukaFlag(attacker,defender,fightAi_GetWazaZokuseiData_ThinkWeatherBall(move,(u16)weather))==0x41){
-            if((u8)flag==2)value=fightTrainerAiAddValueByAddsubDataId(value,trainer,0x288);
-            if((u8)flag==1)value=fightTrainerAiAddValueByAddsubDataId(value,trainer,0x289);
+    // Narrow at the comparisons so MWCC keeps the full return value and uses r15 for the slot.
+    for (i = 0; i < 8; i++) {
+        u32 flag = fightAi_GetEnemyWazaAndFlag(trainer, defendFight, &move, i);
+        if (move && fightAi_AppointWazaKoukaFlag(attacker, defender,
+                fightAi_GetWazaZokuseiData_ThinkWeatherBall(move, (u16)weather)) == 0x41) {
+            if ((u8)(s16)flag == 2) value = fightTrainerAiAddValueByAddsubDataId(value, trainer, 0x288);
+            if ((u8)(s16)flag == 1) value = fightTrainerAiAddValueByAddsubDataId(value, trainer, 0x289);
         }
     }
     for(i=0;i<4;i++){
