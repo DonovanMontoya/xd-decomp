@@ -241,7 +241,9 @@ struct MemcardSavePack {
     u8* setSectionOffset(MemcardSection section, u32 offset) {
         header.offsets[section].low = offset;
         header.offsets[section].high = offset >> 16;
-        return &payload[offset];
+        u8* data = payload;
+        data += offset;
+        return data;
     }
 };
 
@@ -1666,7 +1668,10 @@ template <unsigned N> struct MemcardWords { u32 words[N]; };
 
 #pragma push
 #pragma peephole off
+#pragma opt_dead_assignments off
 void _memcardDuplicateSaveData_multi(void* buffer) {
+    void* floorSource;
+    s16 selected;
     u32 floorSize;
     void* floorData;
     s8 order[SectionCount];
@@ -1713,15 +1718,15 @@ void _memcardDuplicateSaveData_multi(void* buffer) {
     for (s16 i = 0; i < SectionCount - 1; ++i) {
         order[i] = i + 1;
     }
-    header->offsets[SectionSystem].low = 0;
     order[SectionCount - 1] = -1;
+    header->offsets[SectionSystem].low = 0;
     header->offsets[SectionSystem].high = 0;
     *(GamedataSaveRecord*)pack->payload = *(const GamedataSaveRecord*)savedataGetStatus(0, 1);
 
     u32 offset = 0xA0;
     s16 count = SectionCount - 1;
     while (count != 0) {
-        s16 selected = (s32)(u16)HSD_Rand() % count;
+        selected = (s32)(u16)HSD_Rand() % count;
         s8 section = order[selected];
         switch (section) {
         case SectionSystem:
@@ -1779,7 +1784,8 @@ void _memcardDuplicateSaveData_multi(void* buffer) {
             header->flagLevel2Size = (u32)savedataGetStatus(0, 9) * 4;
             header->battleDiskFlagsSize = (u32)savedataGetStatus(0, 25) * 4;
             header->bingoFlagsSize = (u32)savedataGetStatus(0, 28) * 4;
-            u8* dst = &pack->payload[offset];
+            u8* dst = pack->payload;
+            dst += offset;
             u8* src = (u8*)savedataGetStatus(0, 23);
             *(MemcardWords<8>*)dst = *(MemcardWords<8>*)src;
             *(MemcardWords<32>*)(dst + 0x20) = *(MemcardWords<32>*)(src + 0x20);
@@ -1799,15 +1805,17 @@ void _memcardDuplicateSaveData_multi(void* buffer) {
                 _memcardStatusPtr->state != 7 && _memcard_anySaveOFF_Flag == 0) {
                 floorMakeSaveData(&floorData, &floorSize);
             }
-            void* dst = pack->setSectionOffset(SectionFloor, offset);
-            void* src = savedataGetStatus(0, 22);
+            pack->setSectionOffset(SectionFloor, offset);
+            u8* dst = pack->payload;
+            dst += offset;
+            floorSource = savedataGetStatus(0, 22);
             if (_memcardStatusPtr->state != 8 && _memcardStatusPtr->state != 13 &&
                 _memcardStatusPtr->state != 7 && _memcard_anySaveOFF_Flag == 0) {
-                memcpy(src, floorData, floorSize);
+                memcpy(floorSource, floorData, floorSize);
                 GSmemFree(floorData);
             }
             if (_memcard_anySaveOFF_Flag == 0) {
-                memcpy(dst, src, 0xC800);
+                memcpy(dst, floorSource, 0xC800);
             } else {
                 memset(dst, 0, 0xC800);
             }
