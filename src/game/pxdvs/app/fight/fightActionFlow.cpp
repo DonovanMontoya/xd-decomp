@@ -1,3 +1,4 @@
+#include <game/pxdvs/app/hero/heroParty.hpp>
 #include <game/pxdvs/app/fight/fightMenuMessage.hpp>
 #include <game/pxdvs/app/fade/fade.hpp>
 #include <game/pxdvs/app/fight/fightWaza.hpp>
@@ -148,11 +149,10 @@ u32 deckDataVirtualDB_GetFlag(u16);
 
 extern "C" {
 void *fightFloorGetGcHeroFightTrainerPtr(void *);
-void *fightTrainer_GetHeroPtr(void *);
+Hero *fightTrainer_GetHeroPtr(void *);
 void fightTrainerBackFightPokemonToTemotiPokemon(void *, u8);
 u8 fightFloor_GetFightKindGetExpFlag(void *);
 u8 fightTrainerCheckCanGetExp(void *);
-void *heroGetStatus(void *, u32, u32);
 u8 pokemonCheckFightOut(void *);
 u8 pokemonIsDarkPokemon(void *);
 void *fightTrainerCheckTemotiPokemonFightEntry(void *, void *);
@@ -386,7 +386,7 @@ extern "C" s32 fightActionFlowKaisiNyuujouTrainer(void *actor) {
     u8 enemy;
     s32 input;
     void *side;
-    void *party;
+    Hero *party;
     void *seq;
     s8 made;
     u8 index;
@@ -1426,7 +1426,7 @@ extern "C" s32 fightActionFlowSyuuryouPost(void) {
     u16 evoA;
     void *h2;
     void *h;
-    u32 i;
+    u16 i;
     void *pk;
     void *h4;
     u32 j;
@@ -1435,7 +1435,7 @@ extern "C" s32 fightActionFlowSyuuryouPost(void) {
     u32 side;
     void *sidep;
     void *sp;
-    void *hero;
+    Hero *hero;
     num = (u8)fightFloor_GetFightTypeTrainerNum(0);
     if (fightGetFightResultId() == 1) {
         return 1;
@@ -1447,8 +1447,8 @@ extern "C" s32 fightActionFlowSyuuryouPost(void) {
             fightTrainerBackFightPokemonToTemotiPokemon(gc, 0);
             if (fightFloorIsGcHeroWin(0, fightGetFightResultId()) == 1) {
                 if (fightFloor_GetFightKindGetExpFlag(0) == 1 && fightTrainerCheckCanGetExp(gc) == 1) {
-                    for (i = 0; (u16)i < 6; i++) {
-                        pk = heroGetStatus(hero, 3, i);
+                    for (i = 0; i < 6; i++) {
+                        pk = (Pokemon*)heroGetStatus(hero, 3, i);
                         if (pokemonCheckFightOut(pk) && pokemonIsDarkPokemon(pk) != 1) {
                             sp = fightTrainerCheckTemotiPokemonFightEntry(gc, pk);
                             if (sp != 0 && fightPokemonCheckFightOut(sp) && fightPokemon_GetLevelUpFlag(sp)) {

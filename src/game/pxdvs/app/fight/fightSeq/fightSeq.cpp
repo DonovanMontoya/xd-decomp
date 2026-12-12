@@ -1,3 +1,4 @@
+#include <game/pxdvs/app/hero/heroParty.hpp>
 #include <game/pxdvs/app/fight/fightMenuMessage.hpp>
 #include <game/pxdvs/app/fight/fightPokemonDarkEffects.hpp>
 #include <game/pxdvs/app/fight/fightSeq/fightSeqDamage.hpp>
@@ -199,7 +200,6 @@ void fightWaza_SetDamage(FightWaza*, u32);
 u32 figthOutPokemonGetLevel(FightOutPokemon *);
 u16 figthOutPokemonGetPokemonDataId(FightOutPokemon *);
 u32 figthOutPokemonGetSoubiItemBuff(FightOutPokemon*);
-u32 heroGetStatus(Hero*, u32, u32);
 u32 joutaiDataBiosGetName(u16);
 u8 pokemonDB_GetTokuseiDataId(u16, u8);
 u32 pokemonGetDarkPokemonHyperJoutaiKakuritu(Pokemon*);

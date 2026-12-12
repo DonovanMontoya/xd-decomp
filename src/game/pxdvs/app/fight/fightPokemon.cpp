@@ -1,6 +1,7 @@
 #pragma defer_codegen on
 // This caller retains getter words until the original comparison narrows them.
 #define FIGHT_POKEMON_COMMAND_ABI
+#include <game/pxdvs/app/hero/heroParty.hpp>
 #include <game/pxdvs/app/fight/fightPokemon.hpp>
 
 extern "C" {

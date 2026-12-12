@@ -170,7 +170,6 @@ void fightWaza_SetDamage(FightWaza*, s32);
 void fightWaza_SetMotoWazaDataId(FightWaza*, u16);
 u8 figthPokemonGetLevel(FightPokemon*);
 void heroAddPokedoru(Hero*, u32);
-u32 heroGetStatus(Hero*, u32, u32);
 s16 itemUse2Pokemon(SpActionItemEffect*, Pokemon*, FightPokemon*, u16, u8);
 void menuFaceLoadFightPokemon(FightPokemon*, s32, s32);
 void* pokemonCreateSequence(FightPokemon*);

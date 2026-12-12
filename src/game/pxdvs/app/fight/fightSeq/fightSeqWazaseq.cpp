@@ -1,3 +1,4 @@
+#include <game/pxdvs/app/hero/heroParty.hpp>
 #include <game/menuFightStatus.hpp>
 #include <game/pxdvs/app/fight/fightSeq/fightSeqWazaseqPrivate.hpp>
 
@@ -490,7 +491,7 @@ s32 fightSeqGetTemotiPokemonNekonoteWazaDataAry(void* trainer, u16* out, u16 max
     s32 j;
     Pokemon* entryPokemon;
     u32 entry;
-    void* hero;
+    Hero* hero;
     s32 idx;
     s32 count;
     s32 i;

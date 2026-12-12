@@ -1,3 +1,4 @@
+#include <game/pxdvs/app/hero/heroParty.hpp>
 #include <game/pxdvs/app/fight/fightMenuMessage.hpp>
 #include <game/pxdvs/app/fight/fightWaza.hpp>
 #include <game/menuFightStatus.hpp>
@@ -314,7 +315,6 @@ u8 figthPokemonGetLevel(FightPokemon *);
 void figthPokemonSetExp(FightPokemon *, u32);
 void fn_8014718C(FightOutPokemon*, u8);
 u8 fn_80148688(FightOutPokemon*);
-u32 heroGetStatus(Hero*, u16, u16);
 u8 itemDataCheckValid(u16);
 u8 menuCBRule_EnableSbToIceed();
 u8 menuCBRule_EnableSbToSleep();

@@ -190,7 +190,6 @@ u8 figthOutPokemonGetLevel(void*);
 u32 figthOutPokemonGetPokemonDataId(void*);
 u32 figthOutPokemonGetSoubiItemBuff(void*);
 void heroAddPokedoru(u32, s32);
-u32 heroGetStatus(void*, u16, u16);
 u32 itemDB_GetName(u16);
 u8 itemDataCheckValid(u16);
 u8 joutaiDataBiosGetMaxCount(u16);

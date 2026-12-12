@@ -1,3 +1,4 @@
+#include <game/pxdvs/app/hero/heroParty.hpp>
 #include <game/maximum/GSAPI/baselib/random.h>
 #include <game/pxdvs/app/fight/fightTrainerDB.hpp>
 #include <game/pxdvs/app/fight/fightTrainerAiCombo.h>
@@ -1950,7 +1951,7 @@ u16 _fightTrainerAiSortFirstSelectPokemonArySubSelect__FP13FIGHT_TRAINERP4HeroPP
     for(i=0;i<selectedCount;i++){}
     count=0;
     for(i=0;i<6;i++){
-        candidate=heroGetStatus(hero,3,i);
+        candidate = (Pokemon*)heroGetStatus(hero, 3, i);
         if(candidate&&pokemonCheckValid(candidate)!=0&&pokemonCheckFightOut(candidate)!=0){
             for(j=0;j<selectedCount;j++)if(selected[j]&&selected[j]==candidate)break;
             if(j>=selectedCount){

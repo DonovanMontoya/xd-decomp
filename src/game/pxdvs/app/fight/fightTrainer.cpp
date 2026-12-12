@@ -130,7 +130,6 @@ void fightOutPokemonInit(FightOutPokemon* fo);
 u8 fightActionCheckValid(FightAction* action);
 void fightActionInit(FightAction* action);
 
-u32 heroGetStatus(Hero* hero, u32 kind, u16 index);
 u8 heroCheckValid(Hero* hero);
 u8 heroIsMinePokemon(Hero* hero, Pokemon* pokemon);
 void heroInit(Hero* hero);

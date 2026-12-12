@@ -14,7 +14,6 @@ static void _heroExitFloor(unsigned int, FloorEnterMode);
 static void _heroEnterFloor(unsigned int, FloorEnterMode);
 
 extern "C" {
-u32 heroGetStatus(Hero*, u16, u16);
 void heroSetStatus(Hero*, u16, u32);
 void heroInit(Hero*);
 u32 heroCreateRnd();

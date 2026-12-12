@@ -33,7 +33,6 @@ FightActionBuff* fightOutPokemonCreateFightActionAttackWaza(FightOutPokemon*, u3
 u8 fightWazaCheckValid(FightWaza*);
 u16 fightWaza_GetUseWazaDataId(FightWaza*);
 u32 fightWaza_GetTargetDataId(FightWaza*);
-u32 heroGetStatus(Hero*, u32, u32);
 u32 pokemon_GetNimbleness(Pokemon*);
 u32 fightAbicntDoKakeWaru(u8, u32);
 u32 fightOutPokemonGetNowNimbleness(FightOutPokemon*, u8, u8, u16, Hero*);
