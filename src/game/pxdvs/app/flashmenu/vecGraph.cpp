@@ -394,6 +394,8 @@ static inline void vecTogglePoint(s16 x, s16 y, u32* row, VEC_GRAPH_DATA* data, 
     }
 }
 
+#pragma push
+#pragma opt_dead_assignments off
 static void SBline(GSvec2* first, GSvec2* second) {
     s16 error;
     s16 i;
@@ -454,11 +456,15 @@ static void SBline(GSvec2* first, GSvec2* second) {
             }
         }
     } else {
+        struct {
+            u32* row;
+            s16 step;
+        } scan;
         error = -vecRect.dy;
-        row = (u32*)(scanline_buffer + y * 0x140);
-        for (i = 0; i < vecRect.dy; ++i) {
-            vecTogglePoint(x, y, row, (VEC_GRAPH_DATA*)gVecDat);
-            row += 0x50;
+        scan.row = (u32*)(scanline_buffer + y * 0x140);
+        for (scan.step = 0; scan.step < vecRect.dy; ++scan.step) {
+            vecTogglePoint(x, y, scan.row, (VEC_GRAPH_DATA*)gVecDat);
+            scan.row += 0x50;
             ++y;
             error += vecRect.twiceX;
             if (error >= 0) {
@@ -468,6 +474,7 @@ static void SBline(GSvec2* first, GSvec2* second) {
         }
     }
 }
+#pragma pop
 
 static inline void vecFlushLines() {
     if(debugstep==0x1229)lList[0]=0;
