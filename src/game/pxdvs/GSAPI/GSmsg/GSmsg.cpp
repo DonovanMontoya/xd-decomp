@@ -957,80 +957,226 @@ static s8 init$2343;
 static s32 cnt$2348;
 static s8 init$2349;
 }
-s32 _msgMainSub__FP13MSG_TASK_WORKUcUlb(MsgTask *task,u8 mode,u32 buttons,bool paused) {
- u8 quote=0,speaking=0;MsgColor white={0xffffffff};
- if(!task)return -1;
- if(!task->state)return -1;
- spriteSetEnv(msgLayerWord(0x28));setRenderStateAndSelect__10GSgfxLayerFP7GSgfxVF(_TargetLayer,GSgfxVFBuildTemp(0,3,0,0,1,5,1,1,4));
- GStexture *texture=_pMw->textures[_pMw->textureIndex];
- {GSgfxLayer* layer=_TargetLayer;
- if((GStexture*)msgLayerWord(layer,0x1740)!=texture||(GStexture*)msgLayerWord(layer,0x17f8)!=texture||texture->dirty) {
-  msgLayerWord(layer,0x1740)=(u32)texture;msgLayerWord(layer,0x173c)|=1;msgLayerWord(layer,0x17f8)=(u32)texture;msgLayerWord(layer,0x17f4)|=1;
- }
- }
- {GSgfxLayer* layer=_TargetLayer; msgLayerByte(layer,0xeac)=1;msgLayerWord(layer,0x16cc)|=1;msgLayerWord(layer,0x16a8)|=8;msgLayerWord(layer,0x1784)|=1;msgLayerWord(layer,0x1760)|=8;}
- {GSgfxLayer* layer=_TargetLayer; msgLayerWord(layer,0xeb0)=0;msgLayerWord(layer,0xeb4)=0;msgLayerWord(layer,0xeb8)=4;msgLayerWord(layer,0x16d0)|=1;msgLayerWord(layer,0x16a8)|=8;msgLayerWord(layer,0x1788)|=1;msgLayerWord(layer,0x1760)|=8;}
- _TargetLayer->setMaterialColor(white);
- {GSgfxLayer* layer=_TargetLayer; msgLayerWord(layer,0x1504)=12;msgLayerWord(layer,0x16fc)|=1;msgLayerWord(layer,0x16a8)|=0x10;msgLayerWord(layer,0x17b4)|=1;msgLayerWord(layer,0x1760)|=0x10;}
- {GSgfxLayer* layer=_TargetLayer; msgLayerWord(layer,0xf70)=15;msgLayerWord(layer,0xf74)=14;msgLayerWord(layer,0xf78)=10;msgLayerWord(layer,0xf7c)=15;msgLayerWord(layer,0x16d4)|=1;msgLayerWord(layer,0x16a8)|=8;msgLayerWord(layer,0x178c)|=1;msgLayerWord(layer,0x1760)|=8;}
- {GSgfxLayer* layer=_TargetLayer; msgLayerWord(layer,0x1170)=0;msgLayerWord(layer,0x1174)=0;msgLayerWord(layer,0x1178)=0;msgLayerByte(layer,0x117c)=1;msgLayerWord(layer,0x1180)=0;msgLayerWord(layer,0x16dc)|=1;msgLayerWord(layer,0x16a8)|=8;msgLayerWord(layer,0x1794)|=1;msgLayerWord(layer,0x1760)|=8;}
- {GSgfxLayer* layer=_TargetLayer; msgLayerWord(layer,0x1070)=7;msgLayerWord(layer,0x1074)=4;msgLayerWord(layer,0x1078)=5;msgLayerWord(layer,0x107c)=7;msgLayerWord(layer,0x16d8)|=1;msgLayerWord(layer,0x16a8)|=8;msgLayerWord(layer,0x1790)|=1;msgLayerWord(layer,0x1760)|=8;}
- {GSgfxLayer* layer=_TargetLayer; msgLayerWord(layer,0x12b0)=0;msgLayerWord(layer,0x12b4)=0;msgLayerWord(layer,0x12b8)=0;msgLayerByte(layer,0x12bc)=1;msgLayerWord(layer,0x12c0)=0;msgLayerWord(layer,0x16e0)|=1;msgLayerWord(layer,0x16a8)|=8;msgLayerWord(layer,0x1798)|=1;msgLayerWord(layer,0x1760)|=8;}
- _pMw->image=(u8*)GStextureLockImage(texture,0);
- if(buttons&0x30)task->rubyEnabled=1;else task->rubyEnabled=0;
- u32 multiplier=(*windowGetKeyInfo()&0x30)?lbl_804E834C:1;u8 stop=0;
- task->measuring=0;task->rubyState=0;task->waitPrompt=0;task->closePrompt=0;
- s32 frames=timeGetLastFrameTime();if(frames==0)frames=1;
- if(!paused) {
-  for(s32 i=0;i<frames*(s8)multiplier;++i) {
-   for(;;) {
-    u16 code=_msgGetNextCode(task);
-    if(!code){task->state=2;break;}
-    if(code==0xffff)stop=_msgCallCtrlFunc(task,_msgNextByte(task));
-    else if(task->rubyState!=2){stop=1;if(mode)stop=0;speaking=1;}
-    if(stop)break;
-   }
-  }
- }
- const u16 *end=task->textCursor;s8 depth=task->textDepth;const u16 *returns[3];const u16 **savedReturns=returns;savedReturns[0]=task->returnText[0];savedReturns[1]=task->returnText[1];savedReturns[2]=task->returnText[2];
- task->measuring=1;task->cursorX=task->originX;task->cursorY=task->originY;task->textCursor=task->textBase;task->textDepth=0;task->rubyState=0;
- for(;;) {
-  if(task->textCursor==end){s32 i=0;for(;i<(s8)task->textDepth;++i)if(task->returnText[i]!=savedReturns[i])break;if(i==(s8)task->textDepth)break;}
-  u16 code=_msgGetNextCode(task);if(!code)break;
-  if(code==0xffff){_msgCallCtrlFunc(task,_msgNextByte(task));if(quote&&task->cursorX==task->originX)task->cursorX+=(s32)task->glyphWidth;}
-  else if(task->rubyState!=2){_msgSetChar(task,code);task->cursorX+=task->charWidth;if(!task->quoteMode){if(code==0x300c)quote=1;if(code==0x300d)quote=0;}if(task->rubyState==1)_msgDispRuby(task);}
- }
- if(mode)speaking=0;
- if(speaking!=task->soundActive){u32 sound=msgGetSound(task);
-  if(sound){if(speaking)GSsndPlayNow(sound);else GSsndStopNow(sound);}task->soundActive=speaking;
- }
+
+static inline void _msgDrawPrompt(MsgTask* task, s32& frame, bool close) {
+    s32 x = 2.0f + task->cursorX;
+    s32 y = close ? task->cursorY : 8.0f + task->cursorY;
+    y += (s32)(4.0f * (f32)cos((3.1415927f * (f32)frame) / 25.0f));
+    frame += timeGetLastFrameTime();
+    frame %= 50;
+    s32 layer = msgLayerWord(0x28);
+    windowDrawSprite(x, y, 0, (u16)(close ? menuSubGetKaiwaCloseWindowID() : menuSubGetKaiwaCsrID()), 0,
+                     layer);
+}
+
+s32 _msgMainSub__FP13MSG_TASK_WORKUcUlb(MsgTask* task, u8 mode, u32 buttons, bool paused) {
+    const u16* end;
+    s8 depth;
+    u8 quote = 0, speaking = 0;
+    MsgColor white = {0xffffffff};
+    if (!task)
+        return -1;
+    if (!task->state)
+        return -1;
+    spriteSetEnv(msgLayerWord(0x28));
+    setRenderStateAndSelect__10GSgfxLayerFP7GSgfxVF(_TargetLayer,
+                                                    GSgfxVFBuildTemp(0, 3, 0, 0, 1, 5, 1, 1, 4));
+    GStexture* texture = _pMw->textures[_pMw->textureIndex];
+    {
+        GSgfxLayer* layer = _TargetLayer;
+        if ((GStexture*)msgLayerWord(layer, 0x1740) != texture ||
+            (GStexture*)msgLayerWord(layer, 0x17f8) != texture || texture->dirty) {
+            msgLayerWord(layer, 0x1740) = (u32)texture;
+            msgLayerWord(layer, 0x173c) |= 1;
+            msgLayerWord(layer, 0x17f8) = (u32)texture;
+            msgLayerWord(layer, 0x17f4) |= 1;
+        }
+    }
+    {
+        GSgfxLayer* layer = _TargetLayer;
+        msgLayerByte(layer, 0xeac) = 1;
+        msgLayerWord(layer, 0x16cc) |= 1;
+        msgLayerWord(layer, 0x16a8) |= 8;
+        msgLayerWord(layer, 0x1784) |= 1;
+        msgLayerWord(layer, 0x1760) |= 8;
+    }
+    {
+        GSgfxLayer* layer = _TargetLayer;
+        msgLayerWord(layer, 0xeb0) = 0;
+        msgLayerWord(layer, 0xeb4) = 0;
+        msgLayerWord(layer, 0xeb8) = 4;
+        msgLayerWord(layer, 0x16d0) |= 1;
+        msgLayerWord(layer, 0x16a8) |= 8;
+        msgLayerWord(layer, 0x1788) |= 1;
+        msgLayerWord(layer, 0x1760) |= 8;
+    }
+    _TargetLayer->setMaterialColor(white);
+    {
+        GSgfxLayer* layer = _TargetLayer;
+        msgLayerWord(layer, 0x1504) = 12;
+        msgLayerWord(layer, 0x16fc) |= 1;
+        msgLayerWord(layer, 0x16a8) |= 0x10;
+        msgLayerWord(layer, 0x17b4) |= 1;
+        msgLayerWord(layer, 0x1760) |= 0x10;
+    }
+    {
+        GSgfxLayer* layer = _TargetLayer;
+        msgLayerWord(layer, 0xf70) = 15;
+        msgLayerWord(layer, 0xf74) = 14;
+        msgLayerWord(layer, 0xf78) = 10;
+        msgLayerWord(layer, 0xf7c) = 15;
+        msgLayerWord(layer, 0x16d4) |= 1;
+        msgLayerWord(layer, 0x16a8) |= 8;
+        msgLayerWord(layer, 0x178c) |= 1;
+        msgLayerWord(layer, 0x1760) |= 8;
+    }
+    {
+        GSgfxLayer* layer = _TargetLayer;
+        msgLayerWord(layer, 0x1170) = 0;
+        msgLayerWord(layer, 0x1174) = 0;
+        msgLayerWord(layer, 0x1178) = 0;
+        msgLayerByte(layer, 0x117c) = 1;
+        msgLayerWord(layer, 0x1180) = 0;
+        msgLayerWord(layer, 0x16dc) |= 1;
+        msgLayerWord(layer, 0x16a8) |= 8;
+        msgLayerWord(layer, 0x1794) |= 1;
+        msgLayerWord(layer, 0x1760) |= 8;
+    }
+    {
+        GSgfxLayer* layer = _TargetLayer;
+        msgLayerWord(layer, 0x1070) = 7;
+        msgLayerWord(layer, 0x1074) = 4;
+        msgLayerWord(layer, 0x1078) = 5;
+        msgLayerWord(layer, 0x107c) = 7;
+        msgLayerWord(layer, 0x16d8) |= 1;
+        msgLayerWord(layer, 0x16a8) |= 8;
+        msgLayerWord(layer, 0x1790) |= 1;
+        msgLayerWord(layer, 0x1760) |= 8;
+    }
+    {
+        GSgfxLayer* layer = _TargetLayer;
+        msgLayerWord(layer, 0x12b0) = 0;
+        msgLayerWord(layer, 0x12b4) = 0;
+        msgLayerWord(layer, 0x12b8) = 0;
+        msgLayerByte(layer, 0x12bc) = 1;
+        msgLayerWord(layer, 0x12c0) = 0;
+        msgLayerWord(layer, 0x16e0) |= 1;
+        msgLayerWord(layer, 0x16a8) |= 8;
+        msgLayerWord(layer, 0x1798) |= 1;
+        msgLayerWord(layer, 0x1760) |= 8;
+    }
+    _pMw->image = (u8*)GStextureLockImage(texture, 0);
+    if (buttons & 0x30)
+        task->rubyEnabled = 1;
+    else
+        task->rubyEnabled = 0;
+    u32 multiplier = (*windowGetKeyInfo() & 0x30) ? lbl_804E834C : 1;
+    u8 stop = 0;
+    task->measuring = 0;
+    task->rubyState = 0;
+    task->waitPrompt = 0;
+    task->closePrompt = 0;
+    s32 frames = timeGetLastFrameTime();
+    if (frames == 0)
+        frames = 1;
+    if (!paused) {
+        s32 steps = frames * (s8)multiplier;
+        for (s32 i = 0; i < steps; ++i) {
+            for (;;) {
+                u16 code = _msgGetNextCode(task);
+                if (!code) {
+                    task->state = 2;
+                    break;
+                }
+                if (code == 0xffff)
+                    stop = _msgCallCtrlFunc(task, _msgNextByte(task));
+                else if (task->rubyState != 2) {
+                    stop = 1;
+                    if (mode)
+                        stop = 0;
+                    speaking = 1;
+                }
+                if (stop)
+                    break;
+            }
+        }
+    }
+    end = task->textCursor;
+    depth = task->textDepth;
+    const u16* returns[3];
+    const u16** savedReturns = returns;
+    savedReturns[0] = task->returnText[0];
+    savedReturns[1] = task->returnText[1];
+    savedReturns[2] = task->returnText[2];
+    task->measuring = 1;
+    task->cursorX = task->originX;
+    task->cursorY = task->originY;
+    task->textCursor = task->textBase;
+    task->textDepth = 0;
+    task->rubyState = 0;
+    for (;;) {
+        if (task->textCursor == end) {
+            s32 i = 0;
+            s8 count = task->textDepth;
+            for (; i < count; ++i)
+                if (task->returnText[i] != savedReturns[i])
+                    break;
+            if (i == count)
+                break;
+        }
+        u16 code = _msgGetNextCode(task);
+        if (!code)
+            break;
+        if (code == 0xffff) {
+            _msgCallCtrlFunc(task, _msgNextByte(task));
+            if (quote && task->cursorX == task->originX)
+                task->cursorX += (s32)task->glyphWidth;
+        } else if (task->rubyState != 2) {
+            _msgSetChar(task, code);
+            task->cursorX += task->charWidth;
+            if (!task->quoteMode) {
+                if (code == 0x300c)
+                    quote = 1;
+                if (code == 0x300d)
+                    quote = 0;
+            }
+            if (task->rubyState == 1)
+                _msgDispRuby(task);
+        }
+    }
+    if (mode)
+        speaking = 0;
+    if (speaking != task->soundActive) {
+        u32 sound = msgGetSound(task);
+        if (sound) {
+            if (speaking)
+                GSsndPlayNow(sound);
+            else
+                GSsndStopNow(sound);
+        }
+        task->soundActive = speaking;
+    }
     if (task->waitPrompt) {
         if (init$2343 == 0) {
             cnt$2342 = 0;
             init$2343 = 1;
         }
-        s32 x = 2.0f + task->cursorX;
-        s32 y = 8.0f + task->cursorY;
-        y += (s32)(4.0f * (f32)cos((3.1415927f * (f32)cnt$2342) / 25.0f));
-        cnt$2342 += timeGetLastFrameTime();
-        cnt$2342 %= 50;
-        s32 layer = msgLayerWord(0x28);
-        windowDrawSprite(x, y, 0, (u16)menuSubGetKaiwaCsrID(), 0, layer);
+        _msgDrawPrompt(task, cnt$2342, false);
     }
     if (task->closePrompt) {
         if (init$2349 == 0) {
             cnt$2348 = 0;
             init$2349 = 1;
         }
-        s32 x = 2.0f + task->cursorX;
-        s32 y = task->cursorY;
-        y += (s32)(4.0f * (f32)cos((3.1415927f * (f32)cnt$2348) / 25.0f));
-        cnt$2348 += timeGetLastFrameTime();
-        cnt$2348 %= 50;
-        s32 layer = msgLayerWord(0x28);
-        windowDrawSprite(x, y, 0, (u16)menuSubGetKaiwaCloseWindowID(), 0, layer);
+        _msgDrawPrompt(task, cnt$2348, true);
     }
- task->textCursor=end;task->textDepth=depth;task->returnText[0]=savedReturns[0];task->returnText[1]=savedReturns[1];task->returnText[2]=savedReturns[2];GStextureUnlockImage(_pMw->textures[_pMw->textureIndex]);return 0;
+    task->textCursor = end;
+    task->textDepth = depth;
+    task->returnText[0] = savedReturns[0];
+    task->returnText[1] = savedReturns[1];
+    task->returnText[2] = savedReturns[2];
+    GStextureUnlockImage(_pMw->textures[_pMw->textureIndex]);
+    return 0;
 }
 #pragma dont_inline off
 static inline u8* msgGlyphTexelPair(u8* image, s32 x, s32 tileRow, s32 rowInTile) {
