@@ -2067,27 +2067,28 @@ void GSgfx_GCWriteCopyDisp(GCCopyDisplayInfo* info, void* destination, u32 color
     GCFlushRegister(&control);
 }
 
-u8* GSgfx_GCWriteCopyFilterDirect(u8* destination, u8 antialias, const u8 samples[12][2], u8 verticalFilter, const u8 filter[7]) {
+u8* GSgfx_GCWriteCopyFilterDirect(u8* destination, u8 antialias, u8 samples[12][2], u8 verticalFilter, u8 filter[7]) {
     GCAASampleRegister sample;
     GCCopyFilterRegister coefficients;
     GCDisplayListBP command;
     s32 offset, i;
     GCDisplayListBP* next;
 
-    const u8* positions = reinterpret_cast<const u8*>(samples);
-    if (!antialias) positions = reinterpret_cast<const u8*>(_gcDefaultAASample);
+    u8* positions = reinterpret_cast<u8*>(samples);
+    if (!antialias) positions = reinterpret_cast<u8*>(_gcDefaultAASample);
     if (!verticalFilter) filter = _gcDefaultVFilt;
 
-    for (offset = 0, i = 0; i < 4; offset += 6, ++i) {
-        const u8* group = positions + offset;
+    for (i = 0; i < 4; ++i) {
+        offset = i * 3;
+        offset *= 2;
         sample.fields.address = i + 1;
-        sample.fields.sample0 = group[0];
-        sample.fields.sample2 = group[2];
-        sample.fields.sample4 = group[4];
-        sample.fields.sample1 = group[1];
-        // The last two sample pairs repeat the same nibble in both coordinates.
-        sample.fields.sample3 = group[2];
-        sample.fields.sample5 = group[4];
+        sample.fields.sample0 = positions[offset];
+        sample.fields.sample1 = positions[offset + 1];
+        // The last two pairs use the same nibble for both coordinates.
+        sample.fields.sample2 = positions[offset + 2];
+        sample.fields.sample3 = positions[offset + 2];
+        sample.fields.sample4 = positions[offset + 4];
+        sample.fields.sample5 = positions[offset + 4];
         command.opcode = GX_LOAD_BP_REG;
         command.value = sample.value;
         GCDisplayListBP* record = reinterpret_cast<GCDisplayListBP*>(destination);
