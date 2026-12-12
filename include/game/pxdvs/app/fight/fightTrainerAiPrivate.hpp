@@ -29,7 +29,7 @@ FightPokemon *fightTrainer_GetFightPokemonPtr(FIGHT_TRAINER*,u8);void fightPokem
 s32 fightFloorGetFightPokemonEntryCntInc(void*);void *getDeckTrainerObj__11DeckTrainerFUl(u32);u16 getComboID__11DeckTrainerCFUc(void*,u8);
 u8 fightTrainerAi_SelComboPartner(Pokemon**,Pokemon**,u8,FIGHT_TRAINER*);
 Pokemon *heroGetStatus(Hero*,u16,u16);u8 pokemonCheckValid(Pokemon*);u8 pokemonCheckFightOut(Pokemon*);
-s32 _fightTrainerAiSortFirstSelectPokemonArySubSelect__FP13FIGHT_TRAINERP4HeroPP7PokemonUsUcPP7Pokemon(FIGHT_TRAINER*,Hero*,Pokemon**,u16,u8,Pokemon**);
+u16 _fightTrainerAiSortFirstSelectPokemonArySubSelect__FP13FIGHT_TRAINERP4HeroPP7PokemonUsUcPP7Pokemon(FIGHT_TRAINER*,Hero*,Pokemon**,u16,u8,Pokemon**);
 }
 inline AiFightPokemonRecord& AiFightPokemonRecord::operator=(const AiFightPokemonRecord &src) {
     AiFightPokemonRecord &dst = *this;

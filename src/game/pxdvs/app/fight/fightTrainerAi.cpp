@@ -1930,11 +1930,11 @@ u8 fightTrainerAiCheckDoFightActionItem(FIGHT_TRAINER *arg0) {
     return (HSD_Rand() % 100) < (s32) temp_r31;
 }
 
-s32 _fightTrainerAiSortFirstSelectPokemonArySubSelect__FP13FIGHT_TRAINERP4HeroPP7PokemonUsUcPP7Pokemon(FIGHT_TRAINER *trainer,Hero *hero,Pokemon **selected,u16 selectedCount,u8 mode,Pokemon **out) {
+u16 _fightTrainerAiSortFirstSelectPokemonArySubSelect__FP13FIGHT_TRAINERP4HeroPP7PokemonUsUcPP7Pokemon(FIGHT_TRAINER *trainer,Hero *hero,Pokemon **selected,u16 selectedCount,u8 mode,Pokemon **out) {
     u16 i;
     FightPokemon *secondFight;
     u16 j;
-    u32 count;
+    u16 count;
     Pokemon *candidate;
     AiFightPokemonRecord first;
     AiFightPokemonRecord second;
@@ -1964,7 +1964,7 @@ s32 _fightTrainerAiSortFirstSelectPokemonArySubSelect__FP13FIGHT_TRAINERP4HeroPP
                         if(fightTrainerAiGetFightPokemonKeyPlayerFlag(trainer,firstFight)==2||fightTrainerAiGetFightPokemonKeyPlayerFlag(trainer,firstFight)==3)continue;
                     }
                 }
-                out[(u16)count]=candidate;
+                out[count]=candidate;
                 count++;
             }
         }
@@ -2006,18 +2006,18 @@ void fightTrainerAiSortFirstSelectPokemonAry(FIGHT_TRAINER *trainer, Hero *hero,
             if (fightTrainerAiDB_GetPokemonSelectRandomFlag(ai) == 1) {
                 while (1) {
                     if (selected >= count) break;
-                    u32 available =
+                    u16 available =
                         _fightTrainerAiSortFirstSelectPokemonArySubSelect__FP13FIGHT_TRAINERP4HeroPP7PokemonUsUcPP7Pokemon(
                             trainer, hero, out, (u8)count, 0, candidates);
-                    if (!(u16)available) break;
-                    out[selected] = candidates[(u16)(HSD_Rand() % (u16)available)];
+                    if (!available) break;
+                    out[selected] = candidates[(u16)(HSD_Rand() % available)];
                     fightPokemonCreate(trainer, firstFight, out[selected], fightFloorGetFightPokemonEntryCntInc(0));
                     flags[selected] = fightTrainerAiGetFightPokemonKeyPlayerFlag(trainer, firstFight);
                     selected++;
                 }
             } else {
                 if (hasCombo == 1) {
-                    u32 available =
+                    u16 available =
                         _fightTrainerAiSortFirstSelectPokemonArySubSelect__FP13FIGHT_TRAINERP4HeroPP7PokemonUsUcPP7Pokemon(
                             trainer, hero, out, count, 0, candidates);
                     comboCount = fightTrainerAi_SelComboPartner(candidates, out, available, trainer);
@@ -2026,11 +2026,11 @@ void fightTrainerAiSortFirstSelectPokemonAry(FIGHT_TRAINER *trainer, Hero *hero,
                 u16 aceIndex = 0;
                 while (1) {
                     if (aceIndex >= limit) break;
-                    u32 available =
+                    u16 available =
                         _fightTrainerAiSortFirstSelectPokemonArySubSelect__FP13FIGHT_TRAINERP4HeroPP7PokemonUsUcPP7Pokemon(
                             trainer, hero, out, count, 1, candidates);
-                    if (!(u16)available) break;
-                    u16 randomIndex = HSD_Rand() % (u16)available;
+                    if (!available) break;
+                    u16 randomIndex = HSD_Rand() % available;
                     out[selected] = candidates[randomIndex];
                     flags[selected] = 2;
                     selected++;
@@ -2039,11 +2039,11 @@ void fightTrainerAiSortFirstSelectPokemonAry(FIGHT_TRAINER *trainer, Hero *hero,
                 u16 bossIndex = 0;
                 while (1) {
                     if (bossIndex >= limit) break;
-                    u32 available =
+                    u16 available =
                         _fightTrainerAiSortFirstSelectPokemonArySubSelect__FP13FIGHT_TRAINERP4HeroPP7PokemonUsUcPP7Pokemon(
                             trainer, hero, out, count, 2, candidates);
-                    if (!(u16)available) break;
-                    u16 randomIndex = HSD_Rand() % (u16)available;
+                    if (!available) break;
+                    u16 randomIndex = HSD_Rand() % available;
                     out[selected] = candidates[randomIndex];
                     flags[selected] = 3;
                     selected++;
@@ -2051,22 +2051,22 @@ void fightTrainerAiSortFirstSelectPokemonAry(FIGHT_TRAINER *trainer, Hero *hero,
                 }
                 while (1) {
                     if (selected >= count) break;
-                    u32 available =
+                    u16 available =
                         _fightTrainerAiSortFirstSelectPokemonArySubSelect__FP13FIGHT_TRAINERP4HeroPP7PokemonUsUcPP7Pokemon(
                             trainer, hero, out, count, 3, candidates);
-                    if (!(u16)available) break;
-                    out[selected] = candidates[(u16)(HSD_Rand() % (u16)available)];
+                    if (!available) break;
+                    out[selected] = candidates[(u16)(HSD_Rand() % available)];
                     fightPokemonCreate(trainer, firstFight, out[selected], fightFloorGetFightPokemonEntryCntInc(0));
                     flags[selected] = fightTrainerAiGetFightPokemonKeyPlayerFlag(trainer, firstFight);
                     selected++;
                 }
                 while (1) {
                     if (selected >= count) break;
-                    u32 available =
+                    u16 available =
                         _fightTrainerAiSortFirstSelectPokemonArySubSelect__FP13FIGHT_TRAINERP4HeroPP7PokemonUsUcPP7Pokemon(
                             trainer, hero, out, count, 0, candidates);
-                    if (!(u16)available) break;
-                    out[selected] = candidates[(u16)(HSD_Rand() % (u16)available)];
+                    if (!available) break;
+                    out[selected] = candidates[(u16)(HSD_Rand() % available)];
                     fightPokemonCreate(trainer, firstFight, out[selected], fightFloorGetFightPokemonEntryCntInc(0));
                     flags[selected] = fightTrainerAiGetFightPokemonKeyPlayerFlag(trainer, firstFight);
                     if (flags[selected] == 2) flags[selected] = 3;
