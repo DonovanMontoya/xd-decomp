@@ -1675,6 +1675,23 @@ static inline void copyPcBoxData(MemcardSavePack* pack, u32& offset) {
     offset += 0xBC60;
 }
 
+static inline void copySaveFlags(MemcardSavePack* pack, u32& offset) {
+    pack->setSectionOffset(SectionFlags, offset);
+    pack->header.flagLevel0Size = (u32)savedataGetStatus(0, 7) * 4;
+    pack->header.flagLevel1Size = (u32)savedataGetStatus(0, 8) * 4;
+    pack->header.flagLevel2Size = (u32)savedataGetStatus(0, 9) * 4;
+    pack->header.battleDiskFlagsSize = (u32)savedataGetStatus(0, 25) * 4;
+    pack->header.bingoFlagsSize = (u32)savedataGetStatus(0, 28) * 4;
+    u8* dst = pack->payload;
+    dst += offset;
+    u8* src = (u8*)savedataGetStatus(0, 23);
+    *(MemcardWords<8>*)dst = *(MemcardWords<8>*)src;
+    *(MemcardWords<32>*)(dst + 0x20) = *(MemcardWords<32>*)(src + 0x20);
+    *(MemcardWords<384>*)(dst + 0xA0) = *(MemcardWords<384>*)(src + 0xA0);
+    *(MemcardWords<5>*)(dst + 0x6A0) = *(MemcardWords<5>*)(src + 0x6A0);
+    offset += 0x6D0;
+}
+
 void _memcardDuplicateSaveData_multi(void* buffer) {
     void* floorSource;
     s16 selected;
@@ -1782,20 +1799,7 @@ void _memcardDuplicateSaveData_multi(void* buffer) {
             break;
         }
         case SectionFlags: {
-            pack->setSectionOffset(SectionFlags, offset);
-            header->flagLevel0Size = (u32)savedataGetStatus(0, 7) * 4;
-            header->flagLevel1Size = (u32)savedataGetStatus(0, 8) * 4;
-            header->flagLevel2Size = (u32)savedataGetStatus(0, 9) * 4;
-            header->battleDiskFlagsSize = (u32)savedataGetStatus(0, 25) * 4;
-            header->bingoFlagsSize = (u32)savedataGetStatus(0, 28) * 4;
-            u8* dst = pack->payload;
-            dst += offset;
-            u8* src = (u8*)savedataGetStatus(0, 23);
-            *(MemcardWords<8>*)dst = *(MemcardWords<8>*)src;
-            *(MemcardWords<32>*)(dst + 0x20) = *(MemcardWords<32>*)(src + 0x20);
-            *(MemcardWords<384>*)(dst + 0xA0) = *(MemcardWords<384>*)(src + 0xA0);
-            offset += 0x6D0;
-            *(MemcardWords<5>*)(dst + 0x6A0) = *(MemcardWords<5>*)(src + 0x6A0);
+            copySaveFlags(pack, offset);
             break;
         }
         case SectionExRibbon: {
