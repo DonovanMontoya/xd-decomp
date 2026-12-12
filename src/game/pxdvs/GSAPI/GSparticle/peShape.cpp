@@ -338,29 +338,53 @@ static inline ShapeTextureFilter shapeMinFilter(u32 flags) {
     return SHAPE_FILTER_NEAREST;
 }
 
-struct CameraSpacePosition : GSvec {
-    CameraSpacePosition(f32 px, f32 py, f32 pz) {
-        x = px;
-        y = py;
-        z = pz;
-    }
+struct ShapeLayerDirty {
+    u32 dirty;
+    u8 reserved[0x30];
+    u32 colorOperationDirty;
+    u32 alphaOperationDirty;
 };
 
-static inline CameraSpacePosition shapeLightPosition(const Vec *position) {
-    Vec point;
-    PSMTXMultVec(g_CameraMatrix, position, &point);
-    return CameraSpacePosition(point.x, point.y, point.z);
+typedef char ShapeColorDirtyOffset[offsetof(ShapeLayerDirty, colorOperationDirty) ==
+    offsetof(GraphicsLayerState, colorOperationDirty) - offsetof(GraphicsLayerState, dirty) ? 1 : -1];
+typedef char ShapeAlphaDirtyOffset[offsetof(ShapeLayerDirty, alphaOperationDirty) ==
+    offsetof(GraphicsLayerState, savedAlphaOperationDirty) - offsetof(GraphicsLayerState, savedDirty) ? 1 : -1];
+
+static inline void setShapeColorOperation(u8 stage) {
+    GraphicsLayerState* state = (GraphicsLayerState*)g_current_layer;
+    state->colorOperations[stage].op = GX_TEV_ADD;
+    state->colorOperations[stage].bias = GX_TB_ZERO;
+    state->colorOperations[stage].scale = GX_CS_SCALE_1;
+    state->colorOperations[stage].clamp = true;
+    state->colorOperations[stage].output = GX_TEVPREV;
+    ShapeLayerDirty* current = (ShapeLayerDirty*)&state->dirty;
+    current->colorOperationDirty |= 1U << stage;
+    current->dirty |= 8;
+    ShapeLayerDirty* saved = (ShapeLayerDirty*)&state->savedDirty;
+    saved->colorOperationDirty |= 1U << stage;
+    saved->dirty |= 8;
+}
+
+static inline void setShapeAlphaOperation(u8 stage, bool clamp) {
+    GraphicsLayerState* state = (GraphicsLayerState*)g_current_layer;
+    state->alphaOperations[stage].op = GX_TEV_ADD;
+    state->alphaOperations[stage].bias = GX_TB_ZERO;
+    state->alphaOperations[stage].scale = GX_CS_SCALE_1;
+    state->alphaOperations[stage].clamp = clamp;
+    state->alphaOperations[stage].output = GX_TEVPREV;
+    ShapeLayerDirty* current = (ShapeLayerDirty*)&state->dirty;
+    current->alphaOperationDirty |= 1U << stage;
+    current->dirty |= 8;
+    ShapeLayerDirty* saved = (ShapeLayerDirty*)&state->savedDirty;
+    saved->alphaOperationDirty |= 1U << stage;
+    saved->dirty |= 8;
 }
 
 void peShapeContainer::Render() {
     GSgfxLight* light0;
     GSgfxLight* light1;
-    s32 magFilter;
-    f32 directionZ, directionY;
     s32 shapeFlags;
     u8 lightCount;
-    u8 lightIndex;
-    _peShape *definition;
     peShapeNode *node;
 
     if (active && shapeRendersOnLayer(this)) {
@@ -382,12 +406,8 @@ void peShapeContainer::Render() {
             state->unk1760 = (s32) (state->unk1760 | 2);
             }
         }
-        magFilter = SHAPE_FILTER_NEAREST;
-        if (shapeFlags & 0x40) {
-            magFilter = SHAPE_FILTER_LINEAR;
-        }
-        GStexture* texture = shape->texture;
-        particleEngineSetupTexture(0, texture, 0, 0, shapeMinFilter(shapeFlags), magFilter);
+        particleEngineSetupTexture(0, shape->texture, 0, 0, shapeMinFilter(shapeFlags),
+                                   (shapeFlags & 0x40) ? SHAPE_FILTER_LINEAR : SHAPE_FILTER_NEAREST);
         particleEngineSetupBlendMode(2);
         if (shapeFlags & 0x200) {
             GSgfxLight *firstLight = shape->light0;
@@ -411,30 +431,8 @@ void peShapeContainer::Render() {
             state->unk1774 = (s32) (state->unk1774 | 1);
             state->unk1760 = (s32) (state->unk1760 | 4);
             }
-            {
-                GraphicsLayerState* state = (GraphicsLayerState*)g_current_layer;
-                state->colorOperations[0].op = GX_TEV_ADD;
-                state->colorOperations[0].bias = GX_TB_ZERO;
-                state->colorOperations[0].scale = GX_CS_SCALE_1;
-                state->colorOperations[0].clamp = true;
-                state->colorOperations[0].output = GX_TEVPREV;
-                state->colorOperationDirty |= 1;
-                state->dirty |= 8;
-                state->savedColorOperationDirty |= 1;
-                state->savedDirty |= 8;
-            }
-            {
-                GraphicsLayerState* state = (GraphicsLayerState*)g_current_layer;
-                state->alphaOperations[0].op = GX_TEV_ADD;
-                state->alphaOperations[0].bias = GX_TB_ZERO;
-                state->alphaOperations[0].scale = GX_CS_SCALE_1;
-                state->alphaOperations[0].clamp = true;
-                state->alphaOperations[0].output = GX_TEVPREV;
-                state->alphaOperationDirty |= 1;
-                state->dirty |= 8;
-                state->savedAlphaOperationDirty |= 1;
-                state->savedDirty |= 8;
-            }
+            setShapeColorOperation(0);
+            setShapeAlphaOperation(0, true);
             {
                 GraphicsLayerState* state = (GraphicsLayerState*)g_current_layer;
                 state->colorArguments[0][0] = GX_CC_ZERO;
@@ -464,7 +462,14 @@ void peShapeContainer::Render() {
                 state->savedAlphaArgumentDirty |= 1;
                 state->savedDirty |= 8;
             }
-            const CameraSpacePosition& position = shapeLightPosition(&shape->position);
+            GSvec cameraPosition;
+            Vec direction;
+            Vec point;
+            PSMTXMultVec(g_CameraMatrix, &shape->position, &point);
+            cameraPosition.x = point.x;
+            cameraPosition.y = point.y;
+            cameraPosition.z = point.z;
+            const GSvec& position = cameraPosition;
             GSgfxLight* positionLight=light0;
             switch (positionLight->mode) {
             case 0:
@@ -505,30 +510,8 @@ positionDone:
                 state->unk1788 = (s32) (state->unk1788 | 2);
                 state->unk1760 = (s32) (state->unk1760 | 8);
                 }
-                {
-                    GraphicsLayerState* state = (GraphicsLayerState*)g_current_layer;
-                    state->colorOperations[1].op = GX_TEV_ADD;
-                    state->colorOperations[1].bias = GX_TB_ZERO;
-                    state->colorOperations[1].scale = GX_CS_SCALE_1;
-                    state->colorOperations[1].clamp = true;
-                    state->colorOperations[1].output = GX_TEVPREV;
-                    state->colorOperationDirty |= 2;
-                    state->dirty |= 8;
-                    state->savedColorOperationDirty |= 2;
-                    state->savedDirty |= 8;
-                }
-                {
-                    GraphicsLayerState* state = (GraphicsLayerState*)g_current_layer;
-                    state->alphaOperations[1].op = GX_TEV_ADD;
-                    state->alphaOperations[1].bias = GX_TB_ZERO;
-                    state->alphaOperations[1].scale = GX_CS_SCALE_1;
-                    state->alphaOperations[1].clamp = false;
-                    state->alphaOperations[1].output = GX_TEVPREV;
-                    state->alphaOperationDirty |= 2;
-                    state->dirty |= 8;
-                    state->savedAlphaOperationDirty |= 2;
-                    state->savedDirty |= 8;
-                }
+                setShapeColorOperation(1);
+                setShapeAlphaOperation(1, false);
                 {
                     GraphicsLayerState* state = (GraphicsLayerState*)g_current_layer;
                     state->colorArguments[1][0] = GX_CC_ZERO;
@@ -560,20 +543,19 @@ positionDone:
                 }
 
                 cunitChannelGen__10GSgfxLayerFUc15GSgfxCunitAlpha13GSgfxCunitSrc13GSgfxCunitSrcUlPP10GSgfxLight14GSgfxLightType16GSgfxDiffuseFunc(g_current_layer,1,0,0,0,1,&light1,0,2);
-                Vec direction;
                 if (PSVECSquareMag(&shape->position) < 0.00001f) {
                     direction.x = 0.0f;
                     direction.y = -1.0f;
                     direction.z = 0.0f;
                 } else {
-                    definition = this->shape;
-                    directionY = definition->position.y;
-                    directionZ = definition->position.z;
-                    f32 directionX = definition->position.x;
-                    direction.y = -directionY;
-                    direction.x = -directionX;
-                    direction.z = -directionZ;
-                    PSVECNormalize(&direction,&direction);
+                    _peShape* definition = shape;
+                    f32 dx = -definition->position.x;
+                    f32 dy = -definition->position.y;
+                    f32 dz = -definition->position.z;
+                    direction.x = dx;
+                    direction.y = dy;
+                    direction.z = dz;
+                    PSVECNormalize(&direction, &direction);
                 }
                 PSMTXMultVecSR(g_CameraMatrix,&direction,&direction);
                 GSgfxLight* directionLight=light1;
@@ -588,18 +570,22 @@ positionDone:
                 }
 
             }
-            lightIndex = 0;
-            ParticleLayerState* lightState=(ParticleLayerState*)g_current_layer;
-            lightState->unkD94 = lightCount;
-            while (lightIndex < 8U) {
-                if (lightIndex < lightCount) {
-                    lightState->lights[lightIndex]=lights[lightIndex];
+            struct {
+                u8 index;
+                ParticleLayerState* layer;
+            } slots;
+            slots.index = 0;
+            slots.layer = (ParticleLayerState*)g_current_layer;
+            slots.layer->unkD94 = lightCount;
+            while (slots.index < 8U) {
+                if (slots.index < lightCount) {
+                    slots.layer->lights[slots.index] = lights[slots.index];
                 } else {
-                    lightState->lights[lightIndex]=0;
+                    slots.layer->lights[slots.index] = 0;
                 }
-                lightIndex += 1;
+                slots.index += 1;
             }
-            { ParticleLayerState* state=lightState;
+            { ParticleLayerState* state = slots.layer;
             state->unk16BC = (s32) (state->unk16BC | 0x10);
             state->unk16A8 = (s32) (state->unk16A8 | 4);
             state->unk1774 = (s32) (state->unk1774 | 0x10);
@@ -629,30 +615,8 @@ positionDone:
             state->unk1788 = (s32) (state->unk1788 | 1);
             state->unk1760 = (s32) (state->unk1760 | 8);
             }
-            {
-                GraphicsLayerState* state = (GraphicsLayerState*)g_current_layer;
-                state->colorOperations[0].op = GX_TEV_ADD;
-                state->colorOperations[0].bias = GX_TB_ZERO;
-                state->colorOperations[0].scale = GX_CS_SCALE_1;
-                state->colorOperations[0].clamp = true;
-                state->colorOperations[0].output = GX_TEVPREV;
-                state->colorOperationDirty |= 1;
-                state->dirty |= 8;
-                state->savedColorOperationDirty |= 1;
-                state->savedDirty |= 8;
-            }
-            {
-                GraphicsLayerState* state = (GraphicsLayerState*)g_current_layer;
-                state->alphaOperations[0].op = GX_TEV_ADD;
-                state->alphaOperations[0].bias = GX_TB_ZERO;
-                state->alphaOperations[0].scale = GX_CS_SCALE_1;
-                state->alphaOperations[0].clamp = true;
-                state->alphaOperations[0].output = GX_TEVPREV;
-                state->alphaOperationDirty |= 1;
-                state->dirty |= 8;
-                state->savedAlphaOperationDirty |= 1;
-                state->savedDirty |= 8;
-            }
+            setShapeColorOperation(0);
+            setShapeAlphaOperation(0, true);
             g_current_layer->tunitKRegSel(0,PARTICLE_KREG_DEFAULT);
             {
                 GraphicsLayerState* state = (GraphicsLayerState*)g_current_layer;
