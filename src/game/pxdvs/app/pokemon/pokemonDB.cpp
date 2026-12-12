@@ -194,10 +194,10 @@ void fightOutPokemon_SetZokuseiDataId(FightOutPokemon* poke,u8 index,u16 value) 
     poke->zokuseiDataId[index] = value;
 }
 
-void fightOutPokemon_SetMeetEnemyFightPokemonEntryId(FightOutPokemon* poke,u8 index,s16 value) {
+void fightOutPokemon_SetMeetEnemyFightPokemonEntryId(FightOutPokemon* poke,u8 index,s32 value) {
     if (poke == nullptr) return;
     if (index >= 12) return;
-    poke->meetEnemyFightPokemonEntryId[index] = value;
+    poke->meetEnemyFightPokemonEntryId[index] = static_cast<s16>(value);
 }
 
 void fightOutPokemon_SetSuccessCnt(FightOutPokemon* poke, u8 value) {
@@ -208,8 +208,8 @@ void fightOutPokemon_SetStockItemDataId(FightOutPokemon* poke, u16 value) {
     if (poke != nullptr) poke->stockItemDataId = value;
 }
 
-void fightOutPokemon_SetUsedItemDataId(FightOutPokemon* poke, u16 value) {
-    if (poke != nullptr) poke->usedItemDataId = value;
+void fightOutPokemon_SetUsedItemDataId(FightOutPokemon* poke, u32 value) {
+    if (poke != nullptr) poke->usedItemDataId = static_cast<u16>(value);
 }
 
 void fightOutPokemon_SetNamakeFlag(FightOutPokemon* poke, u8 value) {

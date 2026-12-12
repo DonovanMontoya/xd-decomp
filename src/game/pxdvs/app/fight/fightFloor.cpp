@@ -408,7 +408,7 @@ void fightSetFightResultId(u16);
 u8 fightTrainerIsGcHero(FightTrainer*);
 FightTrainer* fightSide_GetFightTrainerPtr(FightSide*,u16);
 FightOutPokemon* fightTrainer_GetFightoutPokemonPtr(FightTrainer*,u16);
-void fightOutPokemon_SetUsedItemDataId(FightOutPokemon*,u16);
+void fightOutPokemon_SetUsedItemDataId(FightOutPokemon*,u32);
 
 }
 

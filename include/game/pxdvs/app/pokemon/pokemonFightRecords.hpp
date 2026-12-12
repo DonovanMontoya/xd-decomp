@@ -151,11 +151,7 @@ void fightOutPokemon_SetDamageAtkValue(FightOutPokemon*, s16);
 void fightOutPokemon_SetTokuseiDataId(FightOutPokemon*, u16);
 void fightOutPokemon_SetSuccessCnt(FightOutPokemon*, u8);
 void fightOutPokemon_SetStockItemDataId(FightOutPokemon*, u16);
-#ifdef FIGHT_POKEMON_COMMAND_ABI
 void fightOutPokemon_SetUsedItemDataId(FightOutPokemon*, u32);
-#else
-void fightOutPokemon_SetUsedItemDataId(FightOutPokemon*, u16);
-#endif
 void fightOutPokemon_SetNamakeFlag(FightOutPokemon*, u8);
 void fightOutPokemon_SetOumuWazaDataId(FightOutPokemon*, u16);
 void fightOutPokemon_SetGamanDamageTargetId(FightOutPokemon*, u16);
@@ -221,11 +217,7 @@ void* fightOutPokemon_GetSequencePtr(FightOutPokemon*);
 u16 fightOutPokemon_GetFightoutTurnCount(FightOutPokemon*);
 u8 fightOutPokemon_GetAbicntAvoid(FightOutPokemon*);
 u8 fightOutPokemon_GetAbicntAverage(FightOutPokemon*);
-#ifdef FIGHT_POKEMON_COMMAND_ABI
-u32 fightOutPokemon_GetAbicntNimbleness(FightOutPokemon*);
-#else
 u8 fightOutPokemon_GetAbicntNimbleness(FightOutPokemon*);
-#endif
 u8 fightOutPokemon_GetAbicntSpeDef(FightOutPokemon*);
 u8 fightOutPokemon_GetAbicntSpeAtk(FightOutPokemon*);
 u8 fightOutPokemon_GetAbicntPhyDef(FightOutPokemon*);
@@ -247,11 +239,7 @@ FightPokemon* fightOutPokemon_GetFightPokemonHensinBuffPtr(FightOutPokemon*);
 Pokemon* fightPokemon_GetPokemonBuffPtr(FightPokemon*);
 void fightOutPokemon_SetZokuseiDataId(FightOutPokemon*,u8,u16);
 u16 fightOutPokemon_GetZokuseiDataId(FightOutPokemon*,u8);
-#ifdef FIGHT_POKEMON_COMMAND_ABI
 void fightOutPokemon_SetMeetEnemyFightPokemonEntryId(FightOutPokemon*,u8,s32);
-#else
-void fightOutPokemon_SetMeetEnemyFightPokemonEntryId(FightOutPokemon*,u8,s16);
-#endif
 int fightOutPokemon_GetMeetEnemyFightPokemonEntryId(FightOutPokemon*,u8);
 FightOutPokemonEnemy* fightOutPokemon_GetFightOutPokemonEnemyPtr(FightOutPokemon*,u16);
 FightJoutai* fightOutPokemon_GetFightoutJoutaiPtr(FightOutPokemon*,u16);

@@ -263,7 +263,7 @@ u16 fightPokemonGetSoubiItemDataId(FightPokemon *);
 u16 fightPokemonGetSoubiItemSoubiDataId(FightPokemon *);
 s16 fightPokemon_GetEntryId(FightPokemon *);
 u8 fightTrainerIsAllyFightTargetPtr(FIGHT_TRAINER *, void *, u16);
-s32 fightAbicntDoKakeWaru(s32, s32);
+u32 fightAbicntDoKakeWaru(u16, u32);
 u8 wazaDB_GetPp(u16);
 u8 wazaDB_GetRangeId(u16);
 u8 wazaDB_GetTypeId(u16, u8);

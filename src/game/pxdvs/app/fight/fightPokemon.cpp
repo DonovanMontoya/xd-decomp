@@ -1,6 +1,4 @@
 #pragma defer_codegen on
-// This caller retains getter words until the original comparison narrows them.
-#define FIGHT_POKEMON_COMMAND_ABI
 #include <game/pxdvs/app/hero/heroParty.hpp>
 #include <game/pxdvs/app/fight/fightPokemon.hpp>
 
@@ -1483,7 +1481,7 @@ extern "C" u32 fightOutPokemonGetNowNimbleness(FightOutPokemon* poke, u8 useBadg
     s32 itemBuff;
     u32 item;
     u8 badge;
-    u32 stage;
+    u8 stage;
     u16 ability;
     Pokemon* pokemon = fightOutPokemonGetPokemonPtr(poke);
     if (pokemon == nullptr) return 0;
