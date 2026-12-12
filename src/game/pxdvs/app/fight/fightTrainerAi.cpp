@@ -1,3 +1,4 @@
+#include <game/pxdvs/app/deck/deck_layout.hpp>
 #include <game/pxdvs/app/hero/heroParty.hpp>
 #include <game/maximum/GSAPI/baselib/random.h>
 #include <game/pxdvs/app/fight/fightTrainerDB.hpp>
@@ -1997,9 +1998,9 @@ void fightTrainerAiSortFirstSelectPokemonAry(FIGHT_TRAINER *trainer, Hero *hero,
             u8 order = fightTrainerAiDB_GetPokemonDataOrderAceBossFlag(ai);
             u16 limit = 1;
             if (order != 1) limit = aceCount;
-            void *deck = getDeckTrainerObj__11DeckTrainerFUl(fightTrainer_GetFightTrainerDataId(trainer));
+            const DeckTrainer *deck = DeckTrainer::getDeckTrainerObj(fightTrainer_GetFightTrainerDataId(trainer));
             for (i = 0; i < 4; i++) {
-                if (getComboID__11DeckTrainerCFUc(deck, (u8)i) != 0) {
+                if (deck->getComboID((u8)i) != 0) {
                     hasCombo = 1;
                     break;
                 }
@@ -3563,7 +3564,7 @@ u8 fightTrainerAi_SelComboPartner(Pokemon **candidates, Pokemon **out, u8 count,
     u8 order[4] = {0, 1, 2, 3};
     // Each of the six candidates can qualify on both sides of a single selection.
     u8 single[12], first[6], second[6];
-    void *deck = getDeckTrainerObj__11DeckTrainerFUl(fightTrainer_GetFightTrainerDataId(trainer));
+    const DeckTrainer *deck = DeckTrainer::getDeckTrainerObj(fightTrainer_GetFightTrainerDataId(trainer));
     u32 outCount = fightFloor_GetFightTypeFightoutPokemonNum(0);
     u8 i;
     for (i = 0; i < 20; i++) {
@@ -3579,7 +3580,7 @@ u8 fightTrainerAi_SelComboPartner(Pokemon **candidates, Pokemon **out, u8 count,
 
     u8 selected = 0;
     for (i = 0; i < 4; i++) {
-        id = getComboID__11DeckTrainerCFUc(deck, order[i]);
+        id = deck->getComboID(order[i]);
         if (id) {
             combo = &comboid[id];
             inverted = combo->inverted;

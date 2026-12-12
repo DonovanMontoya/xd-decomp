@@ -67,8 +67,6 @@ u8 fightTrainerCheckCanIrekaeFightPokemon(void *trainer, void *pokemon);
 u16 fightTrainerDB_GetAiDataId(u16 trainerDataId);
 u16 fightTrainerGetIrekaeFightPokemonAry(void *trainer, void **pokemonAry);
 u16 fightTrainer_GetFightTrainerDataId(void *trainer);
-u16 getComboID__11DeckTrainerCFUc(void*,u8);
-void *getDeckTrainerObj__11DeckTrainerFUl(u32);
 u8 pokemon_GetComboPartner(void*,u8,u8);
 u16 pokemon_GetFightTrainerPokemonDataId(void *pokemon);
 u16 pokemon_GetHp(void *pokemon);

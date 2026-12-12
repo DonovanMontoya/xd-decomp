@@ -1,11 +1,12 @@
+#include <game/pxdvs/app/deck/deck_layout.hpp>
 #include <game/maximum/GSAPI/baselib/random.h>
 #include <game/pxdvs/app/fight/fightTrainerAiIrekaePrivate.hpp>
 extern "C" {
 u8 fightTrainerAiIrekae_SelComboPartner(void *trainer,void *candidate,void *partner) {
     void *pokemon=fightPokemonGetPokemonPtr(candidate);
-    void *deck=getDeckTrainerObj__11DeckTrainerFUl(fightTrainer_GetFightTrainerDataId(trainer));
+    const DeckTrainer *deck=DeckTrainer::getDeckTrainerObj(fightTrainer_GetFightTrainerDataId(trainer));
     for(u8 index=0;index<4;index++){
-        u16 combo=getComboID__11DeckTrainerCFUc(deck,index);
+        u16 combo=deck->getComboID(index);
         if(!combo)continue;
         FightComboId *entry=comboid+combo;
         u8 mode=entry->inverted;

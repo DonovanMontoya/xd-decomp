@@ -1,3 +1,4 @@
+#include <game/pxdvs/app/deck/deck_layout.hpp>
 #include <game/maximum/GSAPI/baselib/random.h>
 #include <game/pxdvs/app/fight/fightTrainerAiComboPrivate.hpp>
 extern "C" {
@@ -61,8 +62,8 @@ static inline u16 virtualDeckId(void *encounter){return deckDataVirtualDB_GetEne
 
 extern "C" {
 void fightAi_FixedActIrekaeInit(FightOutPokemon *pokemon){
-    void *deck=getDeckTrainerObj__11DeckTrainerFUl((u16)deckDataVirtualDB_GetEnemyDeck__FUs(fightEncountDataBiosGetDiskId(fightEncountDataBiosGetPtr(fightFloor_GetEncountDataId(0)))));
-    if(fixAiShell[getFixedActionID__11DeckTrainerCFv(deck)].reset==0)fightOutPokemon_SetFixAiWaza(pokemon,6);
+    const DeckTrainer *deck=DeckTrainer::getDeckTrainerObj((u16)deckDataVirtualDB_GetEnemyDeck__FUs(fightEncountDataBiosGetDiskId(fightEncountDataBiosGetPtr(fightFloor_GetEncountDataId(0)))));
+    if(fixAiShell[(u8)deck->getFixedActionID()].reset==0)fightOutPokemon_SetFixAiWaza(pokemon,6);
 }
 bool fightAi_FixedActCheck(FIGHT_TRAINER *trainer,FightOutPokemon *attacker,u16 move,FightOutPokemon *defender){
     ComboHit hit=wazaDB_GetFightTrainerAiWazaHitFuncPtr(move);
@@ -93,8 +94,8 @@ void fightAi_FixedAct(FIGHT_TRAINER *trainer){
     encounter=fightEncountDataBiosGetPtr(fightFloor_GetEncountDataId(0));
     if(fightFloorIsNowEncountVirtualBattle(0)==1)deckId=virtualDeckId(encounter);
     else deckId=fightEncountDataBiosGetFightTrainerDataId(encounter,1);
-    void *deck=getDeckTrainerObj__11DeckTrainerFUl(deckId);
-    u8 id=getFixedActionID__11DeckTrainerCFv(deck);
+    const DeckTrainer *deck=DeckTrainer::getDeckTrainerObj(deckId);
+    u8 id=(u8)deck->getFixedActionID();
     u8 *sequences[2]={0,0};
     sequences[0]=fixAiShell[id].sequence[0];sequences[1]=fixAiShell[id].sequence[1];
     for(u8 i=0;i<2;i++)if(sequences[i])for(u8 j=0;j<10;j++){
@@ -364,7 +365,7 @@ s16 fightAiCombo_GetAllWazaMaxValueTable(ComboWaza *table,u8 count,s16 base,FIGH
 }
 
 s32 fightAiCombo_Act(FIGHT_TRAINER *trainer,FightOutPokemon **allies,u16 allyCount, s32){
-    void *deck;
+    const DeckTrainer *deck;
     FightComboAction* action;
     ComboWaza selected;
     FightComboId *entry;
@@ -375,10 +376,10 @@ s32 fightAiCombo_Act(FIGHT_TRAINER *trainer,FightOutPokemon **allies,u16 allyCou
     if(!trainer)return 0;
     enemyCount=fightFloorGetFightTrainerFightOutPokemonPtrAry(0,trainer,enemies,0,1);
     for(i=0;i<4;i++){
-        deck=getDeckTrainerObj__11DeckTrainerFUl(fightTrainer_GetFightTrainerDataId(trainer));
-        entry=&comboid[getComboID__11DeckTrainerCFUc(deck,i)];
+        deck=DeckTrainer::getDeckTrainerObj(fightTrainer_GetFightTrainerDataId(trainer));
+        entry=&comboid[deck->getComboID(i)];
         action=entry->action;
-        active=getComboActive__11DeckTrainerCFUc(deck,i);
+        active=deck->getComboActive(i);
         if(active && action && action(trainer,allies,allyCount,enemies,enemyCount,&selected,active)==1){fightAi_CreateAction_FromAllWazaValid(trainer,&selected);return 1;}
     }
     return 0;
