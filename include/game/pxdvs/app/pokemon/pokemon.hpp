@@ -7,6 +7,7 @@
 extern "C" void* memcpy(void*, const void*, unsigned long);
 
 class Hero;
+struct PokemonData;
 
 struct PokemonStatusRnd {
   u8 maxHp; // 0x0
@@ -252,7 +253,7 @@ struct Pokemon {
   bool isDarkPokemon() const;
   void initCondition();
   void copyCondition(const Pokemon*);
-  void* getPokemonDataPtr() const;
+  PokemonData* getPokemonDataPtr() const;
 };
 
 #include <libc/stddef.h>

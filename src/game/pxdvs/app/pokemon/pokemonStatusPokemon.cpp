@@ -149,7 +149,7 @@ u8 Pokemon::getSex() const {
 }
 
 bool Pokemon::isTokuseiFlag() const {
-    PokemonData* data = static_cast<PokemonData*>(getPokemonDataPtr());
+    PokemonData* data = getPokemonDataPtr();
     if (pokemonDataBiosGetTokuseiDataId(data, 1) == 0) {
         return false;
     }
@@ -730,7 +730,7 @@ PokemonWaza* Pokemon::getPokemonWaza(u16 wazaNum) {
     return nullptr;
 }
 
-void* Pokemon::getPokemonDataPtr() const {
+PokemonData* Pokemon::getPokemonDataPtr() const {
     u32 num = getPokemonDataId();
     u32 maxNum = *pokemon_data_number;
     if (num >= maxNum) {
