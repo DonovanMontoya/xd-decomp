@@ -170,21 +170,20 @@ static s32 _fightTrainerAiWazaSubWaza(
     s32 bestRemaining = -65535;
     rating.bestAverage = 0;
 
-    u16 i, j, k;
-    for (i = 0; i < count; i++) {
-        u16 move = moves[i];
+    for (u16 moveIndex = 0; moveIndex < count; moveIndex++) {
+        u16 move = moves[moveIndex];
         if (move && move != 0x176) {
-            damageByMove[i] = fightTrainerAiWazaDoWazaDamageFunc(trainer, pokemon, move, defender, 0);
-            remainingByMove[i] = hp - damageByMove[i];
+            damageByMove[moveIndex] = fightTrainerAiWazaDoWazaDamageFunc(trainer, pokemon, move, defender, 0);
+            remainingByMove[moveIndex] = hp - damageByMove[moveIndex];
             if (fightTrainerAiIsWazaTypeId(trainer, move, 1) == 1) {
-                if (bestDamage < damageByMove[i] && damageByMove[i] != 0)
-                    bestDamage = damageByMove[i];
-                s32 remaining = remainingByMove[i];
+                if (bestDamage < damageByMove[moveIndex] && damageByMove[moveIndex] != 0)
+                    bestDamage = damageByMove[moveIndex];
+                s32 remaining = remainingByMove[moveIndex];
                 if (remaining <= 0) {
                     if (bestRemaining < remaining)
                         bestRemaining = remaining;
-                    averages[i] = fightTrainerAiGetWazaAvg(trainer, move);
-                    rating.average = averages[i];
+                    averages[moveIndex] = fightTrainerAiGetWazaAvg(trainer, move);
+                    rating.average = averages[moveIndex];
                     if (rating.bestAverage < rating.average)
                         rating.bestAverage = rating.average;
                 }
@@ -192,6 +191,7 @@ static s32 _fightTrainerAiWazaSubWaza(
         }
     }
 
+    u16 i, j, k;
     for (i = 0; i < count; i++) {
         u16 move = moves[i];
         if (move) {
@@ -216,19 +216,19 @@ static s32 _fightTrainerAiWazaSubWaza(
                             trainer, defender, element, fightTrainerAiGetWazaIryoku(trainer, move)) == 0x43)
                         scores[i] = fightTrainerAiAddValueByAddsubDataId(scores[i], trainer, 60);
                 }
-                for (j = 0; j < 3; j++) {
-                    u8 type = fightTrainerAiGetWazaTypeId(trainer, move, (u8)j);
+                for (u16 typeIndex = 0; typeIndex < 3; typeIndex++) {
+                    u8 type = fightTrainerAiGetWazaTypeId(trainer, move, (u8)typeIndex);
                     if (type)
                         scores[i] = fightTrainerAiReviseValueByAddsubDataId(
                             scores[i], fightTrainerPokemonPartDB_GetWazaTypeRevise(part, type), trainer,
                             61);
                 }
                 if (element != 9) {
-                    for (j = 0; j < 2; j++) {
-                        u32 preferred = fightTrainerAiDB_GetZokuseiReviseZokuseiDataId(aiDataId, (u8)j);
+                    for (u16 preferenceIndex = 0; preferenceIndex < 2; preferenceIndex++) {
+                        u32 preferred = fightTrainerAiDB_GetZokuseiReviseZokuseiDataId(aiDataId, (u8)preferenceIndex);
                         if (preferred != 9 && element == preferred)
                             scores[i] = fightTrainerAiReviseValueByAddsubDataId(
-                                scores[i], fightTrainerAiDB_GetZokuseiReviseValue(aiDataId, (u8)j), trainer,
+                                scores[i], fightTrainerAiDB_GetZokuseiReviseValue(aiDataId, (u8)preferenceIndex), trainer,
                                 62);
                     }
                 }
