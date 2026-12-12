@@ -3647,9 +3647,6 @@ void fightSeqTypeCheck(u8 applyDamage, u8 advance, u8 writeStatus, u8 requirePow
     u16 defenderAbility;
     u16 attackerType2;
     u16 attackerType1;
-    FightOutPokemon *attacker;
-    FightOutPokemon *defender;
-    u32 moveId;
     u16 moveType;
     u16 power;
     FightWaza *waza;
@@ -3662,15 +3659,15 @@ void fightSeqTypeCheck(u8 applyDamage, u8 advance, u8 writeStatus, u8 requirePow
 
     hasStatus40 = 0;
     hasStatus43 = 0;
-    attacker = fightTargetGetPtrAsNowFightType(0x11U, NULL);
+    FightOutPokemon *attacker = fightTargetGetPtrAsNowFightType(0x11U, NULL);
     attackerType1 = fightOutPokemonGetZokuseiDataId(attacker, 0);
     attackerType2 = fightOutPokemonGetZokuseiDataId(attacker, 1);
     fightOutPokemonGetTokuseiDataId(attacker);
-    moveId = ((u32 (*)(FightOutPokemon *))fightOutPokemon_GetUseWazaDataId)(attacker);
+    s32 moveId = ((u32 (*)(FightOutPokemon *))fightOutPokemon_GetUseWazaDataId)(attacker);
     power = wazaDB_GetIryoku(moveId);
     waza = fightOutPokemon_GetFightWazaPtr(attacker);
     moveType = ((u16 (*)(FightWaza *))fightWaza_GetZokusei)(waza);
-    defender = fightTargetGetPtrAsNowFightType(0x12U, NULL);
+    FightOutPokemon *defender = fightTargetGetPtrAsNowFightType(0x12U, NULL);
     defense.type1 = fightOutPokemonGetZokuseiDataId(defender, 0);
     defense.type2 = fightOutPokemonGetZokuseiDataId(defender, 1);
     defenderAbility = fightOutPokemonGetTokuseiDataId(defender);
