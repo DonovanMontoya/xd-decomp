@@ -139,10 +139,16 @@ useMove:
     return 1;
 }
 
+// Keep the trainer and attacker in separate locals across the two scoring passes.
+#pragma push
+#pragma opt_propagation off
 static s32 _fightTrainerAiWazaSubWaza(
-    FIGHT_TRAINER *trainer, FightOutPokemon *pokemon, u16 count, u16 *moves, s16 *slots,
+    FIGHT_TRAINER *inputTrainer, FightOutPokemon *inputPokemon, u16 count, u16 *moves, s16 *slots,
     FightOutPokemon *defender, u16 fightType) {
     s32 scores[8], damageByMove[8], remainingByMove[8], averages[8];
+    FIGHT_TRAINER *trainer = inputTrainer;
+    FightOutPokemon *pokemon = inputPokemon;
+    s32 bestDamage;
 
     void *side = fightTargetGetPtrAsNowFightType(3, trainer);
     u8 trainers = fightFloor_GetFightTypeTrainerNum(0);
@@ -167,7 +173,7 @@ static s32 _fightTrainerAiWazaSubWaza(
         s32 average;
     } rating;
     u16 moveIndex;
-    s32 bestDamage = -65535;
+    bestDamage = -65535;
     s32 bestRemaining = -65535;
     rating.bestAverage = 0;
 
@@ -192,13 +198,12 @@ static s32 _fightTrainerAiWazaSubWaza(
         }
     }
 
-    u16 preferredTypeIndex;
-    u16 i;
-    u16 moveTypeIndex;
-    for (i = 0; i < count; i++) {
-        u16 move = moves[i];
+    s32 slot;
+    u16 move;
+    for (u16 i = 0; i < count; i++) {
+        move = moves[i];
         if (move) {
-            s32 slot = slots[i];
+            slot = slots[i];
             if (slot >= 0) {
                 u16 element = fightTrainerAiGetWazaZokuseiDataId(trainer, move, pokemon);
                 u8 range = fightTrainerAiGetWazaRangeId(trainer, move);
@@ -235,10 +240,10 @@ static s32 _fightTrainerAiWazaSubWaza(
                                 62);
                     }
                 }
-                for (moveTypeIndex = 0; moveTypeIndex < 3; moveTypeIndex++) {
+                for (u16 moveTypeIndex = 0; moveTypeIndex < 3; moveTypeIndex++) {
                     u8 type = fightTrainerAiGetWazaTypeId(trainer, move, (u8)moveTypeIndex);
                     if (type) {
-                        for (preferredTypeIndex = 0; preferredTypeIndex < 2; preferredTypeIndex++) {
+                        for (u16 preferredTypeIndex = 0; preferredTypeIndex < 2; preferredTypeIndex++) {
                             u8 preferred = fightTrainerAiDB_GetWazaTypeReviseTypeDataId(aiDataId, (u8)preferredTypeIndex);
                             if (preferred && type == preferred)
                                 scores[i] = fightTrainerAiReviseValueByAddsubDataId(
@@ -283,6 +288,7 @@ static s32 _fightTrainerAiWazaSubWaza(
         result = selected;
     return result;
 }
+#pragma pop
 
 static s32 _fightTrainerAiWazaSubDefensePokemon(
     FIGHT_TRAINER *trainer, FightOutPokemon *pokemon, u16 moveCount, u16 *moves, u16 enemyCount,
