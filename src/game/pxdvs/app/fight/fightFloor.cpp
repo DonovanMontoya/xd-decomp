@@ -560,7 +560,7 @@ extern "C" { u32 fightFloorGetBgmSndDataId(FIGHT_FLOOR* floor); }
 extern "C" { void fightFloorSetShadow(); }
 extern "C" { u8 fightFloorGetFightTrainerFightOutPokemonIsFightActionAttackWazaOut(FIGHT_FLOOR* floor, void* target, u8 ally, u8 fightOutOnly, u32 move, u32 mode); }
 extern "C" { u16 fightFloorGetFightTrainerFightPokemonPtrAry(FIGHT_FLOOR* floor, void* target, FightPokemon** output, u8 ally, u8 fightOutOnly); }
-extern "C" { u32 fightFloorGetFightTrainerFightOutPokemonPtrAry(FIGHT_FLOOR* floor, void* target, FightOutPokemon** output, u8 ally, u8 fightOutOnly); }
+extern "C" { u16 fightFloorGetFightTrainerFightOutPokemonPtrAry(FIGHT_FLOOR* floor, void* target, FightOutPokemon** output, u8 ally, u8 fightOutOnly); }
 extern "C" { u32 fightFloorGetFightOutPokemonPtrAry(FIGHT_FLOOR* floor, bool fightOutOnly, u8 relation, FightOutPokemon* target, FightOutPokemon** output); }
 extern "C" { u8 fightFloorIsGcHeroWin(FIGHT_FLOOR* floor, u16 result); }
 extern "C" { u8 fightFloorIsGcHeroHostSide(FIGHT_FLOOR* floor); }
@@ -801,11 +801,11 @@ void fightFloorSetShadow() {}
 extern "C" {
 u8 fightFloorGetFightTrainerFightOutPokemonIsFightActionAttackWazaOut(FIGHT_FLOOR* floor, void* target, u8 ally, u8 fightOutOnly, u32 move, u32 mode) {
     FightOutPokemon* output[8];
-    u32 count;
+    u16 count;
     FightOutPokemon** array;
     count = fightFloorGetFightTrainerFightOutPokemonPtrAry(floor, target, output, ally, fightOutOnly);
     array = output;
-    for (u16 i = 0; i < static_cast<u16>(count); i++) {
+    for (u16 i = 0; i < count; i++) {
         if (fightOutPokemonIsFightActionAttackWazaOut(array[i], move, mode) == 1) return 1;
     }
     return 0;
@@ -859,7 +859,7 @@ static u8 _fightFloorGetFightTrainerFightPokemonPtrArySub(void* object, u16 type
 }
 #pragma pop
 extern "C" {
-u32 fightFloorGetFightTrainerFightOutPokemonPtrAry(FIGHT_FLOOR* floor, void* target, FightOutPokemon** output, u8 ally, u8 fightOutOnly) {
+u16 fightFloorGetFightTrainerFightOutPokemonPtrAry(FIGHT_FLOOR* floor, void* target, FightOutPokemon** output, u8 ally, u8 fightOutOnly) {
     _fightFloorInitFightOutPokemonPtrAry(output);
     FightFloorTrainerOutPokemonSearch search;
     search.target = target;
@@ -868,7 +868,7 @@ u32 fightFloorGetFightTrainerFightOutPokemonPtrAry(FIGHT_FLOOR* floor, void* tar
     search.ally = ally;
     search.fightOutOnly = fightOutOnly;
     fightFloorLoopValidFightOutPokemon(floor, _fightFloorGetFightTrainerFightOutPokemonPtrArySub, &search, 0);
-    return static_cast<u16>(search.count);
+    return search.count;
 }
 }
 extern "C++" {
