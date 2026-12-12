@@ -1,6 +1,6 @@
 #include <gba/GBAPrivate.h>
 
-static GBASecParam SecParams[4];
+static GBASecParam SecParams[4] ATTRIBUTE_ALIGN(32);
 GBAControl __GBA[4];
 BOOL __GBAReset = FALSE;
 
