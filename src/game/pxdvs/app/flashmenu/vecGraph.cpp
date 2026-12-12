@@ -256,34 +256,34 @@ void getCrossPoint(long column,short y,short x1,short x2,short originX,short ori
     }
 }
 
+static inline s32 nearestCorner(const GSvec2* quad, f32 x, f32 y) {
+    f32 nearest = 1.0e9f;
+    s32 index;
+    for (s32 i = 0; i < 4; i++) {
+        f32 dx = quad[i].x - x, dy = quad[i].y - y;
+        f32 distance = hsdSqrt(dx * dx + dy * dy);
+        if (nearest > distance) {
+            index = i;
+            nearest = distance;
+        }
+    }
+    return index;
+}
+
 static void getUV(GSvec2* output, GSvec2* uv, GSvec2* quad, FLASHMATRIXF* transform,
                   FLASHMATRIXF* textureTransform, GStexture* texture) {
     GSvec2 origin;
     FLASHMATRIXF* matrix = textureTransform;
-    GSvec2* currentOutput;
     origin.x = 0.0f;
     origin.y = 0.0f;
     flcalcMatrix(uv, matrix, &origin);
-    struct {
-        f32 distance;
-        s32 index;
-    } nearest;
     f32 x = uv->x, y = uv->y;
     f32 scaleX = hsdSqrt(matrix->m[0] * matrix->m[0] + matrix->m[1] * matrix->m[1]);
     f32 scaleY = hsdSqrt(matrix->m[2] * matrix->m[2] + matrix->m[3] * matrix->m[3]);
-    nearest.distance = 1.0e9f;
-    GSvec2* point = quad;
-    for (s32 i = 0; i < 4; point++, i++) {
-        f32 dx = point->x - x, dy = point->y - y;
-        f32 distance = hsdSqrt(dx * dx + dy * dy);
-        if (nearest.distance > distance) {
-            nearest.index = i;
-            nearest.distance = distance;
-        }
-    }
-    currentOutput = output;
+    s32 firstCorner = nearestCorner(quad, x, y);
+    GSvec2* currentOutput = output;
     for (s32 i = 0; i < 4; currentOutput++, uv++, i++) {
-        *currentOutput = quad[(nearest.index + i) & 3];
+        *currentOutput = quad[(firstCorner + i) & 3];
         uv->x = (currentOutput->x - x) / (f32)texture->width;
         uv->x /= scaleX;
         if (uv->x < 0.0f)
