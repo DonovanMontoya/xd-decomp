@@ -223,7 +223,7 @@ u32 pokemonGetLevelToExp(Pokemon* pokemon, u8 level);
 void pokemon_SetExp(Pokemon* pokemon, u32 exp);
 void pokemonResetBasisStatus(Pokemon* pokemon);
 void heroSetStatus(Hero* hero, u32 kind, u32 value);
-u16 pokemon_GetPokemonDataId(Pokemon* pokemon);
+u32 pokemon_GetPokemonDataId(Pokemon* pokemon);
 u32 pokemon_GetRnd(Pokemon* pokemon);
 int pokemonCheckRareRnd(u32 heroRnd, u32 pokemonRnd);
 u32 heroCreateRnd(void);
@@ -1825,7 +1825,7 @@ static void _fightTrainerCreateRndCheckRare(Hero* hero, bool rare) {
             if (p == 0) {
                 continue;
             }
-            if (pokemon_GetPokemonDataId(p) == 0) {
+            if ((u16)pokemon_GetPokemonDataId(p) == 0) {
                 continue;
             }
             pokemonRnd = pokemon_GetRnd(p);

@@ -25,7 +25,6 @@ u8 fightFloor_GetTikeiDataId(void *);
 s16 fightOutPokemonGetCountAsJoutaiDataId(FightOutPokemon *, u16);
 Pokemon * fightOutPokemonGetPokemonPtr(FightOutPokemon *);
 FightWaza * fightOutPokemon_GetFightWazaPtr(FightOutPokemon *);
-s32 fightSeqGetHukuroDatakiDamage(u16, u32, u8, u32, u8);
 u8 fightSeqGetJitabataIryoku(u16, u16);
 u16 fightSeqGetKetaguriIryoku(u16);
 u16 fightSeqGetOngaesiIryoku(u8);
@@ -675,27 +674,26 @@ s32 fightTrainerAiWazaDamageFightPokemon155(FIGHT_TRAINER* trainer, FightOutPoke
 }
 }
 extern "C" {
-s32 fightTrainerAiWazaDamageFightPokemon154(FIGHT_TRAINER *arg0, FightOutPokemon *arg1, u16 arg2, FightPokemon *arg3) {
-    FightPokemon *sp8[24];
-    u16 temp_r31;
-    s32 temp_r30;
-    s32 var_r28;
-    u16 var_r27;
-    u32 temp_r26;
-    u32 temp_r25;
-    u32 level;
+s32 fightTrainerAiWazaDamageFightPokemon154(FIGHT_TRAINER *trainer, FightOutPokemon *attacker, u16 wazaId, FightPokemon *defender) {
+    FightPokemon *party[24];
+    u16 count;
+    u8 attackerLevel;
+    s32 damage;
+    u16 i;
+    u32 attackerId;
+    u32 defenderId;
+    u8 defenderLevel;
 
-    var_r28 = 0;
-    temp_r31 = fightFloorGetFightTrainerFightPokemonPtrAry(0, arg0, sp8, 1U, 1U);
-    for (var_r27 = 0; var_r27 < temp_r31; var_r27 += 1) {
-        temp_r30 = (var_r27 * 4) & 0x3FFFC;
-        temp_r26 = fightTrainerAiGetFightPokemonPokemonDataId(arg0, sp8[var_r27]);
-        temp_r30 = ((u32 (*)(FIGHT_TRAINER *, FightPokemon *)) fightTrainerAiGetFightPokemonLevel)(arg0, sp8[var_r27]);
-        temp_r25 = fightTrainerAiGetFightPokemonPokemonDataId(arg0, arg3);
-        level = ((u32 (*)(FIGHT_TRAINER *, FightPokemon *)) fightTrainerAiGetFightPokemonLevel)(arg0, arg3);
-        var_r28 += fightSeqGetHukuroDatakiDamage(arg2, temp_r26, (u8) temp_r30, temp_r25, (u8) level);
+    damage = 0;
+    count = fightFloorGetFightTrainerFightPokemonPtrAry(0, trainer, party, 1U, 1U);
+    for (i = 0; i < count; ++i) {
+        attackerId = fightTrainerAiGetFightPokemonPokemonDataId(trainer, party[i]);
+        attackerLevel = fightTrainerAiGetFightPokemonLevel(trainer, party[i]);
+        defenderId = fightTrainerAiGetFightPokemonPokemonDataId(trainer, defender);
+        defenderLevel = fightTrainerAiGetFightPokemonLevel(trainer, defender);
+        damage += fightSeqGetHukuroDatakiDamage(wazaId, attackerId, attackerLevel, defenderId, defenderLevel);
     }
-    return var_r28;
+    return damage;
 }
 }
 extern "C" {

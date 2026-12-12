@@ -39,7 +39,6 @@ u8 fightSeqCheckYubiwohuruWazaDataId(u16);
 u8 fightSeqCondChgAct(u8, u8, u8, u8*);
 s8 fightSeqCondChgActParaIdToValue(u8);
 u16 fightSeqCondChgActTypeToPokemonStatusId(u8);
-u32 fightSeqGetHukuroDatakiDamage(u16, u16, u16, u32, u16);
 u8 fightSeqGetJitabataIryoku(u16, u16);
 u16 fightSeqGetKetaguriIryoku(u32);
 u16 fightSeqGetOngaesiIryoku(u32);
@@ -1158,7 +1157,7 @@ extern "C" void WS_HUKURODATAKI(void) {
     u32 first;
     FightWaza* waza;
     FightPokemon* entry;
-    u16 attackerId;
+    u32 attackerId;
     u8 attackerLevel;
     u32 defenderId;
     u8 defenderLevel;
@@ -1201,7 +1200,7 @@ extern "C" void WS_HUKURODATAKI(void) {
 }
 
 extern "C" {
-u32 fightSeqGetHukuroDatakiDamage(u16 wazaId, u16 atkPokemonId, u16 level, u32 defPokemonId, u16 defLevel) {
+s32 fightSeqGetHukuroDatakiDamage(u16 wazaId, u32 atkPokemonId, u16 level, u32 defPokemonId, u16 defLevel) {
     s32 damage;
     s32 base;
     s32 def;
@@ -1209,7 +1208,7 @@ u32 fightSeqGetHukuroDatakiDamage(u16 wazaId, u16 atkPokemonId, u16 level, u32 d
     damage *= (u16)wazaDB_GetIryoku(wazaId);
     base = (level * 2) / 5;
     damage *= base + 2;
-    def = (u16)pokemonDB_GetBasisPhyDef(defPokemonId);
+    def = pokemonDB_GetBasisPhyDef(defPokemonId);
     if (def <= 0) {
         def = 1;
     }
