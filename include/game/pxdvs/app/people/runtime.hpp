@@ -33,7 +33,7 @@ struct tagPeopleWork {
     u8 unknown01[3];
     tagPeopleWork* self;
     GSmodel* model;
-    u8 state, visible, unknown0E, collisionEnabled;
+    u8 state, visible, rotationActive, collisionEnabled;
     u32 flags, group, resource, object;
     f32 unknown20; // walk speed (units per frame); people.cpp walk-speed setup
     f32 unknown24; // run speed; also the leader speed used by heroMove moveParty
