@@ -84,13 +84,13 @@ u16 fightTrainerAiGetFightOutPokemonLastSelectWazaDataId(FIGHT_TRAINER *, FightO
 u16 fightTrainerAiGetFightOutPokemonLastUseWazaDataId(FIGHT_TRAINER *, FightOutPokemon *);
 u16 fightTrainerAiGetFightOutPokemonMaxHp(FIGHT_TRAINER *, FightOutPokemon *);
 u16 fightTrainerAiGetFightOutPokemonNowHp(FIGHT_TRAINER *, FightOutPokemon *);
-u32 fightTrainerAiGetFightOutPokemonPhyAtk(FIGHT_TRAINER *, FightOutPokemon *);
-u32 fightTrainerAiGetFightOutPokemonPhyDef(FIGHT_TRAINER *, FightOutPokemon *);
+u16 fightTrainerAiGetFightOutPokemonPhyAtk(FIGHT_TRAINER *, FightOutPokemon *);
+u16 fightTrainerAiGetFightOutPokemonPhyDef(FIGHT_TRAINER *, FightOutPokemon *);
 u16 fightTrainerAiGetFightOutPokemonPokemonDataId(FIGHT_TRAINER *, FightOutPokemon *);
 u16 fightTrainerAiGetFightOutPokemonSoubiItemDataId(FIGHT_TRAINER *, FightOutPokemon *);
 u16 fightTrainerAiGetFightOutPokemonSoubiItemSoubiDataId(FIGHT_TRAINER *, FightOutPokemon *);
-u32 fightTrainerAiGetFightOutPokemonSpeAtk(FIGHT_TRAINER *, FightOutPokemon *);
-u32 fightTrainerAiGetFightOutPokemonSpeDef(FIGHT_TRAINER *, FightOutPokemon *);
+u16 fightTrainerAiGetFightOutPokemonSpeAtk(FIGHT_TRAINER *, FightOutPokemon *);
+u16 fightTrainerAiGetFightOutPokemonSpeDef(FIGHT_TRAINER *, FightOutPokemon *);
 u16 fightTrainerAiIsFightOutPokemonAllAbiCntTakai(FIGHT_TRAINER *, FightOutPokemon *);
 u8 fightTrainerAiIsFightOutPokemonJoutaiNormal(FIGHT_TRAINER *, FightOutPokemon *);
 u8 fightTrainerAiIsFightOutPokemonJoutaiDataId(FIGHT_TRAINER *, FightOutPokemon *, u16);
@@ -223,11 +223,11 @@ u32 pokemon_GetFriend(Pokemon *);
 u16 pokemon_GetHp(Pokemon *);
 u16 pokemon_GetMaxHp(Pokemon *);
 u16 pokemon_GetNimbleness(Pokemon *);
-u32 pokemon_GetPhyAtk(Pokemon *);
-u32 pokemon_GetPhyDef(Pokemon *);
+u16 pokemon_GetPhyAtk(Pokemon *);
+u16 pokemon_GetPhyDef(Pokemon *);
 u16 pokemon_GetPokemonDataId(Pokemon *);
-u32 pokemon_GetSpeAtk(Pokemon *);
-u32 pokemon_GetSpeDef(Pokemon *);
+u16 pokemon_GetSpeAtk(Pokemon *);
+u16 pokemon_GetSpeDef(Pokemon *);
 Pokemon * fightPokemonGetPokemonPtr(FightPokemon *);
 FightPokemon * fightOutPokemon_GetFightPokemonPtr(FightOutPokemon *);
 u16 pokemonGetTokuseiDataId(Pokemon *);
@@ -1030,25 +1030,25 @@ u8 fightTrainerAiIsFightPokemonJoutaiNormal(FIGHT_TRAINER *arg0, FightPokemon *a
     return 1U;
 }
 
-u32 fightTrainerAiGetFightOutPokemonPhyAtk(FIGHT_TRAINER *arg0, FightOutPokemon *arg1) {
+u16 fightTrainerAiGetFightOutPokemonPhyAtk(FIGHT_TRAINER *arg0, FightOutPokemon *arg1) {
     fightFloor_GetFightType(NULL);
     fightTrainerDB_GetAiDataId(fightTrainer_GetFightTrainerDataId(arg0));
     return pokemon_GetPhyAtk(fightOutPokemonGetPokemonPtr(arg1));
 }
 
-u32 fightTrainerAiGetFightOutPokemonPhyDef(FIGHT_TRAINER *arg0, FightOutPokemon *arg1) {
+u16 fightTrainerAiGetFightOutPokemonPhyDef(FIGHT_TRAINER *arg0, FightOutPokemon *arg1) {
     fightFloor_GetFightType(NULL);
     fightTrainerDB_GetAiDataId(fightTrainer_GetFightTrainerDataId(arg0));
     return pokemon_GetPhyDef(fightOutPokemonGetPokemonPtr(arg1));
 }
 
-u32 fightTrainerAiGetFightOutPokemonSpeAtk(FIGHT_TRAINER *arg0, FightOutPokemon *arg1) {
+u16 fightTrainerAiGetFightOutPokemonSpeAtk(FIGHT_TRAINER *arg0, FightOutPokemon *arg1) {
     fightFloor_GetFightType(NULL);
     fightTrainerDB_GetAiDataId(fightTrainer_GetFightTrainerDataId(arg0));
     return pokemon_GetSpeAtk(fightOutPokemonGetPokemonPtr(arg1));
 }
 
-u32 fightTrainerAiGetFightOutPokemonSpeDef(FIGHT_TRAINER *arg0, FightOutPokemon *arg1) {
+u16 fightTrainerAiGetFightOutPokemonSpeDef(FIGHT_TRAINER *arg0, FightOutPokemon *arg1) {
     fightFloor_GetFightType(NULL);
     fightTrainerDB_GetAiDataId(fightTrainer_GetFightTrainerDataId(arg0));
     return pokemon_GetSpeDef(fightOutPokemonGetPokemonPtr(arg1));
