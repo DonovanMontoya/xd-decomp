@@ -1093,14 +1093,15 @@ u8 fightTrainerCheckTrainerDataIdValid(u16 id, s32 allowNoAi) {
     return 1;
 }
 
-u8 fightTrainerCreateFightTrainerPokemonDataIdToPokemon(u16 id, Pokemon* pokemon, u32 unused, u16 darkId, u16 encountId) {
+#pragma push
+#pragma opt_propagation off
+u8 fightTrainerCreateFightTrainerPokemonDataIdToPokemon(u16 id, Pokemon* pokemon, u32 unused, u16 inputDarkId, u16 inputEncountId) {
     u16 rndKinds[6] = {0x93, 0x94, 0x95, 0x96, 0x97, 0x98};
     u8 sex;
     u8 statusRnd[6];
     u8 statusEffort[6];
     u16 waza[4];
     DeckPokemon* deck;
-    u8 darkFlag;
     Hero* save;
     u32 seed;
     u16 pokemonId;
@@ -1119,8 +1120,10 @@ u8 fightTrainerCreateFightTrainerPokemonDataIdToPokemon(u16 id, Pokemon* pokemon
     u8 j;
     u8 done;
 
+    u16 darkId = inputDarkId;
+    u16 encountId = inputEncountId;
     deck = DeckPokemon::getDeckPokemonObj(id);
-    darkFlag = 0;
+    u8 darkFlag = 0;
     save = (Hero*)savedataGetStatus(0, 2);
     if (encountId == 0) {
         encountId = fightGetFightEncountDataId();
@@ -1270,6 +1273,7 @@ u8 fightTrainerCreateFightTrainerPokemonDataIdToPokemon(u16 id, Pokemon* pokemon
     pokemonResetBasisStatus(pokemon);
     return 1;
 }
+#pragma pop
 
 }
 
