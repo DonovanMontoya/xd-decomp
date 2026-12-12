@@ -25,7 +25,7 @@ struct PokemonEffortEntry {
 };
 
 extern "C" {
-void pokemonGetEffortFromPokemon(Pokemon* poke, u16 itemEffect, u8 doubleFlag, u32 species);
+void pokemonGetEffortFromPokemon(Pokemon* poke, u32 itemEffect, u8 doubleFlag, u32 species);
 }
 
 
@@ -1711,7 +1711,7 @@ u32 pokemonGetLevelToExp(Pokemon* poke, u8 level)
 }
 
 extern "C" {
-void pokemonGetEffortFromPokemon(Pokemon* poke, u16 itemEffect, u8 doubleFlag, u32 species)
+void pokemonGetEffortFromPokemon(Pokemon* poke, u32 itemEffect, u8 doubleFlag, u32 species)
 {
     PokemonEffortEntry table[6] = {{0x8D, 0x0A, 0}, {0x8E, 0x0B, 0}, {0x8F, 0x0C, 0}, {0x90, 0x0D, 0}, {0x91, 0x0E, 0}, {0x92, 0x0F, 0}};
     u16 gain;
@@ -1736,7 +1736,7 @@ void pokemonGetEffortFromPokemon(Pokemon* poke, u16 itemEffect, u8 doubleFlag, u
             if (total >= 0x1FE) break;
             entry2 = &table[j];
             gain = m * (u16)pokemonGetStatus(0, species, entry2->giveProperty, 0);
-            if (itemEffect == 0x18) gain = gain << 1;
+            if ((u16)itemEffect == 0x18) gain = gain << 1;
             if (total + gain > 0x1FE) gain -= total + gain - 0x1FE;
             if (gain + entry2->value > 0xFF) gain -= gain + entry2->value - 0xFF;
             total += gain;

@@ -198,7 +198,7 @@ void fightOutPokemon_SetStockItemDataId(FightOutPokemon*, u16);
 void fightOutPokemon_SetTameWazaFlag(FightOutPokemon*, u8);
 void fightOutPokemon_SetVanishoffFlag(FightOutPokemon*, u8);
 u8 fightPokemonCheckFightOut(FightPokemon *);
-s32 fightPokemonGetEffortFromPokemon(FightPokemon *, s32, u16);
+void fightPokemonGetEffortFromPokemon(FightPokemon *, u8, u32);
 s32 fightPokemonGetFriendFormPokemonFriendFilterId(FightPokemon *, s32);
 u32 fightPokemonGetLevelToExp(FightPokemon *, u8);
 char * fightPokemonGetNicknamePtr(FightPokemon *);
@@ -311,10 +311,10 @@ u16 figthOutPokemonGetPokemonDataId(FightOutPokemon *);
 u32 figthOutPokemonGetSoubiItemBuff(FightOutPokemon*);
 s32 figthPokemonGetExp(FightPokemon *);
 u8 figthPokemonGetLevel(FightPokemon *);
-s32 figthPokemonSetExp(FightPokemon *, u32);
+void figthPokemonSetExp(FightPokemon *, u32);
 void fn_8014718C(FightOutPokemon*, u8);
 u8 fn_80148688(FightOutPokemon*);
-u32 heroGetStatus(Hero*, u32, u32);
+u32 heroGetStatus(Hero*, u16, u16);
 u8 itemDataCheckValid(u16);
 u8 menuCBRule_EnableSbToIceed();
 u8 menuCBRule_EnableSbToSleep();
@@ -323,11 +323,11 @@ u8 menuCBRule_EnableSkill_Michidure();
 u8 menuCBRule_EnableSkill_SonicBoom();
 u8 menuCBRule_ProhibitionSuicide();
 s32 menuIsCheck(s32);
-u8 pokemonCheckInfectPokerus(Pokemon *, s32);
+u8 pokemonCheckInfectPokerus(Pokemon *, u8);
 u16 pokemonDB_GetGiveExp(u16);
 u8 pokemonDB_GetTokuseiDataId(u16, u8);
 u8 pokemonDB_GetZokuseiDataId(u32,u16);
-s32 pokemonGetDarkPokemonLevel(s32);
+u8 pokemonGetDarkPokemonLevel(Pokemon *);
 u32 pokemonGetStatus(Pokemon *,u32,u16,u16);
 void pokemonInit(Pokemon *);
 u8 pokemonIsDarkPokemon(Pokemon *);
@@ -1982,13 +1982,18 @@ s32 _fightSeqZenmetuCheckSubFightTrainer__FPvUsPv(void *arg0, u16 arg1, void *ar
     return 1;
 }
 
+#pragma push
+#pragma opt_loop_invariants off
 void WS_GET_EXP(void) {
-    FightSide *side;
-    FightOutPokemon *foe;
-    u8 trainerNum;
-    u8 fightType;
-    u8 msgOpen;
-    u8 camera;
+    struct {
+        FightSide *side;
+        FightOutPokemon *foe;
+        s32 trainerCount;
+        u8 fightType;
+        u8 messageOpen;
+        u8 cameraSet;
+    } state;
+
     u32 sum;
     s32 i;
     FIGHT_TRAINER *trainer;
@@ -1996,9 +2001,10 @@ void WS_GET_EXP(void) {
     s32 slot;
     FightPokemon *fp;
     u32 gain;
-    FightOutPokemon *fop;
-    s32 nShare;
-    s32 nPart;
+    FightOutPokemon *levelUpActive;
+    FightOutPokemon *expActive;
+    s32 shareCount;
+    s32 participantCount;
     Pokemon *pokemon;
     u32 cur;
     u32 next;
@@ -2006,57 +2012,69 @@ void WS_GET_EXP(void) {
     u32 bgm;
     u16 giveExp;
     u32 msgId;
-    u8 curLevel;
     u16 shareExp;
     u8 level;
     u16 partExp;
     u16 exp;
     s32 pool;
-    u16 species;
+    // The defeated species stays in a halfword stack slot across the award loop.
+    volatile u16 species;
 
-    fightType = fightFloor_GetFightType(NULL);
-    camera = 0;
-    foe = fightTargetGetPtrAsNowFightType(fightSeq_GetWazaSeq()[1], NULL);
-    species = figthOutPokemonGetPokemonDataId(foe);
-    giveExp = pokemonDB_GetGiveExp(species);
-    level = figthOutPokemonGetLevel(foe);
-    if (fightOutPokemonIsGcHeroFightOutPokemon(foe) != 1 && fightFloor_GetFightKindGetExpFlag(0) != 0) {
-        side = (FightSide *)fightTargetGetPtrAsNowFightType(3U, foe);
-        if (fightSideCheckValid(side) != 0 && fn_80148688(foe) != 1) {
-            nPart = 0;
-            nShare = 0;
-            trainerNum = fightFloor_GetFightTypeTrainerNum(0);
-            for (i = 0; i < trainerNum; i++) {
-                trainer = fightSideGetValidFightTrainerPtr(side, i);
-                if (trainer != NULL && fightTrainerCheckCanGetExp(trainer) != 0) {
-                    hero = fightTrainer_GetHeroPtr(trainer);
-                    for (slot = 0; slot < 6; slot++) {
-                        fp = fightTrainerCheckTemotiPokemonFightEntry(trainer, heroGetStatus(hero, 3U, (u16)slot));
-                        if (fp != NULL && fightPokemonCheckFightOut(fp) != 0) {
-                            if (fightOutPokemonCheckMeetEnemyFightPokemon(foe, fp) == 1) {
-                                nPart++;
+    state.side = NULL;
+    state.foe = NULL;
+    state.trainerCount = 0;
+    state.fightType = 0;
+    state.messageOpen = 0;
+
+    state.fightType = fightFloor_GetFightType(NULL);
+    state.cameraSet = 0;
+    state.foe = fightTargetGetPtrAsNowFightType(fightSeq_GetWazaSeq()[1], NULL);
+    u16 foeSpecies = figthOutPokemonGetPokemonDataId(state.foe);
+    species = foeSpecies;
+    giveExp = pokemonDB_GetGiveExp(foeSpecies);
+    level = figthOutPokemonGetLevel(state.foe);
+    if (fightOutPokemonIsGcHeroFightOutPokemon(state.foe) != 1 && fightFloor_GetFightKindGetExpFlag(0) != 0) {
+        state.side = (FightSide *)fightTargetGetPtrAsNowFightType(3U, state.foe);
+        if (fightSideCheckValid(state.side) != 0 && fn_80148688(state.foe) != 1) {
+            participantCount = 0;
+            shareCount = 0;
+            state.trainerCount = fightFloor_GetFightTypeTrainerNum(0);
+            FIGHT_TRAINER *eligibleTrainer;
+            Hero *owner;
+            s32 trainerIndex;
+            s32 partySlot;
+            FightPokemon *candidate;
+            for (trainerIndex = 0; trainerIndex < state.trainerCount; trainerIndex++) {
+                eligibleTrainer = fightSideGetValidFightTrainerPtr(state.side, trainerIndex);
+                if (eligibleTrainer != NULL && fightTrainerCheckCanGetExp(eligibleTrainer) != 0) {
+                    owner = fightTrainer_GetHeroPtr(eligibleTrainer);
+                    for (partySlot = 0; partySlot < 6; partySlot++) {
+                        candidate = fightTrainerCheckTemotiPokemonFightEntry(eligibleTrainer, heroGetStatus(owner, 3U, partySlot));
+                        if (candidate != NULL && fightPokemonCheckFightOut(candidate) != 0) {
+                            if (fightOutPokemonCheckMeetEnemyFightPokemon(state.foe, candidate) == 1) {
+                                participantCount++;
                             }
-                            if (fightPokemonGetSoubiItemSoubiDataId(fp) == 0x19) {
-                                nShare++;
+                            if (fightPokemonGetSoubiItemSoubiDataId(candidate) == 0x19) {
+                                shareCount++;
                             }
                         }
                     }
                 }
             }
-            if (nPart != 0 || nShare != 0) {
+            if (participantCount != 0 || shareCount != 0) {
                 exp = (giveExp * level) / 7;
-                if (nShare != 0) {
+                if (shareCount != 0) {
                     pool = exp / 2;
-                    partExp = pool / nPart;
+                    partExp = pool / participantCount;
                     if (partExp == 0) {
                         partExp = 1;
                     }
-                    shareExp = pool / nShare;
+                    shareExp = pool / shareCount;
                     if (shareExp == 0) {
                         shareExp = 1;
                     }
                 } else {
-                    partExp = exp / nPart;
+                    partExp = exp / participantCount;
                     if (partExp == 0) {
                         partExp = 1;
                     }
@@ -2070,20 +2088,22 @@ void WS_GET_EXP(void) {
                         soundContinueBGMEX(bgm, 0x1F4, 1);
                     }
                 }
-                fn_8014718C(foe, 1U);
-                for (i = 0; i < trainerNum; i++) {
-                    trainer = fightSide_GetFightTrainerPtr(side, i);
+                fn_8014718C(state.foe, 1U);
+                u32 participation = partExp;
+                u32 shared = shareExp;
+                for (i = 0; i < state.trainerCount; i++) {
+                    trainer = fightSide_GetFightTrainerPtr(state.side, i);
                     if (fightTrainerCheckCanGetExp(trainer) != 0) {
                         hero = fightTrainer_GetHeroPtr(trainer);
                         for (slot = 0; slot < 6; slot++) {
                             gain = 0;
-                            fp = fightTrainerCheckTemotiPokemonFightEntry(trainer, heroGetStatus(hero, 3U, (u16)slot));
+                            fp = fightTrainerCheckTemotiPokemonFightEntry(trainer, heroGetStatus(hero, 3U, slot));
                             if (fp != NULL && fightPokemonCheckFightOut(fp) != 0 && figthPokemonGetLevel(fp) < 100) {
-                                if (fightOutPokemonCheckMeetEnemyFightPokemon(foe, fp) == 1) {
-                                    gain = partExp;
+                                if (fightOutPokemonCheckMeetEnemyFightPokemon(state.foe, fp) == 1) {
+                                    gain = participation;
                                 }
                                 if (fightPokemonGetSoubiItemSoubiDataId(fp) == 0x19) {
-                                    gain += shareExp;
+                                    gain += shared;
                                 }
                                 if (gain != 0) {
                                     if (fightPokemonGetSoubiItemSoubiDataId(fp) == 0x28) {
@@ -2100,33 +2120,33 @@ void WS_GET_EXP(void) {
                                     }
                                     pokemon = fightPokemonGetPokemonPtr(fp);
                                     if (pokemonIsDarkPokemon(pokemon) == 1) {
-                                        pokemonGetDarkPokemonLevel((s32)pokemon);
-                                        pokemon_SetPoolExp(pokemon, pokemon_GetPoolExp(pokemon) + gain * 80 / 100);
-                                        fop = fightTrainerCheckFightPokemonFightOut(trainer, fp);
-                                        if (fop != NULL) {
-                                            fightSeqCheckSetHensinBuffToMotoPokemon(fop, 0xC6U);
+                                        pokemonGetDarkPokemonLevel(pokemon);
+                                        u32 poolExp = pokemon_GetPoolExp(pokemon);
+                                        poolExp += gain * 80 / 100;
+                                        pokemon_SetPoolExp(pokemon, poolExp);
+                                        if (FightOutPokemon *active = fightTrainerCheckFightPokemonFightOut(trainer, fp)) {
+                                            fightSeqCheckSetHensinBuffToMotoPokemon(active, 0xC6U);
                                         }
                                     } else {
-                                        if (camera == 0) {
+                                        if (state.cameraSet == 0) {
                                             fightMainAllCamera(1U, 0U);
-                                            camera = 1;
+                                            state.cameraSet = 1;
                                         }
-                                        fop = fightTrainerCheckFightPokemonFightOut(trainer, fp);
-                                        if (fop != NULL) {
-                                            fightMenuFightOutPokemonOpenStatusMenu(fop, fightType, 1U);
-                                            fightMenuFightOutPokemonCloseStatusMenuAnotherMine(0, fop, fightType, 0U, 1U);
+                                        if (FightOutPokemon *active = fightTrainerCheckFightPokemonFightOut(trainer, fp)) {
+                                            fightMenuFightOutPokemonOpenStatusMenu(active, state.fightType, 1U);
+                                            fightMenuFightOutPokemonCloseStatusMenuAnotherMine(0, active, state.fightType, 0U, 1U);
                                         }
                                         fightMsgctrlSetValue(0xDU, fightPokemonGetNicknamePtr(fp));
                                         fightMsgctrlSetValue(0xEU, GSmsgGetGSchar(msgId));
                                         fightMsgctrlSetValue(0x2FU, (void *)gain);
-                                        msgOpen = fightMenuOpenMsg(0x4E23U);
+                                        state.messageOpen = fightMenuOpenMsg(0x4E23U);
                                         fightMenuCloseMsg();
                                         fightPokemonGetEffortFromPokemon(fp, pokemonCheckInfectPokerus(fightPokemonGetPokemonPtr(fp), 0), species);
                                         for (;;) {
                                             if (gain == 0 || fightPokemonCheckFightOut(fp) == 0) {
                                                 break;
                                             }
-                                            curLevel = figthPokemonGetLevel(fp);
+                                            u8 curLevel = figthPokemonGetLevel(fp);
                                             if (curLevel >= 100) {
                                                 break;
                                             }
@@ -2144,42 +2164,40 @@ void WS_GET_EXP(void) {
                                                     fightPokemonGetFriendFormPokemonFriendFilterId(fp, 0);
                                                 }
                                                 fightPokemon_SetLevelUpFlag(fp, 1U);
-                                                fop = fightTrainerCheckFightPokemonFightOut(trainer, fp);
-                                                if (fop != NULL) {
-                                                    if (fightOutPokemonIsUseHensinBuff(fop) == 1) {
-                                                        fightOutPokemonSetHensinStatusAfterLevelUp(fop);
+                                                if (FightOutPokemon *active = fightTrainerCheckFightPokemonFightOut(trainer, fp)) {
+                                                    if (fightOutPokemonIsUseHensinBuff(active) == 1) {
+                                                        fightOutPokemonSetHensinStatusAfterLevelUp(active);
                                                     }
-                                                    fightSeqCheckSetHensinBuffToMotoFightPokemon(fop, 0xD0U);
+                                                    fightSeqCheckSetHensinBuffToMotoFightPokemon(active, 0xD0U);
                                                 }
-                                                fop = fightTrainerCheckFightPokemonFightOut(trainer, fp);
-                                                if (fop != NULL) {
-                                                    menuId = fightMenuGetFightOutPokemonPtrToStatusMenuId(fop, fightType, 0);
+                                                levelUpActive = fightTrainerCheckFightPokemonFightOut(trainer, fp);
+                                                if (levelUpActive != NULL) {
+                                                    menuId = fightMenuGetFightOutPokemonPtrToStatusMenuId(levelUpActive, state.fightType, 0);
                                                     menuFightStatusStartAnimEXP(menuId, next - fightPokemonGetLevelToExp(fp, curLevel));
                                                     menuFightStatusWaitAnimeEXP(menuId, 1);
-                                                    fightMenuFightOutPokemonRenewStatusMenu(fop, fightType, 1U);
+                                                    fightMenuFightOutPokemonRenewStatusMenu(levelUpActive, state.fightType, 1U);
                                                 }
                                                 fightSeq_CallWazaSeq(WAZA_LevelUp);
-                                                msgOpen = 0;
+                                                state.messageOpen = 0;
                                             } else {
                                                 gain = 0;
                                                 figthPokemonSetExp(fp, sum);
-                                                fop = fightTrainerCheckFightPokemonFightOut(trainer, fp);
-                                                if (fop != NULL) {
-                                                    menuId = fightMenuGetFightOutPokemonPtrToStatusMenuId(fop, fightType, 0);
+                                                expActive = fightTrainerCheckFightPokemonFightOut(trainer, fp);
+                                                if (expActive != NULL) {
+                                                    menuId = fightMenuGetFightOutPokemonPtrToStatusMenuId(expActive, state.fightType, 0);
                                                     menuFightStatusStartAnimEXP(menuId, sum - fightPokemonGetLevelToExp(fp, curLevel));
                                                     fightMainWaitFrame(0x40U);
                                                     menuFightStatusWaitAnimeEXP(menuId, 1);
-                                                    fightMenuFightOutPokemonRenewStatusMenu(fop, fightType, 1U);
+                                                    fightMenuFightOutPokemonRenewStatusMenu(expActive, state.fightType, 1U);
                                                 }
                                             }
                                             get_exp_fight_pokemon_ptr = NULL;
                                         }
-                                        if (msgOpen == 1) {
+                                        if (state.messageOpen == 1) {
                                             fightMenuCloseMsg();
                                         }
-                                        fop = fightTrainerCheckFightPokemonFightOut(trainer, fp);
-                                        if (fop != NULL) {
-                                            fightMenuFightOutPokemonCloseStatusMenu(fop, fightType, 0U);
+                                        if (FightOutPokemon *active = fightTrainerCheckFightPokemonFightOut(trainer, fp)) {
+                                            fightMenuFightOutPokemonCloseStatusMenu(active, state.fightType, 0U);
                                         }
                                     }
                                 }
@@ -2192,6 +2210,8 @@ void WS_GET_EXP(void) {
     }
     fightSeq_NextWazaSeq(2U);
 }
+#pragma pop
+
 
 void WS_CHECK_TYPE(void) {
     u8 *temp_r3;

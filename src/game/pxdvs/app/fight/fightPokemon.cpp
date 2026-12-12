@@ -144,7 +144,7 @@ struct FightBallEffectReferences {
 
 extern "C" {
 void pokemonGetFriendFormPokemonFriendFilterId(Pokemon*, u32, u16);
-void pokemonGetEffortFromPokemon(Pokemon*, u32, Pokemon*, u8);
+void pokemonGetEffortFromPokemon(Pokemon*, u32, u8, u32);
 u8 fightActionCreate(FightActionBuff*, u32, FightOutPokemon*, u32, u32, FightActionData*);
 void fightActionBiosSetBuffDataId(FightActionBuff*, u32);
 void fightItemCreate(FightItem*, u32, u32, s32);
@@ -261,7 +261,7 @@ extern "C" { void fightOutPokemonCreateFightPokemonEnemyAryEnemySideAll(FightOut
 extern "C" { void fightOutPokemonInitFightPokemonEnemyAry(FightOutPokemon* poke, FightOutPokemon* attacker); }
 extern "C" { FightOutPokemonEnemy* fightOutPokemonCreateFightPokemonEnemyAry(FightOutPokemon* poke, FightOutPokemon* attacker); }
 extern "C" { void fightPokemonGetFriendFormPokemonFriendFilterId(FightPokemon* poke, u16 filter); }
-extern "C" { void fightPokemonGetEffortFromPokemon(FightPokemon* poke, Pokemon* defeated, u8 multiplier); }
+extern "C" { void fightPokemonGetEffortFromPokemon(FightPokemon* poke, u8 doubleFlag, u32 species); }
 extern "C" { u32 fightPokemonGetLevelToExp(FightPokemon* poke, u8 level); }
 extern "C" { void figthPokemonSetExp(FightPokemon* poke, u32 experience); }
 extern "C" { u32 figthPokemonGetExp(FightPokemon* poke); }
@@ -1674,11 +1674,11 @@ u32 fightPokemonGetLevelToExp(FightPokemon* poke, u8 level) {
 }
 }
 extern "C" {
-void fightPokemonGetEffortFromPokemon(FightPokemon* poke, Pokemon* defeated, u8 multiplier) {
+void fightPokemonGetEffortFromPokemon(FightPokemon* poke, u8 doubleFlag, u32 species) {
     Pokemon* pokemon = fightPokemonGetPokemonPtr(poke);
     if (pokemon != nullptr) {
         u32 itemEffect = fightPokemonGetSoubiItemSoubiDataId(poke);
-        pokemonGetEffortFromPokemon(pokemon, itemEffect, defeated, multiplier);
+        pokemonGetEffortFromPokemon(pokemon, itemEffect, doubleFlag, species);
     }
 }
 }
