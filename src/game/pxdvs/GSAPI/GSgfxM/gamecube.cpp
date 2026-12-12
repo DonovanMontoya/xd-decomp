@@ -254,8 +254,10 @@ inline void GSgfx_GCWriteTevColorIn(s32 stage, s32 a, s32 b, s32 c, s32 d) {
     GC_TEV_ENV->color[stage].fields.c = c;
     GC_TEV_ENV->color[stage].fields.d = d;
     gsgfxState->dirtyGroups[6] |= 1 << stage;
-    GC_FIELD(s32, (u32)stage * 16 + 0x590) = a; GC_FIELD(s32, (u32)stage * 16 + 0x594) = b;
-    GC_FIELD(s32, (u32)stage * 16 + 0x598) = c; GC_FIELD(s32, (u32)stage * 16 + 0x59c) = d;
+    gsgfxState->colorInputs[stage].a = a;
+    gsgfxState->colorInputs[stage].b = b;
+    gsgfxState->colorInputs[stage].c = c;
+    gsgfxState->colorInputs[stage].d = d;
 }
 inline void GSgfx_GCWriteTevAlphaIn(s32 stage, s32 a, s32 b, s32 c, s32 d) {
     GC_TEV_ENV->alpha[stage].fields.a = a;
@@ -263,8 +265,10 @@ inline void GSgfx_GCWriteTevAlphaIn(s32 stage, s32 a, s32 b, s32 c, s32 d) {
     GC_TEV_ENV->alpha[stage].fields.c = c;
     GC_TEV_ENV->alpha[stage].fields.d = d;
     gsgfxState->dirtyGroups[7] |= 1 << stage;
-    GC_FIELD(s32, (u32)stage * 16 + 0x690) = a; GC_FIELD(s32, (u32)stage * 16 + 0x694) = b;
-    GC_FIELD(s32, (u32)stage * 16 + 0x698) = c; GC_FIELD(s32, (u32)stage * 16 + 0x69c) = d;
+    gsgfxState->alphaInputs[stage].a = a;
+    gsgfxState->alphaInputs[stage].b = b;
+    gsgfxState->alphaInputs[stage].c = c;
+    gsgfxState->alphaInputs[stage].d = d;
 }
 inline void GSgfx_GCWriteTevColorOp(s32 stage, s32 operation, s32 bias, s32 scale, u8 clamp, s32 output) {
     GC_TEV_ENV->color[stage].fields.bias = bias;
@@ -273,9 +277,11 @@ inline void GSgfx_GCWriteTevColorOp(s32 stage, s32 operation, s32 bias, s32 scal
     GC_TEV_ENV->color[stage].fields.shift = scale;
     GC_TEV_ENV->color[stage].fields.dest = output;
     gsgfxState->dirtyGroups[6] |= 1 << stage;
-    GC_FIELD(s32, (u32)stage * 20 + 0x790) = operation; GC_FIELD(s32, (u32)stage * 20 + 0x794) = bias;
-    GC_FIELD(s32, (u32)stage * 20 + 0x798) = scale; GC_FIELD(u8, (u32)stage * 20 + 0x79c) = clamp;
-    GC_FIELD(s32, (u32)stage * 20 + 0x7a0) = output;
+    gsgfxState->colorOperations[stage].operation = operation;
+    gsgfxState->colorOperations[stage].bias = bias;
+    gsgfxState->colorOperations[stage].scale = scale;
+    gsgfxState->colorOperations[stage].clamp = clamp;
+    gsgfxState->colorOperations[stage].output = output;
 }
 inline void GSgfx_GCWriteTevAlphaOp(s32 stage, s32 operation, s32 bias, s32 scale, u8 clamp, s32 output) {
     GC_TEV_ENV->alpha[stage].fields.bias = bias;
@@ -284,9 +290,11 @@ inline void GSgfx_GCWriteTevAlphaOp(s32 stage, s32 operation, s32 bias, s32 scal
     GC_TEV_ENV->alpha[stage].fields.shift = scale;
     GC_TEV_ENV->alpha[stage].fields.dest = output;
     gsgfxState->dirtyGroups[7] |= 1 << stage;
-    GC_FIELD(s32, (u32)stage * 20 + 0x8d0) = operation; GC_FIELD(s32, (u32)stage * 20 + 0x8d4) = bias;
-    GC_FIELD(s32, (u32)stage * 20 + 0x8d8) = scale; GC_FIELD(u8, (u32)stage * 20 + 0x8dc) = clamp;
-    GC_FIELD(s32, (u32)stage * 20 + 0x8e0) = output;
+    gsgfxState->alphaOperations[stage].operation = operation;
+    gsgfxState->alphaOperations[stage].bias = bias;
+    gsgfxState->alphaOperations[stage].scale = scale;
+    gsgfxState->alphaOperations[stage].clamp = clamp;
+    gsgfxState->alphaOperations[stage].output = output;
 }
 union GCTevColorRegister {
     u32 value;
@@ -699,19 +707,27 @@ void GSgfx_GCReset(void) {
     GC_BYTE(0x58c) = 1; GC_REG(0x30, GCGenModeRegister).tevStages = 0;
     gsgfxState->dirty |= 1; GC_BYTE(0x58c) = 1;
     for (i = 0; i < 16; ++i) {
-        GC_FIELD(s32, i * 16 + 0x590) = 15; GC_FIELD(s32, i * 16 + 0x594) = 10;
-        GC_FIELD(s32, i * 16 + 0x598) = 8; GC_FIELD(s32, i * 16 + 0x59c) = 15;
+        gsgfxState->colorInputs[i].a = 15;
+        gsgfxState->colorInputs[i].b = 10;
+        gsgfxState->colorInputs[i].c = 8;
+        gsgfxState->colorInputs[i].d = 15;
         GSgfx_GCWriteTevColorIn(i, 15, 10, 8, 15);
-        GC_FIELD(s32, i * 16 + 0x690) = 7; GC_FIELD(s32, i * 16 + 0x694) = 5;
-        GC_FIELD(s32, i * 16 + 0x698) = 4; GC_FIELD(s32, i * 16 + 0x69c) = 7;
+        gsgfxState->alphaInputs[i].a = 7;
+        gsgfxState->alphaInputs[i].b = 5;
+        gsgfxState->alphaInputs[i].c = 4;
+        gsgfxState->alphaInputs[i].d = 7;
         GSgfx_GCWriteTevAlphaIn(i, 7, 5, 4, 7);
-        GC_FIELD(s32, i * 20 + 0x790) = 0; GC_FIELD(s32, i * 20 + 0x794) = 0;
-        GC_FIELD(s32, i * 20 + 0x798) = 0; GC_FIELD(u8, i * 20 + 0x79c) = 1;
-        GC_FIELD(s32, i * 20 + 0x7a0) = 0;
+        gsgfxState->colorOperations[i].operation = 0;
+        gsgfxState->colorOperations[i].bias = 0;
+        gsgfxState->colorOperations[i].scale = 0;
+        gsgfxState->colorOperations[i].clamp = 1;
+        gsgfxState->colorOperations[i].output = 0;
         GSgfx_GCWriteTevColorOp(i, 0, 0, 0, 1, 0);
-        GC_FIELD(s32, i * 20 + 0x8d0) = 0; GC_FIELD(s32, i * 20 + 0x8d4) = 0;
-        GC_FIELD(s32, i * 20 + 0x8d8) = 0; GC_FIELD(u8, i * 20 + 0x8dc) = 1;
-        GC_FIELD(s32, i * 20 + 0x8e0) = 0;
+        gsgfxState->alphaOperations[i].operation = 0;
+        gsgfxState->alphaOperations[i].bias = 0;
+        gsgfxState->alphaOperations[i].scale = 0;
+        gsgfxState->alphaOperations[i].clamp = 1;
+        gsgfxState->alphaOperations[i].output = 0;
         GSgfx_GCWriteTevAlphaOp(i, 0, 0, 0, 1, 0);
     }
     for (i = 0; i < 4; ++i) {
