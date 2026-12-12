@@ -3495,11 +3495,11 @@ static inline u32 isPokemonComboPartner(Pokemon *pokemon,u8 slot,u8 side) {
 #pragma push
 #pragma opt_propagation off
 #pragma opt_dead_assignments off
-static inline void selectComboPair(Pokemon **out, Pokemon **candidates, u8 &selected, const u8 *first,
-                                   const u8 *second, u8 x, u8 y) {
+static inline u8 selectComboPair(Pokemon **out, Pokemon **candidates, u8 selected, const u8 *first,
+                                 const u8 *second, u8 x, u8 y) {
     out[selected] = candidates[first[x]];
     out[(u8)(selected + 1)] = candidates[second[y]];
-    selected = selected + 2;
+    return selected + 2;
 }
 
 u8 fightTrainerAi_SelComboPartner(Pokemon **candidates, Pokemon **out, u8 count, FIGHT_TRAINER *trainer) {
@@ -3514,7 +3514,8 @@ u8 fightTrainerAi_SelComboPartner(Pokemon **candidates, Pokemon **out, u8 count,
     u8 single[12], first[6], second[6];
     void *deck = getDeckTrainerObj__11DeckTrainerFUl(fightTrainer_GetFightTrainerDataId(trainer));
     u32 outCount = fightFloor_GetFightTypeFightoutPokemonNum(0);
-    for (u8 i = 0; i < 20; i++) {
+    u8 i;
+    for (i = 0; i < 20; i++) {
         u8 y, x;
         s32 a = HSD_Rand();
         s32 b = HSD_Rand();
@@ -3526,8 +3527,8 @@ u8 fightTrainerAi_SelComboPartner(Pokemon **candidates, Pokemon **out, u8 count,
     }
 
     u8 selected = 0;
-    for (u8 slot = 0; slot < 4; slot++) {
-        id = getComboID__11DeckTrainerCFUc(deck, order[slot]);
+    for (i = 0; i < 4; i++) {
+        id = getComboID__11DeckTrainerCFUc(deck, order[i]);
         if (id) {
             combo = &comboid[id];
             inverted = combo->inverted;
@@ -3536,11 +3537,11 @@ u8 fightTrainerAi_SelComboPartner(Pokemon **candidates, Pokemon **out, u8 count,
                 if ((u8)outCount == 1) continue;
                 firstCount = 0;
                 for (u8 j = 0; j < count; j++) {
-                    if ((u8)isPokemonComboPartner(candidates[j], order[slot], 1) != 0) first[firstCount++] = j;
+                    if ((u8)isPokemonComboPartner(candidates[j], order[i], 1) != 0) first[firstCount++] = j;
                 }
                 secondCount = 0;
                 for (u8 j = 0; j < count; j++) {
-                    u32 partner = (u8)isPokemonComboPartner(candidates[j], order[slot], 0);
+                    u32 partner = (u8)isPokemonComboPartner(candidates[j], order[i], 0);
                     if (inverted == 0) {
                         if (partner) {
                             second[secondCount] = j;
@@ -3565,22 +3566,20 @@ u8 fightTrainerAi_SelComboPartner(Pokemon **candidates, Pokemon **out, u8 count,
                     if (inverted == 1) {
                         u8 valid = 1;
                         if (valid == 1) {
-                            selectComboPair(out, candidates, selected, first, second, x, y);
-                            return selected;
+                            return selectComboPair(out, candidates, selected, first, second, x, y);
                         }
                     } else {
-                        selectComboPair(out, candidates, selected, first, second, x, y);
-                        return selected;
+                        return selectComboPair(out, candidates, selected, first, second, x, y);
                     }
                 }
             }
             if (combo->count == 1) {
                 singleCount = 0;
                 for (firstIndex = 0; firstIndex < count; firstIndex++) {
-                    if ((u8)isPokemonComboPartner(candidates[firstIndex], order[slot], 1) != 0) single[singleCount++] = firstIndex;
+                    if ((u8)isPokemonComboPartner(candidates[firstIndex], order[i], 1) != 0) single[singleCount++] = firstIndex;
                 }
                 for (secondIndex = 0; secondIndex < count; secondIndex++) {
-                    if ((u8)isPokemonComboPartner(candidates[secondIndex], order[slot], 0) != 0) single[singleCount++] = secondIndex;
+                    if ((u8)isPokemonComboPartner(candidates[secondIndex], order[i], 0) != 0) single[singleCount++] = secondIndex;
                 }
                 if (singleCount) {
                     out[selected++] = candidates[single[(u8)(HSD_Rand() % singleCount)]];
