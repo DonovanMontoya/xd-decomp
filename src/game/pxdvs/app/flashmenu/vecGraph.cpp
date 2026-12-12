@@ -20,7 +20,7 @@ struct VEC_GRAPH_DATA {
     u32 color;
     FLASHCXFORM* colorTransform;
     u32 lineColor,styleCount;
-    void* fillStyles;
+    VecFillStyle* fillStyles;
     void* lineStyles;
     VecGradient* gradient;
     s32 originX,originY;
@@ -690,129 +690,117 @@ static void vecExec(u32 id,_FILLSTYLEARRAY* fills,_LINESTYLEARRAY* lines,_SHAPER
 
 #pragma pop
 
-static void calcVecRect(VEC_RECT* rect,VEC_GRAPH_DATA* data,long style) {
-    data->bounds.centerX=(data->bounds.maxX+data->bounds.minX)/2;
-    data->bounds.centerY=(data->bounds.maxY+data->bounds.minY)/2;
-    data->bounds.width=data->bounds.maxX-data->bounds.minX;
-    data->bounds.height=data->bounds.maxY-data->bounds.minY;
-    if(data->fillStyles) {
-        VecFillStyle* fill;
-        if(style) {
-            fill=&((VecFillStyle*)data->fillStyles)[style];
-            switch(fill->type) {
-            case 0:data->color=flcalcMultiTransformColor(data->colorTransform,fill->color);data->gradient=0;return;
-            case 16: {
-                    data->gradient=&fill->gradient;
-                    if(data->transform.scale==0.0f)data->transform.scale=1.0f;
-                    for(s16 i=0;i<data->gradient->count;++i) {
-                        f32 distance=(f32)(data->gradient->stops[i].ratio-128);
-                        getCrossPoint(i,data->originX+(s16)(distance*data->transform.scale+128.0f),-256,512,data->originX+128,128,data);
-                    }
+#pragma push
+#pragma always_inline on
+static inline void vecGradient(VEC_GRAPH_DATA* data, VecFillStyle* fill) {
+    data->gradient = &fill->gradient;
+    if (data->transform.scale == 0.0f)
+        data->transform.scale = 1.0f;
+    for (s16 i = 0; i < data->gradient->count; ++i) {
+        f32 distance = (f32)(data->gradient->stops[i].ratio - 128);
+        getCrossPoint(i, data->originX + (s16)(distance * data->transform.scale + 128.0f), -256, 512,
+                      data->originX + 128, 128, data);
+    }
 
-                    u32 oldColor;
-                    memcpy(&oldColor,&data->gradient->stops[0].color,4);
-                    s32 position=0;
-                    for(s32 stop=0;stop<data->gradient->count;++stop) {
-                        s32 length=data->gradient->stops[stop].ratio-position;
-                        if(length!=0) {
-                            u8* previous=(u8*)&oldColor;
-                            u8* next=(u8*)&data->gradient->stops[stop].color;
-                            f32 n0=__OSu8tof32(&next[0]);
-                            f32 n1=__OSu8tof32(&next[1]);
-                            f32 n2=__OSu8tof32(&next[2]);
-                            f32 n3=__OSu8tof32(&next[3]);
-                            f32 d0=(n0-(f32)previous[0])/(f32)length;
-                            f32 d1=(n1-(f32)previous[1])/(f32)length;
-                            f32 d2=(n2-(f32)previous[2])/(f32)length;
-                            f32 d3=(n3-(f32)previous[3])/(f32)length;
-                            for(s32 i=0;i<length;++i) {
-                                u8 components[4];
-                                components[0]=(u8)(s32)(d0*(f32)i+(f32)previous[0]);
-                                components[1]=(u8)(s32)(d1*(f32)i+(f32)previous[1]);
-                                components[2]=(u8)(s32)(d2*(f32)i+(f32)previous[2]);
-                                components[3]=(u8)(s32)(d3*(f32)i+(f32)previous[3]);
-                                u32 interpolated=((u32)components[0]<<24)|((u32)components[1]<<16)|((u32)components[2]<<8)|components[3];
-                                ((u32*)data->gradientColors)[position+i]=flcalcMultiTransformColor(data->colorTransform,interpolated);
-                            }
-                        }
-                        memcpy(&oldColor,&data->gradient->stops[stop].color,4);
-                        position+=length;
-                    }
-                    memcpy(&oldColor,&((u32*)data->gradientColors)[position-1],4);
-                    for(;position<256;++position)memcpy(&((u32*)data->gradientColors)[position],&oldColor,4);
+    s32 stop, i, position, length;
+    u32 oldColor;
+    memcpy(&oldColor, &data->gradient->stops[0].color, 4);
 
-                    break;
-                }
+    position = 0;
+    for (stop = 0; stop < data->gradient->count; ++stop) {
+        length = data->gradient->stops[stop].ratio - position;
+        if (length != 0) {
+            u8* previous = (u8*)&oldColor;
+            u8* next = (u8*)&data->gradient->stops[stop].color;
+            f32 n0 = __OSu8tof32(&next[0]);
+            f32 n1 = __OSu8tof32(&next[1]);
+            f32 n2 = __OSu8tof32(&next[2]);
+            f32 n3 = __OSu8tof32(&next[3]);
+            f32 d3, d2, d1, d0;
+            d0 = (n0 - (f32)previous[0]) / (f32)length;
+            d1 = (n1 - (f32)previous[1]) / (f32)length;
+            d2 = (n2 - (f32)previous[2]) / (f32)length;
+            d3 = (n3 - (f32)previous[3]) / (f32)length;
+            for (i = 0; i < length; ++i) {
+                u8 components[4];
+                components[0] = (u8)(s32)(d0 * (f32)i + (f32)previous[0]);
+                components[1] = (u8)(s32)(d1 * (f32)i + (f32)previous[1]);
+                components[2] = (u8)(s32)(d2 * (f32)i + (f32)previous[2]);
+                components[3] = (u8)(s32)(d3 * (f32)i + (f32)previous[3]);
+                u32 interpolated = ((u32)components[0] << 24) | ((u32)components[1] << 16) |
+                                   ((u32)components[2] << 8) | components[3];
+                data->gradientColors[i + position] =
+                    flcalcMultiTransformColor(data->colorTransform, interpolated);
             }
+        }
+        memcpy(&oldColor, &data->gradient->stops[stop].color, 4);
+        position += length;
+    }
+    memcpy(&oldColor, &data->gradientColors[position - 1], 4);
+    for (; position < 256; ++position)
+        memcpy(&data->gradientColors[position], &oldColor, 4);
+}
+
+static inline void vecFill(VEC_GRAPH_DATA* data, VecFillStyle* fill) {
+    switch (fill->type) {
+    case 0:
+        data->color = flcalcMultiTransformColor(data->colorTransform, fill->color);
+        data->gradient = 0;
+        break;
+    case 16:
+        vecGradient(data, fill);
+        break;
+    }
+}
+
+static void calcVecRect(VEC_RECT* rect, VEC_GRAPH_DATA* data, long style) {
+    data->bounds.centerX = (data->bounds.maxX + data->bounds.minX) / 2;
+    data->bounds.centerY = (data->bounds.maxY + data->bounds.minY) / 2;
+    data->bounds.width = data->bounds.maxX - data->bounds.minX;
+    data->bounds.height = data->bounds.maxY - data->bounds.minY;
+    if (data->fillStyles) {
+        VecFillStyle* fill;
+        if (style) {
+            fill = &data->fillStyles[style];
+            vecFill(data, fill);
             return;
         }
-        fill=&((VecFillStyle*)data->fillStyles)[style];
-        f32 first=(f32)fill->matrix.m[0];
-        f32 second=(f32)fill->matrix.m[1];
-        data->originX=fill->matrix.m[4]/20-data->bounds.centerX;
-        data->originY=((VecFillStyle*)data->fillStyles)[style].matrix.m[5]/20-data->bounds.centerY;
-        f32 magnitude=hsdSqrt(first*first+second*second);
-        data->transform.angle=(f32)acos((f32)first/magnitude);
-        if(second<0.0f)data->transform.angle=-data->transform.angle;
-        if(data->bounds.width-1)data->transform.scale=(1638.4f*(magnitude/65536.0f))/(f32)(data->bounds.width-1);
-        else data->transform.scale=1638.4f*(magnitude/65536.0f);
-        data->transform.sinAngle=(f32)sin(data->transform.angle);data->transform.cosAngle=(f32)cos(data->transform.angle);
-        data->transform.inverseSin=(f32)sin(-data->transform.angle);data->transform.inverseCos=(f32)cos(-data->transform.angle);
-        switch(fill->type) {
-        case 0:data->color=flcalcMultiTransformColor(data->colorTransform,fill->color);data->gradient=0;break;
-        case 16: {
-                data->gradient=&fill->gradient;
-                if(data->transform.scale==0.0f)data->transform.scale=1.0f;
-                for(s16 i=0;i<data->gradient->count;++i) {
-                    f32 distance=(f32)(data->gradient->stops[i].ratio-128);
-                    getCrossPoint(i,data->originX+(s16)(distance*data->transform.scale+128.0f),-256,512,data->originX+128,128,data);
-                }
-
-                u32 oldColor;
-                memcpy(&oldColor,&data->gradient->stops[0].color,4);
-                s32 position=0;
-                for(s32 stop=0;stop<data->gradient->count;++stop) {
-                    s32 length=data->gradient->stops[stop].ratio-position;
-                    if(length!=0) {
-                        u8* previous=(u8*)&oldColor;
-                        u8* next=(u8*)&data->gradient->stops[stop].color;
-                        f32 n0=__OSu8tof32(&next[0]);
-                        f32 n1=__OSu8tof32(&next[1]);
-                        f32 n2=__OSu8tof32(&next[2]);
-                        f32 n3=__OSu8tof32(&next[3]);
-                        f32 d0=(n0-(f32)previous[0])/(f32)length;
-                        f32 d1=(n1-(f32)previous[1])/(f32)length;
-                        f32 d2=(n2-(f32)previous[2])/(f32)length;
-                        f32 d3=(n3-(f32)previous[3])/(f32)length;
-                        for(s32 i=0;i<length;++i) {
-                            u8 components[4];
-                            components[0]=(u8)(s32)(d0*(f32)i+(f32)previous[0]);
-                            components[1]=(u8)(s32)(d1*(f32)i+(f32)previous[1]);
-                            components[2]=(u8)(s32)(d2*(f32)i+(f32)previous[2]);
-                            components[3]=(u8)(s32)(d3*(f32)i+(f32)previous[3]);
-                            u32 interpolated=((u32)components[0]<<24)|((u32)components[1]<<16)|((u32)components[2]<<8)|components[3];
-                            ((u32*)data->gradientColors)[position+i]=flcalcMultiTransformColor(data->colorTransform,interpolated);
-                        }
-                    }
-                    memcpy(&oldColor,&data->gradient->stops[stop].color,4);
-                    position+=length;
-                }
-                memcpy(&oldColor,&((u32*)data->gradientColors)[position-1],4);
-                for(;position<256;++position)memcpy(&((u32*)data->gradientColors)[position],&oldColor,4);
-
-                break;
-            }
-        }
-    }else {
-        data->originY=0;data->originX=0;data->transform.scale=0.0f;data->transform.angle=0.0f;
-        data->transform.sinAngle=(f32)sin(data->transform.angle);data->transform.cosAngle=(f32)cos(data->transform.angle);
-        data->transform.inverseSin=(f32)sin(-data->transform.angle);data->transform.inverseCos=(f32)cos(-data->transform.angle);
+        fill = &data->fillStyles[style];
+        f32 first = (f32)fill->matrix.m[0];
+        f32 second = (f32)fill->matrix.m[1];
+        data->originX = fill->matrix.m[4] / 20 - data->bounds.centerX;
+        data->originY = data->fillStyles[style].matrix.m[5] / 20 - data->bounds.centerY;
+        f32 magnitude = hsdSqrt(first * first + second * second);
+        data->transform.angle = (f32)acos((f32)first / magnitude);
+        if (second < 0.0f)
+            data->transform.angle = -data->transform.angle;
+        if (data->bounds.width - 1)
+            data->transform.scale = (1638.4f * (magnitude / 65536.0f)) / (f32)(data->bounds.width - 1);
+        else
+            data->transform.scale = 1638.4f * (magnitude / 65536.0f);
+        data->transform.sinAngle = (f32)sin(data->transform.angle);
+        data->transform.cosAngle = (f32)cos(data->transform.angle);
+        data->transform.inverseSin = (f32)sin(-data->transform.angle);
+        data->transform.inverseCos = (f32)cos(-data->transform.angle);
+        fill = &data->fillStyles[style];
+        vecFill(data, fill);
+    } else {
+        data->originY = 0;
+        data->originX = 0;
+        data->transform.scale = 0.0f;
+        data->transform.angle = 0.0f;
+        data->transform.sinAngle = (f32)sin(data->transform.angle);
+        data->transform.cosAngle = (f32)cos(data->transform.angle);
+        data->transform.inverseSin = (f32)sin(-data->transform.angle);
+        data->transform.inverseCos = (f32)cos(-data->transform.angle);
     }
-    rect->y0=data->bounds.minY<0?0:data->bounds.minY;
-    rect->y1=data->bounds.maxY>=480?479:data->bounds.maxY;
-    rect->x0=data->bounds.minX<0?0:data->bounds.minX;
-    rect->x1=data->bounds.maxX>=640?639:data->bounds.maxX;
+    rect->y0 = data->bounds.minY < 0 ? 0 : data->bounds.minY;
+    rect->y1 = data->bounds.maxY >= 480 ? 479 : data->bounds.maxY;
+    rect->x0 = data->bounds.minX < 0 ? 0 : data->bounds.minX;
+    rect->x1 = data->bounds.maxX >= 640 ? 639 : data->bounds.maxX;
 }
+#pragma pop
+
 
 static inline u32 getGradientColor(s16 x, s16 y, VEC_GRAPH_DATA* data) {
     s32 vertical = data->originY + ((y - data->bounds.minY) * 256) / data->bounds.height;
