@@ -168,20 +168,13 @@ done:
     return result;
 }
 
-// The rectangle pass resolves nested messages without returning a bundle.
-// MWCC assigns the group before the entry ID in this inlined search.
-static inline u16* _msgFindRectText(u32 key)
-{
-    if (!key) return 0;
-    MsgBundle* bank;
+// Measurement only needs the nested text, not the bundle containing it.
+static inline u16* _msgSearchBundles(u32 key, u32 group, u32 sub, MsgBundle* bank) {
     MsgDirectoryEntry* entries;
     u32 lo;
     u32 hi;
     u32 mid;
     u32 k;
-    bank = _pMw->bundles;
-    u32 group = key >> 20;
-    u32 sub = key & 0xFFFFF;
     for (; bank != 0; bank = bank->next) {
         if (key < 60000 && !_msgLanguageMatches(bank)) continue;
         if (bank->group == group) {
@@ -203,6 +196,25 @@ static inline u16* _msgFindRectText(u32 key)
         }
     }
     return 0;
+}
+
+// MWCC keeps the group in the control handler for byte counts and in the lookup for rectangles.
+static inline u16* _msgFindSizeText(u32 key, u32& group)
+{
+    if (!key) return 0;
+    MsgBundle* bank = _pMw->bundles;
+    group = key >> 20;
+    u32 sub = key & 0xFFFFF;
+    return _msgSearchBundles(key, group, sub, bank);
+}
+
+static inline u16* _msgFindRectText(u32 key)
+{
+    if (!key) return 0;
+    MsgBundle* bank = _pMw->bundles;
+    u32 group = key >> 20;
+    u32 sub = key & 0xFFFFF;
+    return _msgSearchBundles(key, group, sub, bank);
 }
 
 u16* GSmsgGetGSchar(u32 identifier) { return _msgFindText(identifier, 0); }
@@ -717,7 +729,10 @@ static inline u32 _msgNextByte(MsgTask* task) {
     task->textCursor = (const u16*)(cursor + 1);
     return *cursor;
 }
-static inline u8 _msgCallCtrlFunc(MsgTask* task, u32 code, bool measuringRect = false)
+
+enum MsgLookupMode { MsgLookupNormal, MsgLookupRect, MsgLookupSize };
+
+static inline u8 _msgCallCtrlFunc(MsgTask* task, u32 code, MsgLookupMode lookup = MsgLookupNormal)
 {
     MsgControl* controls = _pMw->controls;
     if (!controls) return 0;
@@ -729,6 +744,7 @@ static inline u8 _msgCallCtrlFunc(MsgTask* task, u32 code, bool measuringRect = 
 
     if (controls[code].callback) {
         u32 result = controls[code].callback(task);
+        u32 group;
         u32 kind = (controls[code].flags >> 6) & 3;
         if (kind && result) {
             const u16* text;
@@ -737,7 +753,12 @@ static inline u8 _msgCallCtrlFunc(MsgTask* task, u32 code, bool measuringRect = 
                 text = (const u16*)result;
                 break;
             case 2:
-                text = measuringRect ? _msgFindRectText(result) : GSmsgGetGSchar(result);
+                if (lookup == MsgLookupSize)
+                    text = _msgFindSizeText(result, group);
+                else if (lookup == MsgLookupRect)
+                    text = _msgFindRectText(result);
+                else
+                    text = GSmsgGetGSchar(result);
                 break;
             }
             if ((s8)task->textDepth >= 3) {
@@ -763,7 +784,7 @@ static inline void _msgInitTask(MsgTask* task, const u16* text) {
 
 // Inline control dispatch so each caller retains only its own lookup.
 #pragma push
-#pragma inline_max_size(800)
+#pragma inline_max_size(2000)
 u32 _msgGetSize(const u16* text) {
     if (!text) { GSlogWrite("_msgGetSize() failed.\n"); return 0; }
     static MsgTask Task;
@@ -777,7 +798,7 @@ u32 _msgGetSize(const u16* text) {
         if (!code) break;
         if (code == 0xffff) {
             u32 command = _msgNextByte(task);
-            _msgCallCtrlFunc(task, command);
+            _msgCallCtrlFunc(task, command, MsgLookupSize);
         }
     }
     return (const u8*)task->textCursor - (const u8*)text + 2;
@@ -1359,7 +1380,7 @@ extern "C" u32 GSmsgGetRect(u32 identifier) {
                 task->cursorX += task->glyphWidth;
                 if (width < task->cursorX) width = task->cursorX;
             }
-            _msgCallCtrlFunc(task, command, true);
+            _msgCallCtrlFunc(task, command, MsgLookupRect);
             if (quote && task->cursorX == task->originX) task->cursorX += (s32)task->glyphWidth;
         } else {
             if (task->rubyState == 2) continue;
