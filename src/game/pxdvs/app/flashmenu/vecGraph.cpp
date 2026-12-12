@@ -478,12 +478,14 @@ static void calcVecRect(VEC_RECT* rect, VEC_GRAPH_DATA* data, long style) {
 }
 #pragma pop
 
+typedef GSvec2 SpriteQuad[4];
+
 static void getUV(GSvec2 *, GSvec2 *, GSvec2 *, FLASHMATRIXF *, FLASHMATRIXF *, GStexture *);
 static void SpriteDisp(GStexture *, FLASHMATRIXF *, FLASHMATRIX *, GSvec2 *, VEC_GRAPH_DATA *, FLASHCXFORM *);
 
 static _SHAPERECORD *SpriteCode(u32 id, _SHAPERECORD *rec, u16 index, FLASHMATRIXF *m, FLASHMATRIX *fm, long x, long y,
                                 VEC_GRAPH_DATA *vg, FLASHCXFORM *cx) {
-    GSvec2 pts[4];
+    SpriteQuad pts;
     GSvec2 *q;
     u8 more = 1;
     _SHAPERECORD *last = 0;
@@ -508,8 +510,8 @@ static _SHAPERECORD *SpriteCode(u32 id, _SHAPERECORD *rec, u16 index, FLASHMATRI
 static void SpriteDisp(GStexture *tex, FLASHMATRIXF *m, FLASHMATRIX *fm, GSvec2 *vec, VEC_GRAPH_DATA *vg, FLASHCXFORM *cx) {
     if (tex != 0) {
         FLASHMATRIXF fl;
-        GSvec2 uv[4];
-        GSvec2 pos[4];
+        SpriteQuad uv;
+        SpriteQuad pos;
         GXColorS10 add;
         GXColor col;
         fl.m[0] = (f32)fm->m[0] / 1310720.0f;
@@ -556,11 +558,12 @@ static inline s32 nearestCorner(const GSvec2* quad, f32 x, f32 y) {
 
 static void getUV(GSvec2* output, GSvec2* uv, GSvec2* quad, FLASHMATRIXF* transform,
                   FLASHMATRIXF* textureTransform, GStexture* texture) {
-    GSvec2 origin;
+    SpriteQuad local;
     FLASHMATRIXF* matrix = textureTransform;
-    origin.x = sVecZero[0];
-    origin.y = sVecZero[0];
-    flcalcMatrix(uv, matrix, &origin);
+    // Only the origin corner is transformed to find the first vertex.
+    local[0].x = sVecZero[0];
+    local[0].y = sVecZero[0];
+    flcalcMatrix(&uv[0], matrix, &local[0]);
     f32 x = uv->x, y = uv->y;
     f32 scaleX = hsdSqrt(matrix->m[0] * matrix->m[0] + matrix->m[1] * matrix->m[1]);
     f32 scaleY = hsdSqrt(matrix->m[2] * matrix->m[2] + matrix->m[3] * matrix->m[3]);
