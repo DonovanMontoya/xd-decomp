@@ -4,6 +4,7 @@ extern "C" {
 #include <libc/stdarg.h>
 #include <game/pxdvs/GSAPI/GSgfxM/vf.hpp>
 }
+#include <dolphin/gx/GXEnum.h>
 #include <game/pxdvs/GSAPI/GSmsg/GSchar.hpp>
 #include <game/pxdvs/GSAPI/GSmsg/message_layout.hpp>
 #include <game/pxdvs/GSAPI/GStexture/GStexture.hpp>
@@ -311,42 +312,145 @@ tagFONT_INFO* _msgGetCodeInfo(MSG_TASK_WORK* t, u16 code, tagFONT_INFO** out)
     return 0;
 }
 
-extern "C" {
 union MsgColor { u32 word; u8 channel[4]; };
-struct GSgfxLayer {
-    u8 reserved0000[0x14f4];
-    u32 materialColor;
-    u8 reserved14f8[0x16a8 - 0x14f8];
+
+struct MsgTevOrder {
+    GXTexMapID texture;
+    GXTexCoordID coordinate;
+    GXChannelID color;
+};
+
+struct MsgTevOperation {
+    GXTevOp operation;
+    GXTevBias bias;
+    GXTevScale scale;
+    u8 clamp;
+    GXTevRegID output;
+};
+
+struct MsgLayerChanges {
     u32 dirty;
-    u8 reserved16ac[0x16f8 - 0x16ac];
-    u32 materialDirty;
-    u8 reserved16fc[0x1760 - 0x16fc];
-    u32 savedDirty;
-    u8 reserved1764[0x17b0 - 0x1764];
-    u32 savedMaterialDirty;
+    u8 reserved04[0x24 - 0x04];
+    u32 stageCountDirty, mappingDirty, colorArgDirty, alphaArgDirty, colorOpDirty, alphaOpDirty;
+    u8 reserved3c[0x50 - 0x3c];
+    u32 materialDirty, konstColorDirty;
+    u8 reserved58[0x94 - 0x58];
+    u32 textureDirty;
+    GStexture* textures[8];
+};
+
+struct GSgfxLayer {
+    u8 reserved0000[0x28];
+    s32 id;
+    u8 reserved002c[0xeac - 0x2c];
+    u8 stageCount;
+    MsgTevOrder mapping[16];
+    GXTevColorArg colorArgs[16][4];
+    GXTevAlphaArg alphaArgs[16][4];
+    MsgTevOperation colorOps[16];
+    MsgTevOperation alphaOps[16];
+    u8 reserved13f0[0x14f4 - 0x13f0];
+    u32 materialColor;
+    u8 reserved14f8[0x1504 - 0x14f8];
+    GXTevKColorSel konstColors[16];
+    u8 reserved1544[0x16a8 - 0x1544];
+    MsgLayerChanges current, saved;
+    u8 reserved1818[0x1998 - 0x1818];
+    u32 primitive;
+
+    void setRenderStateAndSelect(GSgfxVF* format);
+    void beginSurface(u16 vertices);
+    void endSurface();
+
+    inline void setMessageTexture(GStexture* texture) {
+        if (current.textures[0] != texture ||
+            saved.textures[0] != texture || texture->dirty) {
+            current.textures[0] = texture;
+            current.textureDirty |= 1;
+            saved.textures[0] = texture;
+            saved.textureDirty |= 1;
+        }
+    }
+
+    inline void markChanged(u32& active, u32& backup, u32 group, u32 mask = 1) {
+        active |= mask;
+        current.dirty |= group;
+        backup |= mask;
+        saved.dirty |= group;
+    }
+
+    inline void setStageCount(u8 count) {
+        stageCount = count;
+        markChanged(current.stageCountDirty, saved.stageCountDirty, 8);
+    }
+
+    inline void setStageOrder(u8 stage, GXTexMapID texture, GXTexCoordID coordinate, GXChannelID color) {
+        mapping[stage].texture = texture;
+        mapping[stage].coordinate = coordinate;
+        mapping[stage].color = color;
+        markChanged(current.mappingDirty, saved.mappingDirty, 8, 1U << stage);
+    }
+
+    inline void setKonstColor(u8 stage, GXTevKColorSel selector) {
+        konstColors[stage] = selector;
+        markChanged(current.konstColorDirty, saved.konstColorDirty, 0x10, 1U << stage);
+    }
+
+    inline void setColorInputs(u8 stage, GXTevColorArg a, GXTevColorArg b, GXTevColorArg c, GXTevColorArg d) {
+        colorArgs[stage][0] = a;
+        colorArgs[stage][1] = b;
+        colorArgs[stage][2] = c;
+        colorArgs[stage][3] = d;
+        markChanged(current.colorArgDirty, saved.colorArgDirty, 8, 1U << stage);
+    }
+
+    inline void setColorOperation(u8 stage, GXTevOp op, GXTevBias bias, GXTevScale scale,
+                                  u8 clamp, GXTevRegID output) {
+        colorOps[stage].operation = op;
+        colorOps[stage].bias = bias;
+        colorOps[stage].scale = scale;
+        colorOps[stage].clamp = clamp;
+        colorOps[stage].output = output;
+        markChanged(current.colorOpDirty, saved.colorOpDirty, 8, 1U << stage);
+    }
+
+    inline void setAlphaInputs(u8 stage, GXTevAlphaArg a, GXTevAlphaArg b, GXTevAlphaArg c, GXTevAlphaArg d) {
+        alphaArgs[stage][0] = a;
+        alphaArgs[stage][1] = b;
+        alphaArgs[stage][2] = c;
+        alphaArgs[stage][3] = d;
+        markChanged(current.alphaArgDirty, saved.alphaArgDirty, 8, 1U << stage);
+    }
+
+    inline void setAlphaOperation(u8 stage, GXTevOp op, GXTevBias bias, GXTevScale scale,
+                                  u8 clamp, GXTevRegID output) {
+        alphaOps[stage].operation = op;
+        alphaOps[stage].bias = bias;
+        alphaOps[stage].scale = scale;
+        alphaOps[stage].clamp = clamp;
+        alphaOps[stage].output = output;
+        markChanged(current.alphaOpDirty, saved.alphaOpDirty, 8, 1U << stage);
+    }
+
     inline void setMaterialColor(MsgColor value) {
         materialColor = value.word;
-        materialDirty |= 1; dirty |= 0x10;
-        savedMaterialDirty |= 1; savedDirty |= 0x10;
+        markChanged(current.materialDirty, saved.materialDirty, 0x10);
     }
 };
-GSgfxLayer* _TargetLayer;
-GSgfxLayer* GSgfxLayerFindByID(u32);
-}
+
+typedef char MsgLayerChangesSize[sizeof(MsgLayerChanges) == 0xb8 ? 1 : -1];
+typedef char MsgLayerMaterialOffset[offsetof(GSgfxLayer, materialColor) == 0x14f4 ? 1 : -1];
+typedef char MsgLayerDirtyOffset[offsetof(GSgfxLayer, current) == 0x16a8 ? 1 : -1];
+typedef char MsgLayerPrimitiveOffset[offsetof(GSgfxLayer, primitive) == 0x1998 ? 1 : -1];
 
 extern "C" {
+GSgfxLayer* _TargetLayer;
+GSgfxLayer* GSgfxLayerFindByID(u32);
 void spriteSetEnv(s32);s32 timeGetLastFrameTime();u16 *windowGetKeyInfo();
-void setRenderStateAndSelect__10GSgfxLayerFP7GSgfxVF(GSgfxLayer*,void*);
-void beginSurface__10GSgfxLayerFUs(GSgfxLayer*,u16);void endSurface__10GSgfxLayerFv(GSgfxLayer*);
 s32 GSsndPlayNow(u32);s32 menuSubGetKaiwaCsrID();s32 menuSubGetKaiwaCloseWindowID();
 void windowDrawSprite(s32,s32,void*,s32,s32,s32);
 double cos(double);
 }
-
-static inline u32 &msgLayerWord(u32 offset) {return *(u32*)((u8*)_TargetLayer+offset);}
-static inline u8 &msgLayerByte(u32 offset) {return *((u8*)_TargetLayer+offset);}
-static inline u32 &msgLayerWord(GSgfxLayer* layer,u32 offset) {return *(u32*)((u8*)layer+offset);}
-static inline u8 &msgLayerByte(GSgfxLayer* layer,u32 offset) {return *((u8*)layer+offset);}
 
 static inline u8* msgGlyphTexelPair(u8* image, s32 x, s32 tileRow, s32 rowInTile) {
     s32 tileOffset = ((x >> 3) + tileRow) << 5;
@@ -442,18 +546,18 @@ void _msgMakeTexture(MSG_TASK_WORK* task, u8* pixels, s16 width, s16 height, s16
 
     y0 -= 2;
     y1 -= 2;
-    msgLayerWord(0x1998) = 0x98;
+    _TargetLayer->primitive = GX_TRIANGLESTRIP;
     switch (task->immediate) {
     case 0:
     default:
-        beginSurface__10GSgfxLayerFUs(_TargetLayer, 4);
+        _TargetLayer->beginSurface(4);
         break;
     case 1:
-        beginSurface__10GSgfxLayerFUs(_TargetLayer, 8);
+        _TargetLayer->beginSurface(8);
         msgShadowQuad(x0 + 1, y0 + 1, x1 + 1, y1 + 1, shadowAlpha, u0, v0, u1, v1);
         break;
     case 2:
-        beginSurface__10GSgfxLayerFUs(_TargetLayer, 20);
+        _TargetLayer->beginSurface(20);
         msgShadowQuad(x0 - 1, y0, x1 - 1, y1, shadowAlpha, u0, v0, u1, v1);
         msgShadowQuad(x0 + 1, y0, x1 + 1, y1, shadowAlpha, u0, v0, u1, v1);
         msgShadowQuad(x0, y0 - 1, x1, y1 - 1, shadowAlpha, u0, v0, u1, v1);
@@ -464,7 +568,7 @@ void _msgMakeTexture(MSG_TASK_WORK* task, u8* pixels, s16 width, s16 height, s16
     msgColorVertex(x1, y0, task, u1, v0);
     msgColorVertex(x0, y1, task, u0, v1);
     msgColorVertex(x1, y1, task, u1, v1);
-    endSurface__10GSgfxLayerFv(_TargetLayer);
+    _TargetLayer->endSurface();
     _pMw->textureX += rowBytes * 2 + 2;
 }
 
@@ -472,17 +576,36 @@ static inline void msgMissingVertex(s16 x,s16 y) {
  *(s16*)0xcc008000=x;*(s16*)0xcc008000=y;*(u8*)0xcc008000=0xff;*(u8*)0xcc008000=0xff;*(u8*)0xcc008000=0xff;*(u8*)0xcc008000=0xff;
 }
 
-void _msgSetChar(MSG_TASK_WORK *task,u16 code) {
- tagFONT_INFO *group;
- if(code==0x20){task->charWidth=(task->glyphWidth/2)*task->scaleX;return;}
- tagFONT_INFO *info=_msgGetCodeInfo(task,code,&group);
- if(!info){s16 x0=task->cursorX,y0=(s32)task->cursorY+2,x1=task->glyphWidth*task->scaleX+x0,y1=task->glyphHeight*task->scaleY+y0;
-  setRenderStateAndSelect__10GSgfxLayerFP7GSgfxVF(_TargetLayer,GSgfxVFBuildTemp(0,3,0,0,1,5,0,0,0));msgLayerWord(0x1998)=0x98;beginSurface__10GSgfxLayerFUs(_TargetLayer,4);
-  msgMissingVertex(x0,y0);msgMissingVertex(x1,y0);msgMissingVertex(x0,y1);msgMissingVertex(x1,y1);endSurface__10GSgfxLayerFv(_TargetLayer);
-  setRenderStateAndSelect__10GSgfxLayerFP7GSgfxVF(_TargetLayer,GSgfxVFBuildTemp(0,3,0,0,1,5,1,1,4));task->charWidth=task->glyphWidth*task->scaleX+2.0f;return;
- }
- u32 data=*(u32*)((u8*)info+4);s16 width=info->data[0];u8 height=info->data[1];u8 *pixels=(u8*)group+*(u32*)((u8*)group+4)+(data&0xffffff);
- _msgMakeTexture(task,pixels,width,height,(s8)(data>>24));task->charWidth=(s16)width*task->scaleX;
+void _msgSetChar(MSG_TASK_WORK* task, u16 code) {
+    tagFONT_INFO* group;
+    if (code == 0x20) {
+        task->charWidth = (task->glyphWidth / 2) * task->scaleX;
+        return;
+    }
+    tagFONT_INFO* info = _msgGetCodeInfo(task, code, &group);
+    if (!info) {
+        s16 x0 = task->cursorX;
+        s16 y0 = (s32)task->cursorY + 2;
+        s16 x1 = task->glyphWidth * task->scaleX + x0;
+        s16 y1 = task->glyphHeight * task->scaleY + y0;
+        _TargetLayer->setRenderStateAndSelect(GSgfxVFBuildTemp(0, 3, 0, 0, 1, 5, 0, 0, 0));
+        _TargetLayer->primitive = GX_TRIANGLESTRIP;
+        _TargetLayer->beginSurface(4);
+        msgMissingVertex(x0, y0);
+        msgMissingVertex(x1, y0);
+        msgMissingVertex(x0, y1);
+        msgMissingVertex(x1, y1);
+        _TargetLayer->endSurface();
+        _TargetLayer->setRenderStateAndSelect(GSgfxVFBuildTemp(0, 3, 0, 0, 1, 5, 1, 1, 4));
+        task->charWidth = task->glyphWidth * task->scaleX + 2.0f;
+        return;
+    }
+    u32 data = *(u32*)((u8*)info + 4);
+    s16 width = info->data[0];
+    u8 height = info->data[1];
+    u8* pixels = (u8*)group + *(u32*)((u8*)group + 4) + (data & 0xffffff);
+    _msgMakeTexture(task, pixels, width, height, (s8)(data >> 24));
+    task->charWidth = (s16)width * task->scaleX;
 }
 
 struct MsgRubyAdjustment { u16 code; f32 scaleX, scaleY, x, y; };
@@ -580,12 +703,12 @@ static inline void _msgDrawPrompt(MsgTask* task, s32& frame, bool close) {
     y += (s32)(4.0f * offset);
     frame += timeGetLastFrameTime();
     frame %= 50;
-    s32 layer = msgLayerWord(0x28);
+    s32 layer = _TargetLayer->id;
     windowDrawSprite(x, y, 0, (u16)(close ? menuSubGetKaiwaCloseWindowID() : menuSubGetKaiwaCsrID()), 0,
                      layer);
 }
 
-extern "C" s32 _msgMainSub__FP13MSG_TASK_WORKUcUlb(MsgTask* task, u8 mode, u32 buttons, bool paused) {
+static s32 _msgMainSub(MsgTask* task, u8 mode, u32 buttons, bool paused) {
     const u16* end;
     s8 depth;
     u8 quote = 0, speaking = 0;
@@ -594,93 +717,18 @@ extern "C" s32 _msgMainSub__FP13MSG_TASK_WORKUcUlb(MsgTask* task, u8 mode, u32 b
         return -1;
     if (!task->state)
         return -1;
-    spriteSetEnv(msgLayerWord(0x28));
-    setRenderStateAndSelect__10GSgfxLayerFP7GSgfxVF(_TargetLayer,
-                                                    GSgfxVFBuildTemp(0, 3, 0, 0, 1, 5, 1, 1, 4));
+    spriteSetEnv(_TargetLayer->id);
+    _TargetLayer->setRenderStateAndSelect(GSgfxVFBuildTemp(0, 3, 0, 0, 1, 5, 1, 1, 4));
     GStexture* texture = _pMw->textures[_pMw->textureIndex];
-    {
-        GSgfxLayer* layer = _TargetLayer;
-        if ((GStexture*)msgLayerWord(layer, 0x1740) != texture ||
-            (GStexture*)msgLayerWord(layer, 0x17f8) != texture || texture->dirty) {
-            msgLayerWord(layer, 0x1740) = (u32)texture;
-            msgLayerWord(layer, 0x173c) |= 1;
-            msgLayerWord(layer, 0x17f8) = (u32)texture;
-            msgLayerWord(layer, 0x17f4) |= 1;
-        }
-    }
-    {
-        GSgfxLayer* layer = _TargetLayer;
-        msgLayerByte(layer, 0xeac) = 1;
-        msgLayerWord(layer, 0x16cc) |= 1;
-        msgLayerWord(layer, 0x16a8) |= 8;
-        msgLayerWord(layer, 0x1784) |= 1;
-        msgLayerWord(layer, 0x1760) |= 8;
-    }
-    {
-        GSgfxLayer* layer = _TargetLayer;
-        msgLayerWord(layer, 0xeb0) = 0;
-        msgLayerWord(layer, 0xeb4) = 0;
-        msgLayerWord(layer, 0xeb8) = 4;
-        msgLayerWord(layer, 0x16d0) |= 1;
-        msgLayerWord(layer, 0x16a8) |= 8;
-        msgLayerWord(layer, 0x1788) |= 1;
-        msgLayerWord(layer, 0x1760) |= 8;
-    }
+    _TargetLayer->setMessageTexture(texture);
+    _TargetLayer->setStageCount(1);
+    _TargetLayer->setStageOrder(0, GX_TEXMAP0, GX_TEXCOORD0, GX_COLOR0A0);
     _TargetLayer->setMaterialColor(white);
-    {
-        GSgfxLayer* layer = _TargetLayer;
-        msgLayerWord(layer, 0x1504) = 12;
-        msgLayerWord(layer, 0x16fc) |= 1;
-        msgLayerWord(layer, 0x16a8) |= 0x10;
-        msgLayerWord(layer, 0x17b4) |= 1;
-        msgLayerWord(layer, 0x1760) |= 0x10;
-    }
-    {
-        GSgfxLayer* layer = _TargetLayer;
-        msgLayerWord(layer, 0xf70) = 15;
-        msgLayerWord(layer, 0xf74) = 14;
-        msgLayerWord(layer, 0xf78) = 10;
-        msgLayerWord(layer, 0xf7c) = 15;
-        msgLayerWord(layer, 0x16d4) |= 1;
-        msgLayerWord(layer, 0x16a8) |= 8;
-        msgLayerWord(layer, 0x178c) |= 1;
-        msgLayerWord(layer, 0x1760) |= 8;
-    }
-    {
-        GSgfxLayer* layer = _TargetLayer;
-        msgLayerWord(layer, 0x1170) = 0;
-        msgLayerWord(layer, 0x1174) = 0;
-        msgLayerWord(layer, 0x1178) = 0;
-        msgLayerByte(layer, 0x117c) = 1;
-        msgLayerWord(layer, 0x1180) = 0;
-        msgLayerWord(layer, 0x16dc) |= 1;
-        msgLayerWord(layer, 0x16a8) |= 8;
-        msgLayerWord(layer, 0x1794) |= 1;
-        msgLayerWord(layer, 0x1760) |= 8;
-    }
-    {
-        GSgfxLayer* layer = _TargetLayer;
-        msgLayerWord(layer, 0x1070) = 7;
-        msgLayerWord(layer, 0x1074) = 4;
-        msgLayerWord(layer, 0x1078) = 5;
-        msgLayerWord(layer, 0x107c) = 7;
-        msgLayerWord(layer, 0x16d8) |= 1;
-        msgLayerWord(layer, 0x16a8) |= 8;
-        msgLayerWord(layer, 0x1790) |= 1;
-        msgLayerWord(layer, 0x1760) |= 8;
-    }
-    {
-        GSgfxLayer* layer = _TargetLayer;
-        msgLayerWord(layer, 0x12b0) = 0;
-        msgLayerWord(layer, 0x12b4) = 0;
-        msgLayerWord(layer, 0x12b8) = 0;
-        msgLayerByte(layer, 0x12bc) = 1;
-        msgLayerWord(layer, 0x12c0) = 0;
-        msgLayerWord(layer, 0x16e0) |= 1;
-        msgLayerWord(layer, 0x16a8) |= 8;
-        msgLayerWord(layer, 0x1798) |= 1;
-        msgLayerWord(layer, 0x1760) |= 8;
-    }
+    _TargetLayer->setKonstColor(0, GX_TEV_KCSEL_K0);
+    _TargetLayer->setColorInputs(0, GX_CC_ZERO, GX_CC_KONST, GX_CC_RASC, GX_CC_ZERO);
+    _TargetLayer->setColorOperation(0, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, 1, GX_TEVPREV);
+    _TargetLayer->setAlphaInputs(0, GX_CA_ZERO, GX_CA_TEXA, GX_CA_RASA, GX_CA_ZERO);
+    _TargetLayer->setAlphaOperation(0, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, 1, GX_TEVPREV);
     _pMw->image = (u8*)GStextureLockImage(texture, 0);
     if (buttons & 0x30)
         task->rubyEnabled = 1;
@@ -1020,7 +1068,7 @@ extern "C" s32 GSmsgMain(u32 layerID, s32 identifier, u32 steps, bool paused) {
     if (!_TargetLayer) return -1;
     MsgTask* task = _msgFindTask(identifier);
     if (!task) return -1;
-    return _msgMainSub__FP13MSG_TASK_WORKUcUlb(task, task->fontSelection, steps, paused);
+    return _msgMainSub(task, task->fontSelection, steps, paused);
 }
 
 extern "C" void GSmsgKill(u32 identifier) {
@@ -1051,7 +1099,7 @@ extern "C" s32 GSmsgPrintRect(u32 layerID, s32 x, s32 y, s16 width, s16 height, 
     task->color = color;
     task->immediate = 1;
     GSmsgSetFontInfo(task);
-    return _msgMainSub__FP13MSG_TASK_WORKUcUlb(task, task->fontSelection, 0, false);
+    return _msgMainSub(task, task->fontSelection, 0, false);
 }
 
 extern "C" s32 GSmsgPrintRight(u32 mode, s32 x, s32 y, s16 width, s16 height, u32 flags, u32 message) {
@@ -1070,11 +1118,10 @@ extern "C" s32 GSprint(u32 layer,s32 x,s32 y,u32 color,const char *format,...) {
  _TargetLayer=GSgfxLayerFindByID(layer);if(!_TargetLayer)return -1;
  va_list args;va_start(args,format);logVsnprintf_float(buff,255,format,args);va_end(args);buff[255]=0;SJIStoGSchar(gcstr,buff);
  MsgTask *task=&Task;_msgInitTask(task,gcstr);task->originX=x;task->originY=y;task->color=color;task->immediate=1;task->fontID=2;GSmsgSetFontInfo(task);
- spriteSetEnv(msgLayerWord(0x28));setRenderStateAndSelect__10GSgfxLayerFP7GSgfxVF(_TargetLayer,GSgfxVFBuildTemp(0,3,0,0,1,5,1,1,4));
+ spriteSetEnv(_TargetLayer->id);
+ _TargetLayer->setRenderStateAndSelect(GSgfxVFBuildTemp(0, 3, 0, 0, 1, 5, 1, 1, 4));
  GStexture *texture=_pMw->textures[_pMw->textureIndex];
- {GSgfxLayer* layer=_TargetLayer;
- if((GStexture*)msgLayerWord(layer,0x1740)!=texture||(GStexture*)msgLayerWord(layer,0x17f8)!=texture||texture->dirty){msgLayerWord(layer,0x1740)=(u32)texture;msgLayerWord(layer,0x173c)|=1;msgLayerWord(layer,0x17f8)=(u32)texture;msgLayerWord(layer,0x17f4)|=1;}
- }
+ _TargetLayer->setMessageTexture(texture);
  _pMw->image=(u8*)GStextureLockImage(_pMw->textures[_pMw->textureIndex],0);task->cursorX=task->originX;task->cursorY=task->originY;
  for(;;){u16 code=_msgGetNextCode(task);if(code==0)break;if(code==10||code==13)continue;_msgSetChar(task,code);task->cursorX+=task->charWidth;}
  GStextureUnlockImage(_pMw->textures[_pMw->textureIndex]);return 0;
