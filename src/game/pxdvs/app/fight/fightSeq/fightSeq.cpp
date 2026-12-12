@@ -3038,13 +3038,15 @@ s32 fightSeqWazaDamageCalcHikaePokemon(FightOutPokemon *attacker, FightPokemon *
     u32 specialNumerator;
     s32 physicalQuotient;
     s32 specialQuotient;
-    u16 basePower;
 
     weather = fightFloorGetNowTenkouDataId(NULL, 1U);
     checkBadges = fightFloor_GetFightKindDoBadgeCheckFlag(NULL);
     checkItemBoost = fightFloor_GetFightKindDoItemSoubiTokukoutokubouupFlag(NULL);
-    basePower = powerOverride == 0 ? wazaDB_GetIryoku(moveId) : powerOverride;
-    power = (u16)basePower;
+    if (powerOverride == 0) {
+        power = wazaDB_GetIryoku(moveId);
+    } else {
+        power = powerOverride;
+    }
     if (typeOverride < 0) {
         moveType = wazaDB_GetZokuseiDataId(moveId);
     } else {
@@ -3295,13 +3297,15 @@ s32 fightSeqWazaDamageCalc(FightOutPokemon *attacker, FightOutPokemon *defender,
     u32 specialNumerator;
     s32 physicalQuotient;
     s32 specialQuotient;
-    u16 basePower;
 
     weather = fightFloorGetNowTenkouDataId(NULL, 1U);
     checkBadges = fightFloor_GetFightKindDoBadgeCheckFlag(NULL);
     checkItemBoost = fightFloor_GetFightKindDoItemSoubiTokukoutokubouupFlag(NULL);
-    basePower = powerOverride == 0 ? wazaDB_GetIryoku(moveId) : powerOverride;
-    power = (u16)basePower;
+    if (powerOverride == 0) {
+        power = wazaDB_GetIryoku(moveId);
+    } else {
+        power = powerOverride;
+    }
     if ((s32) typeOverride < 0) {
         moveType = wazaDB_GetZokuseiDataId(moveId);
     } else {
