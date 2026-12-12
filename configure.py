@@ -1257,7 +1257,7 @@ config.libs = [
             Object(MatchingFor("GXXE01"), "game/pxdvs/app/effects/filter.cpp", extra_cflags=["-inline noauto", "-str reuse,nopool,readonly"]),
             Object(MatchingFor("GXXE01"), "game/pxdvs/app/effects/envMap.cpp"),
             Object(MatchingFor("GXXE01"), "game/pxdvs/app/effects/blur.cpp", extra_cflags=["-inline noauto"]),
-            Object(NonMatching, "game/pxdvs/app/effects/glow.cpp"),
+            Object(MatchingFor("GXXE01"), "game/pxdvs/app/effects/glow.cpp"),
 
             # item
             Object(MatchingFor("GXXE01"), "game/pxdvs/app/item/itemBallData.c"),

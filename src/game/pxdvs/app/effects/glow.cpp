@@ -412,7 +412,8 @@ void glowEffect::_renderScale(GSgfxLayer* layer) {
         opacity = 255.0f * (strength * weights[(u8)index]) + 0.5f;
         alpha = glowAlpha(opacity);
         GXPosition2s16(0, 0);
-        GXColor4u8(0xFF, 0xFF, 0xFF, alpha);
+        // MWCC schedules the texture coordinates differently if the first alpha stays unsigned.
+        GXColor4u8(0xFF, 0xFF, 0xFF, (s8)alpha);
         GXTexCoord2f32(-dx, -dy);
         GXTexCoord2f32(dx, dy);
         GXPosition2s16(0x280, 0);
