@@ -29,7 +29,11 @@ static inline int hsdFloatClassify(float value) {
 #undef HSD_CLASSIFY_WORD
 
 static inline float hsdSqrt(float value) {
+#ifdef HSD_SQRT_ZERO
+    if (value > HSD_SQRT_ZERO) {
+#else
     if (value > 0.0f) {
+#endif
         double guess = __frsqrte((double)value);
         guess = 0.5 * guess * (3.0 - guess * guess * value);
         guess = 0.5 * guess * (3.0 - guess * guess * value);

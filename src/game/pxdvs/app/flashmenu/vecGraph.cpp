@@ -5,7 +5,6 @@ extern "C" {
 #include <dolphin/os/OSFastCast.h>
 }
 
-#include <game/maximum/GSAPI/baselib/math_support.h>
 #include <game/pxdvs/GSAPI/GStexture/GStexture.hpp>
 #include <game/pxdvs/app/flashmenu/flashShape.hpp>
 
@@ -360,11 +359,19 @@ f64 sin(f64);
 f64 cos(f64);
 }
 
+// Keep the curve sampling constants together in the small-data pool.
+static const f32 sVecZero[] = {0.0f};
+static const f32 sCurveStep[] = {0.1f};
+
+#define HSD_SQRT_ZERO sVecZero[0]
+#include <game/maximum/GSAPI/baselib/math_support.h>
+#undef HSD_SQRT_ZERO
+
 #pragma push
 #pragma always_inline on
 static inline void vecGradient(VEC_GRAPH_DATA* data, VecFillStyle* fill) {
     data->gradient = &fill->gradient;
-    if (data->transform.scale == 0.0f)
+    if (sVecZero[0] == data->transform.scale)
         data->transform.scale = 1.0f;
     for (s16 i = 0; i < data->gradient->count; ++i) {
         f32 distance = (f32)(data->gradient->stops[i].ratio - 128);
@@ -442,7 +449,7 @@ static void calcVecRect(VEC_RECT* rect, VEC_GRAPH_DATA* data, long style) {
         data->originY = data->fillStyles[style].matrix.m[5] / 20 - data->bounds.centerY;
         f32 magnitude = hsdSqrt(axis.x * axis.x + axis.y * axis.y);
         data->transform.angle = (f32)acos(axis.x / magnitude);
-        if (axis.y < 0.0f)
+        if (axis.y < sVecZero[0])
             data->transform.angle = -data->transform.angle;
         if (data->bounds.width - 1)
             data->transform.scale = (1638.4f * (magnitude / 65536.0f)) / (f32)(data->bounds.width - 1);
@@ -457,8 +464,8 @@ static void calcVecRect(VEC_RECT* rect, VEC_GRAPH_DATA* data, long style) {
     } else {
         data->originY = 0;
         data->originX = 0;
-        data->transform.scale = 0.0f;
-        data->transform.angle = 0.0f;
+        data->transform.scale = sVecZero[0];
+        data->transform.angle = sVecZero[0];
         data->transform.sinAngle = (f32)sin(data->transform.angle);
         data->transform.cosAngle = (f32)cos(data->transform.angle);
         data->transform.inverseSin = (f32)sin(-data->transform.angle);
@@ -551,8 +558,8 @@ static void getUV(GSvec2* output, GSvec2* uv, GSvec2* quad, FLASHMATRIXF* transf
                   FLASHMATRIXF* textureTransform, GStexture* texture) {
     GSvec2 origin;
     FLASHMATRIXF* matrix = textureTransform;
-    origin.x = 0.0f;
-    origin.y = 0.0f;
+    origin.x = sVecZero[0];
+    origin.y = sVecZero[0];
     flcalcMatrix(uv, matrix, &origin);
     f32 x = uv->x, y = uv->y;
     f32 scaleX = hsdSqrt(matrix->m[0] * matrix->m[0] + matrix->m[1] * matrix->m[1]);
@@ -563,13 +570,13 @@ static void getUV(GSvec2* output, GSvec2* uv, GSvec2* quad, FLASHMATRIXF* transf
         *currentOutput = quad[(firstCorner + i) & 3];
         uv->x = (currentOutput->x - x) / (f32)texture->width;
         uv->x /= scaleX;
-        if (uv->x < 0.0f)
+        if (uv->x < sVecZero[0])
             uv->x = -uv->x;
         if (uv->x > 1.0f)
             uv->x = 1.0f;
         uv->y = (currentOutput->y - y) / (f32)texture->height;
         uv->y /= scaleY;
-        if (uv->y < 0.0f)
+        if (uv->y < sVecZero[0])
             uv->y = -uv->y;
         if (uv->y > 1.0f)
             uv->y = 1.0f;
@@ -754,7 +761,7 @@ static void vecExec(u32 id,_FILLSTYLEARRAY* fills,_LINESTYLEARRAY* lines,_SHAPER
             local.x=(f32)x/20.0f;local.y=(f32)y/20.0f;
             if(!sprite) {
                 flcalcMatrix(&points[1],&combined,&local);
-                f32 fraction=0;
+                f32 fraction = sVecZero[0];
                 curve[1]=points[2];
                 if(points[0].y<points[1].y){
                     curve[0].x=points[0].x;curve[0].y=points[0].y;
@@ -765,7 +772,7 @@ static void vecExec(u32 id,_FILLSTYLEARRAY* fills,_LINESTYLEARRAY* lines,_SHAPER
                 }
                 previous=curve[0];
                 for(s32 i=0;i<9;++i) {
-                    fraction+=0.1f;
+                    fraction += sCurveStep[0];
                     flcalcBezier3(&current,curve,fraction);
                     SBline(&previous,&current);
                     previous=current;
