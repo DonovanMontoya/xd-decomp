@@ -22534,7 +22534,6 @@ KakuritsuTable = .sdata2:0x804EEB90; // type:object size:0x8 scope:global
 @2303 = .sdata2:0x804EEBD4; // type:object size:0x4 scope:local align:4 data:float
 @2541 = .sdata2:0x804EEBD8; // type:object size:0x4 scope:local align:4 data:float
 @2098 = .sdata2:0x804EEBE0; // type:object size:0x4 scope:local align:4 data:float
-@2099 = .sdata2:0x804EEBE4; // type:object size:0x4 scope:local align:4 data:float
 @2145 = .sdata2:0x804EEBE8; // type:object size:0x4 scope:local align:4 data:float
 @2146 = .sdata2:0x804EEBEC; // type:object size:0x4 scope:local align:4 data:float
 @2147 = .sdata2:0x804EEBF0; // type:object size:0x4 scope:local align:4 data:float
