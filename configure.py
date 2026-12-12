@@ -1297,7 +1297,7 @@ config.libs = [
             Object(MatchingFor("GXXE01"), "game/pxdvs/app/script/contSave.cpp", cflags=cflags_xd_app_fight, extra_cflags=["-opt nopeephole"]),
 
             # memcard
-            Object(NonMatching, "game/pxdvs/app/memcard/memcard.cpp", extra_cflags=["-str reuse,nopool,readonly"]),
+            Object(MatchingFor("GXXE01"), "game/pxdvs/app/memcard/memcard.cpp", extra_cflags=["-str reuse,nopool,readonly"]),
             Object(MatchingFor("GXXE01"), "game/pxdvs/app/memcard/savedata.cpp", extra_cflags=["-str reuse,nopool,readonly"]),
             Object(MatchingFor("GXXE01"), "game/pxdvs/app/memcard/savedataBios.cpp"),
 
