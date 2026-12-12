@@ -192,7 +192,9 @@ static s32 _fightTrainerAiWazaSubWaza(
         }
     }
 
-    u16 i, j, k;
+    u16 preferredTypeIndex;
+    u16 i;
+    u16 moveTypeIndex;
     for (i = 0; i < count; i++) {
         u16 move = moves[i];
         if (move) {
@@ -233,14 +235,14 @@ static s32 _fightTrainerAiWazaSubWaza(
                                 62);
                     }
                 }
-                for (j = 0; j < 3; j++) {
-                    u8 type = fightTrainerAiGetWazaTypeId(trainer, move, (u8)j);
+                for (moveTypeIndex = 0; moveTypeIndex < 3; moveTypeIndex++) {
+                    u8 type = fightTrainerAiGetWazaTypeId(trainer, move, (u8)moveTypeIndex);
                     if (type) {
-                        for (k = 0; k < 2; k++) {
-                            u8 preferred = fightTrainerAiDB_GetWazaTypeReviseTypeDataId(aiDataId, (u8)k);
+                        for (preferredTypeIndex = 0; preferredTypeIndex < 2; preferredTypeIndex++) {
+                            u8 preferred = fightTrainerAiDB_GetWazaTypeReviseTypeDataId(aiDataId, (u8)preferredTypeIndex);
                             if (preferred && type == preferred)
                                 scores[i] = fightTrainerAiReviseValueByAddsubDataId(
-                                    scores[i], fightTrainerAiDB_GetWazaTypeReviseValue(aiDataId, (u8)k),
+                                    scores[i], fightTrainerAiDB_GetWazaTypeReviseValue(aiDataId, (u8)preferredTypeIndex),
                                     trainer, 63);
                         }
                     }
