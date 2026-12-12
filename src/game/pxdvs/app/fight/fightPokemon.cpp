@@ -97,7 +97,6 @@ u32 fightActionGetKindDataId(FightActionBuff*);
 u32 fightItem_GetItemDataId(FightItem*);
 u32 fightItem_GetTargetDataId(FightItem*);
 u16 fightWaza_GetMotoWazaDataId(FightWaza*);
-u32 fightWaza_GetZokusei(FightWaza*);
 u16 wazaDB_GetSeqId(u16);
 FightTarget* fightTargetGetPtrAsNowFightType(u8, void*);
 s32 fightActionGetPri(FightActionBuff*);
@@ -305,7 +304,6 @@ extern "C" { FightActionBuff* fightOutPokemonCreateFightActionAttackWaza(FightOu
 extern "C" { FightActionBuff* fightOutPokemonCreateFightAction(FightOutPokemon* poke, u32 kind,
     u32 priority, u32 speed, FightActionData* data, u32 value); }
 extern "C" { s32 fightOutPokemonGetFightActionPri(FightOutPokemon* poke); }
-extern "C" { u32 fightOutPokemonGetWazaZokuseiDataId(FightOutPokemon* poke); }
 extern "C" { u16 fightOutPokemonGetUseWazaDataId(FightOutPokemon* poke); }
 extern "C" { u16 fightOutPokemonGetCmpNimblenessWazaDataId(FightOutPokemon* poke); }
 extern "C" { u16 fightOutPokemonGetMotoWazaDataId(FightOutPokemon* poke); }
@@ -1280,7 +1278,7 @@ u16 fightOutPokemonGetUseWazaDataId(FightOutPokemon* poke) {
 }
 }
 extern "C" {
-u32 fightOutPokemonGetWazaZokuseiDataId(FightOutPokemon* poke) {
+u16 fightOutPokemonGetWazaZokuseiDataId(FightOutPokemon* poke) {
     FightWaza* waza = fightOutPokemon_GetFightWazaPtr(poke);
     if (waza == nullptr) return 9;
     return fightWaza_GetZokusei(waza);

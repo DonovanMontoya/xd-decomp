@@ -4,6 +4,7 @@
 
 extern "C" {
 Pokemon* fightOutPokemonGetPokemonPtr(FightOutPokemon*);
+u16 fightOutPokemonGetWazaZokuseiDataId(FightOutPokemon* poke);
 Pokemon* fightPokemonGetPokemonPtr(FightPokemon*);
 void fightOutPokemonCopyHensinStatus(FightOutPokemon*, FightOutPokemon*);
 bool fightOutPokemonUseHensinBuff(FightOutPokemon*);

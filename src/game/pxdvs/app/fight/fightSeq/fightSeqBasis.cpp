@@ -123,7 +123,7 @@ u32 fightOutPokemonGetSoubiItemSoubiDataId(FightOutPokemon*);
 u16 fightOutPokemonGetTokuseiDataId(FightOutPokemon *);
 u16 fightOutPokemonGetUseWazaDataId(FightOutPokemon*);
 u32 fightOutPokemonGetUserFightTargetIdJoutaiDataId(FightOutPokemon*, u16);
-u32 fightOutPokemonGetWazaZokuseiDataId(FightOutPokemon *);
+u16 fightOutPokemonGetWazaZokuseiDataId(FightOutPokemon *);
 u16 fightOutPokemonGetZokuseiDataId(FightOutPokemon *, u8);
 void fightOutPokemonInit(FightOutPokemon*);
 void fightOutPokemonInitJoutaiDataId(FightOutPokemon*, u16);
@@ -300,7 +300,6 @@ u32 fightWaza_GetHitDamage(FightWaza*);
 u16 fightWaza_GetIryoku(FightWaza*);
 u8 fightWaza_GetKaisuu(FightWaza *);
 u16 fightWaza_GetUseWazaDataId(FightWaza*);
-u16 fightWaza_GetZokusei(FightWaza *);
 void fightWaza_SetCritical(FightWaza*, u8);
 void fightWaza_SetDamage(FightWaza*, u32);
 void fightWaza_SetHitDamage(FightWaza*, u32);
@@ -360,7 +359,7 @@ u8 wazaDB_GetYokodori(u16);
 u8 wazaDB_GetZokuseiDataId(u16);
 u8 wazaSequenceSysLastWazaIsImpactPoint(u32);
 u8 waza_GetZokuseiKindData(u16);
-u8 zokuseiBiosGetWazaKind(u32);
+u8 zokuseiBiosGetWazaKind(u16);
 u16 zokuseiGetWazaJoutai(u16, u16);
 void WS_CONDITION_CHECK();
 s32 _WsWkcActSubJoutaiMigawari__FPvUsPv(FightOutPokemon *,u16,void *);
@@ -3281,7 +3280,7 @@ void WS_HP_DEC(void) {
     // Preserve the original temporary register allocation.
     struct { u32 hitDamage; } damageState;
     u16 targetId;
-    u32 zokusei;
+    u16 zokusei;
     u8 kind;
     u8 fightType;
     s32 accumulated;
@@ -3306,8 +3305,7 @@ void WS_HP_DEC(void) {
     waza = fightOutPokemon_GetFightWazaPtr(attacker);
     damage = fightWaza_GetDamage(waza);
     damageState.hitDamage = fightWaza_GetHitDamage(waza);
-    // WS_HP_DEC and WS_DAMAGE_CALC use the full return register without a halfword mask.
-    zokusei = ((u32 (*)(FightWaza *))fightWaza_GetZokusei)(waza);
+    zokusei = fightWaza_GetZokusei(waza);
     defender = fightTargetGetPtrAsNowFightType(0x12U, NULL);
     if (wazaCheckDarkWaza(wazaId) == 1) {
         kind = waza_GetZokuseiKindData(wazaId);
@@ -4057,7 +4055,7 @@ void WS_ATTACK_MESSAGE2(void) {
 void WS_HITCHECK(void) {
     u8 *seq;
     u8 range;
-    u32 moveType;
+    u16 moveType;
     u16 attackerId;
     u8 moveKind;
     FightOutPokemon *attacker;
@@ -4113,7 +4111,7 @@ void WS_HITCHECK(void) {
         if (wazaCheckDarkWaza(moveId) == 1) {
             moveKind = waza_GetZokuseiKindData(moveId);
         } else {
-            moveKind = zokuseiBiosGetWazaKind((u32) moveType);
+            moveKind = zokuseiBiosGetWazaKind(moveType);
         }
         range = wazaDB_GetRangeId(moveId);
         if (fightSeqRegulationCheck(moveId, attacker, defender) == 1) {

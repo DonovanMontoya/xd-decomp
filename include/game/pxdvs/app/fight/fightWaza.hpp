@@ -48,5 +48,6 @@ typedef char FightWazaRecord_autoMakeFlagOffset[offsetof(FightWaza, autoMakeFlag
 
 extern "C" void fightWazaBiosCopy(FightWaza* dst, const FightWaza* src);
 extern "C" s8 fightWaza_GetWazaBanme(FightWaza* data);
+extern "C" u16 fightWaza_GetZokusei(FightWaza* data);
 
 #endif

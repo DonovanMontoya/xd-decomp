@@ -177,7 +177,6 @@ u32 fightWaza_GetDamage(void*);
 s32 fightWaza_GetHitDamage(void*);
 u16 fightWaza_GetIryoku(FightWaza*);
 u16 fightWaza_GetTargetDataId(void*);
-u16 fightWaza_GetZokusei(FightWaza*);
 void fightWaza_SetDamage(void*, s32);
 void fightWaza_SetDamageValue(void*,u8);
 void fightWaza_SetIryoku(void*,u16);

@@ -108,7 +108,6 @@ u8 fightWazaIsHit(FightWaza*);
 s32 fightWaza_GetDamage(FightWaza*);
 void fightWaza_SetDamage(FightWaza*, s32);
 u16 fightWaza_GetIryoku(FightWaza*);
-u16 fightWaza_GetZokusei(FightWaza*);
 u8 fightWaza_GetCritical(FightWaza*);
 u8 fightWaza_GetDamageValue(FightWaza*);
 void fightWaza_SetCritical(FightWaza*, u8);
