@@ -71,7 +71,7 @@ static inline void updateLayerFifoUsage(u8* f) {
                 GSlogWrite("fifo wrap check flag failure!\n");
                 GSlogWrite("ptr  =%08X, size =%08X\n",layerField<u8*>(f,0),layerField<u32>(f,4));
                 GSlogWrite("start=%08X, write=%08X\n",layerField<u8*>(f,0x88),write);
-                GSlogWrite("reg  =%08X\n",*(volatile u32*)0xcc003014);
+                GSlogWrite("reg  =%08X\n",*(u32*)0xcc003014);
                 ++layerField<u16>(f,0xac);
             }
             used+=(layerField<u16>(f,0xac)-1)*layerField<u32>(f,4);
@@ -120,7 +120,7 @@ static inline void updateMarkedLayerFifoUsage(u8* f) {
                 GSlogWrite("fifo wrap check flag failure!\n");
                 GSlogWrite("ptr  =%08X, size =%08X\n",layerField<u8*>(f,0),layerField<u32>(f,4));
                 GSlogWrite("start=%08X, write=%08X\n",layerField<u8*>(f,0x88),write);
-                GSlogWrite("reg  =%08X\n",*(volatile u32*)0xcc003014);
+                GSlogWrite("reg  =%08X\n",*(u32*)0xcc003014);
                 ++layerField<u16>(f,0xac);
             }
             used+=(layerField<u16>(f,0xac)-1)*layerField<u32>(f,4);
@@ -134,7 +134,7 @@ static inline void updateMarkedLayerFifo(void* fifo,u32& wrapped) {
     u8* f=static_cast<u8*>(fifo);
     GXFifoObj* sdkFifo=reinterpret_cast<GXFifoObj*>(f+8);
     GXSaveCPUFifo(sdkFifo);
-    volatile u32 status=*(volatile u32*)0xcc003014;
+    volatile u32 status=*(u32*)0xcc003014;
     wrapped=(status>>26)&1;
     if (wrapped==1) { GXSetCPUFifo(sdk(GSgfxGPUGetImmediateFifo__Fv())); GXSetCPUFifo(sdkFifo); }
     if (wrapped==1) ++layerField<u16>(f,0xac);
@@ -159,7 +159,7 @@ static inline void waitLayerFifo(void* record) {
 static inline void saveLayerFifo(BlendRecord* record, GSgfx_GCFifoObj* object, u32& wrapped) {
     volatile u32 status;
     GXSaveCPUFifo(sdk(object));
-    status = *(volatile u32*)0xcc003014;
+    status = *(u32*)0xcc003014;
     wrapped = (status >> 26) & 1;
     if (wrapped == 1) {
         GXSetCPUFifo(sdk(GSgfxGPUGetImmediateFifo__Fv()));
@@ -193,17 +193,17 @@ static inline void updateLayerFifo(void* fifo) {
                 GSlogWrite("fifo wrap check flag failure!\n");
                 GSlogWrite("ptr  =%08X, size =%08X\n", record->buffer, record->size);
                 GSlogWrite("start=%08X, write=%08X\n", record->start, write);
-                GSlogWrite("reg  =%08X\n", *(volatile u32*)0xcc003014);
+                GSlogWrite("reg  =%08X\n", *(u32*)0xcc003014);
                 ++record->wrapCount;
             }
             used += (record->wrapCount - 1) * record->size;
         }
     }
-    layerField<u32>(record, 0xb4) = used;
-    if (layerField<u32>(record, 0xb4) > layerField<u32>(record, 0xb8)) {
-        layerField<u32>(record, 0xb8) = layerField<u32>(record, 0xb4);
+    record->frameUsage = used;
+    if (record->frameUsage > record->peakUsage) {
+        record->peakUsage = record->frameUsage;
     }
-    if (layerField<u32>(record, 0xb4) >= record->size) record->overflow = 1;
+    if (record->frameUsage >= record->size) record->overflow = 1;
     waitLayerFifo(fifo);
 }
 
@@ -339,24 +339,36 @@ GSgfxLayer::~GSgfxLayer() {
 extern "C" {
 
 void CreateFifo__10GSgfxLayerF14GSgfxLayerPassUl(void* layer,s32 pass,u32 bytes) {
-    u8* fifo=static_cast<u8*>(layer)+0x1818+pass*0xbc;
-    layerField<void*>(fifo,0)=0; layerField<u32>(fifo,4)=0; memset(fifo+8,0,0x80);
-    s32 id=layerField<s32>(layer,0x28);
-    if (id<8) layerField<u32>(fifo,0x90)=_layerPerfColor[id];
-    else layerField<u32>(fifo,0x90)=_layerPerfUserColor;
-    layerField<u16>(fifo,0xac)=0; layerField<u16>(fifo,0xae)=0;
-    layerField<u32>(fifo,0xb0)=0; layerField<u32>(fifo,0xb4)=0; layerField<u32>(fifo,0xb8)=0;
-    layerField<void*>(fifo,0x88)=0; layerField<void*>(fifo,0x8c)=0;
-    layerField<u8>(fifo,0x94)=0; layerField<s32>(fifo,0x98)=-1;
-    layerField<s32>(fifo,0x9c)=2; layerField<s32>(fifo,0xa0)=0;
-    layerField<void*>(fifo,0xa4)=0; layerField<void*>(fifo,0xa8)=0;
+    BlendRecord* fifo = &static_cast<GraphicsLayerState*>(layer)->blendRecords[pass];
+    fifo->buffer = 0;
+    fifo->size = 0;
+    memset(&fifo->fifoObject, 0, sizeof(fifo->fifoObject));
+    s32 id = static_cast<LayerNode*>(layer)->id;
+    if (id < 8) fifo->perfColor = _layerPerfColor[id];
+    else fifo->perfColor = _layerPerfUserColor;
+    fifo->wrapCount = 0;
+    fifo->overflow = 0;
+    fifo->usage = 0;
+    fifo->frameUsage = 0;
+    fifo->peakUsage = 0;
+    fifo->start = 0;
+    fifo->end = 0;
+    fifo->redirected = 0;
+    fifo->targetID = -1;
+    fifo->targetPass = 2;
+    fifo->redirectOrder = 0;
+    fifo->before = 0;
+    fifo->after = 0;
     if (bytes) {
-        layerField<u32>(fifo,4)=(bytes+31)&~31u;
-        layerField<void*>(fifo,0)=GSmemAlloc(layerField<u32>(fifo,4));
-        DCFlushRange(layerField<void*>(fifo,0),layerField<u32>(fifo,4));
-        GSgfxGPUInitFifoBase__FP15GSgfx_GCFifoObjPvUl(reinterpret_cast<GSgfx_GCFifoObj*>(fifo+8),layerField<void*>(fifo,0),layerField<u32>(fifo,4));
-        GXInitFifoPtrs(reinterpret_cast<GXFifoObj*>(fifo+8),layerField<void*>(fifo,0),layerField<void*>(fifo,0));
-        if (gsgfx_gpu_mode==0) { gsgfx_layer_activeFifo=fifo; GSgfxGPUEnterBufferedMode__FP15GSgfx_GCFifoObj(fifo+8); }
+        fifo->size = (bytes + 31) & ~31u;
+        fifo->buffer = GSmemAlloc(fifo->size);
+        DCFlushRange(fifo->buffer, fifo->size);
+        GSgfxGPUInitFifoBase__FP15GSgfx_GCFifoObjPvUl(&fifo->fifoObject, fifo->buffer, fifo->size);
+        GXInitFifoPtrs(reinterpret_cast<GXFifoObj*>(&fifo->fifoObject), fifo->buffer, fifo->buffer);
+        if (gsgfx_gpu_mode == 0) {
+            gsgfx_layer_activeFifo = fifo;
+            GSgfxGPUEnterBufferedMode__FP15GSgfx_GCFifoObj(&fifo->fifoObject);
+        }
     }
 }
 
@@ -549,22 +561,22 @@ void SetTextureCopy__10GSgfxLayerFP9GStexturebPUc(void* layer,void* texture,bool
     else { layerField<u32>(layer,0x19a8)=2; memcpy(&layerField<u8>(layer,0x19ac),params,7); }
 }
 
-void* GetTextureCopy__10GSgfxLayerFv(void *arg0) {
-    if (layerField<u32>(arg0, 0x4) & 0x200) {
-        return layerField<void*>(arg0, 0x19A4);
+}
+
+void* GSgfxLayer::GetTextureCopy() {
+    if (flags & 0x200) {
+        return layerField<void*>(this, 0x19A4);
     }
     return 0;
 }
 
-void GetFifoSize__10GSgfxLayerFPUlPUl(void *arg0, s32 *arg1, s32 *arg2) {
-    if (arg1 != NULL) {
-        *arg1 = layerField<u32>(arg0, 0x181C);
-    }
-    if (arg2 != NULL) {
-        *arg2 = layerField<u32>(arg0, 0x18D8);
-    }
+void GSgfxLayer::GetFifoSize(u32* opaque, u32* xluc) {
+    GraphicsLayerState* state = reinterpret_cast<GraphicsLayerState*>(this);
+    if (opaque) *opaque = state->blendRecords[0].size;
+    if (xluc) *xluc = state->blendRecords[1].size;
 }
 
+extern "C" {
 #pragma scheduling off
 void GSgfxLayerInit__Fv() {
     _layerIDTable[0]=0; _layerIDTable[1]=0; _layerIDTable[2]=0; _layerIDTable[3]=0;
@@ -836,8 +848,8 @@ u8 GSgfxLayerGetStatsRenderMode() { return _layerRenderStats; }
 
 }
 
+void GSprimSetRenderLayer(GSgfxLayer*);
 extern "C" {
-void GSprimSetRenderLayer__FP10GSgfxLayer(void*);
 void GSprimSetQuadVertexOrder(s32);
 void GSprimSetLineWidth(float);
 void GSprimSetTextSize(float,float);
@@ -864,13 +876,13 @@ ABI_SIZE(LayerStatsRedirect,0x10);
 // Direct offset views keep this large overlay below the compiler's inline budget.
 #define STATS_FIELD(type, base, offset) (*reinterpret_cast<type*>(reinterpret_cast<u8*>(base)+(offset)))
 static inline void GetPassVisibility(LayerNode* layer, bool* opaque, bool* xluc) {
-    if (opaque) *opaque=(STATS_FIELD(u32,layer,4)>>1)&1;
-    if (xluc) *xluc=(STATS_FIELD(u32,layer,4)>>2)&1;
+    if (opaque) *opaque=(layer->flags>>1)&1;
+    if (xluc) *xluc=(layer->flags>>2)&1;
 }
 static inline void GetWantClearFlags(LayerNode* layer, bool* color, bool* alpha, bool* depth) {
-    if (color) *color=(STATS_FIELD(u32,layer,4)>>6)&1;
-    if (alpha) *alpha=(STATS_FIELD(u32,layer,4)>>7)&1;
-    if (depth) *depth=(STATS_FIELD(u32,layer,4)>>8)&1;
+    if (color) *color=(layer->flags>>6)&1;
+    if (alpha) *alpha=(layer->flags>>7)&1;
+    if (depth) *depth=(layer->flags>>8)&1;
 }
 static inline void GetClearFlags(LayerNode* layer, bool* color, bool* alpha, bool* depth) {
     u32 flags;
@@ -881,7 +893,7 @@ static inline void GetClearFlags(LayerNode* layer, bool* color, bool* alpha, boo
     } else {
         bool nc,na,nd;
         GetWantClearFlags(next,&nc,&na,&nd);
-        flags=STATS_FIELD(u32,layer,4);
+        flags=layer->flags;
         c=static_cast<u8>((flags&8) || nc);
         a=static_cast<u8>((flags&0x10) || na);
         d=static_cast<u8>((flags&0x20) || nd);
@@ -891,30 +903,44 @@ static inline void GetClearFlags(LayerNode* layer, bool* color, bool* alpha, boo
     if (depth) *depth=d;
 }
 static inline void GetFifoUsage(LayerNode* layer, u32* opaque, u32* xluc) {
-    if (opaque) { if (STATS_FIELD(void*,layer,0x1818)) *opaque=STATS_FIELD(u32,layer,0x18C8); else *opaque=0; }
-    if (xluc) { if (STATS_FIELD(void*,layer,0x18D4)) *xluc=STATS_FIELD(u32,layer,0x1984); else *xluc=0; }
+    BlendRecord* fifo = reinterpret_cast<GraphicsLayerState*>(layer)->blendRecords;
+    if (opaque) {
+        if (fifo[0].buffer) *opaque = fifo[0].usage;
+        else *opaque = 0;
+    }
+    if (xluc) {
+        if (fifo[1].buffer) *xluc = fifo[1].usage;
+        else *xluc = 0;
+    }
 }
 static inline void GetFifoPeak(LayerNode* layer, u32* opaque, u32* xluc) {
-    if (opaque) { if (STATS_FIELD(void*,layer,0x1818)) *opaque=STATS_FIELD(u32,layer,0x18D0); else *opaque=0; }
-    if (xluc) { if (STATS_FIELD(void*,layer,0x18D4)) *xluc=STATS_FIELD(u32,layer,0x198C); else *xluc=0; }
+    BlendRecord* fifo = reinterpret_cast<GraphicsLayerState*>(layer)->blendRecords;
+    if (opaque) {
+        if (fifo[0].buffer) *opaque = fifo[0].peakUsage;
+        else *opaque = 0;
+    }
+    if (xluc) {
+        if (fifo[1].buffer) *xluc = fifo[1].peakUsage;
+        else *xluc = 0;
+    }
 }
 static inline bool GetPassRedirect(LayerNode* layer, s32 pass, LayerNode** target, s32* targetPass, s32* order) {
-    u8* fifo=reinterpret_cast<u8*>(layer)+0x1818+pass*0xBC;
-    if (!STATS_FIELD(void*,fifo,0)) return false;
-    if (!STATS_FIELD(u8,fifo,0x94)) return false;
+    BlendRecord* fifo = &reinterpret_cast<GraphicsLayerState*>(layer)->blendRecords[pass];
+    if (!fifo->buffer) return false;
+    if (!fifo->redirected) return false;
     if (target) {
-        s32 id=STATS_FIELD(s32,fifo,0x98);
+        s32 id = fifo->targetID;
         LayerNode* found;
-        if (id==-1) found=0;
-        else if (id<16) found=_layerIDTable[id];
-        *target=found;
+        if (id == -1) found = 0;
+        else if (id < 16) found = _layerIDTable[id];
+        *target = found;
     }
-    if (targetPass) *targetPass=STATS_FIELD(s32,fifo,0x9C);
-    if (order) *order=STATS_FIELD(s32,fifo,0xA0);
+    if (targetPass) *targetPass = fifo->targetPass;
+    if (order) *order = fifo->redirectOrder;
     return true;
 }
-static inline bool IsLayerVisible(LayerNode* layer) { return STATS_FIELD(u32,layer,4)&1; }
-extern "C" void GSgfxLayerRenderStats__FP10GSgfxLayer(void* layer) {
+static inline bool IsLayerVisible(LayerNode* layer) { return layer->flags&1; }
+void GSgfxLayerRenderStats(GSgfxLayer* layer) {
     struct {
         LayerNode* next;
         LayerNode* target;
@@ -934,12 +960,12 @@ extern "C" void GSgfxLayerRenderStats__FP10GSgfxLayer(void* layer) {
     const GXColor red={224,64,64,255};
     if (!_layerRenderStats) return;
     s32 redirectCount=0;
-    GSprimSetRenderLayer__FP10GSgfxLayer(layer);
+    GSprimSetRenderLayer(layer);
     GSprimSetQuadVertexOrder(0);
     GSprimSetLineWidth(1.0f);
     GSprimSetTextSize(10.0f,10.0f);
     GSprimSetTextWidth(1.0f);
-    GraphicsLayerState* state=static_cast<GraphicsLayerState*>(layer);
+    GraphicsLayerState* state=reinterpret_cast<GraphicsLayerState*>(layer);
     state->blendMode=1; state->blendSource=4; state->blendDestination=5; state->logicOperation=5;
     state->pixelDirty|=1; state->dirty|=0x40; state->savedPixelDirty|=1; state->savedDirty|=0x40;
     Mtx44 projection;
@@ -1000,7 +1026,7 @@ extern "C" void GSgfxLayerRenderStats__FP10GSgfxLayer(void* layer) {
         GSprimWriteStr(85.0f,y,"%s",name);
         GSprimSetTextSize(10.0f,10.0f);
         char status[5];
-        status[0]=GetTextureCopy__10GSgfxLayerFv(p) ? 'O':'X';
+        status[0]=static_cast<GSgfxLayer*>(p)->GetTextureCopy() ? 'O':'X';
         bool clearColor,clearAlpha,clearDepth;
         GetClearFlags(p,&clearColor,&clearAlpha,&clearDepth);
         if (clearColor==true) status[1]='O'; else status[1]='X';
@@ -1016,7 +1042,7 @@ extern "C" void GSgfxLayerRenderStats__FP10GSgfxLayer(void* layer) {
         GSprimWriteStr(245.0f,y,status);
         GetFifoUsage(p,(u32*)&usedOpaque,(u32*)&usedXluc);
         GetFifoPeak(p,(u32*)&peakOpaque,(u32*)&peakXluc);
-        GetFifoSize__10GSgfxLayerFPUlPUl(p,(s32*)&sizeOpaque,(s32*)&sizeXluc);
+        static_cast<GSgfxLayer*>(p)->GetFifoSize(&sizeOpaque, &sizeXluc);
         float x=295.0f;
         if (GetPassRedirect(p,0,&redirects[redirectCount].target,&redirects[redirectCount].pass,&redirects[redirectCount].order)==true) {
             GSprimSetTextColor(red);

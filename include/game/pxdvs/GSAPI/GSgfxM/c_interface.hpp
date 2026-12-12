@@ -12,13 +12,26 @@ struct BlendRecord {
     GSgfx_GCFifoObj fifoObject;
     void* start;
     void* end;
-    u8 reserved90[0x1c];
+    u32 perfColor;
+    u8 redirected;
+    u8 reserved95[3];
+    s32 targetID;
+    s32 targetPass;
+    s32 redirectOrder;
+    BlendRecord* before;
+    BlendRecord* after;
     u16 wrapCount;
     u16 overflow;
-    u8 reservedB0[0xc];
+    u32 usage;
+    u32 frameUsage;
+    u32 peakUsage;
 };
 typedef char LayerFifoObjectOffset[offsetof(BlendRecord, fifoObject) == 8 ? 1 : -1];
 typedef char LayerFifoStartOffset[offsetof(BlendRecord, start) == 0x88 ? 1 : -1];
+typedef char LayerFifoRedirectOffset[offsetof(BlendRecord, redirected) == 0x94 ? 1 : -1];
+typedef char LayerFifoTargetOffset[offsetof(BlendRecord, targetID) == 0x98 ? 1 : -1];
+typedef char LayerFifoUsageOffset[offsetof(BlendRecord, usage) == 0xb0 ? 1 : -1];
+typedef char LayerFifoPeakOffset[offsetof(BlendRecord, peakUsage) == 0xb8 ? 1 : -1];
 typedef char LayerFifoWrapOffset[offsetof(BlendRecord, wrapCount) == 0xac ? 1 : -1];
 typedef char LayerFifoSize[sizeof(BlendRecord) == 0xbc ? 1 : -1];
 struct GraphicsLayerState {

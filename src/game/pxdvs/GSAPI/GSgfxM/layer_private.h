@@ -47,6 +47,8 @@ class GSgfxLayer : public LayerNode {
 public:
     GSgfxLayer(GSgfxLayerID, char*, u32, u32, u32, GSgfxLayerType);
     ~GSgfxLayer();
+    void* GetTextureCopy();
+    void GetFifoSize(u32* opaque, u32* xluc);
 private:
     u8 reserved2C[0x1a14-sizeof(LayerNode)];
 };
