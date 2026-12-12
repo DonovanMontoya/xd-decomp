@@ -1,6 +1,7 @@
 #include <game/pxdvs/app/effects/glowPrivate.hpp>
 #include <game/pxdvs/GSAPI/GSgfxM/vf.hpp>
 #include <libc/string.h>
+#include <dolphin/gx/GXEnum.h>
 #include <dolphin/gx/GXVert.h>
 #include <dolphin/os/OSFastCast.h>
 void operator delete(void*);
@@ -189,7 +190,6 @@ void glowEffect::_renderOffset(GSgfxLayer* layer) {
     u8 subtractAlpha;
     GSgfxLayer* inputs;
     GSgfxLayer* order;
-    struct { s32 color, alpha; } previous;
     s8 sample;
     u32 texCoord;
     u8 samples;
@@ -214,7 +214,6 @@ void glowEffect::_renderOffset(GSgfxLayer* layer) {
             colorScale = 3;
         }
         stage = (u8)stageIndex;
-        stageMask = 1 << texCoord;
         operations = (GSgfxLayer*)((u8*)layer + (stage * 0x14));
         operations->unk1170 = 0;
         lastStage = stage == 3;
@@ -222,6 +221,7 @@ void glowEffect::_renderOffset(GSgfxLayer* layer) {
         operations->unk1178 = colorScale;
         operations->unk117C = lastStage;
         operations->unk1180 = 0;
+        stageMask = 1 << texCoord;
         layer->unk16DC |= stageMask;
         layer->unk16A8 |= 8;
         layer->unk1794 |= stageMask;
@@ -244,26 +244,18 @@ void glowEffect::_renderOffset(GSgfxLayer* layer) {
         layer->unk16A8 |= 8;
         layer->unk1798 |= stageMask;
         layer->unk1760 |= 8;
-        inputs->unkF70 = 8;
-        inputs->unkF74 = 0xF;
-        inputs->unkF78 = 0xF;
-        previous.color = 0xF;
-        if (stageIndex != 0) {
-            previous.color = 0;
-        }
-        inputs->unkF7C = previous.color;
+        inputs->unkF70 = GX_CC_TEXC;
+        inputs->unkF74 = GX_CC_ZERO;
+        inputs->unkF78 = GX_CC_ZERO;
+        inputs->unkF7C = stageIndex != 0 ? GX_CC_CPREV : GX_CC_ZERO;
         layer->unk16D4 |= stageMask;
         layer->unk16A8 |= 8;
         layer->unk178C |= stageMask;
         layer->unk1760 |= 8;
-        inputs->unk1070 = 7;
-        inputs->unk1074 = 5;
-        inputs->unk1078 = 4;
-        previous.alpha = 7;
-        if (stageIndex != 0) {
-            previous.alpha = 0;
-        }
-        inputs->unk107C = previous.alpha;
+        inputs->unk1070 = GX_CA_ZERO;
+        inputs->unk1074 = GX_CA_RASA;
+        inputs->unk1078 = GX_CA_TEXA;
+        inputs->unk107C = stageIndex != 0 ? GX_CA_APREV : GX_CA_ZERO;
         layer->unk16D8 |= stageMask;
         layer->unk16A8 |= 8;
         layer->unk1790 |= stageMask;
@@ -357,6 +349,7 @@ void glowEffect::_renderScale(GSgfxLayer* layer) {
     f32 radiusValue;
     f32 radiusStep;
     f32 dy;
+    f32 opacity;
     f32 dx;
     s32 stageMask;
     s32 alphaScale;
@@ -368,7 +361,6 @@ void glowEffect::_renderScale(GSgfxLayer* layer) {
     u8 subtractAlpha;
     GSgfxLayer* inputs;
     GSgfxLayer* order;
-    struct { s32 color, alpha; } previous;
     s8 sample;
     u32 texCoord;
     u8 stageIndex;
@@ -395,7 +387,6 @@ void glowEffect::_renderScale(GSgfxLayer* layer) {
             colorScale = 3;
         }
         stage = (u8)stageIndex;
-        stageMask = 1 << texCoord;
         operations = (GSgfxLayer*)((u8*)layer + (stage * 0x14));
         operations->unk1170 = 0;
         lastStage = stage == 1;
@@ -403,6 +394,7 @@ void glowEffect::_renderScale(GSgfxLayer* layer) {
         operations->unk1178 = colorScale;
         operations->unk117C = lastStage;
         operations->unk1180 = 0;
+        stageMask = 1 << texCoord;
         layer->unk16DC |= stageMask;
         layer->unk16A8 |= 8;
         layer->unk1794 |= stageMask;
@@ -425,26 +417,18 @@ void glowEffect::_renderScale(GSgfxLayer* layer) {
         layer->unk16A8 |= 8;
         layer->unk1798 |= stageMask;
         layer->unk1760 |= 8;
-        inputs->unkF70 = 8;
-        inputs->unkF74 = 0xF;
-        inputs->unkF78 = 0xF;
-        previous.color = 0xF;
-        if (stageIndex != 0) {
-            previous.color = 0;
-        }
-        inputs->unkF7C = previous.color;
+        inputs->unkF70 = GX_CC_TEXC;
+        inputs->unkF74 = GX_CC_ZERO;
+        inputs->unkF78 = GX_CC_ZERO;
+        inputs->unkF7C = stageIndex != 0 ? GX_CC_CPREV : GX_CC_ZERO;
         layer->unk16D4 |= stageMask;
         layer->unk16A8 |= 8;
         layer->unk178C |= stageMask;
         layer->unk1760 |= 8;
-        inputs->unk1070 = 7;
-        inputs->unk1074 = 5;
-        inputs->unk1078 = 4;
-        previous.alpha = 7;
-        if (stageIndex != 0) {
-            previous.alpha = 0;
-        }
-        inputs->unk107C = previous.alpha;
+        inputs->unk1070 = GX_CA_ZERO;
+        inputs->unk1074 = GX_CA_RASA;
+        inputs->unk1078 = GX_CA_TEXA;
+        inputs->unk107C = stageIndex != 0 ? GX_CA_APREV : GX_CA_ZERO;
         layer->unk16D8 |= stageMask;
         layer->unk16A8 |= 8;
         layer->unk1790 |= stageMask;
@@ -466,7 +450,8 @@ void glowEffect::_renderScale(GSgfxLayer* layer) {
         dx = 0.0015625f * (radiusStep * __OSu8tof32(&xSample));
         ySample = sample;
         dy = 0.0020833334f * (radiusStep * __OSu8tof32(&ySample));
-        alpha = glowAlpha(255.0f * (strength * weights[(u8)index]) + 0.5f);
+        opacity = 255.0f * (strength * weights[(u8)index]) + 0.5f;
+        alpha = glowAlpha(opacity);
         GXPosition2s16(0, 0);
         GXColor4u8(0xFF, 0xFF, 0xFF, alpha);
         GXTexCoord2f32(-dx, -dy);
