@@ -677,22 +677,38 @@ static inline u32 _msgNextByte(MsgTask* task) {
     task->textCursor = (const u16*)(cursor + 1);
     return *cursor;
 }
-static inline u8 _msgCallCtrlFunc(MsgTask *task,u32 code) {
- MsgControl *controls=_pMw->controls;if(!controls)return 0;
- u32 enabled;
- if(task->measuring==0)enabled=(controls[code].flags>>4)&1;
- else enabled=(controls[code].flags>>3)&1;
- if(!enabled)return 0;
- MsgControl *control=&controls[code];
- if(control->callback) {
-  u32 result=control->callback(task);u32 kind=(control->flags>>6)&3;
-  if(kind&&result) {
-   const u16 *text;
-   switch(kind){case 1:text=(const u16*)result;break;case 2:text=GSmsgGetGSchar(result);break;}
-   if((s8)task->textDepth>=3)GSlogWrite("[%s] Error!! メッセージのネストが深すぎます\n",__FUNCTION__);
-   else {task->returnText[(s8)task->textDepth++]=task->textCursor;task->textCursor=text;}
-  }
- }return(control->flags>>5)&1;
+static inline u8 _msgCallCtrlFunc(MsgTask* task, u32 code)
+{
+    MsgControl* controls = _pMw->controls;
+    if (!controls) return 0;
+
+    u32 enabled;
+    if (task->measuring == 0) enabled = (controls[code].flags >> 4) & 1;
+    else enabled = (controls[code].flags >> 3) & 1;
+    if (!enabled) return 0;
+
+    if (controls[code].callback) {
+        u32 result = controls[code].callback(task);
+        u32 kind = (controls[code].flags >> 6) & 3;
+        if (kind && result) {
+            const u16* text;
+            switch (kind) {
+            case 1:
+                text = (const u16*)result;
+                break;
+            case 2:
+                text = GSmsgGetGSchar(result);
+                break;
+            }
+            if ((s8)task->textDepth >= 3) {
+                GSlogWrite("[%s] Error!! メッセージのネストが深すぎます\n", __FUNCTION__);
+            } else {
+                task->returnText[(s8)task->textDepth++] = task->textCursor;
+                task->textCursor = text;
+            }
+        }
+    }
+    return (controls[code].flags >> 5) & 1;
 }
 static inline void _msgInitTask(MsgTask* task, const u16* text) {
     memset(task, 0, sizeof(MsgTask));
@@ -944,8 +960,32 @@ s32 _msgMainSub__FP13MSG_TASK_WORKUcUlb(MsgTask *task,u8 mode,u32 buttons,bool p
  if(speaking!=task->soundActive){u32 sound=msgGetSound(task);
   if(sound){if(speaking)GSsndPlayNow(sound);else GSsndStopNow(sound);}task->soundActive=speaking;
  }
- if(task->waitPrompt){if(init$2343==0){cnt$2342=0;init$2343=1;}s32 x=2.0f+task->cursorX;s32 y=8.0f+task->cursorY;y+=(s32)(4.0f*(f32)cos((3.1415927f*(f32)cnt$2342)/25.0f));cnt$2342+=timeGetLastFrameTime();cnt$2342%=50;s32 layer=msgLayerWord(0x28);windowDrawSprite(x,y,0,(u16)menuSubGetKaiwaCsrID(),0,layer);}
- if(task->closePrompt){if(init$2349==0){cnt$2348=0;init$2349=1;}s32 y=task->cursorY;s32 x=2.0f+task->cursorX;y+=(s32)(4.0f*(f32)cos((3.1415927f*(f32)cnt$2348)/25.0f));cnt$2348+=timeGetLastFrameTime();cnt$2348%=50;s32 layer=msgLayerWord(0x28);windowDrawSprite(x,y,0,(u16)menuSubGetKaiwaCloseWindowID(),0,layer);}
+    if (task->waitPrompt) {
+        if (init$2343 == 0) {
+            cnt$2342 = 0;
+            init$2343 = 1;
+        }
+        s32 x = 2.0f + task->cursorX;
+        s32 y = 8.0f + task->cursorY;
+        y += (s32)(4.0f * (f32)cos((3.1415927f * (f32)cnt$2342) / 25.0f));
+        cnt$2342 += timeGetLastFrameTime();
+        cnt$2342 %= 50;
+        s32 layer = msgLayerWord(0x28);
+        windowDrawSprite(x, y, 0, (u16)menuSubGetKaiwaCsrID(), 0, layer);
+    }
+    if (task->closePrompt) {
+        if (init$2349 == 0) {
+            cnt$2348 = 0;
+            init$2349 = 1;
+        }
+        s32 x = 2.0f + task->cursorX;
+        s32 y = task->cursorY;
+        y += (s32)(4.0f * (f32)cos((3.1415927f * (f32)cnt$2348) / 25.0f));
+        cnt$2348 += timeGetLastFrameTime();
+        cnt$2348 %= 50;
+        s32 layer = msgLayerWord(0x28);
+        windowDrawSprite(x, y, 0, (u16)menuSubGetKaiwaCloseWindowID(), 0, layer);
+    }
  task->textCursor=end;task->textDepth=depth;task->returnText[0]=savedReturns[0];task->returnText[1]=savedReturns[1];task->returnText[2]=savedReturns[2];GStextureUnlockImage(_pMw->textures[_pMw->textureIndex]);return 0;
 }
 #pragma dont_inline off
