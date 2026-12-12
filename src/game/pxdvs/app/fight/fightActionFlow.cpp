@@ -529,10 +529,16 @@ extern "C" s32 fightActionFlowKaisiNyuujouPokemon(void *actor) {
     u32 trainerCount;
     void *sequence;
     u32 sideCount;
-    u16 i;
     u16 made;
     void *trainer;
+    u16 i;
     u16 encounter;
+    u16 party;
+    void *fightPokemon;
+    void *partyModel;
+    u32 count;
+    void *partyPokemon;
+    u16 j;
     u16 kind = fightActionDataBiosGetBuff(fightActionBiosGetFightActionDataPtr(actor));
     type = fightFloor_GetFightType(0);
     outCount = (u8)fightFloor_GetFightTypeFightoutPokemonNum(0);
@@ -548,32 +554,32 @@ extern "C" s32 fightActionFlowKaisiNyuujouPokemon(void *actor) {
             if (sequence != 0) {
                 fightTrainerGetDoFightOutFightOutPokemonCount(trainer);
                 made = 0;
-                for (u16 party = 0; party < 6; ++party) {
+                for (party = 0; party < 6; ++party) {
                     if (!(made < outCount && made < 2)) break;
-                    void *fightPokemon = fightTrainer_GetFightPokemonPtr(trainer, party);
+                    fightPokemon = fightTrainer_GetFightPokemonPtr(trainer, party);
                     if (fightPokemonCheckFightOut(fightPokemon)) {
                         menuFaceLoadFightPokemon(fightPokemon, 0, 0);
-                        void *model = pokemonCreateSequence(fightPokemon);
+                        partyModel = pokemonCreateSequence(fightPokemon);
                         out = fightTrainer_GetFightoutPokemonPtr(trainer, party);
-                        void *pokemon = fightPokemonGetPokemonPtr(fightPokemon);
-                        fightOutPokemonCreate(out, fightPokemon, model);
+                        partyPokemon = fightPokemonGetPokemonPtr(fightPokemon);
+                        fightOutPokemonCreate(out, fightPokemon, partyModel);
                         ++made;
                         fightOutPokemonRegWzxLoad(out);
                         if (fightFloor_GetFightKindDoZukanMitaFlag(0) == 1 && fightOutPokemonIsGcHeroFightOutPokemon(out) == 0) {
                             fightOutPokemonSetOnZukanFlag(out, 0);
-                            if (encounter != 0xD9 && encounter != 0x15E && pokemonIsDarkPokemon(pokemon) == 1) {
-                                darkPokemonBiosSetFightFlag(pokemon_GetDarkpokemonDataId(pokemon), 0);
+                            if (encounter != 0xD9 && encounter != 0x15E && pokemonIsDarkPokemon(partyPokemon) == 1) {
+                                darkPokemonBiosSetFightFlag(pokemon_GetDarkpokemonDataId(partyPokemon), 0);
                             }
                         }
-                        battleGridAddPokemon(sequence, model);
+                        battleGridAddPokemon(sequence, partyModel);
                     }
                 }
             }
         }
     }
     if (fightFloorIsNowEncountHostEnemyPokemonKime(0) == 1 && fightTargetIsHostSide(trainer, fightFloor_GetFightType(0)) == 0) {
-        for (u16 i = 0; i < trainerCount; ++i) {
-            for (u16 j = 0; j < outCount; ++j) {
+        for (i = 0; i < trainerCount; ++i) {
+            for (j = 0; j < outCount; ++j) {
                 void *pokemon = fightTrainerGetValidFightOutPokemonPtr(trainer, j);
                 if (pokemon != 0) {
                     fightSeqVanishOff(pokemon);
@@ -582,13 +588,13 @@ extern "C" s32 fightActionFlowKaisiNyuujouPokemon(void *actor) {
             }
         }
     } else if (fightFloorIsNowEncountOpeningVirtualBattle(0) == 1) {
-        for (u16 i = 0; i < trainerCount; ++i) {
-            void *current = fightSideGetValidFightTrainerPtr(side, i);
-            if (current != 0) {
-                for (u16 j = 0; j < outCount; ++j) {
-                    void *pokemon = fightTrainerGetValidFightOutPokemonPtr(current, j);
+        for (i = 0; i < trainerCount; ++i) {
+            trainer = fightSideGetValidFightTrainerPtr(side, i);
+            if (trainer != 0) {
+                for (j = 0; j < outCount; ++j) {
+                    void *pokemon = fightTrainerGetValidFightOutPokemonPtr(trainer, j);
                     if (pokemon != 0) {
-                        fightOutPokemonDasuEffect(current, pokemon, 0);
+                        fightOutPokemonDasuEffect(trainer, pokemon, 0);
                         void *model = fightOutPokemon_GetSequencePtr((FightOutPokemon *)pokemon);
                         if (model != 0) {
                             Sequence_SetVisibility(model, 1);
@@ -600,33 +606,31 @@ extern "C" s32 fightActionFlowKaisiNyuujouPokemon(void *actor) {
             }
         }
     } else {
-        for (u16 i = 0; i < trainerCount; ++i) {
-            void *current = fightSideGetValidFightTrainerPtr(side, i);
-            if (current != 0) {
-                u16 j;
+        for (i = 0; i < trainerCount; ++i) {
+            trainer = fightSideGetValidFightTrainerPtr(side, i);
+            if (trainer != 0) {
                 for (j = 0; j < outCount; ++j) {
-                    out = fightTrainerGetValidFightOutPokemonPtr(current, j);
+                    out = fightTrainerGetValidFightOutPokemonPtr(trainer, j);
                     if (out != 0) break;
                 }
-                fightTrainerBallThrowEffect(current, out, 0);
+                fightTrainerBallThrowEffect(trainer, out, 0);
                 for (j = 0; j < outCount; ++j) {
-                    out = fightTrainerGetValidFightOutPokemonPtr(current, j);
-                    if (out != 0) fightOutPokemonDasuEffect(current, out, 0);
+                    out = fightTrainerGetValidFightOutPokemonPtr(trainer, j);
+                    if (out != 0) fightOutPokemonDasuEffect(trainer, out, 0);
                 }
             }
         }
-        for (u16 i = 0; i < trainerCount; ++i) {
-            void *current = fightSideGetValidFightTrainerPtr(side, i);
-            if (current != 0) {
-                u32 intro = fightTrainerDB_GetSyoukaiWzxDataId(fightTrainer_GetFightTrainerDataId(current));
-                u8 count = fightTrainerGetDoFightOutFightOutPokemonCount(current);
-                u16 j;
+        for (i = 0; i < trainerCount; ++i) {
+            trainer = fightSideGetValidFightTrainerPtr(side, i);
+            if (trainer != 0) {
+                u32 intro = fightTrainerDB_GetSyoukaiWzxDataId(fightTrainer_GetFightTrainerDataId(trainer));
+                count = fightTrainerGetDoFightOutFightOutPokemonCount(trainer);
                 for (j = 0; j < outCount; ++j) {
-                    out = fightTrainerGetValidFightOutPokemonPtr(current, j);
-                    if (out != 0) _fightActionFlowKaisiNyuujouPokemonSubAppearMsg((FIGHT_TRAINER *)current, (FightOutPokemon *)out, sideCount, count, i, j, 0);
+                    out = fightTrainerGetValidFightOutPokemonPtr(trainer, j);
+                    if (out != 0) _fightActionFlowKaisiNyuujouPokemonSubAppearMsg((FIGHT_TRAINER *)trainer, (FightOutPokemon *)out, sideCount, count, i, j, 0);
                 }
                 for (j = 0; j < outCount; ++j) {
-                    out = fightTrainerGetValidFightOutPokemonPtr(current, j);
+                    out = fightTrainerGetValidFightOutPokemonPtr(trainer, j);
                     if (out != 0) break;
                 }
                 if (introBossFlag == 1) {
@@ -637,16 +641,16 @@ extern "C" s32 fightActionFlowKaisiNyuujouPokemon(void *actor) {
                     fightMenuCloseMsg();
                 }
                 battleGridUpdate();
-                fightTrainerBallThrowEffect(current, out, 1);
-                fightMsgctrlSetValue(0x22, fightTrainerGetPrefixNamePtr(current));
-                fightMsgctrlSetValue(0x23, fightTrainerGetNamePtr(current));
-                fightMsgctrlSetValue(0x25, fightTrainerGetNamePtr(current));
-                _fightActionFlowKaisiNyuujouPokemonSubAppearMsg((FIGHT_TRAINER *)current, (FightOutPokemon *)out, sideCount, count, i, j, 1);
-                fightTrainerBallThrowEffect(current, out, 2);
-                fightOutPokemonDasuEffect(current, out, 1);
-                fightOutPokemonDasuEffect(current, out, 2);
+                fightTrainerBallThrowEffect(trainer, out, 1);
+                fightMsgctrlSetValue(0x22, fightTrainerGetPrefixNamePtr(trainer));
+                fightMsgctrlSetValue(0x23, fightTrainerGetNamePtr(trainer));
+                fightMsgctrlSetValue(0x25, fightTrainerGetNamePtr(trainer));
+                _fightActionFlowKaisiNyuujouPokemonSubAppearMsg((FIGHT_TRAINER *)trainer, (FightOutPokemon *)out, sideCount, count, i, j, 1);
+                fightTrainerBallThrowEffect(trainer, out, 2);
+                fightOutPokemonDasuEffect(trainer, out, 1);
+                fightOutPokemonDasuEffect(trainer, out, 2);
                 for (j = 0; j < outCount; ++j) {
-                    out = fightTrainerGetValidFightOutPokemonPtr(current, j);
+                    out = fightTrainerGetValidFightOutPokemonPtr(trainer, j);
                     if (out != 0) {
                         void *attack = fightFloor_GetAttackPokemonPtr(0);
                         fightFloor_SetAttackPokemonPtr(0, out);
@@ -657,8 +661,8 @@ extern "C" s32 fightActionFlowKaisiNyuujouPokemon(void *actor) {
                             fightMenuFightOutPokemonOpenStatusMenuStart(out, type, 1);
                             fightMenuFightOutPokemonCloseStatusMenuAnotherMine(0, out, type, 0, 1);
                         }
-                        fightOutPokemonDasuEffect(current, out, 3);
-                        fightOutPokemonDasuEffect(current, out, 4);
+                        fightOutPokemonDasuEffect(trainer, out, 3);
+                        fightOutPokemonDasuEffect(trainer, out, 4);
                         fightMenuFightOutPokemonCloseStatusMenu(out, type, 0);
                         fightFloor_SetAttackPokemonPtr(0, attack);
                     }
@@ -666,18 +670,17 @@ extern "C" s32 fightActionFlowKaisiNyuujouPokemon(void *actor) {
             }
         }
         fightMenuCloseMsg();
-        for (u16 i = 0; i < trainerCount; ++i) {
-            void *current = fightSideGetValidFightTrainerPtr(side, i);
-            if (current != 0) {
-                u16 j;
+        for (i = 0; i < trainerCount; ++i) {
+            trainer = fightSideGetValidFightTrainerPtr(side, i);
+            if (trainer != 0) {
                 for (j = 0; j < outCount; ++j) {
-                    out = fightTrainerGetValidFightOutPokemonPtr(current, j);
+                    out = fightTrainerGetValidFightOutPokemonPtr(trainer, j);
                     if (out != 0) break;
                 }
-                fightTrainerBallThrowEffect(current, out, 3);
+                fightTrainerBallThrowEffect(trainer, out, 3);
                 for (j = 0; j < outCount; ++j) {
-                    out = fightTrainerGetValidFightOutPokemonPtr(current, j);
-                    if (out != 0) fightOutPokemonDasuEffect(current, out, 5);
+                    out = fightTrainerGetValidFightOutPokemonPtr(trainer, j);
+                    if (out != 0) fightOutPokemonDasuEffect(trainer, out, 5);
                 }
             }
         }
