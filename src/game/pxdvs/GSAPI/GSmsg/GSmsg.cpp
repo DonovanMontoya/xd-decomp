@@ -78,7 +78,7 @@ static inline bool _msgLanguageMatches(MsgBundle* bank) {
     return country == language;
 }
 
-static inline u16* _msgFindText(u32 key, MsgBundle** outBank, bool draw = false)
+static inline u16* _msgFindText(u32 key, MsgBundle** outBank, bool groupFirst = false)
 {
     if (!key) return 0;
     MsgBundle* bank;
@@ -87,17 +87,17 @@ static inline u16* _msgFindText(u32 key, MsgBundle** outBank, bool draw = false)
     u32 hi;
     u32 mid;
     u32 k;
-    // MWCC allocates the group before the entry ID only for the draw pass.
-    u32 drawGroup;
+    // Drawing and string expansion need the group declared before the entry ID.
+    u32 earlyGroup;
     u32 sub;
     u16* result;
-    u32 normalGroup;
+    u32 lateGroup;
     bank = _pMw->bundles;
-    (draw ? drawGroup : normalGroup) = key >> 20;
+    (groupFirst ? earlyGroup : lateGroup) = key >> 20;
     sub = key & 0xFFFFF;
     for (; bank != 0; bank = bank->next) {
         if (key < 60000 && !_msgLanguageMatches(bank)) continue;
-        if (bank->group == (draw ? drawGroup : normalGroup)) {
+        if (bank->group == (groupFirst ? earlyGroup : lateGroup)) {
             entries = bank->entries;
             lo = 0;
             hi = bank->count;
@@ -1495,7 +1495,7 @@ extern "C" u16* GSmsgMakeGScharStr(u16* destination, s32 capacity, u32 identifie
     output = (u8*)destination;
     limit = (capacity - 1) * 2;
 
-    text = _msgFindText(identifier, &bundle);
+    text = _msgFindText(identifier, &bundle, true);
     if (!text) return 0;
     static MsgTask Task;
     task = &Task;
