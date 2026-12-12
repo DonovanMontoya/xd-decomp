@@ -170,7 +170,7 @@ u32 fightKindDataBiosGetRegulationFlag(FightKindData*);
 FightSide* fightFloorBiosGetFightSidePtr(FIGHT_FLOOR*, u16);
 FightOutPokemon* fightFloorBiosGetAttackPokemonPtr(FIGHT_FLOOR*);
 u32 fightOutPokemonGetUseWazaDataId(FightOutPokemon*);
-u32 fightOutPokemonGetMotoWazaDataId(FightOutPokemon*);
+u16 fightOutPokemonGetMotoWazaDataId(FightOutPokemon*);
 u32 fightOutPokemon_GetDamageValue(FightOutPokemon*);
 u32 fightOutPokemon_GetCritical(FightOutPokemon*);
 u32 fightOutPokemon_GetJoutaiDataId(FightOutPokemon*, u16);
@@ -487,8 +487,8 @@ Hero* fightFloorGetFightOutPokemonPtrToHeroPtr(FIGHT_FLOOR*, FightOutPokemon*);
 u32 fightFloor_GetFightKindDoBadgeCheckFlag(FIGHT_FLOOR*);
 u32 fightFloor_GetFirstAttackRnd(FIGHT_FLOOR*);
 u32 fightOutPokemonGetNowNimbleness(FightOutPokemon*, u32, u32, u32, Hero*);
-u32 fightOutPokemonGetCmpNimblenessWazaDataId(FightOutPokemon*);
-u32 wazaDB_GetPri(u32);
+u16 fightOutPokemonGetCmpNimblenessWazaDataId(FightOutPokemon*);
+s8 wazaDB_GetPri(u16);
 
 }
 
@@ -1654,11 +1654,11 @@ u8 fightFloorCmpfightOutPokemonNimbleness(FIGHT_FLOOR* floor, FightOutPokemon* f
     u32 badge;
     u32 firstSpeed;
     u32 random;
-    u32 firstMove;
-    u32 secondMove;
+    u16 firstMove;
+    u16 secondMove;
     u32 secondSpeed;
-    u32 firstPri;
-    u32 secondPri;
+    s8 firstPri;
+    s8 secondPri;
     if (first == nullptr || second == nullptr) return 1;
     weather = fightFloorGetNowTenkouDataId(floor, 1);
     badge = fightFloor_GetFightKindDoBadgeCheckFlag(floor);
@@ -1674,9 +1674,9 @@ u8 fightFloorCmpfightOutPokemonNimbleness(FIGHT_FLOOR* floor, FightOutPokemon* f
     }
     firstPri = wazaDB_GetPri(firstMove);
     secondPri = wazaDB_GetPri(secondMove);
-    if (static_cast<s8>(firstPri) != 0 || static_cast<s8>(secondPri) != 0) {
-        if (static_cast<s8>(firstPri) > static_cast<s8>(secondPri)) return 1;
-        if (static_cast<s8>(firstPri) < static_cast<s8>(secondPri)) return 0;
+    if (firstPri != 0 || secondPri != 0) {
+        if (firstPri > secondPri) return 1;
+        if (firstPri < secondPri) return 0;
     }
     if (firstSpeed > secondSpeed) return 1;
     if (firstSpeed < secondSpeed) return 0;
@@ -2020,7 +2020,7 @@ u32 fightFloorGetStatus(FIGHT_FLOOR* floor, u16 dataId, u16 property, u16 index)
     case FLOOR_STATUS_FIGHT_SIDE_PTR: return reinterpret_cast<u32>(fightFloorBiosGetFightSidePtr(static_cast<FIGHT_FLOOR*>(object), index));
     case FLOOR_STATUS_ATTACK_POKEMON_PTR: return reinterpret_cast<u32>(fightFloorBiosGetAttackPokemonPtr(static_cast<FIGHT_FLOOR*>(object)));
     case FLOOR_STATUS_FIGHT_OUT_POKEMON_USE_WAZA_DATA_ID: return static_cast<u16>(fightOutPokemonGetUseWazaDataId(fightFloorBiosGetAttackPokemonPtr(static_cast<FIGHT_FLOOR*>(object))));
-    case FLOOR_STATUS_FIGHT_OUT_POKEMON_MOTO_WAZA_DATA_ID: return static_cast<u16>(fightOutPokemonGetMotoWazaDataId(fightFloorBiosGetAttackPokemonPtr(static_cast<FIGHT_FLOOR*>(object))));
+    case FLOOR_STATUS_FIGHT_OUT_POKEMON_MOTO_WAZA_DATA_ID: return fightOutPokemonGetMotoWazaDataId(fightFloorBiosGetAttackPokemonPtr(static_cast<FIGHT_FLOOR*>(object)));
     case FLOOR_STATUS_FIGHT_OUT_POKEMON__DAMAGE_VALUE: return static_cast<u8>(fightOutPokemon_GetDamageValue(fightFloorBiosGetAttackPokemonPtr(static_cast<FIGHT_FLOOR*>(object))));
     case FLOOR_STATUS_FIGHT_OUT_POKEMON__CRITICAL: return static_cast<u8>(fightOutPokemon_GetCritical(fightFloorBiosGetAttackPokemonPtr(static_cast<FIGHT_FLOOR*>(object))));
     case FLOOR_STATUS_FIGHT_OUT_POKEMON__JOUTAI_DATA_ID: return static_cast<u8>(fightOutPokemon_GetJoutaiDataId(fightFloorBiosGetAttackPokemonPtr(static_cast<FIGHT_FLOOR*>(object)), index));
