@@ -160,16 +160,25 @@ struct FlashAction {u32 type;void* data;FlashAction* next;};
 struct FlashBitmap {u16 format,id;u8 reserved4[0xC];GStexture* texture;};
 struct FlashEditText {u32 reserved0,color;u16 id;u16 flags;u8 reservedC[2];u16 height;u8 reserved10[0xC];u16* text;};
 struct _DEFINESPRITE {u16 id,frames;u8 data[1];};
-inline void flashDefineBits(FlashMenu* menu,FlashBitmap* bitmap,bool load) {
-    if(load) {
-        GStexture* texture;
-        if(menu->header->relocated==0 && menu->field1E!=0) {texture=(GStexture*)((u32)bitmap+(u32)bitmap->texture);bitmap->texture=texture;}
-        else texture=bitmap->texture;
-        if(load && GStextureLoad(texture)) {
-            u16 id=bitmap->id;
-            for(s32 i=0;i<30;i++) {
-                if(menu->textures[i].id==id) break;
-                if(menu->textures[i].id==0) {menu->textures[i].id=id;menu->textures[i].texture=texture;break;}
+
+static inline void flashResolveBitmap(FlashMenu* menu, FlashBitmap* bitmap, GStexture*& texture) {
+    if (menu->header->relocated == 0 && menu->field1E != 0) {
+        texture = (GStexture*)((u32)bitmap + (u32)bitmap->texture);
+        bitmap->texture = texture;
+    } else {
+        texture = bitmap->texture;
+    }
+}
+
+static inline void flashLoadBitmap(FlashMenu* menu, FlashBitmap* bitmap, GStexture* texture, bool load) {
+    if (load && GStextureLoad(texture)) {
+        u16 id = bitmap->id;
+        for (s32 i = 0; i < 30; i++) {
+            if (menu->textures[i].id == id) break;
+            if (menu->textures[i].id == 0) {
+                menu->textures[i].id = id;
+                menu->textures[i].texture = texture;
+                break;
             }
         }
     }
@@ -822,7 +831,43 @@ void FlashMenu::DrawSub(GSgfxLayerID, tagWINDOW_WORK*, tagSPRITE_WORK* sprite) {
     }
 }
 
+static inline void flashParseEditText(FlashMenu* menu, FlashEditText* text) {
+    struct {
+        u16 id, flags;
+    } info;
+    info.id = text->id;
+    info.flags = text->flags;
+    menu->memory[info.id].type = 0x10;
+    menu->memory[info.id].data = text;
+    if (info.flags & 0x80) {
+        u16* string;
+        if (menu->header->relocated == 0 && menu->field1E != 0) {
+            string = (u16*)((u32)text + (u32)text->text);
+            text->text = string;
+        } else {
+            string = text->text;
+        }
+        for (;;) {
+            if (*string == 0) break;
+            string++;
+        }
+    }
+}
+
+static inline void flashParseSprite(FlashMenu* menu, _DEFINESPRITE* sprite) {
+    u32 index = sprite->id;
+    menu->memory[index].type = 4;
+    menu->memory[index].data = sprite;
+    menu->field14++;
+    menu->activeLayer = sprite->id;
+    menu->layers[menu->activeLayer].reserved0 = sprite->frames;
+}
+
+#pragma push
+#pragma opt_lifetimes off
 u8 FlashMenu::ParseTag(unsigned long type,unsigned long size,bool advance,bool,bool load) {
+    char** label;
+    FlashBitmap* bitmap;
     u8 end=0;
     if(type!=0) pos+=8;
     switch(type) {
@@ -865,7 +910,12 @@ u8 FlashMenu::ParseTag(unsigned long type,unsigned long size,bool advance,bool,b
         break;
     }
     case 20:{
-        flashDefineBits(this,(FlashBitmap*)((u8*)header+((pos+31)&~31)),load);
+        bitmap = (FlashBitmap*)((u8*)header + ((pos + 31) & ~31));
+        if (load) {
+            GStexture* texture;
+            flashResolveBitmap(this, bitmap, texture);
+            flashLoadBitmap(this, bitmap, texture, load);
+        }
         break;
     }
     case 22:{_DEFINESHAPE* shape=(_DEFINESHAPE*)((u8*)header+pos);if(load) ParseDefineShapeSub(shape);break;}
@@ -880,48 +930,34 @@ u8 FlashMenu::ParseTag(unsigned long type,unsigned long size,bool advance,bool,b
         ParaseTextRecord(text);break;
     }
     case 36:{
-        flashDefineBits(this,(FlashBitmap*)((u8*)header+((pos+31)&~31)),load);
-        break;
-    }
-    case 37:{
-        FlashEditText* text=(FlashEditText*)((u8*)header+pos);
-        u32 index=text->id;
-        u16 flags=text->flags;
-        memory[index].type=0x10;
-        memory[index].data=text;
-        if(flags&0x80) {
-            u16* string;
-            if(header->relocated==0 && field1E!=0) {string=(u16*)((u32)text+(u32)text->text);text->text=string;}
-            else string=text->text;
-            for(;;) {
-                if(*string==0) break;
-                string++;
-            }
+        bitmap = (FlashBitmap*)((u8*)header + ((pos + 31) & ~31));
+        if (load) {
+            GStexture* texture;
+            flashResolveBitmap(this, bitmap, texture);
+            flashLoadBitmap(this, bitmap, texture, load);
         }
         break;
     }
+    case 37:{
+        flashParseEditText(this, (FlashEditText*)((u8*)header+pos));
+        break;
+    }
     case 39:{
-        _DEFINESPRITE* sprite=(_DEFINESPRITE*)((u8*)header+pos);
-        u32 index=sprite->id;
-        memory[index].type=4;
-        memory[index].data=sprite;
-        field14++;
-        activeLayer=sprite->id;
-        layers[activeLayer].reserved0=sprite->frames;
+        flashParseSprite(this, (_DEFINESPRITE*)((u8*)header+pos));
         break;
     }
     case 43:{
-        char** label=(char**)((u8*)header+pos);
-        if(header->relocated==0 && field1E!=0) *label=(char*)((u32)*label+(u32)label);
+        label = (char**)((u8*)header + pos);
+        if (header->relocated == 0 && field1E != 0) *label = (char*)((u32)label + (u32)*label);
         if(load) {
             FlashMenuLabel* current=labels;
             if(current) {
                 for(;;) {
                     if(current->next==0) {
                         current->next=new FlashMenuLabel;
-                        current=current->next;
-                        current->frame=frameStart;
-                        current->name=*label;
+                        FlashMenuLabel* added = current->next;
+                        added->frame = frameStart;
+                        added->name = *label;
                         break;
                     }
                     current=current->next;
@@ -940,6 +976,7 @@ u8 FlashMenu::ParseTag(unsigned long type,unsigned long size,bool advance,bool,b
     pos+=size;
     return end;
 }
+#pragma pop
 
 void FlashMenu::ParsePlaceObject2(bool) {
     ParsePlaceObject2Sub((_PLACEOBJECT2 *)((u32)header + pos));
