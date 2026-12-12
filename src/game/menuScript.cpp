@@ -63,7 +63,7 @@ void menuReleaseOffScreen(f32);
 u32 mailGetOpenFlag(s32);
 void floorSetFadeScript(s32, s32);
 void *pokemonBiosGetNicknamePtr(void *);
-void darkPokemonBiosSetInformationFlag(u16, s32);
+void darkPokemonBiosSetInformationFlag(u16, bool);
 void *__nwa__FUl(u32);
 u32 pokemonBiosGetPokemonDataId(Pokemon *);
 void *pokemonDataBiosGetPtr(u32);
@@ -282,7 +282,7 @@ extern "C" void menuScriptInfoRelive(void *arg, u8 first) {
             winMsgOpen(3, 0x3E82, 1, 1);
         }
         winMsgClose(1);
-        darkPokemonBiosSetInformationFlag(dark, 1);
+        darkPokemonBiosSetInformationFlag(dark, true);
     }
 }
 

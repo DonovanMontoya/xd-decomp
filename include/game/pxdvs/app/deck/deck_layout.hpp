@@ -58,6 +58,8 @@ struct DeckDarkPokemon {
     static DeckDarkPokemon* getDeckDarkPokemonObj(u32);
     u16 getDeckPokemonID() const;
     u8 getWorth() const;
+    u16 getDarkWaza(s8) const;
+    u16 getInitDarkPoint() const;
     u8 getSnatchRatio() const;
     u8 getUnderTakerFlag() const;
     u8 getRevers() const;

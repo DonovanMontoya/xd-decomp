@@ -5,7 +5,7 @@
 extern "C" {
 void *savedataGetStatus(void*,u16);Pokemon *heroBiosGetPokemonPtr(Hero*,u16);u8 pokemonCheckValid(void*);u8 pokemonBiosGetLevel(void*);u8 pokemonBiosGetDarkFlag(void*);u32 pokemonBiosGetDp(void*);u16 pokemonBiosGetDarkpokemonDataId(void*);u16 pokemonBiosGetHp(void*);u32 pokemonBiosGetExp(void*);f32 pokemonGetDp(void*);
 void pokemonInit(void*);void pokemonAllKaihuku(void*);u8 pokemonIsJoutaiDataId(void*,u16);void pokemonInitJoutaiDataId(void*,u16);
-u8 darkPokemonBiosGetReliveFlag(u16);u8 darkPokemonBiosGetInformationFlag(u16);s32 darkPokemonBiosGetSteps(u16);void darkPokemonBiosSetSteps(u16,u16);void pokemonAddDpFormPokemonDpFilterId(void*,s32,s32);void pokemonGrowBasisStatus(void*,u32);void pokemonOboeWaza(void*,u8,s32,u8*);
+u8 darkPokemonBiosGetReliveFlag(u16);bool darkPokemonBiosGetInformationFlag(u16);s32 darkPokemonBiosGetSteps(u16);void darkPokemonBiosSetSteps(u16,u16);void pokemonAddDpFormPokemonDpFilterId(void*,s32,s32);void pokemonGrowBasisStatus(void*,u32);void pokemonOboeWaza(void*,u8,s32,u8*);
 u32 GSflagGet(s32);void GSflagSet(s32,u32);void GSthreadSwitch();void heroMoveInitEvent();void heroMoveSetColision(s32);void heroMoveTermEvent();void menuScriptInfoRelive(void*,s32);s32 heroMoveAddStepCallback(void(*)(s32,s32,s32),s32);
 static void _sodateyaCallBackFunc__Fl15FootStepCounterl(s32,s32,s32);
 }

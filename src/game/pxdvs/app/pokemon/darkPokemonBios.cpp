@@ -1,83 +1,165 @@
 #pragma force_active on
-#include <global.h>
-extern "C" {
-extern u32 darkPokemonGetDarkPokemon(u32);
-extern u32 deckGetDeckDarkPokemon(u32);
-extern u32 deckGetDarkPokemonSize(void);
-extern u16 fightFloorGetStatus(u32,u32,u32,u32);
-extern u32 getCatchFloorId__11DarkPokemonCFv(u32);
-extern s32 getDarkWaza__15DeckDarkPokemonCFSc(u32,s32);
-extern s32 getInitDarkPoint__15DeckDarkPokemonCFv(u32);
-extern s32 getMeetDarkPokemonCount__4HeroCFv(u32);
-extern s32 getPlayerLevel__15DeckDarkPokemonCFv(u32);
-extern s32 getRnd__11DarkPokemonCFv(u32);
-extern s32 getSnatchRatio__15DeckDarkPokemonCFv(u32);
-extern s32 getStatusRnd__11DarkPokemonCFUc(u32,u32);
-extern s32 getStatus__11DarkPokemonCFv(u32);
-extern s32 getWalkCount__11DarkPokemonCFv(u32);
-extern s32 isInformation__11DarkPokemonCFv(u32);
-extern u8 isScenarioPokemon__15DeckDarkPokemonCFv(u32);
-extern s32 savedataGetStatus(u32,u32);
-extern void setCatchFloorId__11DarkPokemonFUs(u32,u32);
-extern void setInformation__11DarkPokemonFb(u32,s32);
-extern void setMeetDarkPokemonCount__4HeroFUc(u32,u32);
-extern void setRnd__11DarkPokemonFUl(u32,u32);
-extern void setSnatchIndex__11DarkPokemonFUc(u32,u32);
-extern void setSnatchInfoLevel__11DarkPokemonFUc(u32,u32);
-extern void setStatusRnd__11DarkPokemonFUcUc(u32,u32,u32);
-extern void setStatus__11DarkPokemonF17darkPokemonStatus(u32,s32);
-extern void setUpdate__11DarkPokemonFb(u32,s32);
-extern void setWalkCount__11DarkPokemonFUl(u32,u32);
-extern void addStatus__11DarkPokemonF17darkPokemonStatus(u32,s32);
-extern s32 darkPokemonBiosGetInitDarkPoint(u16);
-u16* darkPokemonListBiosGetDPList(u16);
-extern u32 darkPokemonList[]; extern u32 darkPokemonList_number;
-u16* darkPokemonListBiosGetDPList(u16 i);
-u16 darkPokemonListBiosGetPokemonID(u32 id);
-s32 darkpokemonBiosGetScenarioNum(void);
-u16 darkPokemonBiosGetSteps(u16 i);
-void darkPokemonBiosSetSteps(u16 i,u16 v);
-void darkPokemonBiosSetInfomation(u16 i,u8 v);
-s32 darkPokemonBiosGetRnd(u16 i);
-void darkPokemonBiosSetRnd(u16 i,s32 v);
-s8 darkPokemonBiosGetStatusRnd(u16 i,u8 n);
-void darkPokemonBiosSetStatusRnd(u16 i,u8 n,u8 v);
-s32 darkPokemonBiosGetFightFlag(u16 i);
-void darkPokemonBiosSetFightFlag(u16 i);
-s32 darkPokemonBiosGetSnatchSuccessFlag(u16 i);
-s32 darkPokemonBiosGetReliveFlag(u16 i);
-void darkPokemonBiosSetReliveFlag(u16 i);
-s32 darkPokemonBiosGetInformationFlag(u16 i);
-void darkPokemonBiosSetInformationFlag(u16 i,s32 v);
-s32 darkPokemonBiosGetTemotiDarkWaza(u16 i,s8 w);
-s32 darkPokemonBiosGetLevel(u16 i);
-s32 darkPokemonBiosGetHokakuritu(u16 i);
-s32 darkPokemonBiosGetDarkPoint(s32 id);
-s32 darkPokemonBiosGetInitDarkPoint(u16 i);
-}
+#include <game/pxdvs/app/pokemon/darkPokemon.hpp>
+#include <game/pxdvs/app/deck/deck_layout.hpp>
+#include <game/pxdvs/app/hero/hero.hpp>
 
 extern "C" {
-u16 darkPokemonListBiosGetPokemonID(u32 id){u16* (*getList)(u32)=(u16*(*)(u32))darkPokemonListBiosGetDPList;u16* p=getList(id);if(p!=0)return *p;return 0;}
-u16* darkPokemonListBiosGetDPList(u16 i){if(i>=darkPokemonList_number)return 0;return (u16*)darkPokemonList+i;}
-s32 darkpokemonBiosGetScenarioNum(void){u16 i;s32 n=0;for(i=0;i<deckGetDarkPokemonSize();i++){u32 p=deckGetDeckDarkPokemon(i);if(p!=0&&isScenarioPokemon__15DeckDarkPokemonCFv(p)!=0)n++;}return n;}
-u16 darkPokemonBiosGetSteps(u16 i){u32 p=darkPokemonGetDarkPokemon(i);if(p==0)return 0;return getWalkCount__11DarkPokemonCFv(p);}
-void darkPokemonBiosSetSteps(u16 i,u16 v){u32 p=darkPokemonGetDarkPokemon(i);if(p!=0)setWalkCount__11DarkPokemonFUl(p,v);}
-void darkPokemonBiosSetInfomation(u16 i,u8 v){u32 p=darkPokemonGetDarkPokemon(i);if(p!=0)setSnatchInfoLevel__11DarkPokemonFUc(p,v);}
-s32 darkPokemonBiosGetRnd(u16 i){u32 p=darkPokemonGetDarkPokemon(i);if(p!=0)return getRnd__11DarkPokemonCFv(p);return 0;}
-void darkPokemonBiosSetRnd(u16 i,s32 v){u32 p=darkPokemonGetDarkPokemon(i);if(p!=0)setRnd__11DarkPokemonFUl(p,v);}
-s8 darkPokemonBiosGetStatusRnd(u16 i,u8 n){u32 p=darkPokemonGetDarkPokemon(i);if(p!=0)return getStatusRnd__11DarkPokemonCFUc(p,n);return 0;}
-void darkPokemonBiosSetStatusRnd(u16 i,u8 n,u8 v){u32 p=darkPokemonGetDarkPokemon(i);if(p!=0)setStatusRnd__11DarkPokemonFUcUc(p,n,v);}
-s32 darkPokemonBiosGetFightFlag(u16 i){u32 p=darkPokemonGetDarkPokemon(i);if(p!=0&&getStatus__11DarkPokemonCFv(p)>=1)return 1;return 0;}
-void darkPokemonBiosSetFightFlag(u16 i){u16 floor;u16 catchId;u32 p;u32 player;s32 count;p=darkPokemonGetDarkPokemon(i);if(p){floor=fightFloorGetStatus(0,0,0x4a,0);catchId=getCatchFloorId__11DarkPokemonCFv(p);if(getStatus__11DarkPokemonCFv(p)==0&&catchId!=0xb5){player=savedataGetStatus(0,2);count=getMeetDarkPokemonCount__4HeroCFv(player);setMeetDarkPokemonCount__4HeroFUc(player,(u8)(count+1));setSnatchIndex__11DarkPokemonFUc(p,count);addStatus__11DarkPokemonF17darkPokemonStatus(p,1);setCatchFloorId__11DarkPokemonFUs(p,floor);setUpdate__11DarkPokemonFb(p,1);}if(catchId==0xb5){addStatus__11DarkPokemonF17darkPokemonStatus(p,1);setCatchFloorId__11DarkPokemonFUs(p,floor);setUpdate__11DarkPokemonFb(p,1);}}}
-s32 darkPokemonBiosGetSnatchSuccessFlag(u16 i){u32 p=darkPokemonGetDarkPokemon(i);if(p!=0&&getStatus__11DarkPokemonCFv(p)>=3)return 1;return 0;}
-s32 darkPokemonBiosGetReliveFlag(u16 i){u32 p=darkPokemonGetDarkPokemon(i);if(p!=0&&getStatus__11DarkPokemonCFv(p)==4)return 1;return 0;}
-void darkPokemonBiosSetReliveFlag(u16 i){u32 p=darkPokemonGetDarkPokemon(i);if(p!=0)setStatus__11DarkPokemonF17darkPokemonStatus(p,4);}
-s32 darkPokemonBiosGetInformationFlag(u16 i){u32 p=darkPokemonGetDarkPokemon(i);if(p!=0)return isInformation__11DarkPokemonCFv(p);return 0;}
-void darkPokemonBiosSetInformationFlag(u16 i,s32 v){u32 p=darkPokemonGetDarkPokemon(i);if(p!=0)setInformation__11DarkPokemonFb(p,v);}
-s32 darkPokemonBiosGetTemotiDarkWaza(u16 i,s8 w){u32 p=deckGetDeckDarkPokemon(i);if(p!=0)return getDarkWaza__15DeckDarkPokemonCFSc(p,w);return 0;}
-s32 darkPokemonBiosGetLevel(u16 i){u32 p=deckGetDeckDarkPokemon(i);if(p!=0)return getPlayerLevel__15DeckDarkPokemonCFv(p);return 0;}
-s32 darkPokemonBiosGetHokakuritu(u16 i){u32 p=deckGetDeckDarkPokemon(i);if(p!=0)return getSnatchRatio__15DeckDarkPokemonCFv(p);return 0;}
-s32 darkPokemonBiosGetDarkPoint(s32 id){return ((s32(*)(s32))darkPokemonBiosGetInitDarkPoint)(id);}
-s32 darkPokemonBiosGetInitDarkPoint(u16 i){u32 p=deckGetDeckDarkPokemon(i);if(p!=0)return getInitDarkPoint__15DeckDarkPokemonCFv(p);return 0;}
+void* deckGetDeckDarkPokemon(u32);
+u32 deckGetDarkPokemonSize();
+struct FIGHT_FLOOR;
+u32 fightFloorGetStatus(FIGHT_FLOOR*, u16, u16, u16);
+u32 savedataGetStatus(void*, u16);
+extern u16 darkPokemonList[];
+extern u32 darkPokemonList_number;
+u16* darkPokemonListBiosGetDPList(u16);
+u16 darkPokemonBiosGetInitDarkPoint(u16);
+
+u16 darkPokemonListBiosGetPokemonID(u16 id) {
+    u16* entry = darkPokemonListBiosGetDPList(id);
+    if (entry) return *entry;
+    return 0;
+}
+
+u16* darkPokemonListBiosGetDPList(u16 id) {
+    if (id >= darkPokemonList_number) return 0;
+    return darkPokemonList + id;
+}
+
+s32 darkpokemonBiosGetScenarioNum() {
+    u16 i;
+    s32 count = 0;
+    for (i = 0; i < deckGetDarkPokemonSize(); i++) {
+        DeckDarkPokemon* entry = (DeckDarkPokemon*)deckGetDeckDarkPokemon(i);
+        if (entry && entry->isScenarioPokemon()) count++;
+    }
+    return count;
+}
+
+s32 darkPokemonBiosGetSteps(u16 id) {
+    DarkPokemon* pokemon = darkPokemonGetDarkPokemon(id);
+    if (pokemon == 0) return 0;
+    return (u16)pokemon->getWalkCount();
+}
+
+void darkPokemonBiosSetSteps(u16 id, u16 steps) {
+    DarkPokemon* pokemon = darkPokemonGetDarkPokemon(id);
+    if (pokemon) pokemon->setWalkCount(steps);
+}
+
+void darkPokemonBiosSetInfomation(u16 id, u16 level) {
+    DarkPokemon* pokemon = darkPokemonGetDarkPokemon(id);
+    if (pokemon) pokemon->setSnatchInfoLevel(level);
+}
+
+u32 darkPokemonBiosGetRnd(u16 id) {
+    DarkPokemon* pokemon = darkPokemonGetDarkPokemon(id);
+    if (pokemon) return pokemon->getRnd();
+    return 0;
+}
+
+void darkPokemonBiosSetRnd(u16 id, u32 rnd) {
+    DarkPokemon* pokemon = darkPokemonGetDarkPokemon(id);
+    if (pokemon) pokemon->setRnd(rnd);
+}
+
+s8 darkPokemonBiosGetStatusRnd(u16 id, s32 index) {
+    DarkPokemon* pokemon = darkPokemonGetDarkPokemon(id);
+    if (pokemon) return pokemon->getStatusRnd(index);
+    return 0;
+}
+
+void darkPokemonBiosSetStatusRnd(u16 id, s32 index, s8 value) {
+    DarkPokemon* pokemon = darkPokemonGetDarkPokemon(id);
+    if (pokemon) pokemon->setStatusRnd(index, value);
+}
+
+u8 darkPokemonBiosGetFightFlag(u16 id) {
+    DarkPokemon* pokemon = darkPokemonGetDarkPokemon(id);
+    if (pokemon && pokemon->getStatus() >= darkStatus1) return 1;
+    return 0;
+}
+
+void darkPokemonBiosSetFightFlag(u16 id) {
+    u32 floor;
+    u32 catchId;
+    DarkPokemon* pokemon;
+    Hero* player;
+    u8 count;
+    pokemon = darkPokemonGetDarkPokemon(id);
+    if (pokemon) {
+        floor = fightFloorGetStatus(0, 0, 0x4a, 0);
+        catchId = pokemon->getCatchFloorId();
+        if (pokemon->getStatus() == darkStatus0 && catchId != 0xb5) {
+            player = (Hero*)savedataGetStatus(0, 2);
+            count = player->getMeetDarkPokemonCount();
+            player->setMeetDarkPokemonCount(count + 1);
+            pokemon->setSnatchIndex(count);
+            pokemon->addStatus(darkStatus1);
+            pokemon->setCatchFloorId(floor);
+            pokemon->setUpdate(true);
+        }
+        if (catchId == 0xb5) {
+            pokemon->addStatus(darkStatus1);
+            pokemon->setCatchFloorId(floor);
+            pokemon->setUpdate(true);
+        }
+    }
+}
+
+u8 darkPokemonBiosGetSnatchSuccessFlag(u16 id) {
+    DarkPokemon* pokemon = darkPokemonGetDarkPokemon(id);
+    if (pokemon && pokemon->getStatus() >= darkStatus3) return 1;
+    return 0;
+}
+
+u8 darkPokemonBiosGetReliveFlag(u16 id) {
+    DarkPokemon* pokemon = darkPokemonGetDarkPokemon(id);
+    if (pokemon && pokemon->getStatus() == darkStatus4) return 1;
+    return 0;
+}
+
+void darkPokemonBiosSetReliveFlag(u16 id) {
+    DarkPokemon* pokemon = darkPokemonGetDarkPokemon(id);
+    if (pokemon) pokemon->setStatus(darkStatus4);
+}
+
+bool darkPokemonBiosGetInformationFlag(u16 id) {
+    DarkPokemon* pokemon = darkPokemonGetDarkPokemon(id);
+    if (pokemon) return pokemon->isInformation();
+    return false;
+}
+
+void darkPokemonBiosSetInformationFlag(u16 id, bool flag) {
+    DarkPokemon* pokemon = darkPokemonGetDarkPokemon(id);
+    if (pokemon) pokemon->setInformation(flag);
+}
+
+u16 darkPokemonBiosGetTemotiDarkWaza(u16 id, u16 slot) {
+    DeckDarkPokemon* entry = (DeckDarkPokemon*)deckGetDeckDarkPokemon(id);
+    if (entry) return entry->getDarkWaza(slot);
+    return 0;
+}
+
+u8 darkPokemonBiosGetLevel(u16 id) {
+    DeckDarkPokemon* entry = (DeckDarkPokemon*)deckGetDeckDarkPokemon(id);
+    if (entry) return entry->getPlayerLevel();
+    return 0;
+}
+
+u8 darkPokemonBiosGetHokakuritu(u16 id) {
+    DeckDarkPokemon* entry = (DeckDarkPokemon*)deckGetDeckDarkPokemon(id);
+    if (entry) return entry->getSnatchRatio();
+    return 0;
+}
+
+u16 darkPokemonBiosGetDarkPoint(u16 id) {
+    return darkPokemonBiosGetInitDarkPoint(id);
+}
+
+u16 darkPokemonBiosGetInitDarkPoint(u16 id) {
+    DeckDarkPokemon* entry = (DeckDarkPokemon*)deckGetDeckDarkPokemon(id);
+    if (entry) return entry->getInitDarkPoint();
+    return 0;
+}
 }
 #pragma force_active reset

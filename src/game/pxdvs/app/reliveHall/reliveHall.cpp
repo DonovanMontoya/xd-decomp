@@ -26,7 +26,7 @@ void heroMoveSetColision(u8);
 void heroMoveTermEvent(void);
 void menuScriptInfoRelive(Pokemon *, u8, long);
 u16 pokemonBiosGetDarkpokemonDataId(Pokemon *);
-u8 darkPokemonBiosGetInformationFlag(u16);
+bool darkPokemonBiosGetInformationFlag(u16);
 s32 darkPokemonBiosGetSteps(u16);
 void darkPokemonBiosSetSteps(u16, s32);
 u8 pokemonCheckValid(Pokemon *);

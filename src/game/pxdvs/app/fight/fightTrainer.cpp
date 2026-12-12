@@ -1,3 +1,4 @@
+#include <game/pxdvs/app/pokemon/darkPokemon.hpp>
 #include <game/maximum/GSAPI/baselib/random.h>
 #include <game/pxdvs/app/hero/heroParty.hpp>
 #include <game/pxdvs/app/deck/deck_layout.hpp>
@@ -34,15 +35,7 @@ public:
     u8 getSwapMode() const;
     u16 getSwapDeckNO() const;
 };
-class DarkPokemon {
-public:
-    s32 getStatus() const;
-    u16 getDarkPokemonID() const;
-    u32 getEscapeTime() const;
-    s32 getSnatchFromWho() const;
-    u16 getCatchFloorId() const;
-    void setRnd(u32 rnd);
-};
+
 u16 deckDataVirtualDB_GetItemID(u16 disk, u8 index);
 u8 deckDataVirtualDB_GetItemNum(u16 disk, u8 index);
 
@@ -194,11 +187,6 @@ u32 pokemonGetStatus(Pokemon* pokemon, u32 speciesId, u16 property, u16 index);
 s32 GSflagGet(u32 id);
 void fightFreeResourceID(u32 a, u32 id);
 void fightReadResourceID(u32 a, u32 id);
-u8 darkPokemonBiosGetFightFlag(u16 id);
-s8 darkPokemonBiosGetStatusRnd(u16 id, s32 index);
-void darkPokemonBiosSetStatusRnd(u16 id, s32 index, s8 value);
-u32 darkPokemonBiosGetRnd(u16 id);
-void darkPokemonBiosSetRnd(u16 id, u32 rnd);
 u32 heroBiosGetRnd(Hero* hero);
 void pokemon_SetFriend(Pokemon* pokemon, u16 level);
 void pokemon_SetComboPartnerAll(Pokemon* pokemon, u8 combo);
@@ -228,7 +216,6 @@ u32 pokemon_GetRnd(Pokemon* pokemon);
 int pokemonCheckRareRnd(u32 heroRnd, u32 pokemonRnd);
 u32 heroCreateRnd(void);
 void pokemon_SetCatchTrainerRnd(Pokemon* pokemon, u32 rnd);
-DarkPokemon* darkPokemonGetDarkPokemon(u32 id);
 u8 fightTrainerCreateFightTrainerPokemonDataIdToPokemon(u16 id, Pokemon* pokemon, u32 rnd, u16 darkId, u16 level);
 void deckCreate(u16 id, u16 pokemonId, Pokemon* pokemon);
 void pokemon_SetFightTrainerPokemonDataId(Pokemon* pokemon, u16 id);
@@ -1169,8 +1156,8 @@ u8 fightTrainerCreateFightTrainerPokemonDataIdToPokemon(u16 id, Pokemon* pokemon
     seed = heroBiosGetRnd(save);
     if (darkId != 0 && darkFlag == 1) {
         for (i = 0; i < 6; i++) {
-            s32 tmp4 = (u16)darkPokemonBiosGetStatusRnd(darkId, i);
-            pokemonSetStatus(pokemon, 0, rndKinds[i], 0, tmp4);
+            s32 status = (u16)darkPokemonBiosGetStatusRnd(darkId, i);
+            pokemonSetStatus(pokemon, 0, rndKinds[i], 0, status);
         }
         pokemon_SetRnd(pokemon, darkPokemonBiosGetRnd(darkId));
     }
@@ -1292,10 +1279,10 @@ static u8 _fightTrainer_GetListUnderTakerDarkPoke(u8* list) {
     for (i = 0; i < 0x80; i++) {
         deckDark = DeckDarkPokemon::getDeckDarkPokemonObj(i);
         dark = darkPokemonGetDarkPokemon(i);
-        if (dark->getStatus() != 2) {
+        if (dark->getStatus() != darkStatus2) {
             continue;
         }
-        if (dark->getSnatchFromWho() != 0) {
+        if (dark->getSnatchFromWho() != snatchWho0) {
             continue;
         }
         if (deckDark->getWorth() == 0) {
@@ -1725,7 +1712,7 @@ static void _fightTrainerCreateDeckNormal(u16 id, Hero* hero, u16 encountId) {
     for (i = 0; i < 6; i++) {
         fightTrainerDB_GetTemotiPokemonId(id, i);
         dark = darkPokemonGetDarkPokemon(DeckTrainer::getDeckTrainerObj(id)->getDarkPokemonDataID(i));
-        if (dark != 0 && dark->getStatus() >= 2) {
+        if (dark != 0 && dark->getStatus() >= darkStatus2) {
             hasDark = 1;
             break;
         }
@@ -1768,7 +1755,7 @@ static bool _fightTrainerCreateDeckPokemon(Hero* hero, u16 pokemonId, u16 darkId
     swapMode = encount->getSwapMode();
     swapDeck = encount->getSwapDeckNO();
 
-    if (dark != 0 && dark->getStatus() >= 2) {
+    if (dark != 0 && dark->getStatus() >= darkStatus2) {
         if (fightMode == 1) {
             return true;
         }

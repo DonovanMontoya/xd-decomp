@@ -207,7 +207,6 @@ s32 GScharMakeFromSJIS(u16*, const char*);
 u32 pokemonDB_GetGrowDataId(u16);
 void* pokemonGrowDataBiosGetPtr(u32);
 u32 pokemonGrowDataBiosGetExp(void*, u8);
-void darkPokemonBiosSetStatusRnd(u16, u8, s8);
 s32 scriptGetPokedoru();
 s32 scriptGetEventColID();
 void scriptSetCol(s32, s32);
