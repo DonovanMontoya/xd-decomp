@@ -2028,7 +2028,8 @@ void menuBingoMain(void) {
             gBingo.f124 = -1;
             do {
                 GSthreadSwitch();
-                gBingo.setStepMessage();
+                cBingo& board = gBingo;
+                board.setStepMessage();
                 if (windowGetKeyInfo()->trg & 0x40) {
                     GSthreadSwitch();
                     menuOpen(0xF6, 0);
@@ -2046,7 +2047,7 @@ void menuBingoMain(void) {
                     menuClose(0x100);
                     menuCloseSync(0x100, 1);
                 }
-                st = gBingo.f108;
+                st = board.f108;
             } while (st == 0);
             gBingo.f13c = 0;
             gBingo.f144 = 14;
