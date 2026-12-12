@@ -2098,21 +2098,23 @@ u8* GSgfx_GCWriteCopyFilterDirect(u8* destination, u8 antialias, const u8 sample
     return reinterpret_cast<u8*>(next + 2);
 }
 
+#pragma push
+#pragma opt_propagation off
 u8* GSgfx_GCWriteCopyDispDirect(u8* output, GCCopyDisplayInfo* info, void* destination, u32 colorUpdate, u32 alphaUpdate, u32 depthUpdate) {
     GCBPRegister clearColor, clearDepth, blend, depth, pixel, scale, source, size, stride, address, control;
     if (info->clear == 1) {
-        pixel.value = 0;
         blend.value = 0;
-        pixel.copyPixel.pixelFormat = _gcGlobalRegState.pixelFormat;
-        blend.copyBlend.blend = 0;
-        pixel.copyPixel.depthFormat = _gcGlobalRegState.depthFormat;
-        blend.copyBlend.color = colorUpdate;
-        depth.value = 0;
         blend.fields.address = 0x41;
+        depth.value = 0;
         depth.fields.address = 0x40;
+        pixel.value = 0;
         pixel.fields.address = 0x43;
+        pixel.copyPixel.pixelFormat = _gcGlobalRegState.pixelFormat;
+        pixel.copyPixel.depthFormat = _gcGlobalRegState.depthFormat;
+        blend.copyBlend.blend = 0;
         pixel.copyPixel.compare = 0;
-        blend.copyBlend.alpha = alphaUpdate;
+        blend.copyBlend.color = (u8)colorUpdate;
+        blend.copyBlend.alpha = (u8)alphaUpdate;
         if ((u8)depthUpdate == 1) {
             depth.copyDepth.test = 1;
             depth.copyDepth.function = 7;
@@ -2130,8 +2132,8 @@ u8* GSgfx_GCWriteCopyDispDirect(u8* output, GCCopyDisplayInfo* info, void* desti
     clearColor.bytes.payload[1] = info->color.rgba.a;
     clearColor.bytes.payload[2] = info->color.rgba.r;
     GCAppendBP(output, &clearColor);
-    clearDepth.fields.address = 0x51;
     clearColor.fields.address = 0x50;
+    clearDepth.fields.address = 0x51;
     clearColor.bytes.payload[1] = info->color.rgba.g;
     clearColor.bytes.payload[2] = info->color.rgba.b;
     GCAppendBP(output + 5, &clearColor);
@@ -2149,28 +2151,28 @@ u8* GSgfx_GCWriteCopyDispDirect(u8* output, GCCopyDisplayInfo* info, void* desti
     stride.fields.address = 0x4d;
     address.fields.address = 0x4b;
     control.fields.address = 0x52;
-    u16 scaleValue = (u32)(256.0f / info->scale);
+    scale.copyScale.scale = (u32)(256.0f / info->scale);
+    source.copyRectangle.x = info->x;
+    source.copyRectangle.y = info->y;
+    size.copyRectangle.x = (u16)(info->width - 1);
+    size.copyRectangle.y = info->height - 1;
+    stride.copyStride.stride = (s32)info->stride >> 4;
+    address.tlutSource.source = reinterpret_cast<u32>(destination) >> 5;
     control.copyControl.display = 1;
     control.copyControl.clamp = info->clamp;
     control.copyControl.gamma = (u16)info->gamma;
-    source.copyRectangle.x = info->x;
-    scale.copyScale.scale = scaleValue;
-    size.copyRectangle.x = info->width - 1;
     control.copyControl.frameToField = (u8)info->frameToField;
-    source.copyRectangle.y = info->y;
-    size.copyRectangle.y = info->height - 1;
-    stride.copyStride.stride = (u16)((s32)info->stride >> 4);
-    address.tlutSource.source = reinterpret_cast<u32>(destination) >> 5;
     control.copyControl.clear = info->clear;
     if (scale.copyScale.scale == 256) control.copyControl.scale = 0;
     else control.copyControl.scale = 1;
-    GCAppendBP(output + 15, &scale);
-    GCAppendBP(output + 20, &source);
-    GCAppendBP(output + 25, &size);
-    GCAppendBP(output + 30, &stride);
-    GCAppendBP(output + 35, &address);
-    GCAppendBP(output + 40, &control);
-    return output + 45;
+    output = GCAppendBP(output + 15, &scale);
+    output = GCAppendBP(output, &source);
+    output = GCAppendBP(output, &size);
+    output = GCAppendBP(output, &stride);
+    output = GCAppendBP(output, &address);
+    output = GCAppendBP(output, &control);
+    return output;
 }
+#pragma pop
 
 }

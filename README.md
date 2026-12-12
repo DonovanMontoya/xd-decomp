@@ -1,7 +1,7 @@
 # Pokémon XD: Gale of Darkness Decompilation
 
 <!-- progress:start -->
-![US code matched: 97.28%](https://img.shields.io/static/v1?label=US%20code%20matched&message=97.28%25&color=blue) ![US data matched: 73.94%](https://img.shields.io/static/v1?label=US%20data%20matched&message=73.94%25&color=blue)
+![US code matched: 97.31%](https://img.shields.io/static/v1?label=US%20code%20matched&message=97.31%25&color=blue) ![US data matched: 73.94%](https://img.shields.io/static/v1?label=US%20data%20matched&message=73.94%25&color=blue)
 <!-- progress:end -->
 
 A matching decompilation of **Pokémon XD: Gale of Darkness** for the Nintendo GameCube.
