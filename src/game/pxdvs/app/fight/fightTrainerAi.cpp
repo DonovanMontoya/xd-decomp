@@ -3531,6 +3531,7 @@ u8 fightTrainerAi_SelComboPartner(Pokemon **candidates, Pokemon **out, u8 count,
         if (id) {
             combo = &comboid[id];
             inverted = combo->inverted;
+            u8 firstIndex, secondIndex;
             if (combo->count == 2) {
                 if ((u8)outCount == 1) continue;
                 firstCount = 0;
@@ -3575,11 +3576,11 @@ u8 fightTrainerAi_SelComboPartner(Pokemon **candidates, Pokemon **out, u8 count,
             }
             if (combo->count == 1) {
                 singleCount = 0;
-                for (u8 j = 0; j < count; j++) {
-                    if ((u8)isPokemonComboPartner(candidates[j], order[slot], 1) != 0) single[singleCount++] = j;
+                for (firstIndex = 0; firstIndex < count; firstIndex++) {
+                    if ((u8)isPokemonComboPartner(candidates[firstIndex], order[slot], 1) != 0) single[singleCount++] = firstIndex;
                 }
-                for (u8 j = 0; j < count; j++) {
-                    if ((u8)isPokemonComboPartner(candidates[j], order[slot], 0) != 0) single[singleCount++] = j;
+                for (secondIndex = 0; secondIndex < count; secondIndex++) {
+                    if ((u8)isPokemonComboPartner(candidates[secondIndex], order[slot], 0) != 0) single[singleCount++] = secondIndex;
                 }
                 if (singleCount) {
                     out[selected++] = candidates[single[(u8)(HSD_Rand() % singleCount)]];
