@@ -157,7 +157,7 @@ game/time.cpp:
 
 game/menuPocketBattleDisk.cpp:
 	.text       start:0x8000E97C end:0x8000F5E8
-	.bss        start:0x80424058 end:0x80424080
+	.bss        start:0x80424058 end:0x8042407C
 	.sdata2     start:0x804EBE18 end:0x804EBE34
 	.sbss2      start:0x804EFC88 end:0x804EFC90
 
@@ -819,7 +819,7 @@ dolphin/os/OSSync.c:
 dolphin/os/OSThread.c:
 	.text       start:0x800B0FA8 end:0x800B2244
 	.bss        start:0x8043DAB8 end:0x8043E4B0
-	.sdata      start:0x804E8138 end:0x804E8140
+	.sdata      start:0x804E8138 end:0x804E813C
 	.sbss       start:0x804EAB60 end:0x804EAB6C
 
 dolphin/os/OSTime.c:
@@ -842,7 +842,7 @@ dolphin/db/db.c:
 dolphin/mtx/mtx.c:
 	.text       start:0x800B285C end:0x800B32F0
 	.sdata      start:0x804E8140 end:0x804E8148
-	.sdata2     start:0x804ECAE8 end:0x804ECB08
+	.sdata2     start:0x804ECAE8 end:0x804ECB04
 
 dolphin/mtx/mtxvec.c:
 	.text       start:0x800B32F0 end:0x800B3398
@@ -858,7 +858,7 @@ dolphin/mtx/vec.c:
 dolphin/mtx/quat.c:
 	.text       start:0x800B3824 end:0x800B3D94
 	.rodata     start:0x802EC1A8 end:0x802EC1B4
-	.sdata2     start:0x804ECB40 end:0x804ECB68
+	.sdata2     start:0x804ECB40 end:0x804ECB64
 
 dolphin/dvd/dvdlow.c:
 	.text       start:0x800B3D94 end:0x800B4C10
@@ -868,7 +868,7 @@ dolphin/dvd/dvdlow.c:
 
 dolphin/dvd/dvdfs.c:
 	.text       start:0x800B4C10 end:0x800B5540
-	.data       start:0x803D1E40 end:0x803D1FD0
+	.data       start:0x803D1E40 end:0x803D1FCB
 	.sdata      start:0x804E8150 end:0x804E8158
 	.sbss       start:0x804EABC8 end:0x804EABE8
 
@@ -877,7 +877,7 @@ dolphin/dvd/dvd.c:
 	.data       start:0x803D1FD0 end:0x803D2154
 	.bss        start:0x8043E580 end:0x8043E618
 	.sdata      start:0x804E8158 end:0x804E8170
-	.sbss       start:0x804EABE8 end:0x804EAC38
+	.sbss       start:0x804EABE8 end:0x804EAC34
 
 dolphin/dvd/dvdqueue.c:
 	.text       start:0x800B7D94 end:0x800B7F8C
@@ -955,7 +955,7 @@ dolphin/card/CARDBios.c:
 	.text       start:0x800BF348 end:0x800C07A0
 	.data       start:0x803D2C98 end:0x803D2D00
 	.bss        start:0x8043E840 end:0x8043EA80
-	.sdata      start:0x804E81D8 end:0x804E81E0
+	.sdata      start:0x804E81D8 end:0x804E81DC
 	.sbss       start:0x804EAD90 end:0x804EAD94
 
 dolphin/card/CARDUnlock.c:
@@ -1033,17 +1033,17 @@ dolphin/gx/GXGeometry.c:
 
 dolphin/gx/GXFrameBuf.c:
 	.text       start:0x800CA118 end:0x800CAB4C
-	.data       start:0x803D3358 end:0x803D3AA0
+	.data       start:0x803D3358 end:0x803D3A9C
 	.sdata2     start:0x804ECB98 end:0x804ECBA8
 
 dolphin/gx/GXLight.c:
 	.text       start:0x800CAB4C end:0x800CB248
 	.data       start:0x803D3AA0 end:0x803D3ABC
-	.sdata2     start:0x804ECBA8 end:0x804ECBF0
+	.sdata2     start:0x804ECBA8 end:0x804ECBEC
 
 dolphin/gx/GXTexture.c:
 	.text       start:0x800CB248 end:0x800CC254
-	.data       start:0x803D3AC0 end:0x803D3CE8
+	.data       start:0x803D3AC0 end:0x803D3CE4
 	.sdata      start:0x804E8208 end:0x804E8248
 	.sdata2     start:0x804ECBF0 end:0x804ECC18
 
@@ -1076,7 +1076,7 @@ dolphin/gx/GXTransform.c:
 
 dolphin/gx/GXPerf.c:
 	.text       start:0x800CF82C end:0x800D018C
-	.data       start:0x803D4090 end:0x803D4180
+	.data       start:0x803D4090 end:0x803D417C
 
 dolphin/perf/perf.c:
 	.text       start:0x800D018C end:0x800D1258
@@ -1090,7 +1090,7 @@ dolphin/perf/perfdraw.c:
 	.text       start:0x800D1258 end:0x800D39D0
 	.data       start:0x803D4290 end:0x803D4320
 	.bss        start:0x8043F938 end:0x8043F9C4
-	.sdata      start:0x804E8258 end:0x804E82D0
+	.sdata      start:0x804E8258 end:0x804E82CC
 	.sbss       start:0x804EAE30 end:0x804EAE48
 	.sdata2     start:0x804ECCD0 end:0x804ECD20
 
@@ -1337,7 +1337,7 @@ PowerPC_EABI_Support/MSL_C/MSL_Common/Src/strtold.c:
 
 PowerPC_EABI_Support/MSL_C/MSL_Common/Src/strtoul.c:
 	.text       start:0x800E2E00 end:0x800E3238
-	.data       start:0x803D4C70 end:0x803D4CB8
+	.data       start:0x803D4C70 end:0x803D4CB4
 
 PowerPC_EABI_Support/MSL_C/MSL_Common/Src/wchar_io.c:
 	.text       start:0x800E3238 end:0x800E32C0
@@ -1489,7 +1489,7 @@ dolphin/exi/EXIBios.c:
 	.text       start:0x800E7AC0 end:0x800E949C
 	.data       start:0x803D4CB8 end:0x803D4DC2
 	.bss        start:0x80442AF0 end:0x80442BB0
-	.sdata      start:0x804E8320 end:0x804E8328
+	.sdata      start:0x804E8320 end:0x804E8324
 	.sbss       start:0x804EAEA8 end:0x804EAEAC
 
 dolphin/exi/EXIUart.c:
@@ -1500,7 +1500,7 @@ dolphin/si/SIBios.c:
 	.text       start:0x800E9A54 end:0x800EB2B4
 	.data       start:0x803D4DC8 end:0x803D4ED9
 	.bss        start:0x80442BB0 end:0x80442DB0
-	.sdata      start:0x804E8328 end:0x804E8330
+	.sdata      start:0x804E8328 end:0x804E832C
 	.sbss       start:0x804EAEC0 end:0x804EAECC
 
 dolphin/si/SISamplingRate.c:
@@ -2241,7 +2241,7 @@ musyx/runtime/stream.c:
 	.text       start:0x80168E0C end:0x8016D330
 	.bss        start:0x80457348 end:0x80458D48
 	.sbss       start:0x804EB368 end:0x804EB376
-	.sdata2     start:0x804EDD88 end:0x804EDDA0
+	.sdata2     start:0x804EDD88 end:0x804EDD9C
 
 musyx/runtime/synthdata.c:
 	.text       start:0x8016D330 end:0x8016EC94
@@ -2283,7 +2283,7 @@ musyx/runtime/s_data.c:
 
 musyx/runtime/hw_dspctrl.c:
 	.text       start:0x801771DC end:0x8017A84C
-	.rodata     start:0x802F3B28 end:0x802F3B60
+	.rodata     start:0x802F3B28 end:0x802F3B5A
 	.data       start:0x80406B20 end:0x80408572
 	.bss        start:0x804696C8 end:0x80469DA8
 	.sbss       start:0x804EB410 end:0x804EB450
@@ -2291,7 +2291,7 @@ musyx/runtime/hw_dspctrl.c:
 musyx/runtime/hw_volconv.c:
 	.text       start:0x8017A84C end:0x8017AF3C
 	.data       start:0x80408578 end:0x8040879C
-	.sdata2     start:0x804EDE08 end:0x804EDE40
+	.sdata2     start:0x804EDE08 end:0x804EDE3C
 
 musyx/runtime/snd3d.c:
 	.text       start:0x8017AF3C end:0x8017D260
@@ -2351,7 +2351,7 @@ musyx/runtime/StdReverb/reverb_fx.c:
 musyx/runtime/StdReverb/reverb.c:
 	.text       start:0x801822B0 end:0x80183140
 	.data       start:0x8040AF00 end:0x8040AF20
-	.sdata2     start:0x804EDEE0 end:0x804EDF30
+	.sdata2     start:0x804EDEE0 end:0x804EDF2C
 
 game/pxdvs/app/sound/sound.cpp:
 	.text       start:0x80183140 end:0x80183A58
@@ -2576,7 +2576,7 @@ game/pxdvs/app/script/objPeople.cpp:
 game/pxdvs/app/script/script.cpp:
 	.text       start:0x801C5BE0 end:0x801C9018
 	.rodata     start:0x802F4CE8 end:0x802F4D04
-	.data       start:0x8040C268 end:0x8040C298
+	.data       start:0x8040C268 end:0x8040C294
 	.bss        start:0x80478AD8 end:0x80478B00
 	.sdata      start:0x804E84E0 end:0x804E84E4
 	.sbss       start:0x804EB6D0 end:0x804EB6D8
@@ -2972,10 +2972,10 @@ game/pxdvs/app/fight/fightTrainerAi_ComboId.c:
 	.data       start:0x80413CE0 end:0x80413F38
 
 game/pxdvs/app/fight/fightSeq/fightSeqItem.c:
-	.data       start:0x80413F40 end:0x80414090 align:16
+	.data       start:0x80413F40 end:0x80414085 align:16
 
 game/pxdvs/app/fight/fightSeq/fightSeqWaza.c:
-	.data       start:0x80414090 end:0x80418248
+	.data       start:0x80414090 end:0x80418247 align:16
 
 game/pxdvs/app/fight/fightSeq/fightSeqWSWaza.cpp:
 	.text       start:0x8020D858 end:0x8020FD6C
@@ -3272,7 +3272,7 @@ game/maximum/GSAPI/baselib/pobj.cpp:
 
 game/maximum/GSAPI/baselib/quatlib.cpp:
 	.text       start:0x8025C54C end:0x8025C940
-	.sdata2     start:0x804EF168 end:0x804EF190
+	.sdata2     start:0x804EF168 end:0x804EF18C
 
 game/maximum/GSAPI/baselib/random.cpp:
 	.text       start:0x8025C940 end:0x8025CA38
@@ -3304,7 +3304,7 @@ game/maximum/GSAPI/baselib/state.cpp:
 	.data       start:0x80419198 end:0x804192F8
 	.bss        start:0x804B2420 end:0x804B2434
 	.sdata      start:0x804E8618 end:0x804E861C
-	.sbss       start:0x804EBAB0 end:0x804EBAF0
+	.sbss       start:0x804EBAB0 end:0x804EBAEA
 	.sdata2     start:0x804EF2A8 end:0x804EF2B4
 
 game/maximum/GSAPI/baselib/tev.cpp:
@@ -3369,7 +3369,7 @@ game/pxdvs/app/flashmenu/vecGraph.cpp:
 	.data       start:0x8041A1C8 end:0x8041A248
 	.bss        start:0x804B2510 end:0x804DFC28
 	.sdata      start:0x804E8630 end:0x804E864C
-	.sdata2     start:0x804EF3F8 end:0x804EF448
+	.sdata2     start:0x804EF3F8 end:0x804EF444
 
 game/pxdvs/app/flashmenu/flashsystem.cpp:
 	.text       start:0x80276370 end:0x80277BB4
