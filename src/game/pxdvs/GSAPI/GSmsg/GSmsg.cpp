@@ -1,109 +1,65 @@
 #pragma dollar_identifiers on
 extern "C" {
 #include <libc/string.h>
+#include <libc/stdarg.h>
 #include <game/pxdvs/GSAPI/GSgfxM/vf.hpp>
 }
 #include <game/pxdvs/GSAPI/GSmsg/GSchar.hpp>
 #include <game/pxdvs/GSAPI/GSmsg/message_layout.hpp>
 #include <game/pxdvs/GSAPI/GStexture/GStexture.hpp>
 #include <game/pxdvs/GSAPI/GSmemman/poolAlloc.hpp>
-#pragma dont_inline on
+
 static MsgSystem _MsgSysWork;
 static MsgSystem* _pMw = &_MsgSysWork;
+extern "C" u8 pauseIsPause();
 extern "C" s32 pokecoloGetLanguage();
 extern "C" void GSlogWrite(const char*, ...);
-s32 SJIStoGSchar(u16*, char*);
+extern "C" s32 pokecoloGetCountryCode();
+
 #include "sjis_tables.inc"
 #include "gba_tables.inc"
-extern "C" s32 pokecoloGetCountryCode();
-u32 _msgGetSize(const u16*);
-u32 _msgGetLength(const u16* text) { return (_msgGetSize(text) + 1) / 2 - 1; }
-tagFONT_INFO* _msgGetCodeInfo(MSG_TASK_WORK* t, u16 code, tagFONT_INFO** out)
-{
-    MsgSystem* mw;
-    s32 n;
-    MsgFontSlot* slot;
-    s32 i;
-    MsgFontGroup* info;
-    tagFONT_INFO* entries;
-    tagFONT_INFO* e;
-    u32 lo;
-    u32 hi;
-    u32 mid;
 
-    mw = _pMw;
-    n = mw->fontCount;
-    for (i = 0; i < n; i++) {
-        slot = &mw->fonts[i];
-        if (slot->identifier == t->fontID) break;
-    }
-    if (i == n) return 0;
-
-    info = (MsgFontGroup*)slot->data;
-    while (info != 0) {
-        hi = info->count;
-        entries = info->entries;
-        lo = 0;
-        while (lo < hi) {
-            mid = (lo + hi) / 2;
-            e = &entries[mid];
-            if (e->code == (u32)code) {
-                if (out != 0) *out = (tagFONT_INFO*)info;
-                return e;
-            }
-            if (e->code < code) lo = mid + 1;
-            else hi = mid;
-        }
-        if (lo < hi) break;
-        info = info->next;
-    }
-    return 0;
-}
 extern "C" {
-u16* GScharCat(u16* destination, const u16* source) {
-    u32 length = _msgGetLength(destination);
-    memcpy(destination + length, source, _msgGetSize(source));
-    return destination;
+void GSmsgSetFontInfo(MsgTask*);
+u32 GSmsgGetRect(u32);
 }
-u16* GScharLenCpy(u16* destination, const u16* source, s32 limit) {
-    if (limit <= 0) return destination;
-    s32 length = (_msgGetSize(source) + 1) / 2;
-    if (length >= limit) length = limit - 1;
-    memcpy(destination, source, length * 2);
-    s32 i = length;
-    while (i < limit) destination[i++] = 0;
-    return destination;
-}
-u16* GScharCpy(u16* destination, const u16* source) {
-    if (!destination) return 0;
-    if (!source) destination[0] = 0;
-    else memcpy(destination, source, _msgGetSize(source));
-    return destination;
-}
-s32 GScharCmp(const u16* left, const u16* right) {
-    u32 leftLength = _msgGetLength(left);
-    u32 rightLength = _msgGetLength(right);
-    if (leftLength == rightLength) {
-        for (u32 i = 0; i < rightLength; ++i) {
-            if (left[i] != right[i]) { if (left[i] > right[i]) return 1; else return -1; }
+
+// Keep control dispatch inline so each caller retains only its own lookup.
+#pragma inline_max_size(2000)
+
+// Deferred inlining emits these functions in reverse definition order.
+s32 SJIStoGSchar(u16* destination, char* source) {
+    u8* input = (u8*)source;
+    s32 bytes = 0;
+    if (!input) return 0;
+    if (!destination) {
+        while (*input) {
+            if ((*input >= 0x81 && *input <= 0x9f) || (*input >= 0xe0 && *input <= 0xfc)) { input += 2; bytes += 2; }
+            else { ++input; ++bytes; }
         }
-        return 0;
-    } else if (leftLength > rightLength) {
-        for (u32 i = 0; i < rightLength; ++i) {
-            if (left[i] != right[i]) { if (left[i] > right[i]) return 1; else return -1; }
-        }
-        return 1;
     } else {
-        for (u32 i = 0; i < leftLength; ++i) {
-            if (left[i] != right[i]) { if (left[i] > right[i]) return 1; else return -1; }
+        u16 code;
+        while ((code = *input) != 0) {
+            s32 width;
+            if ((code >= 0x81 && code <= 0x9f) || (code >= 0xe0 && code <= 0xfc)) {
+                if (code >= 0x81 && code <= 0x9f) code = ((u16 (*)[184])sjis_81xx)[code - 0x81][input[1] - 0x40];
+                else code = ((u16 (*)[184])sjis_e0xx)[code - 0xe0][input[1] - 0x40];
+                width = 2;
+            } else {
+                if (code >= 0xa1 && code <= 0xdf) code = (u16)(code + 0xfec0);
+                width = 1;
+            }
+            *destination = code;
+            ++destination;
+            input += width;
+            bytes += width;
         }
-        return -1;
+        *destination = 0;
     }
+    return bytes;
 }
-u32 GSmsgGetCharLength(const u16* text) { return _msgGetLength(text); }
-s32 GScharMakeFromSJIS(u16* destination, char* source) { return SJIStoGSchar(destination, source); }
-s32 GSmsgSetCtrlFunc(void* controls) { _pMw->controls = (MsgControl*)controls; return 0; }
-s32 fn_8010B208(const MsgBundle* bundle) {
+
+extern "C" s32 fn_8010B208(const MsgBundle* bundle) {
     if (!bundle) return 1;
     if (bundle->country[0] == 'J' && bundle->country[1] == 'P') return 2;
     if (bundle->country[0] == 'U' && bundle->country[1] == 'S') return 2;
@@ -114,7 +70,7 @@ s32 fn_8010B208(const MsgBundle* bundle) {
     if (bundle->country[0] == 'S' && bundle->country[1] == 'P') return 6;
     return 1;
 }
-#pragma dont_inline off
+
 static inline bool _msgLanguageMatches(MsgBundle* bank) {
     s32 language = pokecoloGetLanguage();
     s32 country = fn_8010B208(bank);
@@ -219,499 +175,7 @@ static inline u16* _msgFindRectText(u32 key)
     return _msgSearchBundles(key, group, sub, bank);
 }
 
-u16* GSmsgGetGSchar(u32 identifier) { return _msgFindText(identifier, 0); }
-u32 GSmsgGetLength(u32 identifier) {
-    if (!identifier) return 0;
-    return _msgGetLength(GSmsgGetGSchar(identifier));
-}
-#pragma dont_inline on
-MsgBundle* GSmsgOpen(MsgBundle* added) {
-    MsgBundle* first = _pMw->bundles;
-    if (!first) {
-        _pMw->bundles = added;
-        added->next = 0;
-        added->previous = 0;
-        return added;
-    }
-    MsgBundle* bundle = first;
-    for (;;) {
-        if (bundle == added) return 0;
-        MsgBundle* next = bundle->next;
-        if (!next) {
-            bundle->next = added;
-            added->next = 0;
-            added->previous = bundle;
-            return added;
-        }
-        bundle = next;
-    }
-}
-#pragma dont_inline off
-void GSmsgSetFontInfo(MsgTask* task) {
-    MsgSystem* system = _pMw;
-    MsgFontSlot* font;
-    for (s32 i = 0; i < system->fontCount; ++i) {
-        font = &system->fonts[i];
-        if (font->identifier == task->fontID) {
-            task->glyphWidth = font->width;
-            task->glyphHeight = font->height;
-            u16 identifier = task->fontID;
-            if (identifier == 0) {
-                switch (pokecoloGetLanguage()) {
-                case 1: task->glyphAdvance = 15; break;
-                default: task->glyphAdvance = 11; break;
-                }
-                return;
-            }
-            if (identifier == 1 || identifier == 3) { task->glyphAdvance = 6; return; }
-            task->glyphAdvance = (s8)(s32)(0.5 * task->glyphHeight + 1.0);
-            return;
-        }
-    }
-}
-#pragma dont_inline on
-u32 GSmsgGetRect(u32);
-void GSmsgAdjustAlign(MsgTask* task) {
-    if (task->boxWidth != 0) {
-        s16 width = GSmsgGetRect(task->messageID) >> 16;
-        u8 alignment = task->alignment;
-        switch (alignment) {
-        case 0: task->cursorX = task->originX; return;
-        case 1: task->cursorX = task->originX + (task->boxWidth - width) / 2; return;
-        case 2: task->cursorX = task->originX + task->boxWidth - width; break;
-        }
-    }
-}
-
-s32 GSmsgInit(u16 taskCount, u16 fontCount) {
-    memset(&_MsgSysWork, 0, sizeof(MsgSystem));
-    _pMw->tasks = (MsgTask*)GSmemAlloc(taskCount * sizeof(MsgTask));
-    if (!_pMw->tasks) { GSlogWrite("GSmsgの初期化に失敗しました\n"); return -1; }
-    _pMw->fonts = (MsgFontSlot*)GSmemAlloc(fontCount * sizeof(MsgFontSlot));
-    if (!_pMw->fonts) { GSlogWrite("GSmsgの初期化に失敗しました\n"); return -1; }
-    MsgTask* task;
-    s32 i;
-    for (i = 0; i < taskCount; ++i) {
-        task = &_pMw->tasks[i];
-        memset(task, 0, sizeof(MsgTask));
-        task->scaleX = 1.0f;
-        task->scaleY = 1.0f;
-    }
-    _pMw->taskCount = taskCount;
-    for (i = 0; i < fontCount; ++i) {
-        MsgFontSlot* font = &_pMw->fonts[i];
-        font->identifier = 0xffff;
-        font->data = 0;
-    }
-    _pMw->fontCount = fontCount;
-    _pMw->textures[0] = GStextureCreate(512, 512, 64, 0, 0);
-    _pMw->textures[1] = GStextureCreate(512, 512, 64, 0, 0);
-    return 0;
-}
-
-void* GSmsgFontOpen(void* font) {
-    MsgFontBlob* blob = (MsgFontBlob*)font;
-    MsgFontSlot* slot;
-    s32 i;
-    u16 count;
-    u16 identifier;
-    s32 offset;
-    for (;;) {
-        identifier = blob->identifier;
-        if (identifier == 0xffff) return 0;
-        count = _pMw->fontCount;
-        for (i = 0; i < count; ++i) {
-            slot = &_pMw->fonts[i];
-            if (slot->data != 0 && slot->identifier == blob->identifier) break;
-        }
-        if (i == count) {
-            i = 0;
-            offset = 0;
-            for (; i < _pMw->fontCount; ++i) {
-                slot = (MsgFontSlot*)((u8*)_pMw->fonts + offset);
-                if (slot->data == 0) {
-                    MsgFontGroup* group = &blob->group;
-                    slot->identifier = identifier;
-                    slot->width = blob->width;
-                    slot->height = blob->height;
-                    slot->data = (void*)blob->nextOffset;
-                    slot->data = group;
-                    group->next = 0;
-                    group->previous = 0;
-                    break;
-                }
-                offset += sizeof(MsgFontSlot);
-            }
-            if (i == _pMw->fontCount) GSlogWrite("[GSmsgFontOpen]  FONT[%d]の登録数をオーバーしました\n", blob->identifier);
-        } else {
-            MsgFontGroup* group = &blob->group;
-            MsgFontGroup* node = (MsgFontGroup*)slot->data;
-            for (;;) {
-                if (node == group) return 0;
-                if (!node->next) {
-                    node->next = group;
-                    group->next = 0;
-                    group->previous = node;
-                    break;
-                }
-                node = node->next;
-            }
-        }
-        if (!blob->nextOffset) break;
-        blob = (MsgFontBlob*)((u8*)blob + blob->nextOffset);
-    }
-    return font;
-}
-s32 GSmsgFontClose(void* font)
-{
-    MsgFontBlob* blk = (MsgFontBlob*)font;
-    MsgSystem* mw;
-    s32 n;
-    MsgFontSlot* slot;
-    MsgFontGroup* p;
-    MsgFontGroup* prev;
-    s32 i;
-
-    while (1) {
-        mw = _pMw;
-        n = mw->fontCount;
-        for (i = 0; i < n; i++) {
-            slot = &mw->fonts[i];
-            if (slot->data != 0) {
-                if (slot->identifier == blk->identifier) break;
-            }
-        }
-        if (i != n) {
-            p = (MsgFontGroup*)slot->data;
-            while (p != 0) {
-                if (p == &blk->group) {
-                    prev = p->previous;
-                    if (prev == 0 && p->next == 0) {
-                        slot->identifier = 0xFFFF;
-                        slot->data = 0;
-                    } else {
-                        if (prev != 0) {
-                            prev->next = p->next;
-                        } else {
-                            slot->data = p->next;
-                        }
-                        if (p->next != 0) {
-                            p->next->previous = p->previous;
-                        }
-                    }
-                    break;
-                }
-                p = p->next;
-            }
-        }
-        if (blk->nextOffset == 0) break;
-        blk = (MsgFontBlob*)((u8*)blk + blk->nextOffset);
-    }
-    return 0;
-}
-
-#pragma dont_inline off
-inline MsgTask* _msgFindTask(u32 identifier) {
-    u8 index = 0;
-    while (index < _pMw->taskCount) {
-        MsgTask* task = _pMw->tasks + index;
-        ++index;
-        if (task->state && task->messageID == identifier) return task;
-    }
-    return 0;
-}
-extern "C" s32 GSmsgExec(u32 identifier, u8 fontSelection, u8 soundClass) {
-    MsgSystem* mw = _pMw;
-    MsgTask* task;
-    MsgBundle* found;
-    s32 count = mw->taskCount;
-    s32 i = 0;
-    for (; i < count; ++i) {
-        task = mw->tasks + i;
-        if (task->state == 0) break;
-    }
-    if (i == count) {
-        GSlogWrite("GSmsgExec(%08x) 失敗（ワーク不足）\n", identifier);
-        return -1;
-    }
-    u16* text = _msgFindText(identifier, &found);
-    if (!text) {
-        GSlogWrite("GSmsgExec(%08x) 失敗（データが無い）\n", identifier);
-        return -1;
-    }
-    memset(task, 0, sizeof(MsgTask));
-    task->state = 1;
-    task->scaleX = 1.0f;
-    task->scaleY = 1.0f;
-    task->color = 0xf0f0f0ff;
-    task->textStart = text;
-    task->textBase = text;
-    task->textCursor = text;
-    task->fontID = found->font;
-    task->messageID = identifier;
-    task->fontSelection = fontSelection;
-    task->soundClass = soundClass;
-    GSmsgSetFontInfo(task);
-    return 0;
-}
-union MsgColor { u32 word; u8 channel[4]; };
-struct GSgfxLayer {
-    u8 reserved0000[0x14f4];
-    u32 materialColor;
-    u8 reserved14f8[0x16a8 - 0x14f8];
-    u32 dirty;
-    u8 reserved16ac[0x16f8 - 0x16ac];
-    u32 materialDirty;
-    u8 reserved16fc[0x1760 - 0x16fc];
-    u32 savedDirty;
-    u8 reserved1764[0x17b0 - 0x1764];
-    u32 savedMaterialDirty;
-    inline void setMaterialColor(MsgColor value) {
-        materialColor = value.word;
-        materialDirty |= 1; dirty |= 0x10;
-        savedMaterialDirty |= 1; savedDirty |= 0x10;
-    }
-};
-GSgfxLayer* _TargetLayer;
-GSgfxLayer* GSgfxLayerFindByID(u32);
-void GSmsgSetColor(MsgTask* task) {
-    MsgColor color = {0xffffffff};
-    if (!_TargetLayer) _TargetLayer = GSgfxLayerFindByID(7);
-    if (_TargetLayer) {
-        color.channel[0] = task->color >> 24;
-        color.channel[1] = (task->color >> 16) & 0xff;
-        color.channel[2] = (task->color >> 8) & 0xff;
-        color.channel[3] = task->color & 0xff;
-        _TargetLayer->setMaterialColor(color);
-    }
-}
-u8 pauseIsPause();
-s32 _msgMainSub__FP13MSG_TASK_WORKUcUlb(MsgTask*, u8, u32, bool);
-s32 GSmsgMain(u32 layerID, s32 identifier, u32 steps, bool paused) {
-    if (pauseIsPause() && (identifier >= 106 || identifier < 101)) paused = true;
-    _TargetLayer = GSgfxLayerFindByID(layerID);
-    if (!_TargetLayer) return -1;
-    MsgTask* task = _msgFindTask(identifier);
-    if (!task) return -1;
-    return _msgMainSub__FP13MSG_TASK_WORKUcUlb(task, task->fontSelection, steps, paused);
-}
-struct MsgSound { u16 category, soundID; };
-extern MsgSound* message_se;
-extern u32* message_se_number;
-void GSsndStopNow(u32);
-static inline u32 msgGetSound(MsgTask* task) {
-    u32 result = 0;
-    MsgSound* sounds = message_se;
-    if (!sounds) return result;
-    for (u32 i = 0; i < *message_se_number; ++i) {
-        if (task->soundClass == sounds[i].category) {
-            result = sounds[i].soundID;
-            break;
-        }
-    }
-    return result;
-}
-void GSmsgKill(u32 identifier) {
-    MsgTask* task = _msgFindTask(identifier);
-    if (task) {
-        u32 sound = msgGetSound(task);
-        if (sound) GSsndStopNow(sound);
-        task->state = 0;
-    }
-}
-
-s32 GSmsgIsCheck(u32 identifier) {
-    MsgTask* task = _msgFindTask(identifier);
-    if (task && task->state == 1) return 1;
-    return 0;
-}
-s32 GSmsgClose(MsgBundle* target) {
-    if (!_pMw->bundles) return -1;
-    MsgBundle* bundle = _pMw->bundles;
-    while (bundle) {
-        if (bundle == target) {
-            if (bundle->previous) bundle->previous->next = bundle->next;
-            else _pMw->bundles = bundle->next;
-            if (bundle->next) bundle->next->previous = bundle->previous;
-            break;
-        }
-        bundle = bundle->next;
-    }
-    return 0;
-}
-void GSmsgDaemon() {
-    GStextureUnlockImage(_pMw->textures[_pMw->textureIndex]);
-    _pMw->textureX = 2;
-    _pMw->textureY = 1;
-    _pMw->textureIndex ^= 1;
-}
-s32 GSmsgPrintRect(u32, s32, s32, s16, s16, u32, u32);
-u32 GSmsgGetRect(u32);
-s32 GSmsgPrint2(u32 mode, s32 x, s32 y, u32 flags, u32 message) {
-    return GSmsgPrintRect(mode, x, y, 0, 0, flags, message);
-}
-s32 GSmsgPrintRight(u32 mode, s32 x, s32 y, s16 width, s16 height, u32 flags, u32 message) {
-    s16 textWidth = GSmsgGetRect(message) >> 16;
-    x += width - textWidth;
-    return GSmsgPrintRect(mode, x, y, width, height, flags, message);
-}
-
-}
-
-s32 SJIStoGSchar(u16* destination, char* source) {
-    u8* input = (u8*)source;
-    s32 bytes = 0;
-    if (!input) return 0;
-    if (!destination) {
-        while (*input) {
-            if ((*input >= 0x81 && *input <= 0x9f) || (*input >= 0xe0 && *input <= 0xfc)) { input += 2; bytes += 2; }
-            else { ++input; ++bytes; }
-        }
-    } else {
-        u16 code;
-        while ((code = *input) != 0) {
-            s32 width;
-            if ((code >= 0x81 && code <= 0x9f) || (code >= 0xe0 && code <= 0xfc)) {
-                if (code >= 0x81 && code <= 0x9f) code = ((u16 (*)[184])sjis_81xx)[code - 0x81][input[1] - 0x40];
-                else code = ((u16 (*)[184])sjis_e0xx)[code - 0xe0][input[1] - 0x40];
-                width = 2;
-            } else {
-                if (code >= 0xa1 && code <= 0xdf) code = (u16)(code + 0xfec0);
-                width = 1;
-            }
-            *destination = code;
-            ++destination;
-            input += width;
-            bytes += width;
-        }
-        *destination = 0;
-    }
-    return bytes;
-}
-
-#pragma dont_inline off
-static inline s32 convertGbaCharacters(u16* destination, u8* source, s32 remaining, const u16* table) {
-    s32 count = 0;
-    if (!source) return 0;
-    while (remaining != 0 && *source != 0xff) {
-        if (destination) *destination++ = table[*source++];
-        ++count;
-        --remaining;
-    }
-    if (destination) *destination = 0;
-    return count;
-}
-static inline s32 convertGbaQuotes(u16* destination, u8* source, s32 remaining, u16 opening, u16 closing) {
-    s32 count = 0;
-    if (!source) return 0;
-    while (remaining != 0 && *source != 0xff) {
-        if (destination) {
-            switch (*source) {
-            case 0xb1: *destination++ = opening; break;
-            case 0xb2: *destination++ = closing; break;
-            default: *destination++ = gba_international_code[*source]; break;
-            }
-            ++source;
-        }
-        ++count;
-        --remaining;
-    }
-    if (destination) *destination = 0;
-    return count;
-}
-extern "C" s32 GScharMakeFromGBA(u16* destination, u8* source, s32 count, s32 language) {
-    u16* output = destination;
-    s32 locale = language;
-    s32 remaining = count;
-    u8* input = source;
-    switch (pokecoloGetCountryCode()) {
-    case 0:
-    default: return convertGbaCharacters(output, input, remaining, gba_code);
-    case 1:
-        switch (locale) {
-        case 1: return convertGbaCharacters(output, input, remaining, gba_code);
-        case 2: case 3: case 4: case 5: case 6: case 8: break;
-        default: break;
-        }
-        return convertGbaCharacters(output, input, remaining, gba_international_code);
-    case 2:
-        switch (locale) {
-        case 1: return convertGbaCharacters(output, input, remaining, gba_code);
-        case 3: return convertGbaQuotes(output, input, remaining, 0x201e, 0x201c);
-        case 4: return convertGbaQuotes(output, input, remaining, 0xab, 0xbb);
-        case 2: case 5: case 6: case 8:
-        default: return convertGbaCharacters(output, input, remaining, gba_international_code);
-        }
-    }
-}
-#pragma dont_inline off
-static inline s32 encodeGbaCharacters(u8* destination, const u16* source, const u16* table) {
-    u32 code;
-    const u16* entry;
-    const u16* input = source;
-    u8* output = destination;
-    s32 count = 0;
-    if (!input) return 0;
-    while ((code = *input) != 0) {
-        entry = table;
-        s32 index = 0;
-        while (code != *entry) {
-            ++index;
-            ++entry;
-            if (index >= 256) { index = 0xb7; break; }
-        }
-        if (output) *output++ = (u8)index;
-        ++count;
-        ++input;
-    }
-    return count;
-}
-static inline s32 encodeGbaQuotes(u8* destination, const u16* source) {
-    u32 code;
-    const u16* input = source;
-    u8* output = destination;
-    s32 count = 0;
-    if (!input) return 0;
-    while ((code = *input) != 0) {
-        s32 index = 0;
-        switch (code) {
-        case 0xab: case 0x201e: index = 0xb1; break;
-        case 0xbb: case 0x201c: index = 0xb2; break;
-        default:
-            while (code != gba_international_code[index]) {
-                ++index;
-                if (index >= 256) { index = 0xb7; break; }
-            }
-            break;
-        }
-        if (output) *output++ = (u8)index;
-        ++count;
-        ++input;
-    }
-    return count;
-}
-extern "C" s32 GBAMakeFromGSchar(u8* destination, const u16* source, s32 language) {
-    switch (pokecoloGetCountryCode()) {
-    case 0: default: return encodeGbaCharacters(destination, source, gba_code);
-    case 1:
-        switch (language) {
-        case 1: return encodeGbaCharacters(destination, source, gba_code);
-        case 2: case 3: case 4: case 5: case 6: case 8: break;
-        default: break;
-        }
-        return encodeGbaCharacters(destination, source, gba_international_code);
-    case 2:
-        switch (language) {
-        case 1: return encodeGbaCharacters(destination, source, gba_code);
-        case 3: case 4: return encodeGbaQuotes(destination, source);
-        case 2: case 5: case 6: case 8:
-        default: return encodeGbaCharacters(destination, source, gba_international_code);
-        }
-    }
-}
-#pragma dont_inline off
-
-static u16 _msgGetNextCode(MsgTask* task) {
+static inline u16 _msgGetNextCode(MsgTask* task) {
     u32 code;
     for (;;) {
         const u16* cursor = task->textCursor;
@@ -784,9 +248,6 @@ static inline void _msgInitTask(MsgTask* task, const u16* text) {
     task->textCursor = text;
 }
 
-// Inline control dispatch so each caller retains only its own lookup.
-#pragma push
-#pragma inline_max_size(2000)
 u32 _msgGetSize(const u16* text) {
     if (!text) { GSlogWrite("_msgGetSize() failed.\n"); return 0; }
     static MsgTask Task;
@@ -805,105 +266,231 @@ u32 _msgGetSize(const u16* text) {
     }
     return (const u8*)task->textCursor - (const u8*)text + 2;
 }
-extern "C" s32 GSmsgPrintRect(u32 layerID, s32 x, s32 y, s16 width, s16 height, u32 color, u32 identifier) {
-    _TargetLayer = GSgfxLayerFindByID(layerID);
-    if (!_TargetLayer) return -1;
-    static MsgTask Task;
-    MsgTask* task = &Task;
-    MsgBundle* bundle;
-    u16* text = _msgFindText(identifier, &bundle);
-    if (!text) return -1;
-    _msgInitTask(task, text);
-    task->fontID = bundle->font;
-    task->messageID = identifier;
-    task->originX = x;
-    task->originY = y;
-    task->boxWidth = width;
-    task->boxHeight = height;
-    task->fontSelection = 3;
-    task->color = color;
-    task->immediate = 1;
-    GSmsgSetFontInfo(task);
-    return _msgMainSub__FP13MSG_TASK_WORKUcUlb(task, task->fontSelection, 0, false);
-}
 
+u32 _msgGetLength(const u16* text) { return (_msgGetSize(text) + 1) / 2 - 1; }
 
-extern "C" void GSmsgInitRuby(MsgTask* task) {
-    const u16* returns[3];
-    const u16** saved = returns;
-    u8 baseCount;
-    u8 rubyCount;
-    u8 phase;
-    s16 baseWidth;
-    s16 rubyWidth;
-    s8 rubyEnabled;
-    u8 measuring;
-    const u16* cursor;
-    s8 depth;
-    saved[0] = task->returnText[0];
-    saved[1] = task->returnText[1];
-    saved[2] = task->returnText[2];
-    baseCount = 0;
-    rubyCount = 0;
-    cursor = task->textCursor;
-    baseWidth = 0;
-    depth = task->textDepth;
-    rubyEnabled = task->rubyEnabled;
-    measuring = task->measuring;
-    rubyWidth = 0;
-    phase = 0;
-    task->rubyText = 0;
-    task->rubyIndex = 0;
-    task->rubyPosition = 0;
-    task->measuring = 0;
-    task->rubyEnabled = 1;
-    task->rubyState = 1;
-    while (phase < 2) {
-        for (;;) {
-            u16 code = _msgGetNextCode(task);
-            if (!code) break;
-            if (code == 0xffff) {
-                u32 command = _msgNextByte(task);
-                _msgCallCtrlFunc(task, command);
-                if (phase == 0) {
-                    if (task->rubyState == 2) { task->rubyText = task->textCursor; break; }
-                } else if (task->rubyState == 0) break;
-            } else {
-                tagFONT_INFO* info = _msgGetCodeInfo(task, code, 0);
-                s16 width;
-                if (info) width = info->data[0];
-                else width = task->glyphWidth;
-                if (phase == 0) {
-                    ++baseCount;
-                    baseWidth = baseWidth + ((s16)width * task->scaleX + 2.0f);
-                } else {
-                    ++rubyCount;
-                    rubyWidth = rubyWidth + (0.5f * ((s16)width * task->scaleX) + 2.0f);
-                }
-            }
-        }
-        ++phase;
+tagFONT_INFO* _msgGetCodeInfo(MSG_TASK_WORK* t, u16 code, tagFONT_INFO** out)
+{
+    MsgSystem* mw;
+    s32 n;
+    MsgFontSlot* slot;
+    s32 i;
+    MsgFontGroup* info;
+    tagFONT_INFO* entries;
+    tagFONT_INFO* e;
+    u32 lo;
+    u32 hi;
+    u32 mid;
+
+    mw = _pMw;
+    n = mw->fontCount;
+    for (i = 0; i < n; i++) {
+        slot = &mw->fonts[i];
+        if (slot->identifier == t->fontID) break;
     }
-    f32 rubyCharWidth = 0.5f * (task->glyphWidth * task->scaleX);
-    task->rubyBaseCount = baseCount;
-    task->rubyCount = rubyCount;
-    task->rubyX = task->cursorX + (baseWidth - rubyWidth) / 2;
-    task->rubyWidth = rubyCharWidth;
-    task->rubyY = -((0.4f * task->glyphHeight) - task->cursorY);
-    task->textCursor = cursor;
-    task->textDepth = depth;
-    task->returnText[0] = saved[0];
-    task->returnText[1] = saved[1];
-    task->returnText[2] = saved[2];
-    task->rubyEnabled = rubyEnabled != 0;
-    task->measuring = measuring;
+    if (i == n) return 0;
+
+    info = (MsgFontGroup*)slot->data;
+    while (info != 0) {
+        hi = info->count;
+        entries = info->entries;
+        lo = 0;
+        while (lo < hi) {
+            mid = (lo + hi) / 2;
+            e = &entries[mid];
+            if (e->code == (u32)code) {
+                if (out != 0) *out = (tagFONT_INFO*)info;
+                return e;
+            }
+            if (e->code < code) lo = mid + 1;
+            else hi = mid;
+        }
+        if (lo < hi) break;
+        info = info->next;
+    }
+    return 0;
 }
-void _msgSetChar(MSG_TASK_WORK*, u16);
+
+extern "C" {
+union MsgColor { u32 word; u8 channel[4]; };
+struct GSgfxLayer {
+    u8 reserved0000[0x14f4];
+    u32 materialColor;
+    u8 reserved14f8[0x16a8 - 0x14f8];
+    u32 dirty;
+    u8 reserved16ac[0x16f8 - 0x16ac];
+    u32 materialDirty;
+    u8 reserved16fc[0x1760 - 0x16fc];
+    u32 savedDirty;
+    u8 reserved1764[0x17b0 - 0x1764];
+    u32 savedMaterialDirty;
+    inline void setMaterialColor(MsgColor value) {
+        materialColor = value.word;
+        materialDirty |= 1; dirty |= 0x10;
+        savedMaterialDirty |= 1; savedDirty |= 0x10;
+    }
+};
+GSgfxLayer* _TargetLayer;
+GSgfxLayer* GSgfxLayerFindByID(u32);
+}
+
+extern "C" {
+void spriteSetEnv(s32);s32 timeGetLastFrameTime();u16 *windowGetKeyInfo();
+void setRenderStateAndSelect__10GSgfxLayerFP7GSgfxVF(GSgfxLayer*,void*);
+void beginSurface__10GSgfxLayerFUs(GSgfxLayer*,u16);void endSurface__10GSgfxLayerFv(GSgfxLayer*);
+s32 GSsndPlayNow(u32);s32 menuSubGetKaiwaCsrID();s32 menuSubGetKaiwaCloseWindowID();
+void windowDrawSprite(s32,s32,void*,s32,s32,s32);
+double cos(double);
+}
+
+static inline u32 &msgLayerWord(u32 offset) {return *(u32*)((u8*)_TargetLayer+offset);}
+static inline u8 &msgLayerByte(u32 offset) {return *((u8*)_TargetLayer+offset);}
+static inline u32 &msgLayerWord(GSgfxLayer* layer,u32 offset) {return *(u32*)((u8*)layer+offset);}
+static inline u8 &msgLayerByte(GSgfxLayer* layer,u32 offset) {return *((u8*)layer+offset);}
+
+static inline u8* msgGlyphTexelPair(u8* image, s32 x, s32 tileRow, s32 rowInTile) {
+    s32 tileOffset = ((x >> 3) + tileRow) << 5;
+    s32 byteInTile = ((x & 7) + rowInTile) >> 1;
+    return (u8*)(tileOffset + byteInTile + image);
+}
+
+static inline void msgShadowVertex(s16 x, s16 y, u8 alpha, f32 u, f32 v) {
+    *(s16*)0xCC008000 = x;
+    *(s16*)0xCC008000 = y;
+    *(u8*)0xCC008000 = 0;
+    *(u8*)0xCC008000 = 0;
+    *(u8*)0xCC008000 = 0;
+    *(u8*)0xCC008000 = alpha;
+    *(f32*)0xCC008000 = u;
+    *(f32*)0xCC008000 = v;
+}
+
+static inline void msgShadowQuad(s16 x0, s16 y0, s16 x1, s16 y1, u8 alpha, f32 u0, f32 v0, f32 u1, f32 v1) {
+    msgShadowVertex(x0, y0, alpha, u0, v0);
+    msgShadowVertex(x1, y0, alpha, u1, v0);
+    msgShadowVertex(x0, y1, alpha, u0, v1);
+    msgShadowVertex(x1, y1, alpha, u1, v1);
+}
+
+static inline void msgColorVertex(s16 x, s16 y, MSG_TASK_WORK* task, f32 u, f32 v) {
+    *(s16*)0xCC008000 = x;
+    *(s16*)0xCC008000 = y;
+    *(u32*)0xCC008000 = task->color;
+    *(f32*)0xCC008000 = u;
+    *(f32*)0xCC008000 = v;
+}
+
+void _msgMakeTexture(MSG_TASK_WORK* task, u8* pixels, s16 width, s16 height, s16 bearing) {
+    s32 x;
+    s32 rowBytes;
+    u8 shadowAlpha;
+    s16 x0, x1, y0, y1;
+    s32 y;
+    u8* image;
+    s32 row;
+    s32 sourceOffset;
+    s32 column;
+    s32 tileRow, rowInTile;
+    u8* source;
+    f32 u0, u1, v0, v1;
+
+    if (_pMw->textureX + width + 2 >= 512) {
+        _pMw->textureY += _pMw->rowHeight + 2;
+        _pMw->textureX = 2;
+        _pMw->rowHeight = task->glyphHeight + 2;
+        if (_pMw->textureY + _pMw->rowHeight >= 512) {
+            _pMw->textureY = 1;
+        }
+    }
+    if (_pMw->rowHeight < height) {
+        _pMw->rowHeight = task->glyphHeight;
+    }
+
+    image = _pMw->image;
+    rowBytes = ((width + 1) & ~1) / 2;
+    // I4 tiles hold 8 by 8 texels, with two texels in each byte.
+    for (y = -1; y < height + 1; ++y) {
+        row = _pMw->textureY + y;
+        tileRow = (row >> 3) * 64;
+        rowInTile = (row & 7) << 3;
+        for (x = -2; x < width + 2; x += 2) {
+            sourceOffset = _pMw->textureX + x;
+            *msgGlyphTexelPair(image, sourceOffset, tileRow, rowInTile) = 0;
+        }
+    }
+    for (y = 0, sourceOffset = 0; y < height; ++y) {
+        row = _pMw->textureY + y;
+        tileRow = (row >> 3) * 64;
+        rowInTile = (row & 7) << 3;
+        source = pixels + sourceOffset;
+        for (x = 0; x < width; x += 2) {
+            column = _pMw->textureX + x;
+            *msgGlyphTexelPair(image, column, tileRow, rowInTile) = *source++;
+        }
+        sourceOffset = sourceOffset + rowBytes;
+    }
+
+    x0 = task->cursorX;
+    y0 = task->reserved43 + (bearing * task->scaleY + task->cursorY);
+    x1 = width * task->scaleX + x0;
+    y1 = height * task->scaleY + y0;
+    u0 = _pMw->textureX / 512.0f;
+    v0 = _pMw->textureY / 512.0f;
+    u1 = (_pMw->textureX + width) / 512.0f;
+    v1 = (_pMw->textureY + height) / 512.0f;
+    shadowAlpha = (u32)(u8)task->color * 0xC0 / 255;
+
+    y0 -= 2;
+    y1 -= 2;
+    msgLayerWord(0x1998) = 0x98;
+    switch (task->immediate) {
+    case 0:
+    default:
+        beginSurface__10GSgfxLayerFUs(_TargetLayer, 4);
+        break;
+    case 1:
+        beginSurface__10GSgfxLayerFUs(_TargetLayer, 8);
+        msgShadowQuad(x0 + 1, y0 + 1, x1 + 1, y1 + 1, shadowAlpha, u0, v0, u1, v1);
+        break;
+    case 2:
+        beginSurface__10GSgfxLayerFUs(_TargetLayer, 20);
+        msgShadowQuad(x0 - 1, y0, x1 - 1, y1, shadowAlpha, u0, v0, u1, v1);
+        msgShadowQuad(x0 + 1, y0, x1 + 1, y1, shadowAlpha, u0, v0, u1, v1);
+        msgShadowQuad(x0, y0 - 1, x1, y1 - 1, shadowAlpha, u0, v0, u1, v1);
+        msgShadowQuad(x0, y0 + 1, x1, y1 + 1, shadowAlpha, u0, v0, u1, v1);
+        break;
+    }
+    msgColorVertex(x0, y0, task, u0, v0);
+    msgColorVertex(x1, y0, task, u1, v0);
+    msgColorVertex(x0, y1, task, u0, v1);
+    msgColorVertex(x1, y1, task, u1, v1);
+    endSurface__10GSgfxLayerFv(_TargetLayer);
+    _pMw->textureX += rowBytes * 2 + 2;
+}
+
+static inline void msgMissingVertex(s16 x,s16 y) {
+ *(s16*)0xcc008000=x;*(s16*)0xcc008000=y;*(u8*)0xcc008000=0xff;*(u8*)0xcc008000=0xff;*(u8*)0xcc008000=0xff;*(u8*)0xcc008000=0xff;
+}
+
+void _msgSetChar(MSG_TASK_WORK *task,u16 code) {
+ tagFONT_INFO *group;
+ if(code==0x20){task->charWidth=(task->glyphWidth/2)*task->scaleX;return;}
+ tagFONT_INFO *info=_msgGetCodeInfo(task,code,&group);
+ if(!info){s16 x0=task->cursorX,y0=(s32)task->cursorY+2,x1=task->glyphWidth*task->scaleX+x0,y1=task->glyphHeight*task->scaleY+y0;
+  setRenderStateAndSelect__10GSgfxLayerFP7GSgfxVF(_TargetLayer,GSgfxVFBuildTemp(0,3,0,0,1,5,0,0,0));msgLayerWord(0x1998)=0x98;beginSurface__10GSgfxLayerFUs(_TargetLayer,4);
+  msgMissingVertex(x0,y0);msgMissingVertex(x1,y0);msgMissingVertex(x0,y1);msgMissingVertex(x1,y1);endSurface__10GSgfxLayerFv(_TargetLayer);
+  setRenderStateAndSelect__10GSgfxLayerFP7GSgfxVF(_TargetLayer,GSgfxVFBuildTemp(0,3,0,0,1,5,1,1,4));task->charWidth=task->glyphWidth*task->scaleX+2.0f;return;
+ }
+ u32 data=*(u32*)((u8*)info+4);s16 width=info->data[0];u8 height=info->data[1];u8 *pixels=(u8*)group+*(u32*)((u8*)group+4)+(data&0xffffff);
+ _msgMakeTexture(task,pixels,width,height,(s8)(data>>24));task->charWidth=(s16)width*task->scaleX;
+}
+
 struct MsgRubyAdjustment { u16 code; f32 scaleX, scaleY, x, y; };
 static MsgRubyAdjustment _adjustTable[2] = {
     {0x3057, 1.0f, 0.9f, 0.0f, 1.0f},
     {0x304d, 1.0f, 1.0f, 0.0f, -1.0f}
 };
+
 void _msgDispRuby(MSG_TASK_WORK* t)
 {
     f32 half = 0.5f;
@@ -959,20 +546,25 @@ void _msgDispRuby(MSG_TASK_WORK* t)
 }
 
 extern "C" {
-void spriteSetEnv(s32);s32 timeGetLastFrameTime();u16 *windowGetKeyInfo();
-void setRenderStateAndSelect__10GSgfxLayerFP7GSgfxVF(GSgfxLayer*,void*);
-void beginSurface__10GSgfxLayerFUs(GSgfxLayer*,u16);void endSurface__10GSgfxLayerFv(GSgfxLayer*);
-s32 GSsndPlayNow(u32);s32 menuSubGetKaiwaCsrID();s32 menuSubGetKaiwaCloseWindowID();
-void windowDrawSprite(s32,s32,void*,s32,s32,s32);
-double cos(double);
+struct MsgSound { u16 category, soundID; };
+extern MsgSound* message_se;
+extern u32* message_se_number;
+void GSsndStopNow(u32);
 }
-#pragma dont_inline off
-static inline u32 &msgLayerWord(u32 offset) {return *(u32*)((u8*)_TargetLayer+offset);}
-static inline u8 &msgLayerByte(u32 offset) {return *((u8*)_TargetLayer+offset);}
-static inline u32 &msgLayerWord(GSgfxLayer* layer,u32 offset) {return *(u32*)((u8*)layer+offset);}
-static inline u8 &msgLayerByte(GSgfxLayer* layer,u32 offset) {return *((u8*)layer+offset);}
 
-#pragma dont_inline off
+static inline u32 msgGetSound(MsgTask* task) {
+    u32 result = 0;
+    MsgSound* sounds = message_se;
+    if (!sounds) return result;
+    for (u32 i = 0; i < *message_se_number; ++i) {
+        if (task->soundClass == sounds[i].category) {
+            result = sounds[i].soundID;
+            break;
+        }
+    }
+    return result;
+}
+
 extern "C" u8 lbl_804E834C=3;
 extern "C" {
 static s32 cnt$2342;
@@ -984,7 +576,8 @@ static s8 init$2349;
 static inline void _msgDrawPrompt(MsgTask* task, s32& frame, bool close) {
     s32 x = 2.0f + task->cursorX;
     s32 y = close ? task->cursorY : 8.0f + task->cursorY;
-    y += (s32)(4.0f * (f32)cos((3.1415927f * (f32)frame) / 25.0f));
+    f32 offset = (f32)cos((3.1415927f * (f32)frame) / 25.0f);
+    y += (s32)(4.0f * offset);
     frame += timeGetLastFrameTime();
     frame %= 50;
     s32 layer = msgLayerWord(0x28);
@@ -992,7 +585,7 @@ static inline void _msgDrawPrompt(MsgTask* task, s32& frame, bool close) {
                      layer);
 }
 
-s32 _msgMainSub__FP13MSG_TASK_WORKUcUlb(MsgTask* task, u8 mode, u32 buttons, bool paused) {
+extern "C" s32 _msgMainSub__FP13MSG_TASK_WORKUcUlb(MsgTask* task, u8 mode, u32 buttons, bool paused) {
     const u16* end;
     s8 depth;
     u8 quote = 0, speaking = 0;
@@ -1201,147 +794,277 @@ s32 _msgMainSub__FP13MSG_TASK_WORKUcUlb(MsgTask* task, u8 mode, u32 buttons, boo
     GStextureUnlockImage(_pMw->textures[_pMw->textureIndex]);
     return 0;
 }
-#pragma dont_inline off
-static inline u8* msgGlyphTexelPair(u8* image, s32 x, s32 tileRow, s32 rowInTile) {
-    s32 tileOffset = ((x >> 3) + tileRow) << 5;
-    s32 byteInTile = ((x & 7) + rowInTile) >> 1;
-    return (u8*)(tileOffset + byteInTile + image);
+
+extern "C" s32 GSmsgInit(u16 taskCount, u16 fontCount) {
+    memset(&_MsgSysWork, 0, sizeof(MsgSystem));
+    _pMw->tasks = (MsgTask*)GSmemAlloc(taskCount * sizeof(MsgTask));
+    if (!_pMw->tasks) { GSlogWrite("GSmsgの初期化に失敗しました\n"); return -1; }
+    _pMw->fonts = (MsgFontSlot*)GSmemAlloc(fontCount * sizeof(MsgFontSlot));
+    if (!_pMw->fonts) { GSlogWrite("GSmsgの初期化に失敗しました\n"); return -1; }
+    MsgTask* task;
+    s32 i;
+    for (i = 0; i < taskCount; ++i) {
+        task = &_pMw->tasks[i];
+        memset(task, 0, sizeof(MsgTask));
+        task->scaleX = 1.0f;
+        task->scaleY = 1.0f;
+    }
+    _pMw->taskCount = taskCount;
+    for (i = 0; i < fontCount; ++i) {
+        MsgFontSlot* font = &_pMw->fonts[i];
+        font->identifier = 0xffff;
+        font->data = 0;
+    }
+    _pMw->fontCount = fontCount;
+    _pMw->textures[0] = GStextureCreate(512, 512, 64, 0, 0);
+    _pMw->textures[1] = GStextureCreate(512, 512, 64, 0, 0);
+    return 0;
 }
 
-static inline void msgShadowVertex(s16 x, s16 y, u8 alpha, f32 u, f32 v) {
-    *(s16*)0xCC008000 = x;
-    *(s16*)0xCC008000 = y;
-    *(u8*)0xCC008000 = 0;
-    *(u8*)0xCC008000 = 0;
-    *(u8*)0xCC008000 = 0;
-    *(u8*)0xCC008000 = alpha;
-    *(f32*)0xCC008000 = u;
-    *(f32*)0xCC008000 = v;
-}
+extern "C" s32 GSmsgSetCtrlFunc(void* controls) { _pMw->controls = (MsgControl*)controls; return 0; }
 
-static inline void msgShadowQuad(s16 x0, s16 y0, s16 x1, s16 y1, u8 alpha, f32 u0, f32 v0, f32 u1, f32 v1) {
-    msgShadowVertex(x0, y0, alpha, u0, v0);
-    msgShadowVertex(x1, y0, alpha, u1, v0);
-    msgShadowVertex(x0, y1, alpha, u0, v1);
-    msgShadowVertex(x1, y1, alpha, u1, v1);
-}
-
-static inline void msgColorVertex(s16 x, s16 y, MSG_TASK_WORK* task, f32 u, f32 v) {
-    *(s16*)0xCC008000 = x;
-    *(s16*)0xCC008000 = y;
-    *(u32*)0xCC008000 = task->color;
-    *(f32*)0xCC008000 = u;
-    *(f32*)0xCC008000 = v;
-}
-
-#pragma dont_inline off
-void _msgMakeTexture(MSG_TASK_WORK* task, u8* pixels, s16 width, s16 height, s16 bearing) {
-    s32 x;
-    s32 rowBytes;
-    u8 shadowAlpha;
-    s16 x0, x1, y0, y1;
-    s32 y;
-    u8* image;
-    s32 row;
-    s32 sourceOffset;
-    s32 column;
-    s32 tileRow, rowInTile;
-    u8* source;
-    f32 u0, u1, v0, v1;
-
-    if (_pMw->textureX + width + 2 >= 512) {
-        _pMw->textureY += _pMw->rowHeight + 2;
-        _pMw->textureX = 2;
-        _pMw->rowHeight = task->glyphHeight + 2;
-        if (_pMw->textureY + _pMw->rowHeight >= 512) {
-            _pMw->textureY = 1;
+extern "C" void* GSmsgFontOpen(void* font) {
+    MsgFontBlob* blob = (MsgFontBlob*)font;
+    MsgFontSlot* slot;
+    s32 i;
+    u16 count;
+    u16 identifier;
+    s32 offset;
+    for (;;) {
+        identifier = blob->identifier;
+        if (identifier == 0xffff) return 0;
+        count = _pMw->fontCount;
+        for (i = 0; i < count; ++i) {
+            slot = &_pMw->fonts[i];
+            if (slot->data != 0 && slot->identifier == blob->identifier) break;
         }
-    }
-    if (_pMw->rowHeight < height) {
-        _pMw->rowHeight = task->glyphHeight;
-    }
-
-    image = _pMw->image;
-    rowBytes = ((width + 1) & ~1) / 2;
-    // I4 tiles hold 8 by 8 texels, with two texels in each byte.
-    for (y = -1; y < height + 1; ++y) {
-        row = _pMw->textureY + y;
-        tileRow = (row >> 3) * 64;
-        rowInTile = (row & 7) << 3;
-        for (x = -2; x < width + 2; x += 2) {
-            sourceOffset = _pMw->textureX + x;
-            *msgGlyphTexelPair(image, sourceOffset, tileRow, rowInTile) = 0;
+        if (i == count) {
+            i = 0;
+            offset = 0;
+            for (; i < _pMw->fontCount; ++i) {
+                slot = (MsgFontSlot*)((u8*)_pMw->fonts + offset);
+                if (slot->data == 0) {
+                    MsgFontGroup* group = &blob->group;
+                    slot->identifier = identifier;
+                    slot->width = blob->width;
+                    slot->height = blob->height;
+                    slot->data = (void*)blob->nextOffset;
+                    slot->data = group;
+                    group->next = 0;
+                    group->previous = 0;
+                    break;
+                }
+                offset += sizeof(MsgFontSlot);
+            }
+            if (i == _pMw->fontCount) GSlogWrite("[GSmsgFontOpen]  FONT[%d]の登録数をオーバーしました\n", blob->identifier);
+        } else {
+            MsgFontGroup* group = &blob->group;
+            MsgFontGroup* node = (MsgFontGroup*)slot->data;
+            for (;;) {
+                if (node == group) return 0;
+                if (!node->next) {
+                    node->next = group;
+                    group->next = 0;
+                    group->previous = node;
+                    break;
+                }
+                node = node->next;
+            }
         }
+        if (!blob->nextOffset) break;
+        blob = (MsgFontBlob*)((u8*)blob + blob->nextOffset);
     }
-    for (y = 0, sourceOffset = 0; y < height; ++y) {
-        row = _pMw->textureY + y;
-        tileRow = (row >> 3) * 64;
-        rowInTile = (row & 7) << 3;
-        source = pixels + sourceOffset;
-        for (x = 0; x < width; x += 2) {
-            column = _pMw->textureX + x;
-            *msgGlyphTexelPair(image, column, tileRow, rowInTile) = *source++;
+    return font;
+}
+
+extern "C" s32 GSmsgFontClose(void* font)
+{
+    MsgFontBlob* blk = (MsgFontBlob*)font;
+    MsgSystem* mw;
+    s32 n;
+    MsgFontSlot* slot;
+    MsgFontGroup* p;
+    MsgFontGroup* prev;
+    s32 i;
+
+    while (1) {
+        mw = _pMw;
+        n = mw->fontCount;
+        for (i = 0; i < n; i++) {
+            slot = &mw->fonts[i];
+            if (slot->data != 0) {
+                if (slot->identifier == blk->identifier) break;
+            }
         }
-        sourceOffset = sourceOffset + rowBytes;
+        if (i != n) {
+            p = (MsgFontGroup*)slot->data;
+            while (p != 0) {
+                if (p == &blk->group) {
+                    prev = p->previous;
+                    if (prev == 0 && p->next == 0) {
+                        slot->identifier = 0xFFFF;
+                        slot->data = 0;
+                    } else {
+                        if (prev != 0) {
+                            prev->next = p->next;
+                        } else {
+                            slot->data = p->next;
+                        }
+                        if (p->next != 0) {
+                            p->next->previous = p->previous;
+                        }
+                    }
+                    break;
+                }
+                p = p->next;
+            }
+        }
+        if (blk->nextOffset == 0) break;
+        blk = (MsgFontBlob*)((u8*)blk + blk->nextOffset);
     }
+    return 0;
+}
 
-    x0 = task->cursorX;
-    y0 = task->reserved43 + (bearing * task->scaleY + task->cursorY);
-    x1 = width * task->scaleX + x0;
-    y1 = height * task->scaleY + y0;
-    u0 = _pMw->textureX / 512.0f;
-    v0 = _pMw->textureY / 512.0f;
-    u1 = (_pMw->textureX + width) / 512.0f;
-    v1 = (_pMw->textureY + height) / 512.0f;
-    shadowAlpha = (u32)(u8)task->color * 0xC0 / 255;
-
-    y0 -= 2;
-    y1 -= 2;
-    msgLayerWord(0x1998) = 0x98;
-    switch (task->immediate) {
-    case 0:
-    default:
-        beginSurface__10GSgfxLayerFUs(_TargetLayer, 4);
-        break;
-    case 1:
-        beginSurface__10GSgfxLayerFUs(_TargetLayer, 8);
-        msgShadowQuad(x0 + 1, y0 + 1, x1 + 1, y1 + 1, shadowAlpha, u0, v0, u1, v1);
-        break;
-    case 2:
-        beginSurface__10GSgfxLayerFUs(_TargetLayer, 20);
-        msgShadowQuad(x0 - 1, y0, x1 - 1, y1, shadowAlpha, u0, v0, u1, v1);
-        msgShadowQuad(x0 + 1, y0, x1 + 1, y1, shadowAlpha, u0, v0, u1, v1);
-        msgShadowQuad(x0, y0 - 1, x1, y1 - 1, shadowAlpha, u0, v0, u1, v1);
-        msgShadowQuad(x0, y0 + 1, x1, y1 + 1, shadowAlpha, u0, v0, u1, v1);
-        break;
+extern "C" MsgBundle* GSmsgOpen(MsgBundle* added) {
+    MsgBundle* first = _pMw->bundles;
+    if (!first) {
+        _pMw->bundles = added;
+        added->next = 0;
+        added->previous = 0;
+        return added;
     }
-    msgColorVertex(x0, y0, task, u0, v0);
-    msgColorVertex(x1, y0, task, u1, v0);
-    msgColorVertex(x0, y1, task, u0, v1);
-    msgColorVertex(x1, y1, task, u1, v1);
-    endSurface__10GSgfxLayerFv(_TargetLayer);
-    _pMw->textureX += rowBytes * 2 + 2;
+    MsgBundle* bundle = first;
+    for (;;) {
+        if (bundle == added) return 0;
+        MsgBundle* next = bundle->next;
+        if (!next) {
+            bundle->next = added;
+            added->next = 0;
+            added->previous = bundle;
+            return added;
+        }
+        bundle = next;
+    }
 }
-#pragma dont_inline off
-static inline void msgMissingVertex(s16 x,s16 y) {
- *(s16*)0xcc008000=x;*(s16*)0xcc008000=y;*(u8*)0xcc008000=0xff;*(u8*)0xcc008000=0xff;*(u8*)0xcc008000=0xff;*(u8*)0xcc008000=0xff;
+
+extern "C" s32 GSmsgClose(MsgBundle* target) {
+    if (!_pMw->bundles) return -1;
+    MsgBundle* bundle = _pMw->bundles;
+    while (bundle) {
+        if (bundle == target) {
+            if (bundle->previous) bundle->previous->next = bundle->next;
+            else _pMw->bundles = bundle->next;
+            if (bundle->next) bundle->next->previous = bundle->previous;
+            break;
+        }
+        bundle = bundle->next;
+    }
+    return 0;
 }
-#pragma dont_inline off
-void _msgSetChar(MSG_TASK_WORK *task,u16 code) {
- tagFONT_INFO *group;
- if(code==0x20){task->charWidth=(task->glyphWidth/2)*task->scaleX;return;}
- tagFONT_INFO *info=_msgGetCodeInfo(task,code,&group);
- if(!info){s16 x0=task->cursorX,y0=(s32)task->cursorY+2,x1=task->glyphWidth*task->scaleX+x0,y1=task->glyphHeight*task->scaleY+y0;
-  setRenderStateAndSelect__10GSgfxLayerFP7GSgfxVF(_TargetLayer,GSgfxVFBuildTemp(0,3,0,0,1,5,0,0,0));msgLayerWord(0x1998)=0x98;beginSurface__10GSgfxLayerFUs(_TargetLayer,4);
-  msgMissingVertex(x0,y0);msgMissingVertex(x1,y0);msgMissingVertex(x0,y1);msgMissingVertex(x1,y1);endSurface__10GSgfxLayerFv(_TargetLayer);
-  setRenderStateAndSelect__10GSgfxLayerFP7GSgfxVF(_TargetLayer,GSgfxVFBuildTemp(0,3,0,0,1,5,1,1,4));task->charWidth=task->glyphWidth*task->scaleX+2.0f;return;
- }
- u32 data=*(u32*)((u8*)info+4);s16 width=info->data[0];u8 height=info->data[1];u8 *pixels=(u8*)group+*(u32*)((u8*)group+4)+(data&0xffffff);
- _msgMakeTexture(task,pixels,width,height,(s8)(data>>24));task->charWidth=(s16)width*task->scaleX;
+
+inline MsgTask* _msgFindTask(u32 identifier) {
+    u8 index = 0;
+    while (index < _pMw->taskCount) {
+        MsgTask* task = _pMw->tasks + index;
+        ++index;
+        if (task->state && task->messageID == identifier) return task;
+    }
+    return 0;
 }
-#include <libc/stdarg.h>
+
+extern "C" s32 GSmsgExec(u32 identifier, u8 fontSelection, u8 soundClass) {
+    MsgSystem* mw = _pMw;
+    MsgTask* task;
+    MsgBundle* found;
+    s32 count = mw->taskCount;
+    s32 i = 0;
+    for (; i < count; ++i) {
+        task = mw->tasks + i;
+        if (task->state == 0) break;
+    }
+    if (i == count) {
+        GSlogWrite("GSmsgExec(%08x) 失敗（ワーク不足）\n", identifier);
+        return -1;
+    }
+    u16* text = _msgFindText(identifier, &found);
+    if (!text) {
+        GSlogWrite("GSmsgExec(%08x) 失敗（データが無い）\n", identifier);
+        return -1;
+    }
+    memset(task, 0, sizeof(MsgTask));
+    task->state = 1;
+    task->scaleX = 1.0f;
+    task->scaleY = 1.0f;
+    task->color = 0xf0f0f0ff;
+    task->textStart = text;
+    task->textBase = text;
+    task->textCursor = text;
+    task->fontID = found->font;
+    task->messageID = identifier;
+    task->fontSelection = fontSelection;
+    task->soundClass = soundClass;
+    GSmsgSetFontInfo(task);
+    return 0;
+}
+
+extern "C" void GSmsgDaemon() {
+    GStextureUnlockImage(_pMw->textures[_pMw->textureIndex]);
+    _pMw->textureX = 2;
+    _pMw->textureY = 1;
+    _pMw->textureIndex ^= 1;
+}
+
+extern "C" s32 GSmsgMain(u32 layerID, s32 identifier, u32 steps, bool paused) {
+    if (pauseIsPause() && (identifier >= 106 || identifier < 101)) paused = true;
+    _TargetLayer = GSgfxLayerFindByID(layerID);
+    if (!_TargetLayer) return -1;
+    MsgTask* task = _msgFindTask(identifier);
+    if (!task) return -1;
+    return _msgMainSub__FP13MSG_TASK_WORKUcUlb(task, task->fontSelection, steps, paused);
+}
+
+extern "C" void GSmsgKill(u32 identifier) {
+    MsgTask* task = _msgFindTask(identifier);
+    if (task) {
+        u32 sound = msgGetSound(task);
+        if (sound) GSsndStopNow(sound);
+        task->state = 0;
+    }
+}
+
+extern "C" s32 GSmsgPrintRect(u32 layerID, s32 x, s32 y, s16 width, s16 height, u32 color, u32 identifier) {
+    _TargetLayer = GSgfxLayerFindByID(layerID);
+    if (!_TargetLayer) return -1;
+    static MsgTask Task;
+    MsgTask* task = &Task;
+    MsgBundle* bundle;
+    u16* text = _msgFindText(identifier, &bundle);
+    if (!text) return -1;
+    _msgInitTask(task, text);
+    task->fontID = bundle->font;
+    task->messageID = identifier;
+    task->originX = x;
+    task->originY = y;
+    task->boxWidth = width;
+    task->boxHeight = height;
+    task->fontSelection = 3;
+    task->color = color;
+    task->immediate = 1;
+    GSmsgSetFontInfo(task);
+    return _msgMainSub__FP13MSG_TASK_WORKUcUlb(task, task->fontSelection, 0, false);
+}
+
+extern "C" s32 GSmsgPrintRight(u32 mode, s32 x, s32 y, s16 width, s16 height, u32 flags, u32 message) {
+    s16 textWidth = GSmsgGetRect(message) >> 16;
+    x += width - textWidth;
+    return GSmsgPrintRect(mode, x, y, width, height, flags, message);
+}
+
+extern "C" s32 GSmsgPrint2(u32 mode, s32 x, s32 y, u32 flags, u32 message) {
+    return GSmsgPrintRect(mode, x, y, 0, 0, flags, message);
+}
+
 extern "C" s32 logVsnprintf_float(char*,u32,const char*,va_list);
-extern "C" void _msgSetChar__FP13MSG_TASK_WORKUs(MSG_TASK_WORK*,u16);
 extern "C" s32 GSprint(u32 layer,s32 x,s32 y,u32 color,const char *format,...) {
  static MsgTask Task;static char buff[256];static u16 gcstr[512];
  _TargetLayer=GSgfxLayerFindByID(layer);if(!_TargetLayer)return -1;
@@ -1353,9 +1076,81 @@ extern "C" s32 GSprint(u32 layer,s32 x,s32 y,u32 color,const char *format,...) {
  if((GStexture*)msgLayerWord(layer,0x1740)!=texture||(GStexture*)msgLayerWord(layer,0x17f8)!=texture||texture->dirty){msgLayerWord(layer,0x1740)=(u32)texture;msgLayerWord(layer,0x173c)|=1;msgLayerWord(layer,0x17f8)=(u32)texture;msgLayerWord(layer,0x17f4)|=1;}
  }
  _pMw->image=(u8*)GStextureLockImage(_pMw->textures[_pMw->textureIndex],0);task->cursorX=task->originX;task->cursorY=task->originY;
- for(;;){u16 code=_msgGetNextCode(task);if(code==0)break;if(code==10||code==13)continue;_msgSetChar__FP13MSG_TASK_WORKUs(task,code);task->cursorX+=task->charWidth;}
+ for(;;){u16 code=_msgGetNextCode(task);if(code==0)break;if(code==10||code==13)continue;_msgSetChar(task,code);task->cursorX+=task->charWidth;}
  GStextureUnlockImage(_pMw->textures[_pMw->textureIndex]);return 0;
 }
+
+extern "C" void GSmsgInitRuby(MsgTask* task) {
+    const u16* returns[3];
+    const u16** saved = returns;
+    u8 baseCount;
+    u8 rubyCount;
+    u8 phase;
+    s16 baseWidth;
+    s16 rubyWidth;
+    s8 rubyEnabled;
+    u8 measuring;
+    const u16* cursor;
+    s8 depth;
+    saved[0] = task->returnText[0];
+    saved[1] = task->returnText[1];
+    saved[2] = task->returnText[2];
+    baseCount = 0;
+    rubyCount = 0;
+    cursor = task->textCursor;
+    baseWidth = 0;
+    depth = task->textDepth;
+    rubyEnabled = task->rubyEnabled;
+    measuring = task->measuring;
+    rubyWidth = 0;
+    phase = 0;
+    task->rubyText = 0;
+    task->rubyIndex = 0;
+    task->rubyPosition = 0;
+    task->measuring = 0;
+    task->rubyEnabled = 1;
+    task->rubyState = 1;
+    while (phase < 2) {
+        for (;;) {
+            u16 code = _msgGetNextCode(task);
+            if (!code) break;
+            if (code == 0xffff) {
+                u32 command = _msgNextByte(task);
+                _msgCallCtrlFunc(task, command);
+                if (phase == 0) {
+                    if (task->rubyState == 2) { task->rubyText = task->textCursor; break; }
+                } else if (task->rubyState == 0) break;
+            } else {
+                tagFONT_INFO* info = _msgGetCodeInfo(task, code, 0);
+                s16 width;
+                if (info) width = info->data[0];
+                else width = task->glyphWidth;
+                if (phase == 0) {
+                    ++baseCount;
+                    baseWidth = baseWidth + ((s16)width * task->scaleX + 2.0f);
+                } else {
+                    ++rubyCount;
+                    rubyWidth = rubyWidth + (0.5f * ((s16)width * task->scaleX) + 2.0f);
+                }
+            }
+        }
+        ++phase;
+    }
+    f32 rubyCharWidth = 0.5f * (task->glyphWidth * task->scaleX);
+    task->rubyBaseCount = baseCount;
+    task->rubyCount = rubyCount;
+    task->rubyX = task->cursorX + (baseWidth - rubyWidth) / 2;
+    task->rubyWidth = rubyCharWidth;
+    task->rubyY = -((0.4f * task->glyphHeight) - task->cursorY);
+    task->textCursor = cursor;
+    task->textDepth = depth;
+    task->returnText[0] = saved[0];
+    task->returnText[1] = saved[1];
+    task->returnText[2] = saved[2];
+    task->rubyEnabled = rubyEnabled != 0;
+    task->measuring = measuring;
+}
+
 extern "C" u32 GSmsgGetRect(u32 identifier) {
     MsgTask* task;
     s16 width = 0;
@@ -1404,6 +1199,239 @@ extern "C" u32 GSmsgGetRect(u32 identifier) {
     height += task->glyphHeight * task->scaleY + 1.0f;
     return ((width - 1) << 16) | height;
 }
+
+extern "C" s32 GSmsgIsCheck(u32 identifier) {
+    MsgTask* task = _msgFindTask(identifier);
+    if (task && task->state == 1) return 1;
+    return 0;
+}
+
+extern "C" u32 GSmsgGetLength(u32 identifier) {
+    if (!identifier) return 0;
+    return _msgGetLength(_msgFindText(identifier, 0));
+}
+
+extern "C" u32 GSmsgGetCharLength(const u16* text) { return _msgGetLength(text); }
+
+extern "C" u16* GSmsgGetGSchar(u32 identifier) { return _msgFindText(identifier, 0); }
+
+#pragma auto_inline on
+extern "C" void GSmsgSetFontInfo(MsgTask* task) {
+    MsgSystem* system = _pMw;
+    MsgFontSlot* font;
+    for (s32 i = 0; i < system->fontCount; ++i) {
+        font = &system->fonts[i];
+        if (font->identifier == task->fontID) {
+            task->glyphWidth = font->width;
+            task->glyphHeight = font->height;
+            u16 identifier = task->fontID;
+            if (identifier == 0) {
+                switch (pokecoloGetLanguage()) {
+                case 1: task->glyphAdvance = 15; break;
+                default: task->glyphAdvance = 11; break;
+                }
+                return;
+            }
+            if (identifier == 1 || identifier == 3) { task->glyphAdvance = 6; return; }
+            task->glyphAdvance = (s8)(s32)(0.5 * task->glyphHeight + 1.0);
+            return;
+        }
+    }
+}
+#pragma auto_inline off
+
+extern "C" void GSmsgSetColor(MsgTask* task) {
+    MsgColor color = {0xffffffff};
+    if (!_TargetLayer) _TargetLayer = GSgfxLayerFindByID(7);
+    if (_TargetLayer) {
+        color.channel[0] = task->color >> 24;
+        color.channel[1] = (task->color >> 16) & 0xff;
+        color.channel[2] = (task->color >> 8) & 0xff;
+        color.channel[3] = task->color & 0xff;
+        _TargetLayer->setMaterialColor(color);
+    }
+}
+
+extern "C" void GSmsgAdjustAlign(MsgTask* task) {
+    if (task->boxWidth != 0) {
+        s16 width = GSmsgGetRect(task->messageID) >> 16;
+        u8 alignment = task->alignment;
+        switch (alignment) {
+        case 0: task->cursorX = task->originX; return;
+        case 1: task->cursorX = task->originX + (task->boxWidth - width) / 2; return;
+        case 2: task->cursorX = task->originX + task->boxWidth - width; break;
+        }
+    }
+}
+
+extern "C" s32 GScharCmp(const u16* left, const u16* right) {
+    u32 leftLength = _msgGetLength(left);
+    u32 rightLength = _msgGetLength(right);
+    if (leftLength == rightLength) {
+        for (u32 i = 0; i < rightLength; ++i) {
+            if (left[i] != right[i]) { if (left[i] > right[i]) return 1; else return -1; }
+        }
+        return 0;
+    } else if (leftLength > rightLength) {
+        for (u32 i = 0; i < rightLength; ++i) {
+            if (left[i] != right[i]) { if (left[i] > right[i]) return 1; else return -1; }
+        }
+        return 1;
+    } else {
+        for (u32 i = 0; i < leftLength; ++i) {
+            if (left[i] != right[i]) { if (left[i] > right[i]) return 1; else return -1; }
+        }
+        return -1;
+    }
+}
+
+extern "C" u16* GScharCpy(u16* destination, const u16* source) {
+    if (!destination) return 0;
+    if (!source) destination[0] = 0;
+    else memcpy(destination, source, _msgGetSize(source));
+    return destination;
+}
+
+extern "C" u16* GScharLenCpy(u16* destination, const u16* source, s32 limit) {
+    if (limit <= 0) return destination;
+    s32 length = (_msgGetSize(source) + 1) / 2;
+    if (length >= limit) length = limit - 1;
+    memcpy(destination, source, length * 2);
+    s32 i = length;
+    while (i < limit) destination[i++] = 0;
+    return destination;
+}
+
+extern "C" u16* GScharCat(u16* destination, const u16* source) {
+    u32 length = _msgGetLength(destination);
+    memcpy(destination + length, source, _msgGetSize(source));
+    return destination;
+}
+
+extern "C" s32 GScharMakeFromSJIS(u16* destination, char* source) { return SJIStoGSchar(destination, source); }
+
+static inline s32 convertGbaCharacters(u16* destination, u8* source, s32 remaining, const u16* table) {
+    s32 count = 0;
+    if (!source) return 0;
+    while (remaining != 0 && *source != 0xff) {
+        if (destination) *destination++ = table[*source++];
+        ++count;
+        --remaining;
+    }
+    if (destination) *destination = 0;
+    return count;
+}
+static inline s32 convertGbaQuotes(u16* destination, u8* source, s32 remaining, u16 opening, u16 closing) {
+    s32 count = 0;
+    if (!source) return 0;
+    while (remaining != 0 && *source != 0xff) {
+        if (destination) {
+            switch (*source) {
+            case 0xb1: *destination++ = opening; break;
+            case 0xb2: *destination++ = closing; break;
+            default: *destination++ = gba_international_code[*source]; break;
+            }
+            ++source;
+        }
+        ++count;
+        --remaining;
+    }
+    if (destination) *destination = 0;
+    return count;
+}
+
+extern "C" s32 GScharMakeFromGBA(u16* destination, u8* source, s32 count, s32 language) {
+    u16* output = destination;
+    s32 locale = language;
+    s32 remaining = count;
+    u8* input = source;
+    switch (pokecoloGetCountryCode()) {
+    case 0:
+    default: return convertGbaCharacters(output, input, remaining, gba_code);
+    case 1:
+        switch (locale) {
+        case 1: return convertGbaCharacters(output, input, remaining, gba_code);
+        case 2: case 3: case 4: case 5: case 6: case 8: break;
+        default: break;
+        }
+        return convertGbaCharacters(output, input, remaining, gba_international_code);
+    case 2:
+        switch (locale) {
+        case 1: return convertGbaCharacters(output, input, remaining, gba_code);
+        case 3: return convertGbaQuotes(output, input, remaining, 0x201e, 0x201c);
+        case 4: return convertGbaQuotes(output, input, remaining, 0xab, 0xbb);
+        case 2: case 5: case 6: case 8:
+        default: return convertGbaCharacters(output, input, remaining, gba_international_code);
+        }
+    }
+}
+
+static inline s32 encodeGbaCharacters(u8* destination, const u16* source, const u16* table) {
+    u32 code;
+    const u16* entry;
+    const u16* input = source;
+    u8* output = destination;
+    s32 count = 0;
+    if (!input) return 0;
+    while ((code = *input) != 0) {
+        entry = table;
+        s32 index = 0;
+        while (code != *entry) {
+            ++index;
+            ++entry;
+            if (index >= 256) { index = 0xb7; break; }
+        }
+        if (output) *output++ = (u8)index;
+        ++count;
+        ++input;
+    }
+    return count;
+}
+static inline s32 encodeGbaQuotes(u8* destination, const u16* source) {
+    u32 code;
+    const u16* input = source;
+    u8* output = destination;
+    s32 count = 0;
+    if (!input) return 0;
+    while ((code = *input) != 0) {
+        s32 index = 0;
+        switch (code) {
+        case 0xab: case 0x201e: index = 0xb1; break;
+        case 0xbb: case 0x201c: index = 0xb2; break;
+        default:
+            while (code != gba_international_code[index]) {
+                ++index;
+                if (index >= 256) { index = 0xb7; break; }
+            }
+            break;
+        }
+        if (output) *output++ = (u8)index;
+        ++count;
+        ++input;
+    }
+    return count;
+}
+
+extern "C" s32 GBAMakeFromGSchar(u8* destination, const u16* source, s32 language) {
+    switch (pokecoloGetCountryCode()) {
+    case 0: default: return encodeGbaCharacters(destination, source, gba_code);
+    case 1:
+        switch (language) {
+        case 1: return encodeGbaCharacters(destination, source, gba_code);
+        case 2: case 3: case 4: case 5: case 6: case 8: break;
+        default: break;
+        }
+        return encodeGbaCharacters(destination, source, gba_international_code);
+    case 2:
+        switch (language) {
+        case 1: return encodeGbaCharacters(destination, source, gba_code);
+        case 3: case 4: return encodeGbaQuotes(destination, source);
+        case 2: case 5: case 6: case 8:
+        default: return encodeGbaCharacters(destination, source, gba_international_code);
+        }
+    }
+}
+
 extern "C" u16* GSmsgMakeGScharStr(u16* destination, s32 capacity, u32 identifier) {
     MsgTask* task;
     MsgBundle* bundle;
@@ -1455,5 +1483,3 @@ extern "C" u16* GSmsgMakeGScharStr(u16* destination, s32 capacity, u32 identifie
     *(u16*)output = 0;
     return destination;
 }
-
-#pragma pop
