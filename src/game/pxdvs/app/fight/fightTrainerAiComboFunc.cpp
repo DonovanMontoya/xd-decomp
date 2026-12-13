@@ -1,4 +1,6 @@
 #include <game/maximum/GSAPI/baselib/random.h>
+#include <game/pxdvs/app/fight/fightPokemonEntry.hpp>
+#include <game/pxdvs/app/fight/fightTrainerIrekae.hpp>
 #include <game/pxdvs/app/fight/fightTrainerAiWaza.h>
 #include <game/pxdvs/app/fight/fightTarget.hpp>
 #include <game/pxdvs/app/fight/fightTrainerAiCombo.h>
@@ -25,7 +27,6 @@ s32 fightOutPokemonGetNowHpPercentage(FightOutPokemon *);
 u16 fightTrainerAiGetWazaZokuseiDataId(FIGHT_TRAINER *, u16, FightOutPokemon *);
 u8 wazaDB_GetZokuseiDataId(u16);
 u8 wazaIsWazaTypeId(u16, u16);
-u8 fightFloorCheckFightActionFightOutPokemonIrekaeSelect(void *, FightOutPokemon *, u8);
 void fightAi_CreateAction_FromAllWazaValid(FIGHT_TRAINER *, FightAiAllWazaValid *);
 u8 fightFloorCmpfightOutPokemonNimbleness(void *, FightOutPokemon *, FightOutPokemon *, u8);
 s32 fightAi_getAnotherPokeNo(u8);
@@ -34,7 +35,6 @@ u8 fightOutPokemon_GetAbicntPhyAtk(FightOutPokemon *);
 u16 fightTrainer_GetEnemyExpectWazaData(FIGHT_TRAINER *, s16, u8);
 u16 fightTrainer_GetEnemyStoreWazaData(FIGHT_TRAINER *, s16, u8);
 FightPokemon * fightOutPokemon_GetFightPokemonPtr(FightOutPokemon *);
-s16 fightPokemon_GetEntryId(FightPokemon *);
 u16 fightTrainerAiGetFightOutPokemonSoubiItemSoubiDataId(FIGHT_TRAINER *, FightOutPokemon *);
 u16 fightTrainerAiGetFightPokemonSoubiItemSoubiDataId(FIGHT_TRAINER *, FightPokemon *);
 u16 fightTrainerAiGetFightOutPokemonZokuseiDataId(FIGHT_TRAINER *, FightOutPokemon *, u8);
@@ -67,7 +67,6 @@ u8 fightOutPokemon_GetNamakeFlag(FightOutPokemon *);
 s16 fightSideGetCountAsJoutaiDataId(FightSide *, u16);
 u16 fightTrainerAiCheckOumu(FIGHT_TRAINER *, FightOutPokemon *);
 FIGHT_TRAINER *fightFloorGetFightOutPokemonPtrToFightTrainerPtr(void *, FightOutPokemon *);
-FightPokemon *fightTrainerSearchIrekaeFightPokemon(FIGHT_TRAINER *, u16 *);
 u8 fightAi_GetTokuseiHaveFlag(FIGHT_TRAINER *, FightOutPokemon *, u16);
 Pokemon *fightOutPokemonGetPokemonPtr(FightOutPokemon *);
 u8 pokemonIsDarkPokemon(Pokemon *);
@@ -82,7 +81,6 @@ u8 _fightTrainerAiWazaValueIsFightOutPokemonNeoki__FP13FIGHT_TRAINERP15FightOutP
 u8 _fightTrainerAiWazaValueKuroikiriSubAbiCntCheck__FP13FIGHT_TRAINERPP15FightOutPokemonUsUcUc(FIGHT_TRAINER *, FightOutPokemon **, u16, u8, u8);
 u8 _fightTrainerAiWazaValueIsAllyHaveWazaDataId__FP13FIGHT_TRAINERP15FightOutPokemonUs(FIGHT_TRAINER *, FightOutPokemon *, u16);
 
-u16 fightTrainerGetIrekaeFightPokemonAry(FIGHT_TRAINER *, FightPokemon **);
 u16 fightTrainerAiGetFightPokemonWazaDataIdAry(FIGHT_TRAINER *, FightPokemon *, u16 *, s16 *, u8);
 u16 fightTrainerAiGetFightOutPokemonWazaDataIdAry(FIGHT_TRAINER *, FightOutPokemon *, u16 *, s16 *, u8);
 u16 figthOutPokemonGetPokemonDataId(FightOutPokemon *);

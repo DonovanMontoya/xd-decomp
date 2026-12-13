@@ -77,7 +77,6 @@ void menuPokemonStatusOpenFieldMenu(Pokemon *, Pokemon *(*)(Pokemon *, MENU_POKE
 void menuPokemonStatusOpenFightMenu(FIGHT_TRAINER *, Pokemon *, Pokemon *(*)(Pokemon *, MENU_POKEMON_CB_TYPE, long), s32);
 s32 menuOpen(s32, s32);
 void menuClose(s32);
-u8 menuPokemonCheckPokemonChange(void *, FIGHT_TRAINER *, s32);
 u16 pokemonGetJoutaiMenuSpriteId(Pokemon *);
 u16 menuPocket2Call(s32, s32, s32);
 u32 wazaGetStatus(void*,u32,u16,u16);
@@ -155,14 +154,6 @@ void menuPokemonClose(void);
 static s32 _menuPokemonOpen(u8 mode, u8 a, u8 b, u16 c, FIGHT_TRAINER *trainer, bool flag);
 
 extern "C" {
-void menuPokemonOpenItemGive(u8 a, u8 b, u16 c, FIGHT_TRAINER *t);
-
-void menuPokemonOpenItemUse(u8 mode, bool flag, u16 c, FIGHT_TRAINER *t);
-
-void menuPokemonOpenFight(u8 flag, u8 b, FIGHT_TRAINER *c, void *d);
-
-void menuPokemonOpen(u8 mode, u16 c, FIGHT_TRAINER *t);
-
 s32 menuPokemonMain(void);
 }
 
@@ -539,7 +530,7 @@ loop:
     }
     switch (result) {
     case 0:
-        if (menuPokemonCheckPokemonChange(_menuPokemon.unk1C, _menuPokemon.unk10, index) != 0) {
+        if (menuPokemonCheckPokemonChange(_menuPokemon.outPokemon, _menuPokemon.unk10, index) != 0) {
             result = -1;
         } else {
             result = 1;
@@ -622,33 +613,33 @@ s32 menuPokemonMain(void)
     return 0;
 }
 
-void menuPokemonOpen(u8 mode, u16 c, FIGHT_TRAINER *t)
+s32 menuPokemonOpen(u8 mode, u16 param, FIGHT_TRAINER *trainer)
 {
     _menuPokemon.unk4 = 1;
-    _menuPokemonOpen(mode, 0, 0, c, t, 1);
+    return _menuPokemonOpen(mode, 0, 0, param, trainer, true);
 }
 
-void menuPokemonOpenFight(u8 flag, u8 b, FIGHT_TRAINER *c, void *d)
+s32 menuPokemonOpenFight(u8 count, u8 chooseTarget, FIGHT_TRAINER *trainer, FightOutPokemon *pokemon)
 {
-    if (flag == 1) {
+    if (count == 1) {
         _menuPokemon.unk4 = 0;
     } else {
         _menuPokemon.unk4 = 1;
     }
-    _menuPokemon.unk1C = d;
-    _menuPokemonOpen(2, 0, 0, b, c, 1);
+    _menuPokemon.outPokemon = pokemon;
+    return _menuPokemonOpen(2, 0, 0, chooseTarget, trainer, true);
 }
 
-void menuPokemonOpenItemUse(u8 mode, bool flag, u16 c, FIGHT_TRAINER *t)
+s32 menuPokemonOpenItemUse(u8 mode, bool use, u16 item, FIGHT_TRAINER *trainer)
 {
     _menuPokemon.unk4 = 1;
-    _menuPokemonOpen(mode, 0, 0, c, t, flag);
+    return _menuPokemonOpen(mode, 0, 0, item, trainer, use);
 }
 
-void menuPokemonOpenItemGive(u8 a, u8 b, u16 c, FIGHT_TRAINER *t)
+s32 menuPokemonOpenItemGive(u8 kind, u8 index, u16 item, FIGHT_TRAINER *trainer)
 {
     _menuPokemon.unk4 = 1;
-    _menuPokemonOpen(5, a, b, c, t, 1);
+    return _menuPokemonOpen(5, kind, index, item, trainer, true);
 }
 
 static s32 _menuPokemonOpen(u8 mode, u8 a, u8 b, u16 c, FIGHT_TRAINER *trainer, bool flag)
@@ -659,7 +650,7 @@ static s32 _menuPokemonOpen(u8 mode, u8 a, u8 b, u16 c, FIGHT_TRAINER *trainer, 
     _menuPokemon.unk16 = c;
     _menuPokemon.unk10 = trainer;
     _menuPokemon.unk1 = flag;
-    _menuPokemon.unk20 = 0;
+    _menuPokemon.result = 0;
     _menuPokemon.unk19 = 1;
     _menuPokemon.unk24 = 0;
     switch (mode) {
@@ -723,7 +714,7 @@ static s32 _menuPokemonOpen(u8 mode, u8 a, u8 b, u16 c, FIGHT_TRAINER *trainer, 
         break;
     }
     _menuPokemon.unk4 = 1;
-    return _menuPokemon.unk20;
+    return _menuPokemon.result;
 }
 
 static s32 _menuPokemonSub(u8 mode,u32 a,FIGHT_TRAINER* trainer) {
@@ -762,7 +753,7 @@ static s32 _menuPokemonSub(u8 mode,u32 a,FIGHT_TRAINER* trainer) {
         if(result<0)break;
     }
     while(menuFaceCheckLoading())GSthreadSwitch();
-    _menuPokemon.unk20=(s8)(*(s8*)&_menuPokemon.unk6);
+    _menuPokemon.result = _menuPokemon.unk6;
     return result;
 }
 

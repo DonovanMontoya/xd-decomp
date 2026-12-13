@@ -18,6 +18,7 @@ typedef char FightFloorActionMenuSizeCheck[sizeof(FightFloorActionMenu) == 0x18 
 extern "C" {
 void fightFloorSetMenuFightAction(FIGHT_FLOOR* floor, FightOutPokemon* pokemon, FightFloorActionMenu* menu);
 s32 menuFightOpenTop(FIGHT_TRAINER* trainer, FightFloorActionMenu* menu, s32* cursor, s32 wait);
+s32 menuFightOpenPokemon(FIGHT_TRAINER* trainer, FightOutPokemon* pokemon, u16 type, u8 chooseTarget, u8 mode);
 }
 
 #endif

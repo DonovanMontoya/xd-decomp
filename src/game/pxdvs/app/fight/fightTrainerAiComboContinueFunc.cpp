@@ -1,4 +1,5 @@
 #include <game/maximum/GSAPI/baselib/random.h>
+#include <game/pxdvs/app/fight/fightTrainerIrekae.hpp>
 #include <game/pxdvs/app/fight/fightTarget.hpp>
 #include <global.h>
 #include <game/pxdvs/app/fight/fightTrainerAiCombo.h>
@@ -16,7 +17,6 @@ s32 fightAi_CreateFightActionAttckWaza(FightOutPokemon*,FightOutPokemon*,u16,s16
 u8 fightAi_GetTokuseiHaveFlag(FIGHT_TRAINER*,FightOutPokemon*,u16);
 u8 fightTrainerAiIsFightPokemonTokuseiDataId(FIGHT_TRAINER*,FightPokemon*,u16);
 FightPokemon* getFightPokemonPtr__15FightOutPokemonFv(FightOutPokemon*);
-s16 fightTrainerAiSelectIrekaeDasuFightPokemon(FIGHT_TRAINER*,u8,u8,FightOutPokemon*);
 s32 fightAi_CreateFightActionAttckIrekae(FightOutPokemon*,s16);
 u8 fightTrainerAiIsFightOutPokemonAvoidCntHikui(FIGHT_TRAINER*,FightOutPokemon*);
 FightOutPokemon* fightAi_SelectDefPoke(FIGHT_TRAINER*,FightOutPokemon*,FightOutPokemon**,u16,u16,s8);

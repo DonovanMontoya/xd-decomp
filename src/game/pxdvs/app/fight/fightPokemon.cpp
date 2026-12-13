@@ -305,7 +305,6 @@ extern "C" { void fightOutPokemonSetMeetEnemyFightPokemonEnemySideAll(FightOutPo
 extern "C" { s32 fightOutPokemonSetMeetEnemyFightPokemon(FightOutPokemon* poke, FightPokemon* enemy); }
 extern "C" { u8 fightOutPokemonCheckMeetEnemyFightPokemon(FightOutPokemon* poke, FightPokemon* enemy); }
 extern "C" { void fightOutPokemonSetOnZukanFlag(FightOutPokemon* poke, u8 flag); }
-extern "C" { s32 fightOutPokemonGetFightEntryId(FightOutPokemon* poke); }
 extern "C" { Pokemon* fightOutPokemonGetPokemonPtr(FightOutPokemon* poke); }
 extern "C" { Pokemon* fightPokemonGetPokemonPtr(FightPokemon* poke); }
 extern "C" { extern "C" u8 fightOutPokemonCheckFightActionSelect(FightOutPokemon* poke, u8 createAction); }
@@ -1095,7 +1094,7 @@ bool fightPokemonCheckValid(FightPokemon* poke) {
     Pokemon* current = fightPokemonGetPokemonPtr(poke);
     if (current == nullptr) return 0;
     if (pokemonCheckValid(current) == 0) return 0;
-    return static_cast<s16>(fightPokemon_GetEntryId(poke)) >= 0;
+    return fightPokemon_GetEntryId(poke) >= 0;
 }
 }
 extern "C" {
@@ -1184,7 +1183,7 @@ Pokemon* fightOutPokemonGetPokemonPtr(FightOutPokemon* poke) {
 }
 }
 extern "C" {
-s32 fightOutPokemonGetFightEntryId(FightOutPokemon* poke) {
+s16 fightOutPokemonGetFightEntryId(FightOutPokemon* poke) {
     if (poke == nullptr) return -1;
     FightPokemon* original = fightOutPokemon_GetMotoFightPokemonPtr(poke);
     if (original == nullptr) return -1;
@@ -1203,8 +1202,8 @@ u8 fightOutPokemonCheckMeetEnemyFightPokemon(FightOutPokemon* poke, FightPokemon
     if (static_cast<u8>(fightPokemonCheckValid(enemy)) == 0) return 0;
     s16 entry = fightPokemon_GetEntryId(enemy);
     for (u8 i = 0; i < 12; i++) {
-        int recorded = fightOutPokemon_GetMeetEnemyFightPokemonEntryId(poke, i);
-        if (static_cast<s16>(recorded) >= 0 && static_cast<s16>(recorded) == entry) return 1;
+        s16 recorded = fightOutPokemon_GetMeetEnemyFightPokemonEntryId(poke, i);
+        if (recorded >= 0 && recorded == entry) return 1;
     }
     return 0;
 }
@@ -1214,9 +1213,9 @@ s32 fightOutPokemonSetMeetEnemyFightPokemon(FightOutPokemon* poke, FightPokemon*
     if (poke == nullptr) return -1;
     if (static_cast<u8>(fightPokemonCheckValid(enemy)) == 0) return -1;
     if (fightOutPokemonCheckMeetEnemyFightPokemon(poke, enemy) == 1) return -1;
-    int entry = fightPokemon_GetEntryId(enemy);
+    s16 entry = fightPokemon_GetEntryId(enemy);
     for (u8 i = 0; i < 12; i++) {
-        if (static_cast<s16>(fightOutPokemon_GetMeetEnemyFightPokemonEntryId(poke, i)) < 0) {
+        if (fightOutPokemon_GetMeetEnemyFightPokemonEntryId(poke, i) < 0) {
             fightOutPokemon_SetMeetEnemyFightPokemonEntryId(poke, i, entry);
             return static_cast<s8>(i);
         }
@@ -1456,13 +1455,13 @@ u8 fightPokemonCheckMotoFightPokemon(FightPokemon* poke, FightOutPokemon* active
 }
 extern "C" {
 u8 fightOutPokemonCheckIrekaeReserveFightPokemon(FightOutPokemon* poke, FightPokemon* reserve) {
-    int entry = fightPokemon_GetEntryId(reserve);
-    if (static_cast<s16>(entry) < 0) return 0;
-    if (static_cast<s16>(entry) == static_cast<s16>(fightOutPokemon_GetIrekaeTargetEntryId(poke))) return 1;
+    s16 entry = fightPokemon_GetEntryId(reserve);
+    if (entry < 0) return 0;
+    if (entry == fightOutPokemon_GetIrekaeTargetEntryId(poke)) return 1;
     FightActionBuff* action = fightOutPokemon_GetFightActionBuffPtr(poke);
     if (action != nullptr && fightActionCheckValid(action) == 1 &&
         static_cast<u16>(fightActionBiosGetKind(action)) == 9 &&
-        static_cast<s16>(entry) == static_cast<s16>(fightActionBiosGetBuffDataId(action))) return 1;
+        entry == static_cast<s16>(fightActionBiosGetBuffDataId(action))) return 1;
     return 0;
 }
 }

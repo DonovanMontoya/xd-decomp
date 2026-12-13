@@ -1,4 +1,5 @@
 #include <dolphin/types.h>
+#include <game/pxdvs/app/fight/fightTrainerIrekae.hpp>
 #include <game/pxdvs/app/tikei/tikeiBios.hpp>
 #include <game/pxdvs/app/fight/fightTrainerAiWaza.h>
 #include <game/pxdvs/app/joutai/joutai.hpp>
@@ -39,7 +40,6 @@ u8 fightTrainerAiIsFightPokemonTokuseiDataId(FIGHT_TRAINER *, FightPokemon *, u1
 s16 fightSideGetCountAsJoutaiDataId(FightSide *, u16);
 u16 fightTrainerAiCheckOumu(FIGHT_TRAINER *, FightOutPokemon *);
 FIGHT_TRAINER *fightFloorGetFightOutPokemonPtrToFightTrainerPtr(void *, FightOutPokemon *);
-FightPokemon *fightTrainerSearchIrekaeFightPokemon(FIGHT_TRAINER *, u16 *);
 Pokemon *fightOutPokemonGetPokemonPtr(FightOutPokemon *);
 u16 fightTrainerAiGetFightOutPokemonWazaDataIdAry(FIGHT_TRAINER *, FightOutPokemon *, u16 *, s16 *, u8);
 u16 fightFloorGetFightOutPokemonPtrAry(void *, u8, u8, u8, FightOutPokemon **);
@@ -72,7 +72,6 @@ u8 fightTrainerAiGetFightOutPokemonWazaNowPp(FIGHT_TRAINER *, FightOutPokemon *,
 u8 fightTrainerAiIsFightOutPokemonJoutaiKaragenki(FIGHT_TRAINER *, FightOutPokemon *);
 u8 fightTrainerAiIsFightOutPokemonJoutaiKie(FIGHT_TRAINER *, FightOutPokemon *);
 u8 fightTrainerAiIsFightOutPokemonNokoriHp(FIGHT_TRAINER *, FightOutPokemon *, s32, f32);
-u16 fightTrainerGetIrekaeFightPokemonAry(FIGHT_TRAINER *, FightPokemon **);
 u8 joutaiDataBiosGetMaxCount(u16);
 void pokemonGetMezamerupower(Pokemon *, u16 *, u16 *);
 u16 wazaDB_GetSeqId(u16);
@@ -1091,11 +1090,10 @@ s32 fightTrainerAiWazaHit128(FIGHT_TRAINER *arg0, FightOutPokemon *arg1, u16 arg
     return 1;
 }
 
-s32 fightTrainerAiWazaHit127(FIGHT_TRAINER *arg0, FightOutPokemon *arg1, u16 arg2, FightOutPokemon *arg3) {
-    u16 sp8;
-
-    sp8 = 0;
-    s32 found = -((s32(*)(FIGHT_TRAINER *, u16 *))fightTrainerSearchIrekaeFightPokemon)(arg0, &sp8);
+s32 fightTrainerAiWazaHit127(FIGHT_TRAINER *trainer, FightOutPokemon *, u16, FightOutPokemon *) {
+    u16 index = 0;
+    // Retail negates the address before testing it for zero.
+    u32 found = -(u32)fightTrainerSearchIrekaeFightPokemon(trainer, &index);
     if (found == 0) {
         return 0;
     }

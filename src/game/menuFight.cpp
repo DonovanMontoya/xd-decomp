@@ -1,4 +1,6 @@
 #include <game/pxdvs/GSAPI/GSgfxM/video.hpp>
+#include <game/menuPokemon.hpp>
+#include <game/pxdvs/app/fight/fightTrainerIrekae.hpp>
 #include <game/pxdvs/app/fight/fightTarget.hpp>
 #pragma dollar_identifiers on
 #include <game/menuFightLayout.hpp>
@@ -41,7 +43,7 @@ MenuFightKey *windowGetKeyInfo(void);
 u8 menuItemBiosGetSelectFlag(s32, s16);
 s32 menuGetCursorItemID(s32);
 FIGHT_TRAINER *fightFloorGetGcHeroFightTrainerPtr(s32);
-void *fightTrainerGetValidFightPokemonPtr(FIGHT_TRAINER *, u16);
+FightPokemon *fightTrainerGetValidFightPokemonPtr(FIGHT_TRAINER *, u16);
 s32 pokemonGetStatus(void *, s32, s32, u16);
 u8 pokemonCheckValid(Pokemon *);
 u32 GSinputButtonsChanged(s32);
@@ -70,11 +72,9 @@ void windowCreateCursorSprite(tagWINDOW_WORK *);
 s32 menuGetSelectItemNum(s32);
 void pokemonWazaReplace(void *, s32, s32);
 void pokemonToMenuWazaStatus(Pokemon *, MENU_WAZA_STATUS *);
-u8 fightFloorCheckFightActionFightOutPokemonIrekaeSelect(s32, s32 *, s32 **);
-s32 fightOutPokemonGetNicknamePtr(s32 *);
-u16 fightOutPokemonGetTokuseiDataId(s32 *);
-u32 fightPokemonGetNicknamePtr(u32);
-u8 fightTrainerCheckCanIrekaeFightPokemon(FIGHT_TRAINER *, u32);
+u16 *fightOutPokemonGetNicknamePtr(FightOutPokemon *);
+u16 fightOutPokemonGetTokuseiDataId(FightOutPokemon *);
+u16 *fightPokemonGetNicknamePtr(FightPokemon *);
 void GSlogWrite(const char *, ...);
 s32 fightFloorGetStatus(s32, s32, s32, s32);
 void msgctrlSetValue(s32, u32);
@@ -228,7 +228,6 @@ extern "C" {
 void *fightTypeDataBiosGetPtr(u16);
 u8 fightTypeDataBiosGetFightoutPokemonNum(void *);
 u8 fightTypeDataBiosGetTrainerNum(void *);
-s32 menuPokemonOpenFight(u8, u8, FIGHT_TRAINER *, s32 *);
 bool fightOutPokemonCheckFightOut(FightOutPokemon *);
 u32 fightMenuGetFightOutPokemonPtrToStatusMenuId(FightOutPokemon *, u16, bool);
 
@@ -2406,14 +2405,14 @@ static u16 _menuFightGetLeftKeyInfo(long player) {
     return key;
 }
 
-extern "C" u8 menuPokemonCheckPokemonChange(s32 *outInfo, FIGHT_TRAINER *trainer, u32 index) {
-    s32 *other;
+extern "C" u8 menuPokemonCheckPokemonChange(FightOutPokemon *outInfo, FIGHT_TRAINER *trainer, u32 index) {
+    FightOutPokemon *other;
     u8 result;
-    u32 target;
+    FightPokemon *target;
     u8 check;
     result = fightFloorCheckFightActionFightOutPokemonIrekaeSelect(0, outInfo, &other);
     if (result == 1) {
-        msgctrlSetValue(0xD, fightOutPokemonGetNicknamePtr(outInfo));
+        msgctrlSetValue(0xD, (u32)fightOutPokemonGetNicknamePtr(outInfo));
         winMsgOpen(1, 0x4FC8, 1, 0);
         _menuFightKeyWait(GSINPUT_DEVICE_1);
         winMsgClose(1);
@@ -2421,8 +2420,8 @@ extern "C" u8 menuPokemonCheckPokemonChange(s32 *outInfo, FIGHT_TRAINER *trainer
     }
     if (result == 2) {
         fightFloorSetStatus(0, 0, 0x57, 0, fightOutPokemonGetTokuseiDataId(other));
-        msgctrlSetValue(0xD, fightOutPokemonGetNicknamePtr(other));
-        msgctrlSetValue(0xE, fightOutPokemonGetNicknamePtr(outInfo));
+        msgctrlSetValue(0xD, (u32)fightOutPokemonGetNicknamePtr(other));
+        msgctrlSetValue(0xE, (u32)fightOutPokemonGetNicknamePtr(outInfo));
         winMsgOpen(1, 0x4F08, 1, 0);
         _menuFightKeyWait(GSINPUT_DEVICE_1);
         winMsgClose(1);
@@ -2434,25 +2433,25 @@ extern "C" u8 menuPokemonCheckPokemonChange(s32 *outInfo, FIGHT_TRAINER *trainer
     if (trainer == 0) {
         return 0;
     }
-    target = (u32)fightTrainerGetValidFightPokemonPtr(trainer, index);
+    target = fightTrainerGetValidFightPokemonPtr(trainer, index);
     if (target == 0) {
         return 0;
     }
     check = fightTrainerCheckCanIrekaeFightPokemon(trainer, target);
     if (check == 1) {
-        msgctrlSetValue(0xD, fightPokemonGetNicknamePtr(target));
+        msgctrlSetValue(0xD, (u32)fightPokemonGetNicknamePtr(target));
         winMsgOpen(1, 0x4FCB, 1, 0);
         _menuFightKeyWait(GSINPUT_DEVICE_1);
         winMsgClose(1);
         return 0;
     } else if (check == 2) {
-        msgctrlSetValue(0xD, fightPokemonGetNicknamePtr(target));
+        msgctrlSetValue(0xD, (u32)fightPokemonGetNicknamePtr(target));
         winMsgOpen(1, 0x4FC9, 1, 0);
         _menuFightKeyWait(GSINPUT_DEVICE_1);
         winMsgClose(1);
         return 0;
     } else if (check == 3) {
-        msgctrlSetValue(0xD, fightPokemonGetNicknamePtr(target));
+        msgctrlSetValue(0xD, (u32)fightPokemonGetNicknamePtr(target));
         winMsgOpen(1, 0x4FCA, 1, 0);
         _menuFightKeyWait(GSINPUT_DEVICE_1);
         winMsgClose(1);
@@ -2568,7 +2567,7 @@ extern "C" s32 menuFightOpenTarget(FightTargetWork* arg, s32 *b, s32 c) {
     return result;
 }
 
-extern "C" s32 menuFightOpenPokemon(FIGHT_TRAINER *trainer, s32 *outInfo, u16 type, u8 chooseTarget, u8 mode) {
+extern "C" s32 menuFightOpenPokemon(FIGHT_TRAINER *trainer, FightOutPokemon *outInfo, u16 type, u8 chooseTarget, u8 mode) {
     u8 count;
     s32 result;
     FightOutPokemon *target;

@@ -1,4 +1,5 @@
 #include <game/pxdvs/app/hero/heroParty.hpp>
+#include <game/pxdvs/app/fight/fightPokemonEntry.hpp>
 #include <game/pxdvs/app/fight/fightTarget.hpp>
 #include <game/pxdvs/app/fight/fightMenuMessage.hpp>
 #include <game/pxdvs/app/fade/fade.hpp>
@@ -80,7 +81,6 @@ u8 fightTrainerSelectFightAction(void *, u16);
 void fightFloorSetTuusinErrorFightResult(void *);
 void fightFloor_SetIrekaePokemonPtr(void *, void *);
 s32 fightActionBiosGetBuffDataId(void *);
-void fightOutPokemon_SetIrekaeTargetEntryId(void *, s16);
 void fightSeqIrekaeExec(void *);
 KeyInfoCopy menuGetKeyInfo(s32);
 s8 fadeCheck(s32);
@@ -1145,7 +1145,7 @@ extern "C" s32 fightActionFlowFightNigeru(void *actor) {
 }
 
 extern "C" s32 fightActionFlowFightOutPokemonIrekae(void *actor) {
-    void *target = fightActionBiosGetActorFightTargetPtr(actor);
+    FightOutPokemon *target = static_cast<FightOutPokemon*>(fightActionBiosGetActorFightTargetPtr(actor));
     fightFloor_SetIrekaePokemonPtr(0, target);
     fightOutPokemon_SetIrekaeTargetEntryId(target, fightActionBiosGetBuffDataId(actor));
     fightSeqIrekaeExec(actor);

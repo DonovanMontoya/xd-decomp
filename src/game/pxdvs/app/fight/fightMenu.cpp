@@ -630,7 +630,7 @@ extern "C" s32 fightMenuFightTrainerGcHeroOpenMenu(FIGHT_TRAINER* trainer, u16 t
     return 1;
 }
 
-extern "C" s16 fightMenuFightTrainerAgbHeroSelectIrekaeFightPokemon(FIGHT_TRAINER* t, u16 type, s32 arg2, FightOutPokemon* poke) {
+extern "C" s16 fightMenuFightTrainerAgbHeroSelectIrekaeFightPokemon(FIGHT_TRAINER* t, u16 type, u8 selectType, FightOutPokemon* poke) {
     s16 ret;
     s32 act;
     u16 i;
@@ -645,7 +645,7 @@ extern "C" s16 fightMenuFightTrainerAgbHeroSelectIrekaeFightPokemon(FIGHT_TRAINE
         }
     }
     if (i >= n) {
-        return fightTrainerAiSelectIrekaeDasuFightPokemon(t, type, arg2, (u32)poke);
+        return fightTrainerAiSelectIrekaeDasuFightPokemon(t, type, selectType, poke);
     }
     if (fightGetFightResultId() == 1) {
         goto retm2;

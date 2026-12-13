@@ -506,7 +506,7 @@ void fightTrainer_SetEnemyNowhp1banhikuiFlag(FightTrainer *arg0, s16 arg1, s8 ar
     }
 }
 
-void fightTrainer_SetEnemyStoreTokuseiData(FightTrainer *arg0, s16 arg1, s16 arg2) {
+void fightTrainer_SetEnemyStoreTokuseiData(FightTrainer *arg0, s16 arg1, u16 arg2) {
     FightTrainerEnemyPokemon *temp_r3;
 
     if (arg0 != 0) {
@@ -517,7 +517,7 @@ void fightTrainer_SetEnemyStoreTokuseiData(FightTrainer *arg0, s16 arg1, s16 arg
     }
 }
 
-void fightTrainer_SetEnemyTokuseiFlag(FightTrainer *arg0, s16 arg1, s8 arg2) {
+void fightTrainer_SetEnemyTokuseiFlag(FightTrainer *arg0, s16 arg1, u8 arg2) {
     FightTrainerEnemyPokemon *temp_r3;
 
     if (arg0 != 0) {

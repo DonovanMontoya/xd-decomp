@@ -1,5 +1,6 @@
 #pragma force_active on
 #include <global.h>
+#include <game/pxdvs/app/fight/fightPokemonEntry.hpp>
 #include <game/pxdvs/app/joutai/joutai.hpp>
 extern "C" {
 u16 joutaiDataBiosGetStatus(u16);
@@ -53,8 +54,7 @@ void fightSideInit(void* side);
 u16 fightSideDB_GetYrot(u16);
 u8 fightOutPokemonCheckFightOut(void*);
 void* fightTrainer_GetFightoutPokemonPtr(void*,u16);
-void* fightOutPokemon_GetMotoFightPokemonPtr(void*);
-s16 fightPokemon_GetEntryId(void*);
+FightPokemon* fightOutPokemon_GetMotoFightPokemonPtr(void*);
 void fightTrainer_SetEnemyPokemonRegist(void*,s16);
 void fightSideRegistFightSideEnemyPokemonFightAll(void* side,void* enemy,u32,u16 trainerCount,u16 pokemonCount);
 void fightSideGetFightTrainerGridParam(u16 side,u16 trainerCount,u16 trainer,u8* reversed,s8* offset);

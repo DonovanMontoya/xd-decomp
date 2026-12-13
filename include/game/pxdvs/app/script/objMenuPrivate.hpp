@@ -1,13 +1,14 @@
 #ifndef APP_SCRIPT_OBJ_MENU_PRIVATE_HPP
 #define APP_SCRIPT_OBJ_MENU_PRIVATE_HPP
 #include <game/pxdvs/app/script/appScriptPrivate.hpp>
+#include <game/menuPokemon.hpp>
 extern "C" {
 s32 winMsgOpenField(s32,u8,u8);s32 winMsgOpenFieldWithSE(s32,u8,u8,u8);void winMsgCloseField(u8);
 s32 winMsgOpenFight(s32,u8,u8);void winMsgCloseFight(u8);
 s8 menuSubOpenYesNoField();s8 menuSubOpenYesNo(u8,s16,s16,s32);s32 menuSubOpenColosseumEnter(s32);
 s32 menuOpen(s32,u8);void menuClose(s32);s32 menuGetCursor(s32);s32 menuSetCursor(s32,s32);
 void msgctrlSetValue(s32,u32);s32 menuSubOpenSelect2(u8,s32 *,s32,s32,s32,s32,s32,u8);
-s32 menuPokemonOpen(u8,u16,void *);s32 menuPokemonStatus();s32 menuPokemonStatusOpenWazaList(u8);
+s32 menuPokemonStatus();s32 menuPokemonStatusOpenWazaList(u8);
 s32 menuNameEntryOpen(s32,s32);void menuNameEntry();void menuShopOpen(s32);void menuPda();void menuPokemonChange();
 void peopleBlock();void peopleUnblock();void scriptOpenItemMenu();
 u8 menuSubOpenNumberInputDigit(s32,s32 *);s32 menuScriptTutorial();s32 menuScriptEevee();

@@ -1,6 +1,8 @@
 #ifndef FIGHT_TRAINER_AI_IREKAE_PRIVATE_HPP
 #define FIGHT_TRAINER_AI_IREKAE_PRIVATE_HPP
 #include <global.h>
+#include <game/pxdvs/app/fight/fightPokemonEntry.hpp>
+#include <game/pxdvs/app/fight/fightTrainerIrekae.hpp>
 #include <game/pxdvs/app/fight/fightTrainerAiWaza.h>
 #include <game/pxdvs/app/fight/fightTrainerAiCombo.h>
 struct FIGHT_FLOOR;
@@ -11,7 +13,7 @@ extern u8 fight_action_data_turn[];
 extern u32 *zokusei_data_number;
 u8 dbgMenuFightGetFightTrainerAiLastValueReviseFlag(void);
 void *fightFloorGetFightOutPokemonPtrToFightTrainerPtr(void*,void*);
-void *fightFloorGetFightPokemonPtrToFightTrainerPtr(void *floor, void *pokemon);
+FIGHT_TRAINER *fightFloorGetFightPokemonPtrToFightTrainerPtr(FIGHT_FLOOR *floor, FightPokemon *pokemon);
 u16 fightFloorGetFightTrainerFightOutPokemonPtrAry(FIGHT_FLOOR *floor, void *trainer, FightOutPokemon **pokemonArray, u8 allies, u8 deployedOnly);
 u16 fightFloorGetFightTrainerFightPokemonPtrAry(FIGHT_FLOOR *floor, void *trainer, FightPokemon **pokemonArray, u8 allies, u8 deployedOnly);
 void fightOutPokemonBiosCopy(void *dst, const void *src);
@@ -25,7 +27,6 @@ u8 fightOutPokemonIsFightActionAttackWazaOut(void *pokemon, u16 wazaDataId, void
 u16 fightOutPokemonNowHpWaruValue(void*,u16);
 u16 fightOutPokemon_GetMotoWazaDataId(void *pokemon);
 void *fightPokemonGetPokemonPtr(void *pokemon);
-s16 fightPokemon_GetEntryId(void *pokemon);
 void *fightPokemon_GetPokemonBuffPtr(void *pokemon);
 s32 fightTrainerAiAddValue(s32 value, s32 addValue);
 s32 fightTrainerAiAddValueByAddsubDataId(s32 value, void *trainer, u16 addsubDataId);
@@ -62,16 +63,13 @@ u8 fightTrainerAiIsFightPokemonTokuseiDataId(void *trainer, void *pokemon, u16 t
 u8 fightTrainerAiIsFightPokemonZokuseiDataId(void *trainer, void *pokemon, u16 zokuseiDataId);
 u8 fightTrainerAiIsWazaTypeId(void *trainer, u16 wazaDataId, u8 typeId);
 s32 fightTrainerAiReviseValueByAddsubDataId(s32 value, u8 reviseValue, void *trainer, u16 addsubDataId);
-u8 fightTrainerCheckCanIrekaeFightPokemon(void *trainer, void *pokemon);
 u16 fightTrainerDB_GetAiDataId(u16 trainerDataId);
-u16 fightTrainerGetIrekaeFightPokemonAry(FIGHT_TRAINER *trainer, FightPokemon **pokemonAry);
 u16 fightTrainer_GetFightTrainerDataId(void *trainer);
 u8 pokemon_GetComboPartner(void*,u8,u8);
 u16 pokemon_GetFightTrainerPokemonDataId(void *pokemon);
 u16 pokemon_GetHp(void *pokemon);
 u8 fightTrainerAiIrekae_SelComboPartner(FIGHT_TRAINER *trainer, FightPokemon *candidate, FightOutPokemon *partner);
 s32 fightTrainerAiSelectFightActionIrekae(FIGHT_TRAINER*, FightOutPokemon*, u16);
-s16 fightTrainerAiSelectIrekaeDasuFightPokemon(FIGHT_TRAINER *trainer, u16 fightType, s32 selectType, FightOutPokemon *pokemon);
 s32 fightTrainerAiGetFightPokemonIrekaeModosuValue(FIGHT_TRAINER*, FightOutPokemon*, u16);
 u16 fightTrainerAiGetFightPokemonIrekaeDasuTokuseiAddsubDataId(void *trainer, void *pokemon);
 u16 fightTrainerAiGetFightOutPokemonIrekaeJoutaiBadJoutaiAddsbuDataId(void*,void*);

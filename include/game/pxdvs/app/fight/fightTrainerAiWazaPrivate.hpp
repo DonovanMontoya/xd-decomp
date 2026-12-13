@@ -1,6 +1,7 @@
 #ifndef FIGHT_TRAINER_AI_WAZA_PRIVATE_HPP
 #define FIGHT_TRAINER_AI_WAZA_PRIVATE_HPP
 #include <global.h>
+#include <game/pxdvs/app/fight/fightPokemonEntry.hpp>
 #include <game/pxdvs/app/fight/fightTrainerAiWaza.h>
 struct FIGHT_FLOOR;
 struct FightActionData;
@@ -19,7 +20,6 @@ u32 fightFloor_GetFightTypeFightoutPokemonNum(FIGHT_FLOOR*);
 u32 fightFloor_GetFightTypeTrainerNum(FIGHT_FLOOR*);
 u8 fightOutPokemonCheckFightOut(void*);
 FightActionBuff *fightOutPokemonCreateFightActionAttackWaza(FightOutPokemon*, u32, u32, u32, FightActionData*, u32, u16, s8, u8);
-s16 fightOutPokemonGetFightEntryId(void*);
 void *fightOutPokemonGetPokemonPtr(void*);
 u8 fightOutPokemon_GetFixAiDef(void*);
 u8 fightOutPokemon_GetFixAiWaza(void*);

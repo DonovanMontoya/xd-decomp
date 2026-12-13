@@ -1,4 +1,5 @@
 #include <game/gbaBattleCommand.hpp>
+#include <game/pxdvs/app/fight/fightTrainerIrekae.hpp>
 #include <game/pxdvs/app/fight/fightTarget.hpp>
 
 #pragma force_active on
@@ -58,7 +59,6 @@ long PKJB_SendWazaText(long ch, u8* data);
 u32 SIProbe(s32 chan);
 u8 exribbonGetNo(u32 index);
 FightFloor* fightFloorBiosGetFightFloorPtr(void);
-u8 fightFloorCheckFightActionFightOutPokemonIrekaeSelect(FIGHT_FLOOR* floor, FightOutPokemon* pokemon, FightOutPokemon** out);
 u32 fightFloorGetStatus(FIGHT_FLOOR* floor, u16 dataId, u16 status, u16 arg);
 u8 fightFloorIsUseFightTimerCommand(FIGHT_FLOOR* floor);
 u16 fightGetFightResultId(void);
@@ -74,7 +74,6 @@ u16 fightPokemonGetSoubiItemDataId(FightPokemon* fp);
 s32 fightSeqSelectDefensePokemonPtr(FightOutPokemon*, u16, u16, void*, s32, s32, s32);
 bool fightTimerCommandIsOver(void);
 u8 fightTrainerBiosGetControllerId(FIGHT_TRAINER* trainer);
-u8 fightTrainerCheckCanIrekaeFightPokemon(FIGHT_TRAINER* trainer, FightPokemon* fp);
 FightOutPokemon* fightTrainerGetValidFightOutPokemonPtr(FIGHT_TRAINER* trainer, u16 index);
 FightPokemon* fightTrainerGetValidFightPokemonPtr(FIGHT_TRAINER* trainer, u16 index);
 u8 fightTypeDataBiosGetEntryPokemonNum(FightTypeData* data);

@@ -1,5 +1,6 @@
 #pragma force_active on
 #include <game/menuFightAction.hpp>
+#include <game/pxdvs/app/fight/fightTrainerIrekae.hpp>
 #include <game/pxdvs/app/fight/fightTarget.hpp>
 #include <dolphin/types.h>
 
@@ -11,7 +12,7 @@ struct FightKindData;
 struct FightOutPokemon;
 struct FightPokemon;
 struct FightSide;
-struct FightTrainer;
+typedef FIGHT_TRAINER FightTrainer;
 struct FightTypeData;
 struct FightWaza;
 struct Joutai;
@@ -462,7 +463,6 @@ extern "C" {
 }
 
 extern "C" {
-FightPokemon* fightTrainerSearchIrekaeFightPokemon(FightTrainer*, u16*);
 u8 fightOutPokemonIsZokuseiDataId(FightOutPokemon*, u16);
 u32 fightOutPokemonGetFightActionPri(FightOutPokemon*);
 u8 fightFloorCmpfightOutPokemonNimbleness(FIGHT_FLOOR*, FightOutPokemon*, FightOutPokemon*, u8);
@@ -562,7 +562,6 @@ extern "C" { u32 fightFloorGetFightOutPokemonPtrAry(FIGHT_FLOOR* floor, bool fig
 extern "C" { u8 fightFloorIsGcHeroWin(FIGHT_FLOOR* floor, u16 result); }
 extern "C" { u8 fightFloorIsGcHeroHostSide(FIGHT_FLOOR* floor); }
 extern "C" { u8 fightFloorCheckHuuinWazaFightOutPokemon(FIGHT_FLOOR* floor, FightOutPokemon* target, u16 move); }
-extern "C" { u8 fightFloorCheckFightActionFightOutPokemonIrekaeSelect(FIGHT_FLOOR* floor, FightOutPokemon* pokemon, FightOutPokemon** blocker); }
 extern "C" { u8 fightFloorIsLastActionFightOutPokemon(FIGHT_FLOOR* floor); }
 extern "C" { void fightFloorReplaceFightOutPokemonAttackToDefense(FIGHT_FLOOR* floor); }
 extern "C" { u32 fightFloorGetFightOutBanmeToValidFightOutPokemon(FIGHT_FLOOR* floor, u16 index); }

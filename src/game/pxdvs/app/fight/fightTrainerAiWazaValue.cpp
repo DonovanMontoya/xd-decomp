@@ -1,4 +1,5 @@
 #include <game/maximum/GSAPI/baselib/random.h>
+#include <game/pxdvs/app/fight/fightTrainerIrekae.hpp>
 #include <game/pxdvs/app/tikei/tikeiBios.hpp>
 #include <game/pxdvs/app/fight/fightTrainerAiWaza.h>
 #include <game/pxdvs/app/fight/fightTarget.hpp>
@@ -233,7 +234,6 @@ u8 fightOutPokemon_GetNamakeFlag(FightOutPokemon *);
 s16 fightSideGetCountAsJoutaiDataId(FightSide *, u16);
 u16 fightTrainerAiCheckOumu(FIGHT_TRAINER *, FightOutPokemon *);
 FIGHT_TRAINER *fightFloorGetFightOutPokemonPtrToFightTrainerPtr(void *, FightOutPokemon *);
-FightPokemon *fightTrainerSearchIrekaeFightPokemon(FIGHT_TRAINER *, u16 *);
 u8 fightAi_GetTokuseiHaveFlag(FIGHT_TRAINER *, FightOutPokemon *, u16);
 u8 pokemonIsDarkPokemon(Pokemon *);
 u8 wazaCheckDarkWaza(u16);

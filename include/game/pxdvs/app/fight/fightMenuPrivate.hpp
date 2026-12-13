@@ -1,6 +1,7 @@
 #ifndef FIGHT_MENU_PRIVATE_HPP
 #define FIGHT_MENU_PRIVATE_HPP
 #include <game/pxdvs/app/fight/fightMenuMessage.hpp>
+#include <game/pxdvs/app/fight/fightTrainerIrekae.hpp>
 #include <game/pxdvs/app/fade/fade.hpp>
 #include <game/menuWazaStatus.hpp>
 #include <game/gbaBattleCommand.hpp>
@@ -68,7 +69,6 @@ void fightSetFightResultId(u16);
 u32 fightSideGetStatus(void*, u16, u16, u16);
 FIGHT_TRAINER* fightSideGetValidFightTrainerPtr(void*, u16);
 u8 fightTimerCommandIsOver();
-s16 fightTrainerAiSelectIrekaeDasuFightPokemon(FIGHT_TRAINER*, u16, s32, u32);
 void fightTrainerAllInitFightActionBuff(FIGHT_TRAINER*);
 u16 fightTrainerGetFightOutPokemonToTemotiBanme(FIGHT_TRAINER*, FightOutPokemon*);
 s16 fightTrainerGetFightPokemonToTemotiBanme(FIGHT_TRAINER*, s32);
@@ -77,7 +77,6 @@ FightOutPokemon* fightTrainerGetValidFightOutPokemonPtr(FIGHT_TRAINER*, u16);
 u8 fightTrainerIsSelectedItemBall(FIGHT_TRAINER*);
 u8 fightTrainerIsUsedItem(FIGHT_TRAINER*);
 void fightTrainerTimeOutSelectFightAction(FIGHT_TRAINER*, FightOutPokemon*, u16);
-s16 fightTrainerTimeOutSelectIrekaeFightPokemon(FIGHT_TRAINER*, FightOutPokemon*, u16);
 void fightTrainerToMenuBallStatus(FIGHT_TRAINER*, void*);
 u8 fightTypeDataBiosGetFightoutPokemonNum(void*);
 void* fightTypeDataBiosGetPtr(u16);
@@ -95,7 +94,6 @@ void menuFightCloseTotalTimer();
 void menuFightCloseWaza(u32);
 u32 menuFightGetKeyWaitMenuId(FIGHT_TRAINER*, u16);
 void menuFightOpenCountDown();
-s32 menuFightOpenPokemon(FIGHT_TRAINER*, FightOutPokemon*, u16, u8, u8);
 s32 menuFightOpenTarget(void*, u32, u32);
 void menuFightOpenTotalTimer();
 s32 menuFightOpenWaza(FIGHT_TRAINER*, MENU_WAZA_STATUS*, s32*, s32);
@@ -136,8 +134,6 @@ void fightMenuCloseMsg();
 void fightMenuCloseInfoMenu(u8);
 void fightMenuOpenInfoMenu(s8);
 s32 fightMenuFightTrainerAgbHeroOpenMenu(FIGHT_TRAINER*, u16);
-s16 fightMenuFightTrainerAgbHeroSelectIrekaeFightPokemon(FIGHT_TRAINER*, u16, s32, FightOutPokemon*);
-s16 fightMenuFightTrainerGcHeroSelectIrekaeFightPokemon(FIGHT_TRAINER*, FightOutPokemon*, u16, u8, u8);
 void fightMsgctrlSetValue(s32, u32);
 }
 

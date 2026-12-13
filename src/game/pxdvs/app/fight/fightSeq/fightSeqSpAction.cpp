@@ -14,7 +14,7 @@ void WS_TOKUSEI_SET(void) {
     FIGHT_TRAINER* trainer = fightFloorGetFightPokemonPtrToFightTrainerPtr(0, fightPokemon);
     FIGHT_TRAINER* enemyA = (FIGHT_TRAINER*)fightTargetGetPtr(9, trainer, (u8)fightFloor_GetFightType(0));
     FIGHT_TRAINER* enemyB = (FIGHT_TRAINER*)fightTargetGetPtr(10, trainer, (u8)fightFloor_GetFightType(0));
-    s32 entryId = fightPokemon_GetEntryId(fightPokemon);
+    s16 entryId = fightPokemon_GetEntryId(fightPokemon);
     if (enemyA != 0) {
         if (fightTrainerAiDB_GetParamStoreFlag(fightTrainerDB_GetAiDataId(fightTrainer_GetFightTrainerDataId(enemyA))) == 1) {
             fightTrainer_SetEnemyTokuseiFlag(enemyA, entryId, 1);
@@ -679,7 +679,7 @@ void WS_POKE_RESHUFFLE(void) {
     FIGHT_TRAINER* trainer;
     s16 entry;
     u8 type;
-    s16 search;
+    u16 search;
     u8* seq;
     type = fightFloor_GetFightType(0);
     seq = fightSeq_GetWazaSeq();
@@ -710,7 +710,7 @@ void WS_POKE_RESHUFFLE(void) {
 }
 
 void WS_RESHUFFLE_CHECK(void) {
-    s16 search;
+    u16 search;
     u8* seq = fightSeq_GetWazaSeq();
     FightOutPokemon* pokemon = (FightOutPokemon*)fightTargetGetPtrAsNowFightType(seq[1], 0);
     FIGHT_TRAINER* trainer = fightFloorGetFightOutPokemonPtrToFightTrainerPtr(0, pokemon);
@@ -791,7 +791,7 @@ void WS_APPEAR_EFFECT(void) {
     FIGHT_TRAINER* trainer;
     FightPokemon* moto;
     void* trainerSeq;
-    s32 entryId;
+    s16 entryId;
     u8* seq;
     void* newSeq;
     void* pokemonSeq;

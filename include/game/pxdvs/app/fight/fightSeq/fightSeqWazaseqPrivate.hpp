@@ -1,6 +1,8 @@
 #ifndef FIGHT_SEQ_WAZASEQ_PRIVATE_HPP
 #define FIGHT_SEQ_WAZASEQ_PRIVATE_HPP
 #include <game/pxdvs/app/fight/fightWaza.hpp>
+#include <game/pxdvs/app/fight/fightPokemonEntry.hpp>
+#include <game/pxdvs/app/fight/fightTrainerIrekae.hpp>
 #include <game/pxdvs/app/tikei/tikeiBios.hpp>
 
 struct FIGHT_FLOOR;
@@ -127,7 +129,6 @@ u32* fightOutPokemon_GetWazaMenuCurPtr(void*);
 void fightOutPokemon_SetDoClearbodyFlag(void*, u8);
 void fightOutPokemon_SetFightActionFlag(void*, u8);
 void fightOutPokemon_SetGamanDamageValue(void*, s16);
-void fightOutPokemon_SetIrekaeTargetEntryId(void*, s16);
 void fightOutPokemon_SetIrekaetaFlag(void*, u8);
 void fightOutPokemon_SetItemKoraetaFlag(void*, u8);
 void fightOutPokemon_SetKaigaraDamageValue(void*, s32);
@@ -136,7 +137,6 @@ void fightOutPokemon_SetStockItemDataId(void*, u16);
 void fightOutPokemon_SetSuccessCnt(void*, u8);
 u8 fightPokemonCheckValid(void*);
 Pokemon* fightPokemonGetPokemonPtr(void*);
-s16 fightPokemon_GetEntryId(void*);
 Pokemon* fightPokemon_GetMotoPokemonPtr(void*);
 void fightSeqCheckSetHensinBuffToMotoPokemon(void*, u16 );
 u8 fightSeqFightOutPokemonTokuseiCheckTenkiya(void);
@@ -159,7 +159,6 @@ void fightSideInitJoutaiDataId(u8 *, s32);
 u8 fightSideIsJoutaiDataId(void*, u16);
 void fightSideWriteJoutaiDataId(void*, u16, u16);
 FightPokemon * fightTrainerCheckTemotiPokemonFightEntry(void*,u32);
-u16 fightTrainerGetIrekaeFightPokemonAry(void*, void**);
 Hero * fightTrainer_GetHeroPtr(void*);
 u32 fightTrainer_GetKoban(void*);
 u32 fightTrainer_GetOkaneBai(void*);

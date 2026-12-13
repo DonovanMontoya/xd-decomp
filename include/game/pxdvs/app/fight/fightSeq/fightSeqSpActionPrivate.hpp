@@ -1,6 +1,8 @@
 #ifndef FIGHT_SEQ_SP_ACTION_PRIVATE_HPP
 #define FIGHT_SEQ_SP_ACTION_PRIVATE_HPP
 #include <game/pxdvs/app/fight/fightMenuMessage.hpp>
+#include <game/pxdvs/app/fight/fightPokemonEntry.hpp>
+#include <game/pxdvs/app/fight/fightTrainerIrekae.hpp>
 #include <game/pxdvs/app/fight/fightWazaWzx.h>
 #include <game/pxdvs/app/fight/fightWaza.hpp>
 
@@ -40,7 +42,6 @@ void battleGridAddPokemon(void*, void*);
 s32 battleGridUpdate();
 void darkPokemonBiosSetFightFlag(s32, s32);
 u8 EscapeNGCheck(FightOutPokemon*);
-u8 fightFloorCheckFightActionFightOutPokemonIrekaeSelect(void*, FightOutPokemon*, u8);
 void fightFloorCreateFightPokemonEnemyAryEnemySideAll(void*);
 s32 fightFloorGetEnemyFightSideLittleNokoriHpRate(void*, FightOutPokemon*);
 s32 fightFloorGetEnemyFightSideManyDamageHpRate(void*, FightOutPokemon*);
@@ -102,15 +103,13 @@ void fightOutPokemonSetVisibility(FightOutPokemon*, u8);
 FightItem* fightOutPokemon_GetFightItemPtr(FightOutPokemon*);
 FightPokemon* fightOutPokemon_GetFightPokemonPtr(FightOutPokemon*);
 FightWaza* fightOutPokemon_GetFightWazaPtr(FightOutPokemon*);
-s32 fightOutPokemon_GetIrekaeTargetEntryId(FightOutPokemon*);
 u8 fightOutPokemon_GetIrekaetaFlag(FightOutPokemon*);
 u8 fightOutPokemon_GetKizetuFlag(FightOutPokemon*);
 FightPokemon* fightOutPokemon_GetMotoFightPokemonPtr(FightOutPokemon*);
 void* fightOutPokemon_GetSequencePtr(FightOutPokemon*);
-s32 fightOutPokemon_GetTokuseiDataId(FightOutPokemon*);
+u16 fightOutPokemon_GetTokuseiDataId(FightOutPokemon*);
 u16 fightOutPokemon_GetUseWazaDataId(FightOutPokemon*);
 void fightOutPokemon_SetFightActionFlag(FightOutPokemon*, u8);
-void fightOutPokemon_SetIrekaeTargetEntryId(FightOutPokemon*, s16);
 void fightOutPokemon_SetIrekaetaFlag(FightOutPokemon*, u8);
 void fightOutPokemon_SetNamakeFlag(FightOutPokemon*, u8);
 u8 fightPokemonCheckValid(FightPokemon*);
@@ -121,7 +120,6 @@ void fightPokemonReplace(FightPokemon*, FightPokemon*);
 void fightPokemonSetCountAsJoutaiDataId(FightPokemon*, u16, s32);
 void fightPokemonToMenuLvupStatus(FightPokemon*, void*);
 u8 fightPokemon_GetCatchEntryFlag(FightPokemon*);
-s32 fightPokemon_GetEntryId(FightPokemon*);
 void fightSeqCheckSetHensinBuffToMotoPokemon(FightOutPokemon*, u16);
 void fightSeqDamageLoss(u8, u8);
 void fightSeqFightOutPokemonDarkCheckAppear(FightOutPokemon*, u8);
@@ -145,21 +143,18 @@ void fightTrainerBallThrowEffect(FIGHT_TRAINER*, FightOutPokemon*, u8);
 FightOutPokemon* fightTrainerCheckFightPokemonFightOut(FIGHT_TRAINER*, FightPokemon*);
 u32 fightTrainerDB_GetAiDataId(u32);
 u32 fightTrainerDB_GetKindDataId(u32);
-FightPokemon* fightTrainerGetEntryIdToFightPokemonPtr(FIGHT_TRAINER*, s32);
 char* fightTrainerGetNamePtr(FIGHT_TRAINER*);
 char* fightTrainerGetPrefixNamePtr(FIGHT_TRAINER*);
 void* fightTrainerKindDataBiosGetPtr(u8);
 u16 fightTrainerKindDataBiosGetSyoukinBairitu(void*);
-u32 fightTrainerSearchIrekaeFightPokemon(FIGHT_TRAINER*, s16*);
-s16 fightTrainerSelectIrekaeFightPokemon(FIGHT_TRAINER*, u8, u8, FightOutPokemon*);
 FightPokemon* fightTrainer_GetFightPokemonPtr(FIGHT_TRAINER*, u16);
 u32 fightTrainer_GetFightTrainerDataId(FIGHT_TRAINER*);
 FightOutPokemon* fightTrainer_GetFightoutPokemonBuffPtr(FIGHT_TRAINER*);
 Hero* fightTrainer_GetHeroPtr(FIGHT_TRAINER*);
 u8 fightTrainer_GetOkaneBai(FIGHT_TRAINER*);
 void* fightTrainer_GetSequencePtr(FIGHT_TRAINER*);
-void fightTrainer_SetEnemyStoreTokuseiData(FIGHT_TRAINER*, s32, s32);
-void fightTrainer_SetEnemyTokuseiFlag(FIGHT_TRAINER*, s32, u8);
+void fightTrainer_SetEnemyStoreTokuseiData(FIGHT_TRAINER*, s16, u16);
+void fightTrainer_SetEnemyTokuseiFlag(FIGHT_TRAINER*, s16, u8);
 void fightWazaInitJoutai(FightWaza*);
 u8 fightWazaIsHit(FightWaza*);
 void fightWazaSetUseWazaStatus(FightWaza*, u16);

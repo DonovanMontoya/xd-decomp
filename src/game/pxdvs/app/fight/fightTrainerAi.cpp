@@ -1,4 +1,6 @@
 #include <game/pxdvs/app/deck/deck_layout.hpp>
+#include <game/pxdvs/app/fight/fightTrainerIrekae.hpp>
+#include <game/pxdvs/app/fight/fightPokemonEntry.hpp>
 #include <game/pxdvs/app/fight/fightTarget.hpp>
 #include <game/pxdvs/app/hero/heroParty.hpp>
 #include <game/maximum/GSAPI/baselib/random.h>
@@ -260,7 +262,6 @@ u16 fightOutPokemonIsJoutaiKie(FightOutPokemon *);
 u16 fightOutPokemon_GetZokuseiDataId(FightOutPokemon *, u8);
 u16 fightPokemonGetSoubiItemDataId(FightPokemon *);
 u16 fightPokemonGetSoubiItemSoubiDataId(FightPokemon *);
-s16 fightPokemon_GetEntryId(FightPokemon *);
 u8 fightTrainerIsAllyFightTargetPtr(FIGHT_TRAINER *, void *, u16);
 u32 fightAbicntDoKakeWaru(u16, u32);
 u8 wazaDB_GetPp(u16);
@@ -294,7 +295,6 @@ u8 fightOutPokemonCheckFightActionWazaSelect(FightOutPokemon *, u8);
 u8 fightOutPokemonCheckFightActionSelect(FightOutPokemon *, u8);
 void fightOutPokemonInitFightActionBuff(FightOutPokemon *);
 void fightAi_FixedAct(FIGHT_TRAINER *, u16);
-u8 fightFloorCheckFightActionFightOutPokemonIrekaeSelect(void *, FightOutPokemon *, u8);
 u8 fightFloor_GetFightKindUseItemFlag(void *);
 void * fightTypeDataBiosGetPtr(u16);
 u8 fightTypeDataBiosGetFightoutPokemonNum(void *);
@@ -329,7 +329,6 @@ u8 fightAi_CreateAllWazaValid_GetDefense(u16, u8);
 FIGHT_TRAINER * fightFloorGetFightPokemonPtrToFightTrainerPtr(void *, FightPokemon *);
 u8 fightFloorCmpfightOutPokemonNimbleness(void *, FightOutPokemon *, FightOutPokemon *, u8);
 void fightPokemon_SetAiDamage(FightPokemon *, u16, u8, s32);
-s16 fightOutPokemonGetFightEntryId(FightOutPokemon *);
 void fightTrainerInitEnemyPokemonFightOutStatus(FIGHT_TRAINER *, u8);
 void fightAi_InitAllWazaValidSub(AiWazaCandidate *);
 void fightAi_InitAllWazaValid(void);

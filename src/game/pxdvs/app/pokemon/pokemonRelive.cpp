@@ -1,4 +1,5 @@
 #include <game/pxdvs/app/fade/fade.hpp>
+#include <game/menuPokemon.hpp>
 #include <global.h>
 struct WazaSequenceEntry {u16 unk0,unk2;};
 struct FloorParameter {u32 flags;s32 unk4;FloorParameter(){}};
@@ -15,7 +16,7 @@ void darkPokemonBiosSetReliveFlag(u16,u8);s32 evolutionWazaLearn(void*,u16,u8*,s
 void fadeCheck(u8);void fadeSetToBlackInIfBlack(f32);void fadeSetToBlackOutIfNotBlack(f32);s32 floorGetCurrentGroupID();void floorSetFadeScript(s32,s32);void floorWaitForChange();
 void *getDeckDarkPokemonObj__15DeckDarkPokemonFUl(u32);u16 getBonusExp__15DeckDarkPokemonCFv(void*);u16 getPokemonDataId__7PokemonCFv(void*);void *heroGetStatus(void*,u16,u16);s32 loadSequence(s32*,void*,const WazaSequenceEntry*,s32);
 void menuHologramReloadDatas();void menuHologramUnloadDatas();u8 menuModelGetPokemonAnimationIndexByPointer(void*);void menuModelReSetScale();void menuModelSetScale(f32);
-void menuNameEntryOpenNoFade(s32,void*);s32 menuPokemonOpen(s32,s32,s32);s32 menuPokemonStatusOpenWazaLearn(void*,u16);void menuPtRestoreSound__FP15MenuPtWorkSound(void*);void menuPtStopSound__FP15MenuPtWorkSound(void*);s8 menuSubOpenYesNoField();void msgctrlSetValue(s32,u32);
+void menuNameEntryOpenNoFade(s32,void*);s32 menuPokemonStatusOpenWazaLearn(void*,u16);void menuPtRestoreSound__FP15MenuPtWorkSound(void*);void menuPtStopSound__FP15MenuPtWorkSound(void*);s8 menuSubOpenYesNoField();void msgctrlSetValue(s32,u32);
 void pokemonAllKaihuku(void*);u16 pokemonBiosGetDarkpokemonDataId(void*);u16 pokemonBiosGetFriend(void*);u8 pokemonBiosGetLevel(void*);const u16 *pokemonBiosGetNicknamePtr(void*);u16 pokemonBiosGetPokemonWazaDataId(void*,u16);u32 pokemonBiosGetPoolExp(void*);u32 pokemonBiosGetPoolFriend(void*);u32 pokemonBiosGetRnd(void*);
 void pokemonBiosSetExp(void*,u32);void pokemonBiosSetFriend(void*,u16);void pokemonBiosSetPoolFriend(void*,u32);u8 pokemonCheckValid(void*);
 s32 pokemonEvolutionAll(void*,u16,u16,EvoInfo*,void*,s32,s32,s32);u16 pokemonEvolutionCheck(void*,s32,void*,u16*,EvoInfo*);s32 pokemonGetFriendFormPokemonFriendFilterId(void*,s32,s32);u32 pokemonGetLevelToExp(void*,u8);u16 pokemonGetOboeWazaDataId(void*,u8,u8*);s32 pokemonGetSoubiItemSoubiDataId(void*);u32 pokemonGetStatus(void*,s32,u16,u32);void pokemonInitJoutaiDataId(void*,u16);u8 pokemonIsJoutaiDataId(void*,u16);void pokemonResetBasisStatus(void*);s8 pokemonSearchWazaDataId(void*,u16);void pokemonSetStatus(void*,s32,u16,u32,u32);void pokemonWazaCreate(void*,u8,u16);

@@ -6,6 +6,7 @@
 #include <game/pxdvs/app/pokemon/pokemon.hpp>
 #include <game/pxdvs/app/hero/hero.hpp>
 #include <game/menuSubLayout.hpp>
+#include <game/menuPokemon.hpp>
 
 #pragma force_active on
 
@@ -66,7 +67,6 @@ void menuOffScreenSetPriority(s32);
 void menuPocket2AddItemScript(u32, s32);
 void getLogMsgBattleDummy(void);
 void menuPocket2ClosePokemonMenu(s32);
-s32 menuPocket2OpenPokemonMenu(u32, s32);
 void fightEncountDataBiosDummy(void);
 void menuPocket2GetTemochiPokemon(s32, Pokemon**, u32*);
 s32 menuPocket2GetCurrentTemochiPokemonSlotID(void);

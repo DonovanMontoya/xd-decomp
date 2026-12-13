@@ -102,7 +102,7 @@ enum {
     ZOKUSEI_DATA_ID_STEEL = 8,
 };
 
-s16 fightTrainerAiSelectIrekaeDasuFightPokemon(FIGHT_TRAINER *trainer, u16 fightType, s32 selectType, FightOutPokemon *pokemon)
+s16 fightTrainerAiSelectIrekaeDasuFightPokemon(FIGHT_TRAINER *trainer, u16 fightType, u8 selectType, FightOutPokemon *pokemon)
 {
     u16 aiDataId;
     u16 wazaDataId;
@@ -113,7 +113,7 @@ s16 fightTrainerAiSelectIrekaeDasuFightPokemon(FIGHT_TRAINER *trainer, u16 fight
     u8 j;
     FightPokemon *candidatePokemon;
     FightPokemon *other;
-    void *otherTrainer;
+    FIGHT_TRAINER *otherTrainer;
     FightOutPokemon *enemy;
     FightPokemon *selectedPokemon;
     u16 wazaDataIdAry[FIGHT_AI_WAZA_LIST_CAPACITY];

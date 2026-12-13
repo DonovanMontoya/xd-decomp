@@ -3016,17 +3016,14 @@ u8 fightSeqGetTextureZokuseiAry(void* pokemon, s32* out) {
 
 extern "C" {
 void WS_HUKITOBASHI(void) {
-    void* buf[6];
+    FightPokemon* buf[6];
     u16 count;
     u8* seq;
     FightOutPokemon* attacker;
     FightOutPokemon* defender;
     s16 entryId;
     void* encount;
-    void* fightPokemon;
-
-
-
+    FightPokemon* fightPokemon;
 
     encount = fightEncountDataBiosGetPtr(fightFloor_GetEncountDataId(0));
     seq = fightSeq_GetWazaSeq();

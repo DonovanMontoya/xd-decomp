@@ -194,10 +194,10 @@ void fightOutPokemon_SetZokuseiDataId(FightOutPokemon* poke,u8 index,u16 value) 
     poke->zokuseiDataId[index] = value;
 }
 
-void fightOutPokemon_SetMeetEnemyFightPokemonEntryId(FightOutPokemon* poke,u8 index,s32 value) {
+void fightOutPokemon_SetMeetEnemyFightPokemonEntryId(FightOutPokemon* poke, u8 index, s16 value) {
     if (poke == nullptr) return;
     if (index >= 12) return;
-    poke->meetEnemyFightPokemonEntryId[index] = static_cast<s16>(value);
+    poke->meetEnemyFightPokemonEntryId[index] = value;
 }
 
 void fightOutPokemon_SetSuccessCnt(FightOutPokemon* poke, u8 value) {
@@ -916,7 +916,7 @@ FightOutPokemonEnemy* fightOutPokemon_GetFightOutPokemonEnemyPtr(FightOutPokemon
     return &poke->enemy[index];
 }
 
-int fightOutPokemon_GetIrekaeTargetEntryId(FightOutPokemon* poke) {
+s16 fightOutPokemon_GetIrekaeTargetEntryId(FightOutPokemon* poke) {
     if (poke == nullptr) return -1;
     return poke->irekaeTargetEntryId;
 }
@@ -1047,7 +1047,7 @@ FightActionBuff* fightOutPokemon_GetFightActionBuffPtr(FightOutPokemon* poke) {
     return &poke->fightActionBuff;
 }
 
-int fightOutPokemon_GetMeetEnemyFightPokemonEntryId(FightOutPokemon* poke,u8 index) {
+s16 fightOutPokemon_GetMeetEnemyFightPokemonEntryId(FightOutPokemon* poke, u8 index) {
     if (poke == nullptr) return -1;
     if (index >= 12) return -1;
     return poke->meetEnemyFightPokemonEntryId[index];
@@ -1280,7 +1280,7 @@ u8 fightPokemon_GetCatchEntryFlag(FightPokemon* poke) {
     return poke->state.catchEntryFlag;
 }
 
-int fightPokemon_GetEntryId(FightPokemon* poke) {
+s16 fightPokemon_GetEntryId(FightPokemon* poke) {
     if (poke == nullptr) return -1;
     return poke->state.entryId;
 }

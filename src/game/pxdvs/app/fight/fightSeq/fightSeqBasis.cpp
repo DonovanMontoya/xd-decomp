@@ -1,4 +1,6 @@
 #include <game/pxdvs/app/hero/heroParty.hpp>
+#include <game/pxdvs/app/fight/fightPokemonEntry.hpp>
+#include <game/pxdvs/app/fight/fightTrainerIrekae.hpp>
 #include <game/pxdvs/app/fight/fightWazaWzx.h>
 #include <game/pxdvs/app/joutai/joutai.hpp>
 #include <game/pxdvs/app/fight/fightTarget.hpp>
@@ -154,7 +156,6 @@ u8 fightOutPokemon_GetAbicntAvoid(FightOutPokemon*);
 u8 fightOutPokemon_GetFightActionFlag(FightOutPokemon*);
 FightPokemon * fightOutPokemon_GetFightPokemonPtr(FightOutPokemon *);
 int fightOutPokemon_GetGamanDamageValue(FightOutPokemon*);
-s16 fightOutPokemon_GetIrekaeTargetEntryId(FightOutPokemon*);
 u8 fightOutPokemon_GetIrekaetaFlag(FightOutPokemon*);
 u8 fightOutPokemon_GetItemKoraetaFlag(FightOutPokemon*);
 s32 fightOutPokemon_GetKaigaraDamageValue(FightOutPokemon*);
@@ -178,7 +179,6 @@ void fightOutPokemon_SetGamanDamageTargetId(FightOutPokemon *, u16);
 void fightOutPokemon_SetGamanDamageValue(FightOutPokemon*, s16);
 void fightOutPokemon_SetHitWazaDataId(FightOutPokemon*, u16);
 void fightOutPokemon_SetHitWazaZokuseiDataId(FightOutPokemon*, u16);
-void fightOutPokemon_SetIrekaeTargetEntryId(FightOutPokemon*, s16);
 void fightOutPokemon_SetIrekaetaFlag(FightOutPokemon*, u8);
 void fightOutPokemon_SetItemKoraetaFlag(FightOutPokemon*, u8);
 void fightOutPokemon_SetKaigaraDamageValue(FightOutPokemon*, s32);
@@ -209,7 +209,6 @@ s32 fightPokemonGrowBasisStatus(FightPokemon *, u32);
 void fightPokemonInit(FightPokemon*);
 u8 fightPokemonIsJoutaiDataId(FightPokemon*, u16);
 void fightPokemonToMenuLvupStatus(FightPokemon*, FightMenuLvupStatus*);
-s16 fightPokemon_GetEntryId(FightPokemon*);
 u8 fightPokemon_GetHokakuFlag(FightPokemon*);
 Pokemon* fightPokemon_GetMotoPokemonPtr(FightPokemon*);
 Pokemon* fightPokemon_GetPokemonBuffPtr(FightPokemon*);
@@ -256,13 +255,10 @@ FightOutPokemon * fightTrainerCheckFightPokemonFightOut(FIGHT_TRAINER *,FightPok
 FightPokemon * fightTrainerCheckTemotiPokemonFightEntry(FIGHT_TRAINER *,u32);
 u8 fightTrainerCheckValid(FIGHT_TRAINER *);
 u32 fightTrainerDB_GetAiDataId(u16);
-FightPokemon * fightTrainerGetEntryIdToFightPokemonPtr(FIGHT_TRAINER *,s16);
 s32 fightTrainerGetFightOutPokemonToTemotiBanme(FIGHT_TRAINER *,FightOutPokemon *);
 FightPokemon * fightTrainerGetValidFightPokemonPtr(FIGHT_TRAINER *,u16);
 u8 fightTrainerIsGcHero(FightTrainer*);
 bool fightTrainerIsMineFightPokemon(FIGHT_TRAINER *,FightPokemon *);
-u32 fightTrainerSearchIrekaeFightPokemon(FIGHT_TRAINER *,s16 *);
-s16 fightTrainerSelectIrekaeFightPokemon(FIGHT_TRAINER *,u16,u8,FightOutPokemon *);
 FightPokemon* fightTrainer_GetFightPokemonPtr(FightTrainer*, u16);
 u16 fightTrainer_GetFightTrainerDataId(FIGHT_TRAINER *);
 FightOutPokemon * fightTrainer_GetFightoutPokemonPtr(FIGHT_TRAINER *,u16);
@@ -1910,7 +1906,7 @@ s32 _fightSeqZenmetuCheckSubFightOutPokemon__FPvUsPv(void *arg0, u16 arg1, void 
 }
 
 s32 _fightSeqZenmetuCheckSubFightTrainer__FPvUsPv(void *arg0, u16 arg1, void *arg2) {
-    s16 sp8;
+    u16 searchIndex;
     u16 i;
     FIGHT_TRAINER *trainer;
     FightOutPokemon *fop;
@@ -1935,8 +1931,8 @@ s32 _fightSeqZenmetuCheckSubFightTrainer__FPvUsPv(void *arg0, u16 arg1, void *ar
         if (fop == NULL || fightOutPokemonCheckFightOut(fop) == 1 || fightOutPokemon_GetIrekaetaFlag(fop) == 1) {
             continue;
         }
-        sp8 = 0;
-        if (fightTrainerSearchIrekaeFightPokemon(trainer, &sp8) == 0) {
+        searchIndex = 0;
+        if (fightTrainerSearchIrekaeFightPokemon(trainer, &searchIndex) == 0) {
             break;
         }
         entry = -1;

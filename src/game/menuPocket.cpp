@@ -2,6 +2,7 @@
 #pragma force_active on
 #pragma dollar_identifiers on
 #include <game/pxdvs/app/fade/fade.hpp>
+#include <game/menuPokemon.hpp>
 #include <game/menuPocketLayout.hpp>
 
 extern "C" {
@@ -40,8 +41,6 @@ s8 menuSubOpenYesNo(s32, s32, s32, s32);
 void pcboxAddItem(s32, u16, u16);
 u16 pcboxGetItemCapacity(s32, u16);
 void menuPokemonClose(void);
-s32 menuPokemonOpenItemGive(u8, u8, u16, s32);
-s32 menuPokemonOpenItemUse(s32, s32, s32, s32);
 void menuOffScreenSetPriority(s32);
 void menuCloseCustom(s32, s32, s32);
 void fadeCheck(s32);
@@ -356,7 +355,6 @@ void menuPocket2GetTemochiPokemon(u16 slot, void **pokemon, void **fight);
 
 void menuPocket2ClosePokemonMenu(s32 slot);
 
-s32 menuPocket2OpenPokemonMenu(u16 item, s32 use);
 
 s32 menuPocket2PrintPrice(tagWINDOW_WORK *win, tagSPRITE_WORK *spr);
 
@@ -1281,8 +1279,8 @@ s32 menuPocket2DrawNumMenuCursor(tagWINDOW_WORK *win, tagSPRITE_WORK *spr) {
     return 0;
 }
 
-s32 menuPocket2OpenPokemonMenu(u16 item, s32 use) {
-    s32 kind;
+s32 menuPocket2OpenPokemonMenu(u32 item, s32 use) {
+    u8 kind;
     s32 result;
     menuCloseCustom(0x2C, 0, 1);
     if (Data.mode == 1 || Data.mode == 6) {
@@ -1290,7 +1288,7 @@ s32 menuPocket2OpenPokemonMenu(u16 item, s32 use) {
     } else {
         kind = 3;
     }
-    result = menuPokemonOpenItemUse(kind, (bool)use, item, Data.fightId);
+    result = menuPokemonOpenItemUse(kind, (bool)use, item, (FIGHT_TRAINER*)Data.fightId);
     if (use == 0) {
         result = -1;
     }

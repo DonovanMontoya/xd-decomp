@@ -1,6 +1,7 @@
 #pragma defer_codegen on
 /* Debug menu entries for testing menus, PDA, memo, esaba and Shadow Pokemon state. */
 #include <game/pxdvs/app/fade/fade.hpp>
+#include <game/menuPokemon.hpp>
 #include <global.h>
 #include <game/maximum/app/bingo/bingoBios.hpp>
 #include <game/pxdvs/app/hero/heroParty.hpp>
@@ -87,7 +88,6 @@ s32 menuOpenCustom(s32, s32, s32, s32, s32, s32, ...);
 void menuOrreColosseum(u16);
 void menuOrreColosseumGetResult(void);
 void menuPokemonChange(void);
-void menuPokemonOpen(s32, s32, s32);
 void menuPokemonStatusOpenWazaLearn(Pokemon*, s32);
 void menuScriptEevee(void);
 void menuScriptInfoEsa(void);

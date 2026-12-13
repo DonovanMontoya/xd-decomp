@@ -2,6 +2,7 @@
 #pragma force_active on
 /* Debug menu entries for the fight (battle) debug menu. */
 #include <global.h>
+#include <game/pxdvs/app/fight/fightTrainerIrekae.hpp>
 #include <game/pxdvs/app/fight/fightTarget.hpp>
 #include <game/pxdvs/app/deck/deck.h>
 
@@ -63,7 +64,6 @@ extern void fightSetFightResultId(s32);
 struct FightTrainer;
 struct FightPokemon;
 extern void* fightSideGetValidFightTrainerPtr(void*, u16);
-extern u8 fightTrainerCheckCanIrekaeFightPokemon(u32, u32);
 extern u32 fightTrainerGetFightPokemonPtrToFightOutPokemonPtr(u32, u32);
 extern u32 fightTrainerGetStatus(struct FightTrainer*, u16, u16, u16);
 extern struct FightPokemon* fightTrainerGetValidFightPokemonPtr(struct FightTrainer*, u16);
@@ -1358,7 +1358,7 @@ static s32 _dbgMenuFightFightPokemonSelectSub(u32 fightPokemon)
     trainer = fightFloorGetFightPokemonPtrToFightTrainerPtr(0, fightPokemon);
     if (trainer == 0) return -1;
     level = figthPokemonGetLevel(fightPokemon);
-    if (fightTrainerCheckCanIrekaeFightPokemon(trainer, fightPokemon) == 2) {
+    if (fightTrainerCheckCanIrekaeFightPokemon((FIGHT_TRAINER*)trainer, (FightPokemon*)fightPokemon) == 2) {
         outPokemon = fightTrainerGetFightPokemonPtrToFightOutPokemonPtr(trainer, fightPokemon);
         if (((u8 (*)(u32))fightOutPokemonIsUseHensinBuff)(outPokemon) == 1) return -1;
         if (outPokemon != 0) {

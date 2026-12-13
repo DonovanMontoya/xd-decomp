@@ -1,5 +1,10 @@
 #include <game/pxdvs/app/pokemon/darkPokemon.hpp>
+#include <game/pxdvs/app/fight/fightTrainerIrekae.hpp>
 #include <game/pxdvs/app/pokemon/pokemonCreate.hpp>
+#include <game/pxdvs/app/fight/fightPokemonEntry.hpp>
+#include <game/pxdvs/app/fight/fightSideBiosLayout.hpp>
+#include <game/pxdvs/GSAPI/GSmath/GSvec.hpp>
+#include <game/pxdvs/app/fight/fightAction.hpp>
 #include <game/pxdvs/app/fight/fightTarget.hpp>
 #include <game/maximum/GSAPI/baselib/random.h>
 #include <game/pxdvs/app/hero/heroParty.hpp>
@@ -10,12 +15,8 @@
 
 #pragma auto_inline off
 
-struct FightTrainer {
-    u8 unk0[0x3744];
-};
-struct FightPokemon;
-struct FightOutPokemon;
-struct FightAction;
+typedef FIGHT_TRAINER FightTrainer;
+struct FightActionBuff;
 struct FightKindData;
 struct FightTrainerEnemyPokemon;
 struct FightTrainerKindData;
@@ -61,9 +62,6 @@ class DeckTrainerAI {
 public:
     static DeckTrainerAI* getDeckTrainerAIObj(u32 id);
 };
-struct GSvec {
-    f32 x, y, z;
-};
 
 static u8 _fightTrainerGetHeroKind(u16 id);
 
@@ -91,7 +89,7 @@ FightPokemon* fightTrainer_GetFightPokemonPtr(FightTrainer* trainer, u16 index);
 FightOutPokemon* fightTrainer_GetFightoutPokemonPtr(FightTrainer* trainer, u16 index);
 FightOutPokemon* fightTrainer_GetFightoutPokemonBuffPtr(FightTrainer* trainer);
 FightTrainerEnemyPokemon* fightTrainer_GetFightTrainerEnemyPokemonAryPtr(FightTrainer* trainer, u8 index);
-FightAction* fightTrainer_GetFightActionBuffPtr(FightTrainer* trainer);
+FightActionBuff* fightTrainer_GetFightActionBuffPtr(FightTrainer* trainer);
 void fightTrainer_SetFightTrainerDataId(FightTrainer* trainer, u16 id);
 void fightTrainer_SetControllerId(FightTrainer* trainer, u8 id);
 void fightTrainer_SetSequencePtr(FightTrainer* trainer, u32 seq);
@@ -109,7 +107,6 @@ Pokemon* fightPokemonGetPokemonPtr(FightPokemon* fp);
 u8 fightPokemon_GetHokakuFlag(FightPokemon* fp);
 Pokemon* fightPokemon_GetPokemonBuffPtr(FightPokemon* fp);
 Pokemon* fightPokemon_GetMotoPokemonPtr(FightPokemon* fp);
-s16 fightPokemon_GetEntryId(FightPokemon* fp);
 u8 fightPokemonCheckMotoFightPokemon(FightPokemon* fp, FightOutPokemon* fo);
 void fightPokemonInitAry(FightPokemon* fp, u16 num);
 
@@ -117,13 +114,11 @@ u8 fightOutPokemonCheckValid(FightOutPokemon* fo);
 u8 fightOutPokemonCheckFightOut(FightOutPokemon* fo);
 u16 fightOutPokemonGetFightActionUseItemDataId(FightOutPokemon* fo);
 u8 fightOutPokemonIsFightActionUseItemKind(FightOutPokemon* fo, u32 a, u32 b, u32 c);
-FightAction* fightOutPokemon_GetFightActionBuffPtr(FightOutPokemon* fo);
+FightActionBuff* fightOutPokemon_GetFightActionBuffPtr(FightOutPokemon* fo);
 u8 fightOutPokemonCheckIrekaeReserveFightPokemon(FightOutPokemon* fo, FightPokemon* fp);
 void fightOutPokemonInitFightActionBuff(FightOutPokemon* fo);
 void fightOutPokemonInitAry(FightOutPokemon* fo, u16 num);
 void fightOutPokemonInit(FightOutPokemon* fo);
-u8 fightActionCheckValid(FightAction* action);
-void fightActionInit(FightAction* action);
 
 void heroInit(Hero* hero);
 void heroBiosCopy(Hero* dst, Hero* src);
@@ -161,9 +156,6 @@ void fightTrainerAiSelectFightAction(FightTrainer* trainer, u16 side);
 s32 fightMenuFightTrainerGcHeroOpenMenu(FightTrainer* trainer, u16 side, u8 flag);
 u8 fightMenuFightTrainerAgbHeroOpenMenu(FightTrainer* trainer, u16 side);
 u8 dbgMenuFightGetAllFightTrainerOperateFlag(void);
-s16 fightMenuFightTrainerGcHeroSelectIrekaeFightPokemon(FightTrainer* trainer, u32 a, u32 b, u32 c, u32 d);
-s16 fightTrainerAiSelectIrekaeDasuFightPokemon(FightTrainer* trainer, u32 a, u32 b, u32 c);
-s16 fightMenuFightTrainerAgbHeroSelectIrekaeFightPokemon(FightTrainer* trainer, u32 a, u32 b, u32 c);
 u32 fightTrainer_GetSequencePtr(FightTrainer* trainer);
 void Sequence_LoadWaza(u32 seq, u32 id, u32 kind, u32 flag);
 u32 Sequence_GetWaza(u32 seq, u32 id, u32 kind);
@@ -359,10 +351,8 @@ u16 fightTrainerGetSelectedItemDataId(FightTrainer* trainer, u16* ids);
 FightPokemon* fightTrainerCheckTemotiPokemonFightEntry(FightTrainer* trainer, Pokemon* pokemon);
 FightPokemon* fightTrainerGetValidFightPokemonPtr(FightTrainer* trainer, u16 index);
 FightOutPokemon* fightTrainerGetValidFightOutPokemonPtr(FightTrainer* trainer, u16 index);
-u8 fightTrainerCheckCanIrekaeFightPokemon(FightTrainer* trainer, FightPokemon* fp);
 u8 fightTrainerCheckIrekaeReserveFightPokemon(FightTrainer* trainer, FightPokemon* fp);
 FightOutPokemon* fightTrainerGetFightPokemonPtrToFightOutPokemonPtr(FightTrainer* trainer, FightPokemon* fp);
-FightPokemon* fightTrainerSearchIrekaeFightPokemon(FightTrainer* trainer, u16* index);
 bool fightTrainerIsMinePokemon(FightTrainer* trainer, Pokemon* pokemon);
 u8 fightTrainerIsGcHero(FightTrainer* trainer);
 void fightTrainerInit(FightTrainer* trainer);
@@ -977,10 +967,10 @@ void fightTrainerSetStatus(FightTrainer* trainer, u16 id, u16 kind, u16 arg, u32
 }
 
 void fightTrainerInitFightActionBuff(FightTrainer* trainer) {
-    FightAction* action = fightTrainer_GetFightActionBuffPtr(trainer);
+    FightActionBuff* action = fightTrainer_GetFightActionBuffPtr(trainer);
 
     if (action != 0) {
-        fightActionInit(action);
+        fightActionInit((FIGHT_ACTION*)action);
     }
 }
 
@@ -1002,14 +992,15 @@ void fightTrainerInit(FightTrainer* trainer) {
     fightTrainerEnemyPokemonInitAry(fightTrainer_GetFightTrainerEnemyPokemonAryPtr(trainer, 0), 12);
 }
 
-void fightTrainerInitAry(FightTrainer* ary, u16 num) {
+void fightTrainerInitAry(void* trainers, u16 num) {
+    FightTrainerStorage* ary = static_cast<FightTrainerStorage*>(trainers);
     u16 i;
 
     if (ary == 0) {
         return;
     }
     for (i = 0; i < num; i++) {
-        fightTrainerInit(&ary[i]);
+        fightTrainerInit(reinterpret_cast<FightTrainer*>(ary[i]));
     }
 }
 
@@ -2104,7 +2095,8 @@ void fightTrainerAllInitFightActionBuff(FightTrainer* trainer) {
     fightOutPokemonInitFightActionBuff(fightTrainer_GetFightoutPokemonBuffPtr(trainer));
 }
 
-s16 fightTrainerSelectIrekaeFightPokemon(FightTrainer* trainer, u32 a, u32 b, u32 c) {
+s16 fightTrainerSelectIrekaeFightPokemon(FightTrainer* trainer, u16 fightType, u8 selectType,
+                                         FightOutPokemon* pokemon) {
     u16 aiId;
     u16 id;
     s16 result;
@@ -2114,21 +2106,21 @@ s16 fightTrainerSelectIrekaeFightPokemon(FightTrainer* trainer, u32 a, u32 b, u3
     id = fightTrainer_GetFightTrainerDataId(trainer);
     aiId = fightTrainerDB_GetAiDataId(id);
     if (dbgMenuFightGetAllFightTrainerOperateFlag() == 1) {
-        result = fightMenuFightTrainerGcHeroSelectIrekaeFightPokemon(trainer, 0, a, b, 0);
+        result = fightMenuFightTrainerGcHeroSelectIrekaeFightPokemon(trainer, 0, fightType, selectType, 0);
     } else {
         controllerId = fightTrainer_GetControllerId(trainer);
         if (aiId != 0 && controllerId == 0) {
-            result = fightTrainerAiSelectIrekaeDasuFightPokemon(trainer, a, b, c);
+            result = fightTrainerAiSelectIrekaeDasuFightPokemon(trainer, fightType, selectType, pokemon);
         } else if (_fightTrainerGetHeroKind(id) == 0) {
-            result = fightMenuFightTrainerGcHeroSelectIrekaeFightPokemon(trainer, 0, a, b, 0);
+            result = fightMenuFightTrainerGcHeroSelectIrekaeFightPokemon(trainer, 0, fightType, selectType, 0);
         } else if (_fightTrainerGetHeroKind(id) == 1) {
-            result = fightMenuFightTrainerAgbHeroSelectIrekaeFightPokemon(trainer, a, b, c);
+            result = fightMenuFightTrainerAgbHeroSelectIrekaeFightPokemon(trainer, fightType, selectType, pokemon);
         }
     }
     return result;
 }
 
-s16 fightTrainerTimeOutSelectIrekaeFightPokemon(FightTrainer* trainer) {
+s16 fightTrainerTimeOutSelectIrekaeFightPokemon(FightTrainer* trainer, FightOutPokemon*, u16) {
     u16 index = 0;
     FightPokemon* fp = fightTrainerSearchIrekaeFightPokemon(trainer, &index);
 
@@ -2408,7 +2400,7 @@ s16 fightTrainerGetFightOutPokemonToTemotiBanme(FightTrainer* trainer, FightOutP
 
 FightOutPokemon* fightTrainerGetNoActionFightOutPokemonPtr(FightTrainer* trainer, u16 index) {
     FightOutPokemon* fo = fightTrainerGetValidFightOutPokemonPtr(trainer, index);
-    FightAction* action;
+    FightActionBuff* action;
 
     if (fo == 0) {
         return 0;
@@ -2417,7 +2409,7 @@ FightOutPokemon* fightTrainerGetNoActionFightOutPokemonPtr(FightTrainer* trainer
     if (action == 0) {
         return 0;
     }
-    if (fightActionCheckValid(action) == 1) {
+    if (fightActionCheckValid((FIGHT_ACTION*)action) == 1) {
         return 0;
     }
     return fo;
