@@ -1477,27 +1477,21 @@ static void _fightTrainerCreateDeckUnderTakerInColosseum(u16 id, Hero* hero, u16
 
 #pragma opt_propagation off
 static void _fightTrainerCreateDeckBingo(u16 id, Hero* hero) {
-    Hero* owner;
-    const u16* kinds;
-    u8 i;
-    u8 index;
-    BINGO_DATA_dd_* sheet;
-    u8 hoseiKind;
-    u8 level;
-    u32 rnd;
     u16 no;
-    Pokemon pokemon;
+    u8 level;
     u16 waza;
-    u8 tokusei;
-    u8 hoseiVal;
-    u32 pokemonRnd;
     u8 sex;
     u8 seikaku;
+    u32 pokemonRnd;
     u16 hosei;
+    u8 i;
+    u16 trainerPokemonId;
+    Pokemon pokemon;
+    BINGO_DATA_dd_* sheet;
 
-    owner = hero;
-    u16 trainerPokemonId = fightTrainerDB_GetTemotiPokemonId(id, 0);
-    rnd = heroGetStatus(owner, 2, 0);
+    Hero* owner = hero;
+    trainerPokemonId = fightTrainerDB_GetTemotiPokemonId(id, 0);
+    u32 rnd = heroGetStatus(owner, 2, 0);
     u16 effortKinds[6] = {0x93, 0x94, 0x95, 0x96, 0x97, 0x98};
     u16 hoseiKinds[7] = {0, 0x8D, 0x8E, 0x8F, 0x90, 0x91, 0x92};
 
@@ -1506,21 +1500,21 @@ static void _fightTrainerCreateDeckBingo(u16 id, Hero* hero) {
         return;
     }
     if (id == 5000) {
-        index = bingo_bios::getStaticIdx(0);
+        i = bingo_bios::getStaticIdx(0);
     } else {
-        index = bingo_bios::getStaticIdx(1);
+        i = bingo_bios::getStaticIdx(1);
     }
     level = sheet->level;
-    no = sheet->panel[index].no;
-    sex = sheet->panel[index].sex;
-    seikaku = sheet->panel[index].seikaku;
-    waza = sheet->panel[index].waza;
-    tokusei = sheet->panel[index].tokusei;
-    hosei = sheet->panel[index].hosei;
-    hoseiKind = bingo_bios::getPanelHoseiKind(sheet, index);
-    hoseiVal = bingo_bios::getPanelHoseiVal(sheet, index);
+    no = sheet->panel[i].no;
+    sex = sheet->panel[i].sex;
+    seikaku = sheet->panel[i].seikaku;
+    waza = sheet->panel[i].waza;
+    u8 tokusei = sheet->panel[i].tokusei;
+    hosei = sheet->panel[i].hosei;
+    u8 hoseiKind = bingo_bios::getPanelHoseiKind(sheet, i);
+    u8 hoseiVal = bingo_bios::getPanelHoseiVal(sheet, i);
     pokemonCreate(&pokemon, no, level, reinterpret_cast<void*>(gamedataGetStatus(0, 1)));
-    pokemonSetTokuseiFlag(&pokemon, tokusei != 0);
+    pokemonSetTokuseiFlag(&pokemon, (u8)(tokusei != 0));
     pokemonRnd = pokemonCreateRndFit(&pokemon, sex, seikaku, 0, rnd);
     pokemon_SetRnd(&pokemon, pokemonRnd);
     for (i = 0; i < 4; i++) {
@@ -1530,9 +1524,8 @@ static void _fightTrainerCreateDeckBingo(u16 id, Hero* hero) {
     if (hosei != 0) {
         pokemonSetStatus(&pokemon, 0, hoseiKinds[hoseiKind], 0, hoseiVal);
     }
-    kinds = effortKinds;
     for (i = 0; i < 6; i++) {
-        pokemonSetStatus(&pokemon, 0, kinds[i], 0, 16);
+        pokemonSetStatus(&pokemon, 0, effortKinds[i], 0, 16);
     }
     pokemonResetBasisStatus(&pokemon);
     deckCreate(trainerPokemonId, no, &pokemon);
