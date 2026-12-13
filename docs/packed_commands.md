@@ -1,44 +1,31 @@
 # Checking packed battle commands
 
-The US battle scripts store 32-bit pointers at byte offsets. DTK 1.7.4 rounds
-explicit relocation sites down to whole words during splitting. That can
-overwrite adjacent command bytes. Its ELF writer also uses `R_PPC_UADDR32`
-for unaligned pointers, while CodeWarrior uses `R_PPC_ADDR32` here.
+The US battle scripts store 32-bit pointers at byte offsets. DTK 1.7.4 only
+discovers pointers on word boundaries and rounds explicit relocation sites
+down to whole words. The standard objdiff report consequently misses 17,148
+bytes of packed data even when both compiled streams link to the retail bytes.
 
-This optional Linux check uses a separate copy of DTK with a local patch and
-the project's stock objdiff. The patch preserves absolute relocation offsets,
-skips aligned words overlapping explicit pointers during discovery, and uses
-CodeWarrior's relocation type for Metrowerks objects.
+## Run the offline check
 
-## Run the check
+From the repository root after the [normal US build](../README.md), run
 
-Start in the repository root after the [normal US build](../README.md).
-Install Rust with Cargo, curl and patch. Run the following in a Bash shell.
-
-```bash
-set -eu
+```sh
 ninja all_source build/GXXE01/report.json
-work=$(mktemp -d build/packed-tool.XXXXXX)
-curl -fsSL https://codeload.github.com/encounter/decomp-toolkit/tar.gz/refs/tags/v1.7.4 -o "$work/dtk.tar.gz"
-echo "54d924fc492633e09b755cab5a76a7eb5245728fa0c4e811391989c226d01532  $work/dtk.tar.gz" | sha256sum -c -
-tar -xzf "$work/dtk.tar.gz" -C "$work" --strip-components=1
-patch -d "$work" -p1 < tools/dtk-1.7.4-packed.patch
-CARGO_PROFILE_DEV_DEBUG=0 CARGO_INCREMENTAL=0 nice -n 19 cargo build --locked -j2 --manifest-path "$work/Cargo.toml"
-RAYON_NUM_THREADS=2 nice -n 19 python3 tools/check_packed.py "$work/target/debug/dtk"
+python3 tools/check_packed.py
 ```
 
-Reuse the final command with the same executable after rebuilding changed
-source objects. Each run prints the directory containing the separate
-`report.json` and split objects. Keep those files private. Only use the
-generated configuration with the patched executable.
-
-## Interpret the result
+The checker uses the PowerPC assembler and objdiff already installed by the
+build. For a custom binutils location, pass `--assembler PATH_TO_POWERPC_EABI_AS`.
 
 The checker verifies the retail DOL hash and scans each stream byte by byte
-for pointers into known data objects. It calculates destinations and addends
-from the DOL and symbol map independently of the compiled source. It rejects
-overlapping sites and unexpected counts. DTK handles the aligned references
-using the normal project configuration.
+for pointers into known data objects. The DOL and US symbol map supply the
+reference bytes, symbol boundaries, relocation sites, destinations and addends.
+The checker rejects gaps, overlapping pointers, pointers crossing object
+boundaries and unexpected counts.
+
+The assembler creates two comparison objects with `R_PPC_ADDR32` relocations
+at the exact byte offsets. Objdiff compares them with the normal compiled C
+objects. Every other unit uses its standard comparison files.
 
 | Stream | Pointers | Unaligned | Expected matched bytes |
 | --- | ---: | ---: | ---: |
@@ -46,5 +33,20 @@ using the normal project configuration.
 | `fightSeqWaza` | 1,450 | 1,143 | 16,823 |
 
 The command fails if either section falls short of its expected byte count.
-The comparison leaves the standard report and badges unchanged. Continue to
-use the normal build for the linked DOL hash check.
+It prints the directory under `build/` containing the separate `report.json`
+and comparison objects. Keep these files private. The check leaves the
+standard report, linked DOL and badges unchanged.
+
+## Cross-check with a patched DTK
+
+If a separate local DTK 1.7.4 executable built with
+[`tools/dtk-1.7.4-packed.patch`](../tools/dtk-1.7.4-packed.patch) is available,
+pass its path to repeat the comparison with a complete retail split.
+
+```sh
+python3 tools/check_packed.py PATH_TO_PATCHED_DTK
+```
+
+The patch preserves unaligned absolute relocations and skips overlapping
+words during discovery. For Metrowerks objects it emits `R_PPC_ADDR32` for
+packed pointers. Use the generated configuration only with the patched tool.
