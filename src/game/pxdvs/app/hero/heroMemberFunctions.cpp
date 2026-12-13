@@ -4,15 +4,14 @@
 #include <game/pxdvs/app/gamedata/gamedata.hpp>
 #include <game/pxdvs/app/people/people.hpp>
 #include <game/pxdvs/app/pokemon/pokemon.hpp>
+#include <game/pxdvs/app/pokemon/pokemonCreate.hpp>
 #include <game/pxdvs/app/pokemon/pokemonBios.hpp>
 
 extern "C" {
 ITEM* heroItemGetItemKindToItemAryPtr(Hero*,u8,u16*,u16*,u8*,u8*);
 ITEM* heroItemGetItemDataIdToItemAryPtr(Hero*,u16,u16*,u16*,u8*,u8*);
 u32 gamedataGetStatus(void*,u16);
-void pokemonCreate(Pokemon*,u16,u8,void*);
 void pokemonWazaCreate(Pokemon*,u16,u16);
-u32 pokemonCreateRndFit(Pokemon*,s8,s8,s8,u32);
 void pokemonSetDarkPokemonStatus(Pokemon*,u16);
 void memoDataSet(Memo*,void*);
 s16 heroGetPokemon(Hero*,Pokemon*,bool);

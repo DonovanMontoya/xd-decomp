@@ -43,7 +43,6 @@ void pokemonInit(Pokemon*);
 u8 pokemonCheckValid(Pokemon*);
 void* savedataGetStatus(u32, u32);
 u32 fightTrainerDB_GetPkxDataId(u16);
-void pokemonCreate(Pokemon*, u16, u8, s32);
 void pokemonSetCatchStatus(Pokemon*, u32, u8, u16, u8, u32, u16*);
 void pokemonAllKaihuku(Pokemon*);
 s32 gamedataGetStatus(u32, u32);

@@ -1,4 +1,5 @@
 #include <game/pxdvs/GSAPI/GSgfxM/video.hpp>
+#include <game/pxdvs/app/pokemon/pokemonCreate.hpp>
 #pragma defer_codegen on
 #define POKEMON_HPP_NO_PROTOTYPES
 #include <game/pxdvs/app/hero/hero.hpp>
@@ -59,7 +60,6 @@ u8 menuSubOpenNumberInputDigit(u32, u32*);
 u8 menuSubOpenNumberInputID(u32, u32*, const char* (*)(u32));
 void menuSubOpenYesNoField(void);
 s32 pokecoloGetRomVersion(void);
-void pokemonCreate(Pokemon*, u16, u8, void*);
 void pokemonSetDarkPokemonStatus(Pokemon*, u16);
 u32 savedataGetStatus(void*, u16);
 u32 soundGetBGMID(void);

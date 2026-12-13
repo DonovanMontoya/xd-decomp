@@ -1,4 +1,5 @@
 #include <game/pxdvs/app/pokemon/darkPokemon.hpp>
+#include <game/pxdvs/app/pokemon/pokemonCreate.hpp>
 #include <game/pxdvs/app/fight/fightTarget.hpp>
 #include <game/maximum/GSAPI/baselib/random.h>
 #include <game/pxdvs/app/hero/heroParty.hpp>
@@ -175,7 +176,6 @@ void fightTrainerAllInitFightActionBuff(FightTrainer* trainer);
 void fightEncountDataBiosSetFightTrainerDataId(void* encount, u32 side, u16 id);
 void fightEncountDataBiosSetPokemon(void* encount, u8 num);
 void pokemonSetTokuseiFlag(Pokemon* pokemon, u32 flag);
-u32 pokemonCreateRndFit(Pokemon* pokemon, s8 sex, s8 seikaku, s8 rare, u32 rnd);
 void pokemon_SetRnd(Pokemon* pokemon, u32 rnd);
 void pokemonWazaInit(Pokemon* pokemon, u32 index);
 void pokemonWazaCreate(Pokemon* pokemon, u32 index, u16 waza);
@@ -219,7 +219,6 @@ void pokemon_SetFightTrainerPokemonDataId(Pokemon* pokemon, u16 id);
 u16 fightFloor_GetFightFloorDataId(u32 side);
 void heroBiosSetRnd(Hero* hero, u32 rnd);
 u32 gamedataGetStatus(void* data, u16 kind);
-void pokemonCreate(Pokemon* pokemon, u16 id, u8 level, void* attest);
 u16 pokemonDB_GetItemDataId(u16 id, u32 index);
 void fightTrainerDB_SetAiDataId(u16 id, u16 value);
 void fightTrainerDB_SetName(u16 id, u16 value);

@@ -1,4 +1,5 @@
 #include <game/menuPdaDPMonitorLayout.hpp>
+#include <game/pxdvs/app/pokemon/pokemonCreate.hpp>
 #include <game/menuReliveMeter.h>
 
 #pragma force_active on
@@ -35,10 +36,9 @@ void GSsndPlayNow(u32);
 void menuPlaySe(s32, s32);
 void menuPdaSetSubres(s32, s32);
 s32 menuPdaDPMListGetDPNum(void);
-DpmDarkPokemon *darkPokemonGetDarkPokemon(u16);
 u32 menuPdaDPMListGetDarkPokemonID(s32);
 s32 menuPdaDPMListGetDarkpokemonID(s32);
-s32 menuPdaDPMListGetPokemonID(s32);
+u16 menuPdaDPMListGetPokemonID(s32);
 DpmDarkPokemon *menuPdaDPMListGetDPointer(s32);
 u32 menuPdaDPMListGetPokemonName(s32);
 u32 menuPdaDPMListGetDarkPokemonPlaceMsgID(s32, u8 *);
@@ -65,8 +65,6 @@ u16 mballBiosGetSpriteID(u16);
 void pokemonBiosSetRnd(DpmPokemon *, u32);
 void pokemonBiosSetDarkpokemonDataId(DpmPokemon *, s32);
 u8 pokemonGetSex(DpmPokemon *);
-void pokemonCreate(DpmPokemon *, s32, s32, s32);
-s32 pokemonCreateRndFit(DpmPokemon *, s32, s32, s32, s32);
 s32 gamedataGetStatus(s32, s32);
 
 static inline void dpmPosition(s16 x, s16 y) {
@@ -571,11 +569,11 @@ void _menuClose__10menuPdaDPMFl(DpmWork *arg0, s32 arg1) {
 
 DpmPokemon *GetPokemonPointer__10menuPdaDPMFl(DpmWork *arg0, s32 arg1) {
     DpmDarkPokemon *temp_r31_2;
-    s32 temp_r31;
+    u16 pokemonId;
     s32 temp_r30;
 
-    temp_r31 = menuPdaDPMListGetPokemonID(arg1);
-    pokemonCreate(&arg0->pokemon, temp_r31, 0xA, gamedataGetStatus(0, 1));
+    pokemonId = menuPdaDPMListGetPokemonID(arg1);
+    pokemonCreate(&arg0->pokemon, pokemonId, 0xA, (void*)gamedataGetStatus(0, 1));
     temp_r31_2 = menuPdaDPMListGetDPointer(arg1);
     temp_r30 = menuPdaDPMListGetDarkpokemonID(arg1);
     getDarkPointDirect__11DarkPokemonCFv(temp_r31_2);

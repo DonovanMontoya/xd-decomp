@@ -1,4 +1,5 @@
 #include <game/pxdvs/GSAPI/GSgfxM/video.hpp>
+#include <game/pxdvs/app/pokemon/pokemonCreate.hpp>
 #pragma defer_codegen on
 #pragma force_active on
 #include <game/pxdvs/app/fade/fade.hpp>
@@ -17,7 +18,6 @@ void pokemonInit(Pokemon *);
 f32 timeGetLastFrameSec(void);
 DarkPokemon* darkPokemonGetDarkPokemon(u32);
 s32 gamedataGetStatus(s32, s32);
-void pokemonCreate(Pokemon *, u16, s32, s32);
 u16 pokemonBiosGetInitDp(Pokemon *);
 void pokemonSetDarkPokemonStatus(Pokemon *, u16);
 extern u32 darkPokemonList_number;
@@ -1336,7 +1336,7 @@ void makePocketDeubugMakeDarkPokemonReset(void) {
 
 void menuPocketDebugMakePokemonByID(Pokemon &pokemon, u16 id, bool dark, f32 rate) {
     int i;
-    pokemonCreate(&pokemon, id, 0x19, gamedataGetStatus(0, 1));
+    pokemonCreate(&pokemon, id, 0x19, (void*)gamedataGetStatus(0, 1));
     if (dark) {
         for (i = 0; i < 10; i++) {
             _darkPokemonIndex++;
@@ -1353,7 +1353,7 @@ void menuPocketDebugMakePokemonByID(Pokemon &pokemon, u16 id, bool dark, f32 rat
 
 void menuPocketDebugMakeDarkPokemonByID(Pokemon &pokemon, u16 id, f32 rate) {
     u16 pokemonId = darkPokemonGetDarkPokemon(id)->getPokemonID();
-    pokemonCreate(&pokemon, pokemonId, 0x19, gamedataGetStatus(0, 1));
+    pokemonCreate(&pokemon, pokemonId, 0x19, (void*)gamedataGetStatus(0, 1));
     menuPocketSetDarkPokemon(pokemon, rate, id);
     pokemonBiosGetInitDp(&pokemon);
 }

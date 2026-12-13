@@ -172,7 +172,6 @@ u8 pokemon_GetNimblenessRnd(Pokemon*);
 void gamedataAttestBiosCopy(void*, void*);
 u16* GSmsgGetGSchar(u32);
 u32 pokemonDB_GetInitFriend(u16);
-u32 pokemonCreateRnd();
 u8 pokemonGetSex(Pokemon*);
 u8 pokemonGetSeikakuAsRnd(u32);
 void Sequence_SetStatus(void*, u32);

@@ -6,6 +6,7 @@
 #include <game/pxdvs/app/hero/heroParty.hpp>
 #include <game/pxdvs/app/pokemon/darkPokemon.hpp>
 #include <game/pxdvs/app/pokemon/pokemon.hpp>
+#include <game/pxdvs/app/pokemon/pokemonCreate.hpp>
 
 #pragma force_active on
 
@@ -113,8 +114,6 @@ void pcboxDebugPokemonSetupFull(void);
 void pokemonBiosSetCatchTrainerRnd(Pokemon*, s32);
 void pokemonBiosSetRnd(Pokemon*, s32);
 u8 pokemonCheckValid(Pokemon*);
-void pokemonCreate(Pokemon*, u16, u8, void*);
-s32 pokemonCreateRndFit(Pokemon*, s32, s32, s32, s32);
 void pokemonSetDarkPokemonStatus(Pokemon*, u16);
 void reliveHallDebugPokemonSetup(s32);
 u32 savedataGetStatus(void*, u16);

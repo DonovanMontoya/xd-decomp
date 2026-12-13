@@ -2,13 +2,14 @@
 #include <game/pxdvs/app/esaba/esaba.hpp>
 #define POKEMON_HPP_NO_PROTOTYPES
 #include <game/pxdvs/app/pokemon/pokemon.hpp>
+#include <game/pxdvs/app/pokemon/pokemonCreate.hpp>
 struct EsaApp {u16 first,last,interval,randomDiv,mode,pad;u32 unused,progressIndex; s32 progressFlag;};
 struct EsaSpecial {u16 unused,id;u32 rate,digest;};
 extern "C" {
 extern EsaApp *esabaappdata;extern EsaSpecial *esabapokemondata_EX;struct EsaFlagEtc{u32 a,b,c,d,e,f,g,h;};extern EsaFlagEtc *flag_etc;
 u32 GSflagGet(s32);void GSflagSet(s32,u32);u8 GSflagTest(s32);s32 HSD_Rand();void GSthreadSwitch();void heroMoveInitEvent();void heroMoveSetColision(s32);void heroMoveTermEvent();void menuScriptInfoEsa();
 u32 heroGetStatus(void*,u16,u32);u32 gamedataGetStatus(void*,u16);void *getHeroPtr__4HeroFv();s32 itemQuantity__4HeroFUs(void*,u16);s32 heroMoveAddStepCallback(void(*)(s32,s32,s32),s32);void underTakerCallBackFunc(s32,s32,s32);u32 underTakerGetMiraboPlace();
-void pokemonCreate(void*,u16,u8,u32);void pokemonBiosSetCatchTrainerRnd(void*,u32);u32 pokemonCreateRnd();u32 pokemonCreateRndFit(void*,s32,s32,s32,u32);
+void pokemonBiosSetCatchTrainerRnd(void*,u32);
 u8 menuPanelInputNumber(s32,s32*,s32,s32,u8);void msgctrlSetValue(s32,s32);void winMsgOpen(s32,s32,s32,s32);void winMsgClose(s32);void heroItemDecItemDataId(void*,u16,u16,s32);s32 heroItemAddItemDataId(void*,u16,u16,s32);u16 pcboxAddItem(void*,u16,u16);
 static void _esabaCallBackFunc__Fl15FootStepCounterl(s32,s32,s32);static void _esabaCallBackAppFunc__FUs15FootStepCounterl(u16,s32,s32);static void _esabaCallBackEsaFunc__FUs15FootStepCounterl(u16,s32,s32);static void _esabaAppearPokemon__FUs(u16);static void _esabaAppearPokemonSub2__FUs(u16);static void _esabaAppearPokemonSub__FUs(u16);
 }
@@ -33,7 +34,7 @@ static inline u32 listDigest(u32 area, s32 index) {
 }
 static inline EsabaData *recordAt(s32 offset){return (EsabaData*)((u8*)esabadata+offset);}
 extern "C" {
-static inline void appearPokemon(u16 area,u16 id){u32 trainer;Pokemon pokemon;GSflagSet(esabadata[area].pokemonFlag,id);GSflagSet(esabadata[area].stepFlag,0);switch((s32)id){case 413:case 414:trainer=heroGetStatus(0,2,0);pokemonCreate(&pokemon,id,10,gamedataGetStatus(0,1));pokemonBiosSetCatchTrainerRnd(&pokemon,trainer);GSflagSet(esabadata[area].randomFlag,pokemonCreateRndFit(&pokemon,-1,-1,0,trainer));break;default:GSflagSet(esabadata[area].randomFlag,pokemonCreateRnd());break;}heroMoveInitEvent();heroMoveSetColision(1);GSthreadSwitch();menuScriptInfoEsa();heroMoveTermEvent();}
+static inline void appearPokemon(u16 area,u16 id){u32 trainer;Pokemon pokemon;GSflagSet(esabadata[area].pokemonFlag,id);GSflagSet(esabadata[area].stepFlag,0);switch((s32)id){case 413:case 414:trainer=heroGetStatus(0,2,0);pokemonCreate(&pokemon,id,10,(void*)gamedataGetStatus(0,1));pokemonBiosSetCatchTrainerRnd(&pokemon,trainer);GSflagSet(esabadata[area].randomFlag,pokemonCreateRndFit(&pokemon,-1,-1,0,trainer));break;default:GSflagSet(esabadata[area].randomFlag,pokemonCreateRnd());break;}heroMoveInitEvent();heroMoveSetColision(1);GSthreadSwitch();menuScriptInfoEsa();heroMoveTermEvent();}
 
 void esabaSetPokemon(u16 area,u16 id){if(id==0){GSflagSet(esabadata[area].pokemonFlag,0);GSflagSet(esabadata[area].appFlag,0);return;}appearPokemon(area,id);}
 u16 esabaGetPokemonMax(u16 area){EsabaPokemonTable *list=esabaGetPokemonTable(area);if(list)return *list->count;return 0;}

@@ -10,6 +10,7 @@
 #include <game/pxdvs/GSAPI/GSmath/GSvec2.hpp>
 #include <game/pxdvs/GSAPI/GSmsg/GSchar.hpp>
 #include <game/pxdvs/app/pokemon/pokemon.hpp>
+#include <game/pxdvs/app/pokemon/pokemonCreate.hpp>
 #include <game/pxdvs/app/pokemon/pokemonBios.hpp>
 #include <game/pxdvs/app/pokemon/pokemonDB.hpp>
 
@@ -269,7 +270,6 @@ void GSthreadSwitch(void);
 u32 HSD_Rand(void);
 void* memset(void* dst, int val, u32 n);
 u32 gamedataGetStatus(void* ptr, u16 kind);
-void pokemonCreate(Pokemon* pokemon, u16 id, u8 level, void* attest);
 void menuFaceLoad(Pokemon* pokemon, Pokemon* (*getter)(void*), void* context);
 u8 GSfloorPush(u32 id);
 void winSeqSetMenu(s32 menuID, u32 id);

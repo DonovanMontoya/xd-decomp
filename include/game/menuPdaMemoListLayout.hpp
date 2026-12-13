@@ -2,6 +2,7 @@
 #define MENU_PDA_MEMO_LIST_LAYOUT_HPP
 #include <dolphin/types.h>
 #pragma cplusplus on
+#include <game/pxdvs/app/pokemon/pokemon.hpp>
 typedef struct MemoCursorPosition {
     s16 first, selected;
 } MemoCursorPosition;
@@ -13,9 +14,7 @@ typedef union MemoCursor {
 typedef struct MemoModel {
     u8 data[0xec];
 } MemoModel;
-typedef struct MemoPokemon {
-    u8 data[0xc4];
-} MemoPokemon;
+typedef struct Pokemon MemoPokemon;
 typedef struct MemoWork {
     u8 reserved0[0x3c];
     u16 *ids;

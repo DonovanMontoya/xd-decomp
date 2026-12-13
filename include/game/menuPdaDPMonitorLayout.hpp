@@ -1,15 +1,16 @@
 #ifndef MENU_PDA_DP_MONITOR_LAYOUT_HPP
 #define MENU_PDA_DP_MONITOR_LAYOUT_HPP
 #include <dolphin/types.h>
+#pragma cplusplus on
+#include <game/pxdvs/app/pokemon/pokemon.hpp>
+#pragma cplusplus reset
 typedef struct DpmCursor {
     s16 first, selected;
 } DpmCursor;
 typedef struct DpmContents {
     DpmCursor *cursor;
 } DpmContents;
-typedef struct DpmPokemon {
-    u8 data[0xc4];
-} DpmPokemon;
+typedef struct Pokemon DpmPokemon;
 typedef struct DpmModel {
     u8 data[0xec];
 } DpmModel;
@@ -48,7 +49,7 @@ typedef struct DpmKey {
     u32 reserved0;
     u16 triggers;
 } DpmKey;
-typedef struct DpmDarkPokemon DpmDarkPokemon;
+typedef struct DarkPokemon DpmDarkPokemon;
 typedef struct DpmTexture {
     u8 reserved0[7];
     u8 dirty;

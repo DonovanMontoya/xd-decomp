@@ -3,14 +3,13 @@
 #include <game/pxdvs/app/hero/heroParty.hpp>
 #include <game/pxdvs/app/memo/memo.hpp>
 #include <game/pxdvs/app/pokemon/pokemon.hpp>
+#include <game/pxdvs/app/pokemon/pokemonCreate.hpp>
 
 extern "C" {
 void gamedataAttestCreate(void*, u8, u8, u8, u8);
 u32 gamedataGetStatus(void*, u16);
 s16 heroGetPokemon(Hero*, Pokemon*, bool);
 void memoDataSet(Memo*, void*);
-void pokemonCreate(Pokemon*, u16, u8, void*);
-u32 pokemonCreateRndFit(Pokemon*, s8, s8, s8, u32);
 u16 pokemonDoItemSoubi(Pokemon*, u16, u8);
 void pokemonWazaCreate(Pokemon*, u32, u16);
 

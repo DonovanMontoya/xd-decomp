@@ -1,6 +1,7 @@
 #pragma defer_codegen on
 #include <game/menuWazaStatus.hpp>
 #include <game/pxdvs/app/pokemon/pokemon.hpp>
+#include <game/pxdvs/app/pokemon/pokemonCreate.hpp>
 #include <game/pxdvs/app/pokemon/pokemonStatusDispatch.hpp>
 #include <game/pxdvs/app/pokemon/pokemonPrivate.hpp>
 #include <game/menuPokemonStatus.hpp>
@@ -162,8 +163,6 @@ bool pokemonCheckValid(Pokemon* poke);
 
 u16 pokemonGetTokuseiDataId(Pokemon* poke);
 
-u32 pokemonCreateRnd();
-
 bool pokemonCheckCanGetFriend(Pokemon* poke, u16 kind);
 
 s32 pokemonGetNowHpPercentage(Pokemon* poke);
@@ -185,10 +184,6 @@ s32 pokemonSetWazaStatus(Pokemon* poke, u16 wazaId, u8 force);
 void pokemonInit(u32 address);
 
 void pokemonGetMezamerupower(Pokemon* poke, u16* power, u16* type);
-
-void pokemonCreate(Pokemon* poke, u16 id, u8 level, void* attest);
-
-u32 pokemonCreateRndFit(Pokemon* poke, s8 sex, s8 seikaku, s8 rare, u32 trainerRnd);
 
 void pokemonGetFriendFormPokemonFriendFilterId(Pokemon* poke, u16 itemKind, u16 filterId);
 
