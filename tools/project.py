@@ -161,6 +161,7 @@ class ProjectConfig:
         # Project config
         self.non_matching: bool = False
         self.build_rels: bool = True  # Build REL files
+        self.source_dol: bool = False  # Offer a separate link without extracted objects
         self.check_sha_path: Optional[Path] = None  # Path to version.sha1
         self.config_path: Optional[Path] = None  # Path to config.yml
         self.generate_map: bool = False  # Generate map file(s)
@@ -866,8 +867,8 @@ def generate_build_ninja(
         return path.parent / (path.name + ".MAP")
 
     class LinkStep:
-        def __init__(self, config: BuildConfigModule) -> None:
-            self.name = config["name"]
+        def __init__(self, config: BuildConfigModule, name: Optional[str] = None) -> None:
+            self.name = name or config["name"]
             self.module_id = config["module_id"]
             self.ldscript: Optional[Path] = Path(config["ldscript"])
             self.entry = config["entry"]
@@ -1110,7 +1111,7 @@ def generate_build_ninja(
 
             return obj_path
 
-        def add_unit(build_obj: BuildConfigUnit, link_step: LinkStep):
+        def add_unit(build_obj: BuildConfigUnit, link_step: LinkStep) -> Optional[Path]:
             obj_path, obj_name = build_obj["object"], build_obj["name"]
             obj = objects.get(obj_name)
             if obj is None:
@@ -1118,7 +1119,7 @@ def generate_build_ninja(
                     print(f"Missing configuration for {obj_name}")
                 if obj_path is not None:
                     link_step.add(Path(obj_path))
-                return
+                return None
 
             link_built_obj = obj.completed
             built_obj_path: Optional[Path] = None
@@ -1137,6 +1138,9 @@ def generate_build_ninja(
                     print(f"Missing source file {obj.src_path}")
                 link_built_obj = False
 
+            # Keep the source object for the optional link, even for incomplete units.
+            source_path = built_obj_path
+
             # Assembly overrides
             if (
                 not link_built_obj
@@ -1153,11 +1157,19 @@ def generate_build_ninja(
             elif obj_path is not None:
                 # Use the original (extracted) object
                 link_step.add(Path(obj_path))
+            return source_path
 
         # Add DOL link step
         link_step = LinkStep(build_config)
+        source_link = LinkStep(build_config, "source") if config.source_dol else None
         for unit in build_config["units"]:
-            add_unit(unit, link_step)
+            source_path = add_unit(unit, link_step)
+            if source_link is not None:
+                if source_path is None:
+                    print(f"Skipping source_dol: missing source for {unit['name']}")
+                    source_link = None
+                else:
+                    source_link.add(source_path)
         link_steps.append(link_step)
 
         if config.build_rels:
@@ -1201,6 +1213,8 @@ def generate_build_ninja(
         for step in link_steps:
             step.write(n)
             link_outputs.append(step.output())
+        if source_link is not None:
+            source_link.write(n)
         n.newline()
 
         # Add all build steps needed after linking and before GC/Wii native format generation
@@ -1209,13 +1223,18 @@ def generate_build_ninja(
         ###
         # Generate DOL
         ###
-        n.build(
-            outputs=link_steps[0].output(),
-            rule="elf2dol",
-            inputs=link_steps[0].partial_output(),
-            implicit=dtk,
-            order_only="post-link",
-        )
+        for dol in (link_steps[0], source_link):
+            if dol is None:
+                continue
+            n.build(
+                outputs=dol.output(),
+                rule="elf2dol",
+                inputs=dol.partial_output(),
+                implicit=dtk,
+                order_only="post-link",
+            )
+        if source_link is not None:
+            n.build(outputs="source_dol", rule="phony", inputs=[source_link.output(), report_path])
 
         ###
         # Generate RELs

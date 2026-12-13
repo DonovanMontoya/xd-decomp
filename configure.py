@@ -191,6 +191,7 @@ config.reconfig_deps = []
 if config.version == "GXXE01":
     from tools.extract_pokecolo_assets import ASSET_GROUPS
 
+    config.source_dol = True
     extractor = Path("tools/extract_pokecolo_assets.py")
     retail_dol = Path("orig/GXXE01/sys/main.dol")
     config.reconfig_deps.append(extractor)
