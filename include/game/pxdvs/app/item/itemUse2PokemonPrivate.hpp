@@ -22,7 +22,6 @@ void* fightPokemonGetPokemonPtr(void*);
 void fightSeqCheckSetMotoPokemonToHensinBuff(void*,u16);
 u8 fightSideCheckWriteJoutaiDataId(void*,u16);
 void fightSideWriteJoutaiDataId(void*,u16,u16);
-void* fightTargetGetPtrAsNowFightType(u16,void*);
 void* fightTrainerCheckFightPokemonFightOut(void*,void*);
 u8 itemDataBiosGetItemEffectParam(void*);
 u16 itemDataBiosGetItemSoubiDataId(void*);

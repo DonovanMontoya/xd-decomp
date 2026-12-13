@@ -1,25 +1,23 @@
 #include <dolphin/types.h>
+#include <game/pxdvs/app/fight/fightTarget.hpp>
 
 struct FightOutPokemon;
 struct FightWaza;
 struct Pokemon;
 struct FightPokemon;
-struct FightTargetData;
 
 extern "C" {
 extern u8* UserWork;
 u8 fight_seq_oiuchiflag;
 
 u8 fightFloorGetNowTenkouDataId(void*, u8);
-u32 fightFloor_GetFightType(void*);
+u8 fightFloor_GetFightType(void*);
 s16 fightOutPokemonGetCountAsJoutaiDataId(FightOutPokemon*, u16);
 FightWaza* fightOutPokemon_GetFightWazaPtr(FightOutPokemon*);
 u16 fightWaza_GetIryoku(FightWaza*);
 u16 fightWaza_GetTargetDataId(FightWaza*);
 s32 fightWaza_GetDamage(FightWaza*);
 u8 figthOutPokemonGetLevel(FightOutPokemon*);
-FightOutPokemon* fightTargetGetPtr(u8, FightOutPokemon*, u8);
-FightOutPokemon* fightTargetGetRelativeHostSideFightTargetIdToTragetPtr(u16, u8);
 u8 fightOutPokemonCheckFightOut(FightOutPokemon*);
 u8 fightOutPokemonIsJoutaiDataId(FightOutPokemon*, u16);
 void fightOutPokemonLoadWazaEffect(FightOutPokemon*, u16, u8, u32);
@@ -35,9 +33,7 @@ FightPokemon* fightOutPokemon_GetMotoFightPokemonPtr(FightOutPokemon*);
 Pokemon* fightPokemonGetPokemonPtr(FightPokemon*);
 s8 pokemonCheckRare(Pokemon*);
 void fightSeqFightOutPokemonEffect(u8, FightOutPokemon*, u8, u8);
-void* fightTargetDataBiosGetPtr(u8);
-void* fightTargetDataBiosGetBuff(void*);
-void fightOutPokemonWazaEffect(FightOutPokemon*, u16, s32, bool, void*);
+void fightOutPokemonWazaEffect(FightOutPokemon*, u16, s32, bool, s32);
 }
 
 static void _fightWazaWxzfightOutPokemonWazaEffectSpe(FightOutPokemon*, u16, bool);
@@ -200,9 +196,9 @@ u32 fightWazaWzxVariationFuncKetaguri(u16, FightOutPokemon* poke) {
 }
 
 void fightWazaWzxTypeFuncHuuin(u16 waza, FightOutPokemon* user, FightOutPokemon* a, u16 mode, bool flag) {
-    u8 fightType = fightFloor_GetFightType(0);
-    a = fightTargetGetPtr(0xf, user, fightType);
-    FightOutPokemon* b = fightTargetGetPtr(0x10, user, fightType);
+    u16 fightType = fightFloor_GetFightType(0);
+    a = static_cast<FightOutPokemon*>(fightTargetGetPtr(0xf, user, fightType));
+    FightOutPokemon* b = static_cast<FightOutPokemon*>(fightTargetGetPtr(0x10, user, fightType));
     ((void(*)(FightOutPokemon*,u16,u32,bool))fightOutPokemonLoadWazaEffect)(user, waza, 1, flag);
     ((void(*)(FightOutPokemon*,u16,u32,bool))fightOutPokemonLoadWazaEffect)(a, waza, 2, flag);
     ((void(*)(FightOutPokemon*,u16,u32,bool))fightOutPokemonLoadWazaEffect)(b, waza, 2, flag);
@@ -280,9 +276,9 @@ void fightWazaWzxTypeFuncNegaigoto(u16 waza, FightOutPokemon* atk, FightOutPokem
 }
 
 void fightWazaWzxTypeFuncTedasuke(u16 waza, FightOutPokemon* atk, FightOutPokemon* def, u16 mode, u32 var) {
-    u8 type = fightFloor_GetFightType(0);
+    u16 type = fightFloor_GetFightType(0);
     fightTargetGetRelativeHostSideFightTargetIdToTragetPtr(fightWaza_GetTargetDataId(fightOutPokemon_GetFightWazaPtr(atk)), type);
-    FightOutPokemon* target = fightTargetGetPtr(0xe, atk, type);
+    FightOutPokemon* target = static_cast<FightOutPokemon*>(fightTargetGetPtr(0xe, atk, type));
     fightOutPokemonLoadWazaEffect(atk, waza, 1, var);
     fightOutPokemonLoadWazaEffect(target, waza, 3, var);
     _fightWazaWxzfightOutPokemonWazaEffectAtk(atk, waza, true);
@@ -321,8 +317,8 @@ void fightWazaWzxTypeFuncAttDef(u16 waza, FightOutPokemon* atk, FightOutPokemon*
 }
 
 void fightWazaWzxTypeFuncAllAlly(u16 waza, FightOutPokemon* atk, FightOutPokemon* def, u16 mode, u32 var) {
-    u8 type = fightFloor_GetFightType(0);
-    FightOutPokemon* ally = fightTargetGetPtr(0xe, atk, type);
+    u16 type = fightFloor_GetFightType(0);
+    FightOutPokemon* ally = static_cast<FightOutPokemon*>(fightTargetGetPtr(0xe, atk, type));
     fightOutPokemonLoadWazaEffect(atk, waza, 3, var);
     fightOutPokemonLoadWazaEffect(ally, waza, 3, var);
     if (fightOutPokemonCheckFightOut(ally) == 1) {
@@ -334,8 +330,8 @@ void fightWazaWzxTypeFuncAllAlly(u16 waza, FightOutPokemon* atk, FightOutPokemon
 }
 
 void fightWazaWzxTypeFuncAllEnemy(u16 waza, FightOutPokemon* atk, FightOutPokemon* def, u16 mode, u32 var) {
-    u8 type = fightFloor_GetFightType(0);
-    FightOutPokemon* other = fightTargetGetPtr(0x10, atk, type);
+    u16 type = fightFloor_GetFightType(0);
+    FightOutPokemon* other = static_cast<FightOutPokemon*>(fightTargetGetPtr(0x10, atk, type));
     fightOutPokemonLoadWazaEffect(atk, waza, 1, var);
     fightOutPokemonLoadWazaEffect(def, waza, 2, var);
     fightOutPokemonLoadWazaEffect(other, waza, 2, var);

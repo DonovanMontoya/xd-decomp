@@ -1,4 +1,5 @@
 #include <game/gbaBattleCommand.hpp>
+#include <game/pxdvs/app/fight/fightTarget.hpp>
 
 #pragma force_active on
 
@@ -71,7 +72,6 @@ u8 fightOutPokemonIsJoutaiDataId(FightOutPokemon* fop, u16 id);
 Pokemon* fightPokemonGetPokemonPtr(FightPokemon* fp);
 u16 fightPokemonGetSoubiItemDataId(FightPokemon* fp);
 s32 fightSeqSelectDefensePokemonPtr(FightOutPokemon*, u16, u16, void*, s32, s32, s32);
-void* fightTargetGetPtr(u16 slotType, void* ptr, u16 type);
 bool fightTimerCommandIsOver(void);
 u8 fightTrainerBiosGetControllerId(FIGHT_TRAINER* trainer);
 u8 fightTrainerCheckCanIrekaeFightPokemon(FIGHT_TRAINER* trainer, FightPokemon* fp);

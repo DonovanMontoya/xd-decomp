@@ -1,5 +1,6 @@
 #pragma defer_codegen on
 #include <game/pxdvs/app/hero/heroParty.hpp>
+#include <game/pxdvs/app/fight/fightTarget.hpp>
 #include <game/pxdvs/app/fight/fightPokemon.hpp>
 
 extern "C" {
@@ -68,7 +69,6 @@ void fightOutPokemonEnemyBiosSetDamage(FightOutPokemonEnemy*, u32);
 u8 fightOutPokemonEnemyCheckValid(FightOutPokemonEnemy*);
 u16 fightOutPokemonEnemyBiosGetOumuWazaDataId(FightOutPokemonEnemy*);
 void fightOutPokemonEnemyBiosSetOumuWazaDataId(FightOutPokemonEnemy*, u16);
-FightTarget* fightTargetGetPtr(u8, void*, u8);
 u8 nonTrainerPokemonisActive;
 
 }
@@ -98,7 +98,6 @@ u32 fightItem_GetItemDataId(FightItem*);
 u32 fightItem_GetTargetDataId(FightItem*);
 u16 fightWaza_GetMotoWazaDataId(FightWaza*);
 u16 wazaDB_GetSeqId(u16);
-void* fightTargetGetPtrAsNowFightType(u16 id, void* base);
 s32 fightActionGetPri(FightActionBuff*);
 u8 itemDataCheckValid(u16);
 u8 itemDB_GetKind(u16);
@@ -145,7 +144,7 @@ void pokemonGetFriendFormPokemonFriendFilterId(Pokemon*, u32, u16);
 void pokemonGetEffortFromPokemon(Pokemon*, u32, u8, u32);
 u8 fightActionCreate(FightActionBuff*, u32, FightOutPokemon*, u32, u32, FightActionData*);
 void fightActionBiosSetBuffDataId(FightActionBuff*, u32);
-void fightItemCreate(FightItem*, u32, u32, s32);
+void fightItemCreate(FightItem*, u16, u16, s32);
 void fightItem_SetBuff(FightItem*, u8);
 void fightWazaCreate(FightWaza*, s8, u32, u16, u8);
 void fightFloorSetShadow();
@@ -297,7 +296,7 @@ extern "C" { u8 fightOutPokemonIsFightActionUseItemKind(FightOutPokemon* poke, u
 extern "C" { u8 fightOutPokemonIsFightActionUseItem(FightOutPokemon* poke, u16 item, FightTarget* target); }
 extern "C" { u32 fightOutPokemonGetFightActionUseItemDataId(FightOutPokemon* poke); }
 extern "C" { FightActionBuff* fightOutPokemonCreateFightActionUseItem(FightOutPokemon* poke, u32 kind,
-    u32 priority, u32 speed, FightActionData* data, u32 itemId, u32 target, s32 slot, u8 value); }
+    u32 priority, u32 speed, FightActionData* data, u32 itemId, u16 target, s32 slot, u8 value); }
 extern "C" { u8 fightOutPokemonIsFightActionAttackWazaOut(FightOutPokemon* fop, u16 waza, FightTarget* targetFop); }
 extern "C" { FightActionBuff* fightOutPokemonCreateFightActionAttackWaza(FightOutPokemon* poke, u32 kind,
     u32 priority, u32 speed, FightActionData* data, u32 moveId, u16 target, s8 slot, u8 value); }
@@ -1361,7 +1360,7 @@ u8 fightOutPokemonIsFightActionAttackWazaOut(FightOutPokemon* fop, u16 waza, Fig
 }
 extern "C" {
 FightActionBuff* fightOutPokemonCreateFightActionUseItem(FightOutPokemon* poke, u32 kind,
-    u32 priority, u32 speed, FightActionData* data, u32 itemId, u32 target, s32 slot, u8 value) {
+    u32 priority, u32 speed, FightActionData* data, u32 itemId, u16 target, s32 slot, u8 value) {
     FightItem* itemRecord;
     u16 item = itemId;
     itemRecord = fightOutPokemon_GetFightItemPtr(poke);
@@ -1750,10 +1749,10 @@ void fightOutPokemonCreateFightPokemonEnemyAryEnemySideAll(FightOutPokemon* fop,
 }
 extern "C" {
 u8 fightOutPokemonIsAlly(FightOutPokemon* first, FightOutPokemon* second) {
-    u8 type = fightFloor_GetFightType(nullptr);
+    u32 type = (u8)fightFloor_GetFightType(nullptr);
     if (first == nullptr) return 0;
     if (second == nullptr) return 0;
-    FightTarget* firstSide = fightTargetGetPtr(2, first, type);
+    void* firstSide = fightTargetGetPtr(2, first, type);
     return firstSide == fightTargetGetPtr(2, second, type);
 }
 }

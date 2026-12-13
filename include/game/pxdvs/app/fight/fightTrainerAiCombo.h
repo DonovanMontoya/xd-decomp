@@ -42,8 +42,8 @@ typedef struct FightComboId {
 extern FightComboId comboid[];
 extern AiWazaWork ai_allwaza_valid_work;
 
-s32 fightAiCombo_Act(FIGHT_TRAINER*, FightOutPokemon**, u16, s32);
-s32 fightAiCombo_ActContinue(FIGHT_TRAINER*, FightOutPokemon*, s32);
+s32 fightAiCombo_Act(FIGHT_TRAINER*, FightOutPokemon**, u16, u16);
+s32 fightAiCombo_ActContinue(FIGHT_TRAINER*, FightOutPokemon*, u16);
 s32 fightAi_CopyAllWazaValidTable(FightAiAllWazaValid*, FightAiAllWazaValid*);
 
 FightComboAction fightAiCombo_null;

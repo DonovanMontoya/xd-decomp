@@ -20,7 +20,6 @@ void *fightEncountDataBiosGetPtr(u16);u16 fightEncountDataBiosGetDiskId(void*);u
 u16 fightTrainer_GetFightTrainerDataId(FIGHT_TRAINER*);FightOutPokemon *fightTrainer_GetFightoutPokemonPtr(FIGHT_TRAINER*,u16);
 u8 fightOutPokemon_GetFixAiWaza(FightOutPokemon*);void fightOutPokemon_SetFixAiWaza(FightOutPokemon*,u8);void fightOutPokemon_SetFixAiDef(FightOutPokemon*,u8);
 Pokemon *fightOutPokemonGetPokemonPtr(FightOutPokemon*);u16 pokemon_GetPokemonWazaDataId(Pokemon*,u16);u16 pokemon_GetHp(Pokemon*);u8 fightOutPokemonIsHinsi(FightOutPokemon*);
-FightOutPokemon *fightTargetGetPtr(u16,FightOutPokemon*,u16);
 u16 fightFloorGetFightTrainerFightOutPokemonPtrAry(FIGHT_FLOOR*,void*,FightOutPokemon**,u8,u8);
 FIGHT_TRAINER *fightFloorGetFightOutPokemonPtrToFightTrainerPtr(void*,FightOutPokemon*);u8 fightFloorCmpfightOutPokemonNimbleness(void*,FightOutPokemon*,FightOutPokemon*,u8);s8 fightAi_getAnotherPokeNo(u8);
 u8 getComboFuncId__15FightOutPokemonFv(FightOutPokemon*);void setComboFuncId__15FightOutPokemonFUc(FightOutPokemon*,u8);

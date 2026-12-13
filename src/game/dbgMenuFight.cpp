@@ -2,6 +2,7 @@
 #pragma force_active on
 /* Debug menu entries for the fight (battle) debug menu. */
 #include <global.h>
+#include <game/pxdvs/app/fight/fightTarget.hpp>
 #include <game/pxdvs/app/deck/deck.h>
 
 typedef struct DbgFightWindow {
@@ -62,7 +63,6 @@ extern void fightSetFightResultId(s32);
 struct FightTrainer;
 struct FightPokemon;
 extern void* fightSideGetValidFightTrainerPtr(void*, u16);
-extern void* fightTargetGetPtrAsNowFightType(u16 id, void* base);
 extern u8 fightTrainerCheckCanIrekaeFightPokemon(u32, u32);
 extern u32 fightTrainerGetFightPokemonPtrToFightOutPokemonPtr(u32, u32);
 extern u32 fightTrainerGetStatus(struct FightTrainer*, u16, u16, u16);

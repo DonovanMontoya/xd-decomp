@@ -1,4 +1,5 @@
 #include <global.h>
+#include <game/pxdvs/app/fight/fightTarget.hpp>
 struct FIGHT_TRAINER;
 struct FightOutPokemon;
 struct FightPokemon;
@@ -23,13 +24,14 @@ s32 fightTrainerAiAddValueByAddsubDataId(s32,FIGHT_TRAINER*,u16);
 FightPokemon* fightOutPokemon_GetMotoFightPokemonPtr(FightOutPokemon*);
 u8 fightPokemonCheckFightOut(FightPokemon*);
 s32 fightTrainerAiGetValueAryMaxBanme(s32*,u16,u8);
-s32 fightTargetGetTragetPtrToRelativeHostSideFightTargetId(FightOutPokemon*,void*);
-extern u8 fight_action_data_item[];
-void fightOutPokemonCreateFightActionUseItem(FightOutPokemon*,u32,u32,u32,void*,u16,s32,s32,u32);
+struct FightActionBuff;
+struct FightActionData;
+extern FightActionData fight_action_data_item[];
+FightActionBuff* fightOutPokemonCreateFightActionUseItem(FightOutPokemon*, u32, u32, u32, FightActionData*, u32, u16, s32, u8);
 s16 itemUse2PokemonSimulation(ItemUseResult*,void*,FightPokemon*,u16,u32);
 }
 static u8 _fightTrainerAiSelectFightActionItemSubCheckUseItem(FIGHT_TRAINER*,FightOutPokemon*,u16);
-extern "C" u8 fightTrainerAiSelectFightActionItem(FIGHT_TRAINER* trainer,FightOutPokemon* pokemon,void* target){
+extern "C" u8 fightTrainerAiSelectFightActionItem(FIGHT_TRAINER* trainer,FightOutPokemon* pokemon,u16 fightType){
     FightOutPokemon* out[8];
     u16 items[30];
     s32 values[30];
@@ -70,7 +72,7 @@ extern "C" u8 fightTrainerAiSelectFightActionItem(FIGHT_TRAINER* trainer,FightOu
     if(fightTrainerAiGetValueAryMaxBanme(values,count,1)<0)return 0;
     u16 item=items[selected];
     if(!item)return 0;
-    s32 relative=fightTargetGetTragetPtrToRelativeHostSideFightTargetId(pokemon,target);
+    u16 relative = fightTargetGetTragetPtrToRelativeHostSideFightTargetId(pokemon, fightType);
     fightOutPokemonCreateFightActionUseItem(pokemon,0,18,0,fight_action_data_item,item,relative,-1,0);
     return 1;
 }

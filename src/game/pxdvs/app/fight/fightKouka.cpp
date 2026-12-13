@@ -1,4 +1,5 @@
 #include <global.h>
+#include <game/pxdvs/app/fight/fightTarget.hpp>
 
 extern "C" {
 void* fightKoukaDataBiosGetPtr(u16);
@@ -6,7 +7,6 @@ u16 fightKoukaDataBiosGetKoukaDataId(void*);
 u16 fightKoukaDataBiosGetFightTargetDataId(void*);
 u16 fightKoukaDataBiosGetFightJoukenDataId(void*);
 u8 fightFloor_GetFightType(void*);
-void* fightTargetGetPtr(u16, void*, u16);
 u8 fightJoukenExec(u16, s32);
 s32 fightKoukaDoJoukenAndKouka(void*, u16, u16, u16);
 void koukaExec(s32, void*, void*, u32);

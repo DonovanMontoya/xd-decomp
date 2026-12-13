@@ -22,7 +22,6 @@ u8 pokemon_GetLevel(Pokemon*);
 s32 fightTrainerAiWazaDoWazaHitFunc(FIGHT_TRAINER*,FightOutPokemon*,u16,FightOutPokemon*);
 AiDirectHitFunction wazaDB_GetFightTrainerAiWazaHitFuncPtr(u16);
 u8 fightTrainerAiDB_GetStrokeValue(u32);
-FightOutPokemon *fightTargetGetPtr(u8,FightOutPokemon*,u8);
 void *memcpy(void*,const void*,u32);
 u8 fightTrainerAiDB_GetPokemonDataOrderAceBossFlag(s32);u8 fightTrainerAiDB_GetPokemonDataOrderOutFlag(s32);u8 fightTrainerAiDB_GetPokemonSelectRandomFlag(s32);
 FightPokemon *fightTrainer_GetFightPokemonPtr(FIGHT_TRAINER*,u8);void fightPokemonCreate(FIGHT_TRAINER*,FightPokemon*,Pokemon*,s32);

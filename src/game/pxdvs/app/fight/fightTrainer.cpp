@@ -1,4 +1,5 @@
 #include <game/pxdvs/app/pokemon/darkPokemon.hpp>
+#include <game/pxdvs/app/fight/fightTarget.hpp>
 #include <game/maximum/GSAPI/baselib/random.h>
 #include <game/pxdvs/app/hero/heroParty.hpp>
 #include <game/pxdvs/app/deck/deck_layout.hpp>
@@ -142,7 +143,6 @@ u16 charNameBiosGetHearFlag(u16 index);
 void GSflagOn(u32 id);
 void fightMsgctrlSetValue(u32 id, u32 value);
 u16* GSmsgGetGSchar(u32 id);
-void* fightTargetGetPtr(u32 kind, void* a, u32 b);
 u32 Sequence_LoadTrainer(u32 id);
 void Sequence_SetVisibility(u32 seq, u32 visible);
 void fightFloorSetShadow(void);
@@ -153,13 +153,12 @@ u8 fightOutPokemonCheckFightActionWazaSelect(FightOutPokemon* fo, u32 kind);
 Pokemon* fightOutPokemonGetPokemonPtr(FightOutPokemon* fo);
 u16 pokemon_GetPokemonWazaDataId(Pokemon* pokemon, s32 index);
 u8 fightOutPokemonCheckCanOutOkWazaBanme(FightOutPokemon* fo, s32 index, u32 a, u32 b);
-void* fightSeqSelectDefensePokemonPtr(FightOutPokemon* fo, u16 waza, u32 side, u32 a, u32 b, u32 c, s32 d);
-u32 fightTargetGetTragetPtrToRelativeHostSideFightTargetId(void* target, u32 side);
+void* fightSeqSelectDefensePokemonPtr(FightOutPokemon* fo, u16 waza, u16 side, u32 a, u32 b, u32 c, s32 d);
 void fightOutPokemonCreateFightActionAttackWaza(FightOutPokemon* fo, u32 a, u32 kind, u32 b, FightActionData* data,
-                                                u32 waza, u32 target, s8 index, u32 flag);
-void fightTrainerAiSelectFightAction(FightTrainer* trainer, u32 side);
-void fightMenuFightTrainerGcHeroOpenMenu(FightTrainer* trainer, u32 side, u32 flag);
-u8 fightMenuFightTrainerAgbHeroOpenMenu(FightTrainer* trainer, u32 side);
+                                                u32 waza, u16 target, s8 index, u32 flag);
+void fightTrainerAiSelectFightAction(FightTrainer* trainer, u16 side);
+s32 fightMenuFightTrainerGcHeroOpenMenu(FightTrainer* trainer, u16 side, u8 flag);
+u8 fightMenuFightTrainerAgbHeroOpenMenu(FightTrainer* trainer, u16 side);
 u8 dbgMenuFightGetAllFightTrainerOperateFlag(void);
 s16 fightMenuFightTrainerGcHeroSelectIrekaeFightPokemon(FightTrainer* trainer, u32 a, u32 b, u32 c, u32 d);
 s16 fightTrainerAiSelectIrekaeDasuFightPokemon(FightTrainer* trainer, u32 a, u32 b, u32 c);
@@ -2140,7 +2139,7 @@ s16 fightTrainerTimeOutSelectIrekaeFightPokemon(FightTrainer* trainer) {
     return -1;
 }
 
-u8 fightTrainerSelectFightAction(FightTrainer* trainer, u32 side) {
+u8 fightTrainerSelectFightAction(FightTrainer* trainer, u16 side) {
     u16 aiId;
     u16 id;
     int controllerId;
@@ -2166,7 +2165,7 @@ u8 fightTrainerSelectFightAction(FightTrainer* trainer, u32 side) {
     return 1;
 }
 
-void fightTrainerTimeOutSelectFightAction(FightTrainer* trainer, FightOutPokemon* fo, u32 side) {
+void fightTrainerTimeOutSelectFightAction(FightTrainer* trainer, FightOutPokemon* fo, u16 side) {
     u16 waza;
     s8 i;
     void* target;
@@ -2440,7 +2439,7 @@ void fightTrainerInitEnemyPokemonFightOutStatus(FightTrainer* trainer, u8 mode) 
     }
 }
 
-u8 fightTrainerIsAllyFightTargetPtr(FightTrainer* trainer, FightTrainer* other, u32 id) {
+u8 fightTrainerIsAllyFightTargetPtr(FightTrainer* trainer, void* other, u16 id) {
     if (trainer == 0) {
         return 0;
     }

@@ -1,4 +1,5 @@
 #include <game/pxdvs/app/fight/fightFloorDBLayout.hpp>
+#include <game/pxdvs/app/fight/fightTarget.hpp>
 #pragma dont_inline on
 extern "C" {
 struct PokemonTokuseiDataBios;
@@ -13,7 +14,6 @@ u32 fightOutPokemonGetSoubiItemDataId(FightOutPokemon*);
 void fightFloorBiosSetAppointTokuseiDataId(FIGHT_FLOOR*, u16);
 void fightFloorBiosSetAppointItemDataId(FIGHT_FLOOR*, u32);
 void fightFloorBiosSetItemPokemonPtr(FIGHT_FLOOR*, FightOutPokemon*);
-u32 fightTargetGetTragetPtrToRelativeHostSideFightTargetId(FightOutPokemon*, u32);
 void pokemonBiosCopy(Pokemon*, const Pokemon*);
 void* memcpy(void*, const void*, unsigned long);
 void fightFloorBiosSetAppointPokemonPtr(FIGHT_FLOOR*, FightOutPokemon*);
@@ -257,11 +257,11 @@ void fightFloor_SetEscapePokemonPtr(FIGHT_FLOOR* floor, u32 value) {
 
 void fightFloor_SetDefPokemonAndAtkFightWazaTargetId(FIGHT_FLOOR* floor, FightOutPokemon* pokemon) {
     u32 type = fightFloor_GetFightType(floor);
-    u32 target;
+    u16 target;
     if (!floor) floor = fightFloorBiosGetFightFloorPtr();
     fightFloor_SetDefensePokemonPtr(floor, pokemon);
     target = fightTargetGetTragetPtrToRelativeHostSideFightTargetId(pokemon, type);
-    ((void (*)(FIGHT_FLOOR*, u32))fightFloor_SetAttackPokemonFightWazaTargetId)(floor, target);
+    fightFloor_SetAttackPokemonFightWazaTargetId(floor, target);
 }
 
 void fightFloor_SetDefensePokemonPtr(FIGHT_FLOOR* floor, FightOutPokemon* pokemon) {

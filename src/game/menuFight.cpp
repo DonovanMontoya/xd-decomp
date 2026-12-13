@@ -1,4 +1,5 @@
 #include <game/pxdvs/GSAPI/GSgfxM/video.hpp>
+#include <game/pxdvs/app/fight/fightTarget.hpp>
 #pragma dollar_identifiers on
 #include <game/menuFightLayout.hpp>
 #include <game/menuFightAction.hpp>
@@ -94,7 +95,6 @@ u8 fightFloor_GetFightKindGetOkaneFlag(s32);
 u8 fightFloor_GetFightKindOkanePoolFlag(s32);
 void *fightTrainer_GetHeroPtr(FIGHT_TRAINER *);
 u8 fightTrainer_GetOkaneBai(FIGHT_TRAINER *);
-void* fightTargetGetPtrAsNowFightType(u16 id, void* base);
 u16 fightTrainer_GetFightTrainerDataId(FIGHT_TRAINER *);
 s32 fightTrainerDB_GetKindDataId(u16);
 u16 *fightTrainerKindDataBiosGetPtr(u16);
@@ -225,20 +225,18 @@ void windowDrawSprite2(s32, s32, s16, s16, s32, tagWINDOW_WORK *, u16, s32, s32)
 }
 
 extern "C" {
-void *fightTypeDataBiosGetPtr(u32);
+void *fightTypeDataBiosGetPtr(u16);
 u8 fightTypeDataBiosGetFightoutPokemonNum(void *);
 u8 fightTypeDataBiosGetTrainerNum(void *);
 s32 menuPokemonOpenFight(u8, u8, FIGHT_TRAINER *, s32 *);
-s32 *fightTargetGetPtr(s32, s32 *, u32);
-u8 fightOutPokemonCheckFightOut(s32 *);
-s32 fightMenuGetFightOutPokemonPtrToStatusMenuId(s32 *, u32, s32);
+bool fightOutPokemonCheckFightOut(FightOutPokemon *);
+u32 fightMenuGetFightOutPokemonPtrToStatusMenuId(FightOutPokemon *, u16, bool);
 
 }
 
 extern "C" {
 s32 menuCB_GetBattleController2P();
 u8 fightFloor_GetFightType(s32);
-s32 fightTargetIsHostSide(void*, u16);
 void winMsgOpenFight(u32, s32, s32);
 void winMsgCloseFight(s32);
 
@@ -2570,10 +2568,10 @@ extern "C" s32 menuFightOpenTarget(FightTargetWork* arg, s32 *b, s32 c) {
     return result;
 }
 
-extern "C" s32 menuFightOpenPokemon(FIGHT_TRAINER *trainer, s32 *outInfo, u32 type, u8 chooseTarget, u8 mode) {
+extern "C" s32 menuFightOpenPokemon(FIGHT_TRAINER *trainer, s32 *outInfo, u16 type, u8 chooseTarget, u8 mode) {
     u8 count;
     s32 result;
-    s32 *target;
+    FightOutPokemon *target;
     s32 selection;
     FightTargetWork work;
     count = fightTypeDataBiosGetFightoutPokemonNum(fightTypeDataBiosGetPtr(type));
@@ -2595,11 +2593,11 @@ extern "C" s32 menuFightOpenPokemon(FIGHT_TRAINER *trainer, s32 *outInfo, u32 ty
             }
             if (!menuPokemonCheckPokemonChange(outInfo, trainer, result)) continue;
             if (chooseTarget && (count >= 2 || fightTypeDataBiosGetTrainerNum(fightTypeDataBiosGetPtr(type)) == 2)) {
-                target = fightTargetGetPtr(15, outInfo, type);
+                target = static_cast<FightOutPokemon*>(fightTargetGetPtr(15, outInfo, type));
                 work.entries[0].id = fightOutPokemonCheckFightOut(target) == 1 ? fightMenuGetFightOutPokemonPtrToStatusMenuId(target, type, 0) : 0;
-                target = fightTargetGetPtr(16, outInfo, type);
+                target = static_cast<FightOutPokemon*>(fightTargetGetPtr(16, outInfo, type));
                 work.entries[1].id = fightOutPokemonCheckFightOut(target) == 1 ? fightMenuGetFightOutPokemonPtrToStatusMenuId(target, type, 0) : 0;
-                target = fightTargetGetPtr(14, outInfo, type);
+                target = static_cast<FightOutPokemon*>(fightTargetGetPtr(14, outInfo, type));
                 work.entries[2].id = fightOutPokemonCheckFightOut(target) == 1 ? fightMenuGetFightOutPokemonPtrToStatusMenuId(target, type, 0) : 0;
                 work.entries[3].id = 0;
                 work.mode = mode;

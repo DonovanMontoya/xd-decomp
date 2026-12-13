@@ -1,4 +1,5 @@
 #include <dolphin/types.h>
+#include <game/pxdvs/app/fight/fightTarget.hpp>
 
 class Pokemon;
 class FightPokemon;
@@ -31,7 +32,6 @@ Pokemon* fightPokemonGetPokemonPtr(FightPokemon* fp);
 u32 fightPokemonBiosGetMotoPokemonPtr(FightPokemon* p);
 u8 fightSideCheckWriteJoutaiDataId(FIGHT_SIDE* side, u16 id);
 void fightSideWriteJoutaiDataId(FIGHT_SIDE* side, u16 id, u16 value);
-void* fightTargetGetPtrAsNowFightType(u16 slotType, void* ptr);
 u32 itemDataBiosGetItemEffectParam(u8* p);
 u32 itemDataBiosGetItemSoubiDataId(u8* p);
 u8* itemDataBiosGetPtr(u16 index);

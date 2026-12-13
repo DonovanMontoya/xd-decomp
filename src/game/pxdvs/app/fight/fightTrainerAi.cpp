@@ -1,4 +1,5 @@
 #include <game/pxdvs/app/deck/deck_layout.hpp>
+#include <game/pxdvs/app/fight/fightTarget.hpp>
 #include <game/pxdvs/app/hero/heroParty.hpp>
 #include <game/maximum/GSAPI/baselib/random.h>
 #include <game/pxdvs/app/fight/fightTrainerDB.hpp>
@@ -54,7 +55,6 @@ s32 fightTrainerAiAddValue(s32, s32);
 s32 fightTrainerAiAddValueByAddsubDataId(s32, FIGHT_TRAINER *, u16);
 u8 fightTrainerAiGetFightFloorNowTenkouDataId(FIGHT_TRAINER *, void *, u8);
 u8 fightTrainerAiIsWazaTypeId(FIGHT_TRAINER *, u16, u8);
-void *fightTargetGetPtrAsNowFightType(u16, void *);
 s32 fightTrainerAiCmpFightOutPokemonSubayasa(FIGHT_TRAINER *, FightOutPokemon *, FightOutPokemon *);
 u16 fightOutPokemon_GetFightoutTurnCount(FightOutPokemon *);
 s32 fightTrainerAiValueAddsubDB_GetValue(u16);
@@ -109,7 +109,6 @@ u8 fightTrainerAiIsFightPokemonJoutaiDataId(FIGHT_TRAINER *, FightPokemon *, u16
 u8 fightTrainerAiIsFightPokemonTokuseiDataId(FIGHT_TRAINER *, FightPokemon *, u16);
 u8 fightTrainerAiIsFightPokemonZokuseiDataId(FIGHT_TRAINER *, FightPokemon *, u16);
 u8 fightOutPokemon_GetNamakeFlag(FightOutPokemon *);
-u32 fightTargetGetTragetPtrToRelativeHostSideFightTargetId(FightOutPokemon *, u8);
 u8 fightAi_GetTokuseiHaveFlag(FIGHT_TRAINER *, FightOutPokemon *, u16);
 u8 wazaCheckDarkWaza(u16);
 u8 fightTrainerAiIsFightOutPokemonPhyAtkCntTakai(FIGHT_TRAINER *, FightOutPokemon *);
@@ -191,7 +190,7 @@ s32 fightTrainerAiReviseValueByAddsubDataId(s32, u8, FIGHT_TRAINER *, u16);
 s32 fightTrainerAiReviseValue(s32, u8, s32);
 void fightTrainerAiSetAllyPokemon(FIGHT_TRAINER *);
 void fightTrainerAiSetEnemyPokemon(FIGHT_TRAINER *);
-void fightTrainerAiSelectFightAction(FIGHT_TRAINER *, s32);
+void fightTrainerAiSelectFightAction(FIGHT_TRAINER *, u16);
 static s32 _fightTrainerAiGetFightFloorFightOutPokemonPtrAryPokemonTokuseiDataIdFirstSub__FPvUsPv(void *, u16, void *);
 static u32 _fightTrainerAiGetFightOutPokemonTokuseiDataId__FP13FIGHT_TRAINERP15FightOutPokemon(FIGHT_TRAINER *, FightOutPokemon *);
 static u16 _fightTrainerAiGetFightPokemonTokuseiDataId__FP13FIGHT_TRAINERP12FightPokemon(FIGHT_TRAINER *, FightPokemon *);
@@ -287,18 +286,18 @@ u8 fightTrainer_GetEnemyTokuseiFlag(FIGHT_TRAINER *, s16);
 FightOutPokemon ** fightAi_JudgeMoveFightOutPokemon(FIGHT_TRAINER *, FightOutPokemon **, u16 *);
 void fightAi_CreateAllWazaValid(FIGHT_TRAINER *, FightOutPokemon **, u8);
 void fightAi_CheckDoFightActionStroke(FIGHT_TRAINER *);
-void fightTrainerAiSelectFightActionWaza(FIGHT_TRAINER *, FightOutPokemon *, s32);
-void fightTrainerAiSelectFightActionIrekae(FIGHT_TRAINER *, FightOutPokemon *, s32);
-void fightTrainerAiSelectFightActionItem(FIGHT_TRAINER *, FightOutPokemon *, s32);
+s32 fightTrainerAiSelectFightActionWaza(FIGHT_TRAINER *, FightOutPokemon *, u16);
+s32 fightTrainerAiSelectFightActionIrekae(FIGHT_TRAINER *, FightOutPokemon *, u16);
+u8 fightTrainerAiSelectFightActionItem(FIGHT_TRAINER *, FightOutPokemon *, u16);
 FightOutPokemon * fightTrainerGetNoActionFightOutPokemonPtr(FIGHT_TRAINER *, u16);
 FightOutPokemon * fightTrainerGetValidFightOutPokemonPtr(FIGHT_TRAINER *, u16);
 u8 fightOutPokemonCheckFightActionWazaSelect(FightOutPokemon *, u8);
 u8 fightOutPokemonCheckFightActionSelect(FightOutPokemon *, u8);
 void fightOutPokemonInitFightActionBuff(FightOutPokemon *);
-void fightAi_FixedAct(FIGHT_TRAINER *, s32);
+void fightAi_FixedAct(FIGHT_TRAINER *, u16);
 u8 fightFloorCheckFightActionFightOutPokemonIrekaeSelect(void *, FightOutPokemon *, u8);
 u8 fightFloor_GetFightKindUseItemFlag(void *);
-void * fightTypeDataBiosGetPtr(s32);
+void * fightTypeDataBiosGetPtr(u16);
 u8 fightTypeDataBiosGetFightoutPokemonNum(void *);
 FIGHT_TRAINER * fightFloorGetFightOutPokemonPtrToFightTrainerPtr(void *, FightOutPokemon *);
 void fightTrainer_SetEnemyBadwazaHaveFlag(FIGHT_TRAINER *, s16, u8);
@@ -340,7 +339,7 @@ void fightAi_CreateAction_FromAllWazaValid(FIGHT_TRAINER *, AiWazaCandidate *);
 s32 fightAi_CreateFightActionAttckIrekae(FightOutPokemon *, s32);
 s32 fightAi_CreateFightActionAttckWaza(FightOutPokemon *, FightOutPokemon *, u32, s16);
 void fightOutPokemonCreateFightAction(FightOutPokemon *, u32, u32, void *, void *, s16);
-void fightOutPokemonCreateFightActionAttackWaza(FightOutPokemon *, u32, u32, void *, void *, u16, u32, s8, u32);
+void fightOutPokemonCreateFightActionAttackWaza(FightOutPokemon *, u32, u32, void *, void *, u16, u16, s8, u32);
 FightOutPokemon * fightSeqSelectDefensePokemonPtr(FightOutPokemon *, u16, u8, void *, u8, u8, s16);
 s32 fightAi_HitCheckWazaAboutJoutaiAndType(FIGHT_TRAINER *, FightOutPokemon *, FightOutPokemon *, u16);
 FightOutPokemon * fightAi_SelectDefPoke(FIGHT_TRAINER *, FightOutPokemon *, FightOutPokemon **, u16, u16, s8);
@@ -364,7 +363,7 @@ u8 fightAi_AppointWazaKoukaFlag(FightOutPokemon *, FightOutPokemon *, u16);
 
 // Deferred inlining emits the functions in reverse definition order.
 
-void fightTrainerAiSelectFightAction(FIGHT_TRAINER *arg0, s32 arg1) {
+void fightTrainerAiSelectFightAction(FIGHT_TRAINER *arg0, u16 arg1) {
     FightOutPokemon *spC[8];
     s32 num;
     u8 i;
@@ -2171,16 +2170,16 @@ static inline void assignStrokeAction(AiWazaCandidate& best, u32 fightType, u8 s
         FightOutPokemon *target;
         switch (best.eligible[slot]) {
         case 0:
-            target = fightTargetGetPtr(0xF, best.attackers[slot], fightType);
+            target = static_cast<FightOutPokemon*>(fightTargetGetPtr(0xF, best.attackers[slot], fightType));
             break;
         case 1:
-            target = fightTargetGetPtr(0x10, best.attackers[slot], fightType);
+            target = static_cast<FightOutPokemon*>(fightTargetGetPtr(0x10, best.attackers[slot], fightType));
             break;
         default:
-            target = fightTargetGetPtr(0xF, best.attackers[slot], fightType);
+            target = static_cast<FightOutPokemon*>(fightTargetGetPtr(0xF, best.attackers[slot], fightType));
             break;
         }
-        u32 relative = fightTargetGetTragetPtrToRelativeHostSideFightTargetId(target, fightType);
+        u16 relative = fightTargetGetTragetPtrToRelativeHostSideFightTargetId(target, fightType);
         fightOutPokemonCreateFightActionAttackWaza(best.attackers[slot], 0, 0x13, 0, fight_action_data_waza,
                                                   best.moves[slot], relative, best.slots[slot], 0);
         actionCount++;
@@ -2895,7 +2894,7 @@ void fightAi_CreateAction_FromAllWazaValid(FIGHT_TRAINER *trainer, AiWazaCandida
     u8 i;
     FightOutPokemon *attacker;
     u16 move;
-    u32 target;
+    u16 target;
     FightOutPokemon *selected;
     FightOutPokemon *defender;
     s8 slot;
@@ -3504,7 +3503,7 @@ s32 fightAi_CreateFightActionAttckWaza(FightOutPokemon *attacker, FightOutPokemo
     FightOutPokemon* selected=((FightOutPokemon* (*)(FightOutPokemon*,u32,u8,void*,u8,u8,s16))fightSeqSelectDefensePokemonPtr)(attacker,move,type,(void*)&fightTrainerAiWazaSelectDefensePokemon,1,0,-1);
     if(selected)defender=selected;
     if(!defender)return 0;
-    u32 target=fightTargetGetTragetPtrToRelativeHostSideFightTargetId(defender,type);
+    u16 target=fightTargetGetTragetPtrToRelativeHostSideFightTargetId(defender,type);
     fightOutPokemonCreateFightActionAttackWaza(attacker,0,0x13,0,fight_action_data_waza,(u16)move,target,(s8)slot,0);
     return 1;
 }

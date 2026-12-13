@@ -1,5 +1,6 @@
 #pragma defer_codegen on
 #include <game/pxdvs/app/msgctrl/msgctrlPrivate.hpp>
+#include <game/pxdvs/app/fight/fightTarget.hpp>
 
 extern "C" { s32 msgctrlSndWait(MsgCtx* c); }
 extern "C" { s32 msgctrlSndPlay(MsgCtx* c); }

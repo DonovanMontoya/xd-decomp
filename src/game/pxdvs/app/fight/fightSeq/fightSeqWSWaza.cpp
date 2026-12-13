@@ -1,5 +1,6 @@
 #pragma force_active on
 #include <game/pxdvs/app/fight/fightMenuMessage.hpp>
+#include <game/pxdvs/app/fight/fightTarget.hpp>
 #include <game/pxdvs/app/fight/fightPokemonDarkEffects.hpp>
 #include <game/pxdvs/app/fight/fightSeq/fightSeqDamage.hpp>
 #include <game/pxdvs/app/fight/fightWaza.hpp>
@@ -77,8 +78,6 @@ FIGHT_TRAINER* fightFloorGetFightOutPokemonPtrToFightTrainerPtr(void*, FightOutP
 u16 fightFloorGetFightTrainerFightOutPokemonPtrAry(void*, FIGHT_TRAINER*, FightOutPokemon**, u8, u8);
 void fightSideInitJoutaiDataId(void*, u16);
 
-void* fightTargetGetPtrAsNowFightType(u16 id, void* base);
-u16 fightTargetGetTragetPtrToRelativeHostSideFightTargetId(FightOutPokemon*, u8);
 
 void* fightSeq_GetWazaSeq(void);
 void fightSeq_JumpWazaSeq(void*);

@@ -67,11 +67,6 @@ FightOutPokemon* fightSeqSelectDefensePokemonPtr(FightOutPokemon*, u16, u16, Fig
 void fightSetFightResultId(u16);
 u32 fightSideGetStatus(void*, u16, u16, u16);
 FIGHT_TRAINER* fightSideGetValidFightTrainerPtr(void*, u16);
-s32 fightTargetDataBiosGetBuff(void*);
-void* fightTargetDataBiosGetPtr(u16);
-FightOutPokemon* fightTargetGetPtr(u32, FightOutPokemon*, u16);
-u16 fightTargetGetTragetPtrToRelativeHostSideFightTargetId(void*, u16);
-u8 fightTargetIsHostSide(FightOutPokemon*, u16);
 u8 fightTimerCommandIsOver();
 s16 fightTrainerAiSelectIrekaeDasuFightPokemon(FIGHT_TRAINER*, u16, s32, u32);
 void fightTrainerAllInitFightActionBuff(FIGHT_TRAINER*);

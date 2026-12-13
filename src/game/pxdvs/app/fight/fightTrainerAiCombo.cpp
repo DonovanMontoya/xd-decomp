@@ -1,4 +1,5 @@
 #include <game/pxdvs/app/deck/deck_layout.hpp>
+#include <game/pxdvs/app/fight/fightTarget.hpp>
 #include <game/maximum/GSAPI/baselib/random.h>
 #include <game/pxdvs/app/fight/fightTrainerAiComboPrivate.hpp>
 extern "C" {
@@ -72,16 +73,28 @@ bool fightAi_FixedActCheck(FIGHT_TRAINER *trainer,FightOutPokemon *attacker,u16 
     if(fightOutPokemonIsHinsi(defender)==1)return 0;
     return fightAi_CanMoveAppointWaza(trainer,attacker,move)!=0;
 }
-FightOutPokemon *fightAi_GetWazaDataIDFromFixActDef(FIGHT_TRAINER*,FightOutPokemon *pokemon,u8 target){
-    u8 fightType=fightFloor_GetFightType(0);
-    switch(target){case 1:return pokemon;case 2:return fightTargetGetPtr(0xE,pokemon,fightType);case 3:return fightTargetGetPtr(0xF,pokemon,fightType);case 4:return fightTargetGetPtr(0x10,pokemon,fightType);default:return 0;}
+FightOutPokemon *fightAi_GetWazaDataIDFromFixActDef(FIGHT_TRAINER*, FightOutPokemon *pokemon, u8 target) {
+    u8 fightType = fightFloor_GetFightType(0);
+    switch (target) {
+    case 1:
+        return pokemon;
+    case 2:
+        return static_cast<FightOutPokemon*>(fightTargetGetPtr(0xE, pokemon, fightType));
+    case 3:
+        return static_cast<FightOutPokemon*>(fightTargetGetPtr(0xF, pokemon, fightType));
+    case 4:
+        return static_cast<FightOutPokemon*>(fightTargetGetPtr(0x10, pokemon, fightType));
+    default:
+        return 0;
+    }
 }
+
 u16 fightAi_GetWazaDataIDFromFixActWaza(FIGHT_TRAINER*,FightOutPokemon *pokemon,u8 slot){
     s32 value=slot;
     switch(value){case 1:case 2:case 3:case 4:return pokemon_GetPokemonWazaDataId(fightOutPokemonGetPokemonPtr(pokemon),(u16)(value-1));default:return 0;}
 }
 
-void fightAi_FixedAct(FIGHT_TRAINER *trainer){
+void fightAi_FixedAct(FIGHT_TRAINER *trainer, u16){
     u8 target;
     void *encounter;
     u16 deckId;
@@ -364,7 +377,7 @@ s16 fightAiCombo_GetAllWazaMaxValueTable(ComboWaza *table,u8 count,s16 base,FIGH
     return best;
 }
 
-s32 fightAiCombo_Act(FIGHT_TRAINER *trainer,FightOutPokemon **allies,u16 allyCount, s32){
+s32 fightAiCombo_Act(FIGHT_TRAINER *trainer,FightOutPokemon **allies,u16 allyCount, u16){
     const DeckTrainer *deck;
     FightComboAction* action;
     ComboWaza selected;
@@ -385,7 +398,7 @@ s32 fightAiCombo_Act(FIGHT_TRAINER *trainer,FightOutPokemon **allies,u16 allyCou
     return 0;
 }
 
-s32 fightAiCombo_ActContinue(FIGHT_TRAINER *trainer,FightOutPokemon *pokemon, s32){
+s32 fightAiCombo_ActContinue(FIGHT_TRAINER *trainer,FightOutPokemon *pokemon, u16){
     FightOutPokemon *enemies[8];
     u16 count=fightFloorGetFightTrainerFightOutPokemonPtrAry(0,trainer,enemies,0,1);
     u8 id=getComboFuncId__15FightOutPokemonFv(pokemon);

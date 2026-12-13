@@ -140,8 +140,6 @@ s16 fightSideGetCountAsJoutaiDataId(FightSide*, u16);
 u8 fightSideIsJoutaiDataId(FightSide*, u16);
 u8 fightSide_GetMakibisiCheckFlag(FightSide*);
 void fightSide_SetMakibisiCheckFlag(FightSide*, u8);
-FightOutPokemon* fightTargetGetPtr(u8, FightOutPokemon*, u8);
-void* fightTargetGetPtrAsNowFightType(u16 id, void* base);
 u8 fightTrainerAiDB_GetParamStoreFlag(u32);
 void fightTrainerBallThrowEffect(FIGHT_TRAINER*, FightOutPokemon*, u8);
 FightOutPokemon* fightTrainerCheckFightPokemonFightOut(FIGHT_TRAINER*, FightPokemon*);

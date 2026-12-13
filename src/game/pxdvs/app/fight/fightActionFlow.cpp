@@ -1,4 +1,5 @@
 #include <game/pxdvs/app/hero/heroParty.hpp>
+#include <game/pxdvs/app/fight/fightTarget.hpp>
 #include <game/pxdvs/app/fight/fightMenuMessage.hpp>
 #include <game/pxdvs/app/fade/fade.hpp>
 #include <game/pxdvs/app/fight/fightWaza.hpp>
@@ -51,7 +52,6 @@ u16 _fight_kaisi_pre_trainer_intr_wzx_data_id;
 u32 fightFloor_GetFightType(void *);
 void *fightActionBiosGetActorFightTargetPtr(void *);
 void fightSeqSpecificationActionCounterInit(void *);
-u8 fightTargetIsHostSide(void *, u8);
 u8 fightFloorSetFightResultId(void *, s32);
 void fightFloor_SetEscapePokemonPtr(void *, void *);
 void fightSeqPokemonSoubiItemCheckAppear(FightOutPokemon *);
@@ -62,7 +62,6 @@ void *fightFloorGetStatus(u32, u32, u32, u32);
 void fightFloorCreate(void *, u16);
 void fightFloorInitFightStart(void *);
 u32 fightEncountDataBiosGetFightFloorDataId(void *);
-void *fightTargetGetPtr(u32, u32, u32);
 u32 fightFloorDB_GetFightSideDataId(u32, u32);
 void fightSideCreate(void *, u32);
 u32 fightFloor_GetEnvSndId(void *);
@@ -101,8 +100,7 @@ u8 fightActionFlowFifo(FightActionCopy);
 void *fightOutPokemon_GetFightItemPtr(void *);
 u16 fightItem_GetItemDataId(void *);
 u8 itemDB_GetKind(u16);
-u32 fightItem_GetTargetDataId(void *);
-void *fightTargetGetRelativeHostSideFightTargetIdToTragetPtr(u32, u16);
+u16 fightItem_GetTargetDataId(void *);
 void fightFloor_SetDefensePokemonPtr(void *, void *);
 void fightSeqItemExec(void *, u16);
 void fightKoukaDoFightKoukaJoukenAndKouka(void *, s32);
@@ -132,7 +130,7 @@ u8 fightMenuFightTrainerGcHeroOpenMenu(void *, u8, u8);
 u8 fightFloorLoopValidFightTrainer(void *, s32 (*)(void *, u16, void *), void *, u8);
 FightWaza *fightOutPokemon_GetFightWazaPtr(void *);
 u8 fightWazaCheckValid(void *);
-u32 fightWaza_GetTargetDataId(void *);
+u16 fightWaza_GetTargetDataId(void *);
 void *fightOutPokemonGetPokemonPtr(void *);
 u16 fightOutPokemon_GetMotoWazaDataId(void *);
 u8 fightWaza_GetAutoMakeFlag(void *);
@@ -182,7 +180,6 @@ void fightMsgctrlSetValue(u32, void *);
 void fightMenuCloseMsg(void);
 u16 *pokemon_GetNicknamePtr(Pokemon *);
 u32 fightFloor_GetFightFloorDataId(void *);
-void* fightTargetGetPtrAsNowFightType(u16 id, void* base);
 void *fightTrainer_GetSequencePtr(void *);
 u16 fightTrainer_GetFightTrainerDataId(void *);
 u32 fightFloor_GetSyoukaiWzxDataId(void *);
@@ -194,7 +191,6 @@ u8 fightKind_CheckFightKind(u32);
 u8 fightFloorIsNowEncountVirtualBattle(void *);
 u8 fightFloorIsNowEncountOpeningVirtualBattle(void *);
 u8 fightFloorIsNowEncountHostEnemyPokemonKime(void *);
-u8 fightTargetIsHostSide(void *, u8);
 void *fightTrainerGetValidFightOutPokemonPtr(void *, u16);
 u32 Sequence_LoadWaza(void *, u16, s32, s32);
 u8 fightFloor_GetFightKindHostEnemyMsgFlag(void *);
@@ -424,7 +420,7 @@ extern "C" s32 fightActionFlowKaisiNyuujouTrainer(void *actor) {
                         if(fightFloorIsNowEncountVirtualBattle(0)==1 || fightFloorIsNowEncountOpeningVirtualBattle(0)==1) {
                             u16 disk=fightEncountDataBiosGetDiskId(fightEncountDataBiosGetPtr(fightGetFightEncountDataId()));
                             u8 condition;
-                            if(fightTargetIsHostSide(trainer,fightFloor_GetFightType(0))==1)condition=deckDataVirtualDB_GetAllyJoutai(disk,slot);
+                            if(fightTargetIsHostSide(trainer,(u8)fightFloor_GetFightType(0))==1)condition=deckDataVirtualDB_GetAllyJoutai(disk,slot);
                             else condition=deckDataVirtualDB_GetEnemyJoutai(disk,slot);
                             pokemon->setCondition(condition);
                         }
@@ -441,7 +437,7 @@ extern "C" s32 fightActionFlowKaisiNyuujouTrainer(void *actor) {
                         if(fightFloorIsNowEncountVirtualBattle(0)==1 || fightFloorIsNowEncountOpeningVirtualBattle(0)==1) {
                             u16 disk=getDisk();
                             u8 condition;
-                            if(fightTargetIsHostSide(trainer,fightFloor_GetFightType(0))==1)condition=deckDataVirtualDB_GetAllyJoutai(disk,slot);
+                            if(fightTargetIsHostSide(trainer,(u8)fightFloor_GetFightType(0))==1)condition=deckDataVirtualDB_GetAllyJoutai(disk,slot);
                             else condition=deckDataVirtualDB_GetEnemyJoutai(disk,slot);
                             pokemon->setCondition(condition);
                         }
@@ -577,7 +573,7 @@ extern "C" s32 fightActionFlowKaisiNyuujouPokemon(void *actor) {
             }
         }
     }
-    if (fightFloorIsNowEncountHostEnemyPokemonKime(0) == 1 && fightTargetIsHostSide(trainer, fightFloor_GetFightType(0)) == 0) {
+    if (fightFloorIsNowEncountHostEnemyPokemonKime(0) == 1 && fightTargetIsHostSide(trainer, (u8)fightFloor_GetFightType(0)) == 0) {
         for (i = 0; i < trainerCount; ++i) {
             for (j = 0; j < outCount; ++j) {
                 void *pokemon = fightTrainerGetValidFightOutPokemonPtr(trainer, j);
@@ -723,7 +719,7 @@ extern "C" void fightActionFlowKaisiPreSubLoad(void) {
     } else {
         fightFloorIsNowEncountOpeningVirtualBattle(0);
     }
-    if (fightFloorIsNowEncountHostEnemyPokemonKime(0) == 1 && !fightTargetIsHostSide(t1, fightFloor_GetFightType(0))) {
+    if (fightFloorIsNowEncountHostEnemyPokemonKime(0) == 1 && !fightTargetIsHostSide(t1, (u8)fightFloor_GetFightType(0))) {
         u32 i;
         for (i = 0; (u8)i < 2; i++) {
             void *p = ((void *(*)(void *, u8))fightTrainerGetValidFightOutPokemonPtr)(t1, i);
@@ -901,7 +897,7 @@ extern "C" s32 fightActionFlowKaisiPre() {
                 }
             }
         stageIntroFinished:
-            if(fightFloorIsNowEncountHostEnemyPokemonKime(0)==1 && fightTargetIsHostSide(enemy,fightFloor_GetFightType(0))==0) {
+            if(fightFloorIsNowEncountHostEnemyPokemonKime(0)==1 && fightTargetIsHostSide(enemy,(u8)fightFloor_GetFightType(0))==0) {
                 if((u8)fightFloor_GetFightKind(0)==0xC) {message=0x4FF6;WildPokemonCatchFlag=0;}
                 else message=0x4FFD;
                 if(encounter==0xD9 || encounter==0x191)message=0;
@@ -961,7 +957,7 @@ extern "C" s32 fightActionFlowKaisiPre() {
             }
             if(greeting!=0)WazaSequence_Free(Sequence_GetWaza(enemySequence,0x5F,4));
             if(fightFloor_GetFightKindHostEnemyMsgFlag(0)==1 && trainerIntro==0x5F)WazaSequence_Free(Sequence_GetWaza(enemySequence,trainerIntro,4));
-            if(fightFloorIsNowEncountHostEnemyPokemonKime(0)==1 && fightTargetIsHostSide(enemy,fightFloor_GetFightType(0))==0) {
+            if(fightFloorIsNowEncountHostEnemyPokemonKime(0)==1 && fightTargetIsHostSide(enemy,(u8)fightFloor_GetFightType(0))==0) {
                 for(i=0;i<2;++i)WazaSequence_Free(Sequence_GetWaza(pokemonSequence,0x9F,4));
             }
         }

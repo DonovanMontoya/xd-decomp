@@ -1,5 +1,6 @@
 #pragma force_active on
 #include <dolphin/types.h>
+#include <game/pxdvs/app/fight/fightTarget.hpp>
 
 extern "C" {
 u8 koukaDataBiosGetStatusKind(u32 id);
@@ -9,9 +10,8 @@ u8 koukaDataBiosGetVar(u32 id);
 u16 koukaDataBiosGetLink(u32 id);
 u16 koukaLinkDataBiosGetKouka(u32 id, u32 index);
 s32 statusGetStatus(u8 statusKind, void* fightPokemon, u16, u16, u16);
-s32 statusSetStatus(u8 statusKind, void* fightPokemon, u16, u16, void* target, s32 value);
+s32 statusSetStatus(u8 statusKind, void* fightPokemon, u16, u16, u16 target, s32 value);
 u32 fightFloorGetStatus(s32, s32, s32, s32);
-void* fightTargetGetTragetPtrToRelativeHostSideFightTargetId(void* target, u16 id);
 }
 
 static inline s16 koukaGetBaseValue(u32 id) {
@@ -92,11 +92,13 @@ static s32 _koukaOneExec(u32 id, void* fightPokemon, void* target, s32* out) {
     default:
         return 0;
     }
-    ret = statusSetStatus(statusKind, fightPokemon, 0, status,
-                          target != NULL ? fightTargetGetTragetPtrToRelativeHostSideFightTargetId(
-                                               target, fightFloorGetStatus(0, 0, 0x14, 0))
-                                         : 0,
-                          result);
+    u16 targetId;
+    if (target != NULL) {
+        targetId = fightTargetGetTragetPtrToRelativeHostSideFightTargetId(target, fightFloorGetStatus(0, 0, 0x14, 0));
+    } else {
+        targetId = 0;
+    }
+    ret = statusSetStatus(statusKind, fightPokemon, 0, status, targetId, result);
     if (out != NULL) {
         *out = result;
     }

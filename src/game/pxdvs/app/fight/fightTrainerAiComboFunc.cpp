@@ -1,11 +1,11 @@
 #include <game/maximum/GSAPI/baselib/random.h>
+#include <game/pxdvs/app/fight/fightTarget.hpp>
 #include <game/pxdvs/app/fight/fightTrainerAiCombo.h>
 #include <game/pxdvs/app/fight/fightWazaBiosLayout.hpp>
 extern "C" {
 typedef struct FIGHT_TRAINER FIGHT_TRAINER; typedef struct FightOutPokemon FightOutPokemon; typedef struct FightPokemon FightPokemon; typedef struct Pokemon Pokemon; typedef struct FightSide FightSide;
 struct FIGHT_FLOOR;
 u8 fightFloor_GetFightType(FIGHT_FLOOR*);
-void* fightTargetGetPtr(u16, void*, u16);
 u8 fightSideIsJoutaiDataId(FightSide *, u16);
 void fightAi_InitAllWazaValidSub(FightAiAllWazaValid *);
 void fightAi_AllWazaValid_AddComboList(FIGHT_TRAINER *, FightAiAllWazaValid *, u8 *, u8, u16, u8, u16);
@@ -65,7 +65,6 @@ FightPokemon *fightOutPokemon_GetMotoFightPokemonPtr(FightOutPokemon *);
 u8 fightOutPokemon_GetNamakeFlag(FightOutPokemon *);
 s16 fightSideGetCountAsJoutaiDataId(FightSide *, u16);
 u16 fightTrainerAiCheckOumu(FIGHT_TRAINER *, FightOutPokemon *);
-u32 fightTargetGetTragetPtrToRelativeHostSideFightTargetId(FightOutPokemon *, u8);
 FIGHT_TRAINER *fightFloorGetFightOutPokemonPtrToFightTrainerPtr(void *, FightOutPokemon *);
 FightPokemon *fightTrainerSearchIrekaeFightPokemon(FIGHT_TRAINER *, u16 *);
 u16 tikeiDataBiosGetFightKoukaId(u8);

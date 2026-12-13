@@ -1,4 +1,5 @@
 #include <game/maximum/GSAPI/baselib/random.h>
+#include <game/pxdvs/app/fight/fightTarget.hpp>
 #include <global.h>
 struct FIGHT_TRAINER;
 struct FightOutPokemon;
@@ -15,7 +16,6 @@ u16 fightTrainerDB_GetAiDataId(u16);
 u8 fightTrainerAiDB_GetZokuseiCheckFlag(u16);
 u8 fightTrainerAiDB_GetPokemonJoutaiFlag(u16);
 u8 fightSeqGetTextureZokuseiAry(FightOutPokemon*,u16*);
-void* fightTargetGetPtrAsNowFightType(u16 id, void* base);
 u16 fightSeqCondChgActTypeToPokemonStatusId(u8);
 s8 fightSeqCondChgActParaIdToValue(u8);
 u32 pokemonGetStatus(void*,u32,u16,u16);

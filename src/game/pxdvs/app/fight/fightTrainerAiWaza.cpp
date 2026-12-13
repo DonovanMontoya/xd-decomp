@@ -1,4 +1,5 @@
 #include <game/maximum/GSAPI/baselib/random.h>
+#include <game/pxdvs/app/fight/fightTarget.hpp>
 #include <game/pxdvs/app/fight/fightTrainerAiWazaPrivate.hpp>
 
 static s32 _fightTrainerAiWazaSubWaza(

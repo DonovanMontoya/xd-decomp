@@ -1,4 +1,5 @@
 #include <game/pxdvs/app/fight/fightSeq/fightSeqDamage.hpp>
+#include <game/pxdvs/app/fight/fightTarget.hpp>
 #include <dolphin/types.h>
 
 extern "C" {
@@ -229,7 +230,6 @@ u8 fightSeqGetJitabataIryoku(u16, u16);
 u16 fightSeqGetKetaguriIryoku(u16);
 u16 fightSeqGetOngaesiIryoku(u8);
 u16 fightSeqGetYatuatariIryoku(u8);
-void* fightTargetGetPtrAsNowFightType(u16 id, void* base);
 u8 fightTrainerAiGetFightFloorNowTenkouDataId(FIGHT_TRAINER *, void *, u8);
 u16 fightTrainerAiGetWazaIryoku(FIGHT_TRAINER *, u16);
 u16 fightTrainerAiGetWazaZokuseiDataId(FIGHT_TRAINER *, u16, FightOutPokemon *);

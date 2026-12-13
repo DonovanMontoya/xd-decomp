@@ -1,4 +1,5 @@
 #include <game/maximum/GSAPI/baselib/random.h>
+#include <game/pxdvs/app/fight/fightTarget.hpp>
 #include <game/pxdvs/app/fight/fightPokemonConditions.hpp>
 #ifdef __cplusplus
 extern "C" {
@@ -10,7 +11,6 @@ s32 fightTrainerGetStatus(FIGHT_TRAINER *, u16, u16, u16);
 u8 fightFloorGetFightTrainerFightOutPokemonIsFightActionAttackWazaOut(void *, FIGHT_TRAINER *, u8, u8, u16, FightOutPokemon *);
 u8 fightTrainerAiGetFightFloorNowTenkouDataId(FIGHT_TRAINER *, void *, u8);
 u8 fightTrainerAiIsWazaTypeId(FIGHT_TRAINER *, u16, u8);
-void* fightTargetGetPtrAsNowFightType(u16 id, void* base);
 u8 fightSideIsJoutaiDataId(FightSide *, u16);
 s32 fightTrainerAiCmpFightOutPokemonSubayasa(FIGHT_TRAINER *, FightOutPokemon *, FightOutPokemon *);
 u16 fightOutPokemon_GetFightoutTurnCount(FightOutPokemon *);
@@ -37,7 +37,7 @@ u16 fightTrainerAiGetFightOutPokemonZokuseiDataIdAry(FIGHT_TRAINER *, FightOutPo
 u8 zokuseiBiosGetWazaKind(u16);
 u8 itemDataCheckValid(u16);
 u8 fightFloor_GetFightTypeFightoutPokemonNum(void *);
-u32 fightFloor_GetFightType(void *);
+u8 fightFloor_GetFightType(void *);
 u16 fightFloorGetFightTrainerFightOutPokemonPtrAry(void *, FIGHT_TRAINER *, FightOutPokemon **, u8, u8);
 u16 fightTrainerAiGetFightOutPokemonWazaDataIdAry(FIGHT_TRAINER *, FightOutPokemon *, u16 *, u8, u8);
 u8 fightActionCheckValid(void *);
@@ -233,7 +233,6 @@ FightPokemon *fightOutPokemon_GetMotoFightPokemonPtr(FightOutPokemon *);
 u8 fightOutPokemon_GetNamakeFlag(FightOutPokemon *);
 s16 fightSideGetCountAsJoutaiDataId(FightSide *, u16);
 u16 fightTrainerAiCheckOumu(FIGHT_TRAINER *, FightOutPokemon *);
-u32 fightTargetGetTragetPtrToRelativeHostSideFightTargetId(FightOutPokemon *, u8);
 FIGHT_TRAINER *fightFloorGetFightOutPokemonPtrToFightTrainerPtr(void *, FightOutPokemon *);
 FightPokemon *fightTrainerSearchIrekaeFightPokemon(FIGHT_TRAINER *, u16 *);
 u16 tikeiDataBiosGetFightKoukaId(u32);
@@ -2277,14 +2276,14 @@ s32 fightTrainerAiWazaValueAkumu(FIGHT_TRAINER *arg0, FightOutPokemon *arg1, u16
 extern "C" {
 s32 fightTrainerAiWazaValueRokkuon(FIGHT_TRAINER *arg0, FightOutPokemon *arg1, u16 arg2, FightOutPokemon *arg3) {
     s32 var_r30;
-    u32 temp_r31;
+    u16 temp_r31;
 
     var_r30 = 0;
     temp_r31 = fightTargetGetTragetPtrToRelativeHostSideFightTargetId(arg1, fightFloor_GetFightType(0));
     if (fightTrainerAiIsFightOutPokemonJoutaiDataId(arg0, arg3, 0x1DU) == 0) {
         var_r30 = fightTrainerAiAddValueByAddsubDataId(0, arg0, 0x1B8U);
     }
-    if ((fightTrainerAiIsFightOutPokemonJoutaiDataId(arg0, arg3, 0x1DU) == 1) && ((u16) temp_r31 == (u16)fightOutPokemonGetUserFightTargetIdJoutaiDataId(arg3, 0x1DU))) {
+    if ((fightTrainerAiIsFightOutPokemonJoutaiDataId(arg0, arg3, 0x1DU) == 1) && (temp_r31 == (u16)fightOutPokemonGetUserFightTargetIdJoutaiDataId(arg3, 0x1DU))) {
         var_r30 = fightTrainerAiAddValueByAddsubDataId(var_r30, arg0, 0x1B9U);
     }
     return var_r30;
@@ -3344,11 +3343,11 @@ s32 fightTrainerAiWazaValueTuikaNemuri(FIGHT_TRAINER *arg0, FightOutPokemon *arg
 extern "C" {
 s32 fightTrainerAiWazaValueBakuretuPanti(FIGHT_TRAINER *arg0, FightOutPokemon *arg1, u16 arg2, FightOutPokemon *arg3) {
     s32 var_r31;
-    u32 temp_r31;
+    u16 temp_r31;
 
     var_r31 = 0;
     temp_r31 = fightTargetGetTragetPtrToRelativeHostSideFightTargetId(arg1, fightFloor_GetFightType(0));
-    if ((fightTrainerAiIsFightOutPokemonJoutaiDataId(arg0, arg3, 0x1DU) == 1) && ((u16) temp_r31 == (u16)fightOutPokemonGetUserFightTargetIdJoutaiDataId(arg3, 0x1DU))) {
+    if ((fightTrainerAiIsFightOutPokemonJoutaiDataId(arg0, arg3, 0x1DU) == 1) && (temp_r31 == (u16)fightOutPokemonGetUserFightTargetIdJoutaiDataId(arg3, 0x1DU))) {
         var_r31 = fightTrainerAiAddValueByAddsubDataId(0, arg0, 0x12AU);
     }
     var_r31 = fightTrainerAiAddValueByAddsubDataId(var_r31, arg0, 0x12BU);
@@ -3368,12 +3367,12 @@ extern "C" {
 s32 fightTrainerAiWazaValueDenjihou(FIGHT_TRAINER *arg0, FightOutPokemon *arg1, u16 arg2, FightOutPokemon *arg3) {
     FightOutPokemon *sp8[8];
     s32 var_r29;
-    u32 temp_r30;
+    u16 temp_r30;
 
     temp_r30 = fightTargetGetTragetPtrToRelativeHostSideFightTargetId(arg1, fightFloor_GetFightType(0));
     fightFloorGetFightTrainerFightOutPokemonPtrAry(0, arg0, sp8, 1U, 1U);
     var_r29 = fightTrainerAiAddValueByAddsubDataId(0, arg0, 0x125U);
-    if ((fightTrainerAiIsFightOutPokemonJoutaiDataId(arg0, arg3, 0x1DU) == 1) && ((u16) temp_r30 == (u16)fightOutPokemonGetUserFightTargetIdJoutaiDataId(arg3, 0x1DU))) {
+    if ((fightTrainerAiIsFightOutPokemonJoutaiDataId(arg0, arg3, 0x1DU) == 1) && (temp_r30 == (u16)fightOutPokemonGetUserFightTargetIdJoutaiDataId(arg3, 0x1DU))) {
         var_r29 = fightTrainerAiAddValueByAddsubDataId(var_r29, arg0, 0x126U);
     }
     if (fightFloorGetFightTrainerFightOutPokemonIsFightActionAttackWazaOut(0, arg0, 1U, 1U, 0x10EU, arg1) == 1) {

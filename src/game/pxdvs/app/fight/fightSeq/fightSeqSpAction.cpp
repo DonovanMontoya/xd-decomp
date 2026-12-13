@@ -1,4 +1,5 @@
 #include <game/pxdvs/app/hero/heroParty.hpp>
+#include <game/pxdvs/app/fight/fightTarget.hpp>
 #include <game/pxdvs/app/fight/fightSeq/fightSeqSpActionPrivate.hpp>
 
 static s32 _WsScaEndSetSub(void*, u16, void*);
@@ -10,8 +11,8 @@ void WS_TOKUSEI_SET(void) {
     FightOutPokemon* pokemon = (FightOutPokemon*)fightTargetGetPtrAsNowFightType(fightSeq_GetWazaSeq()[1], 0);
     FightPokemon* fightPokemon = fightOutPokemon_GetFightPokemonPtr(pokemon);
     FIGHT_TRAINER* trainer = fightFloorGetFightPokemonPtrToFightTrainerPtr(0, fightPokemon);
-    FIGHT_TRAINER* enemyA = (FIGHT_TRAINER*)fightTargetGetPtr(9, (FightOutPokemon*)trainer, fightFloor_GetFightType(0));
-    FIGHT_TRAINER* enemyB = (FIGHT_TRAINER*)fightTargetGetPtr(10, (FightOutPokemon*)trainer, fightFloor_GetFightType(0));
+    FIGHT_TRAINER* enemyA = (FIGHT_TRAINER*)fightTargetGetPtr(9, trainer, (u8)fightFloor_GetFightType(0));
+    FIGHT_TRAINER* enemyB = (FIGHT_TRAINER*)fightTargetGetPtr(10, trainer, (u8)fightFloor_GetFightType(0));
     s32 entryId = fightPokemon_GetEntryId(fightPokemon);
     if (enemyA != 0) {
         if (fightTrainerAiDB_GetParamStoreFlag(fightTrainerDB_GetAiDataId(fightTrainer_GetFightTrainerDataId(enemyA))) == 1) {

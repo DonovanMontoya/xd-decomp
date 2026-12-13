@@ -26,8 +26,6 @@ u8 fightOutPokemonCheckFightActionWazaSelect(FightOutPokemon*, u8);
 u8 fightOutPokemonCheckFightActionSelect(FightOutPokemon*, u8);
 FightTarget* fightSeqSelectDefensePokemonPtr(FightOutPokemon*, u16, u8,
     FightTarget* (*)(FightOutPokemon*, u16, u16), u32, u32, s32);
-u16 fightTargetGetTragetPtrToRelativeHostSideFightTargetId(void*, u16);
-void* fightTargetGetRelativeHostSideFightTargetIdToTragetPtr(u16, u16);
 extern FightActionData fight_action_data_waza;
 FightActionBuff* fightOutPokemonCreateFightActionAttackWaza(FightOutPokemon*, u32, u32, u32,
     FightActionData*, u32, u16, s8, u8);

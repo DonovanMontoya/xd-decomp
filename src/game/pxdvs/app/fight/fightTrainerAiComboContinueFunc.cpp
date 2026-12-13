@@ -1,4 +1,5 @@
 #include <game/maximum/GSAPI/baselib/random.h>
+#include <game/pxdvs/app/fight/fightTarget.hpp>
 #include <global.h>
 #include <game/pxdvs/app/fight/fightTrainerAiCombo.h>
 struct FIGHT_TRAINER;
@@ -8,7 +9,6 @@ extern "C" {
 u32 fightFloor_GetFightType(void*);
 u16 fightTrainerAiGetFightOutPokemonWazaDataIdAry(FIGHT_TRAINER*,FightOutPokemon*,u16*,s16*,u8);
 u16 fightTrainerAiGetFightOutPokemonLastUseWazaDataId(FIGHT_TRAINER*,FightOutPokemon*);
-FightOutPokemon* fightTargetGetPtr(u8,void*,u8);
 u8 fightTrainerAiGetFightOutPokemonAbiCntPhyAtk(FIGHT_TRAINER*,FightOutPokemon*);
 u8 fightTrainerAiGetFightOutPokemonAbiCntSubayasa(FIGHT_TRAINER*,FightOutPokemon*);
 u8 fightAi_CanMoveAppointWaza(FIGHT_TRAINER*,FightOutPokemon*,u16);
@@ -35,7 +35,7 @@ extern "C" u8 fightAiCombo_Batontatti_Zikoanzi_Continue(FIGHT_TRAINER* trainer, 
     fightType=fightFloor_GetFightType(0);
     count=fightTrainerAiGetFightOutPokemonWazaDataIdAry(trainer,pokemon,moves,slots,1);
     last=fightTrainerAiGetFightOutPokemonLastUseWazaDataId(trainer,pokemon);
-    partner=fightTargetGetPtr(14,pokemon,fightType);
+    partner=static_cast<FightOutPokemon*>(fightTargetGetPtr(14,pokemon,fightType));
     attack=fightTrainerAiGetFightOutPokemonAbiCntPhyAtk(trainer,pokemon);
     speed=fightTrainerAiGetFightOutPokemonAbiCntSubayasa(trainer,pokemon);
     partnerSpeed=fightTrainerAiGetFightOutPokemonAbiCntSubayasa(trainer,partner);

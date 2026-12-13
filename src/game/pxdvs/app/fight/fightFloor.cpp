@@ -1,5 +1,6 @@
 #pragma force_active on
 #include <game/menuFightAction.hpp>
+#include <game/pxdvs/app/fight/fightTarget.hpp>
 #include <dolphin/types.h>
 
 struct FIGHT_FLOOR;
@@ -238,7 +239,6 @@ u32 fightEncountGetBgmSndDataId(u32);
 FightOutPokemon* fightFloor_GetDefensePokemonPtr(FIGHT_FLOOR*);
 Pokemon* fightOutPokemonGetPokemonPtr(FightOutPokemon*);
 FightTrainer* fightFloorGetGcHeroFightTrainerPtr(FIGHT_FLOOR*);
-u8 fightTargetIsHostSide(void*, u8);
 u16 fightFloorCheckFightOutPokemonPtrAryPokemonTokuseiDataId(FIGHT_FLOOR*, u16, u8, void*);
 u8 fightFloor_GetIsJoutaiDataId(FIGHT_FLOOR*, u16);
 
@@ -285,8 +285,7 @@ u32 GSmsgGetGSchar(u32);
 void fightMsgctrlSetValue(u32, u32);
 u32 itemDB_GetName(u16);
 void pokemonSetStatus(void*,u16,u16,u16,u32);
-u32 fightTargetGetTragetPtrToRelativeHostSideFightTargetId(void*,u8);
-void fightFloor_SetAttackPokemonFightWazaTargetId(FIGHT_FLOOR*,u32);
+void fightFloor_SetAttackPokemonFightWazaTargetId(FIGHT_FLOOR*, u16);
 void fightFloor_SetDefensePokemonPtr(FIGHT_FLOOR*,void*);
 void fightFloorBiosSetAttackPokemonPtr(FIGHT_FLOOR*, void*);
 void fightFloorBiosSetDefensePokemonPtr(FIGHT_FLOOR*, void*);
@@ -353,7 +352,6 @@ u8 fightPokemonCheckFightOut(FightPokemon*);
 u8 fightOutPokemonCheckFightOut(FightOutPokemon*);
 void fightFloorLoopValidFightTrainer(FIGHT_FLOOR*, FightFloorCallback, void*, u8);
 u8 fightFloorLoopValidFightOutPokemon(FIGHT_FLOOR*, FightFloorCallback, void*, u8);
-void* fightTargetGetPtr(u16, void*, u16);
 void fightOutPokemonCreateFightPokemonEnemyAryEnemySideAll(FightOutPokemon*, FightSide*);
 void fightOutPokemonSetMeetEnemyFightPokemonEnemySideAll(FightOutPokemon*, FightSide*);
 void fightSideRegistFightSideEnemyPokemonFightAll(FightSide*, FightTrainer*, u16, u16, u16);
@@ -375,7 +373,6 @@ struct FightFloorAbilitySearch {
 };
 extern "C" {
 u8 fightOutPokemonIsJoutaiDataId(FightOutPokemon*,u16);
-void* fightTargetGetPtrAsNowFightType(u16,void*);
 }
 
 extern "C" {
