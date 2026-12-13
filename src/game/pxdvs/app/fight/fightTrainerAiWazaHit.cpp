@@ -1,4 +1,5 @@
 #include <game/pxdvs/app/waza/wazaDB.hpp>
+#include <game/pxdvs/app/fight/fightType.hpp>
 #include <dolphin/types.h>
 #include <game/pxdvs/app/fight/fightTrainerIrekae.hpp>
 #include <game/pxdvs/app/tikei/tikeiBios.hpp>
@@ -18,7 +19,6 @@ struct FIGHT_FLOOR;
 u8 fightFloor_GetTikeiDataId(FIGHT_FLOOR*);
 u16 fightTrainerAiGetWazaZokuseiDataId(FIGHT_TRAINER *, u16, FightOutPokemon *);
 u8 itemDataCheckValid(u16);
-u8 fightFloor_GetFightType(void *);
 u16 fightFloorGetFightTrainerFightOutPokemonPtrAry(void *, FIGHT_TRAINER *, FightOutPokemon **, u8, u8);
 u8 fightTrainerAiGetFightOutPokemonAbiCntPhyAtk(FIGHT_TRAINER *, FightOutPokemon *);
 u8 fightTrainerAiGetFightOutPokemonAbiCntPhyDef(FIGHT_TRAINER *, FightOutPokemon *);
@@ -43,7 +43,6 @@ Pokemon *fightOutPokemonGetPokemonPtr(FightOutPokemon *);
 u16 fightTrainerAiGetFightOutPokemonWazaDataIdAry(FIGHT_TRAINER *, FightOutPokemon *, u16 *, s16 *, u8);
 u16 fightFloorGetFightOutPokemonPtrAry(void *, u8, u8, u8, FightOutPokemon **);
 void fightFloorSortFightOutPokemonPtrArySub(void *, FightOutPokemon **, u16, u8);
-u16 fightFloor_GetFightSideFightOutPokemonSideMax(void *);
 u8 fightOutPokemonCheckFightOut(FightOutPokemon *);
 u8 fightOutPokemonGetSex(FightOutPokemon *);
 s8 fightSeqCondChgActParaIdToValue(u16);

@@ -2441,9 +2441,9 @@ u8 fightTrainerIsAllyFightTargetPtr(FightTrainer* trainer, void* other, u16 id) 
     return target == fightTargetGetPtr(2, other, id);
 }
 
-u16 fightTrainerGetHikaeFightPokemonNum(FightTrainer* trainer, u16 num, u16 reserve) {
+u32 fightTrainerGetHikaeFightPokemonNum(FightTrainer* trainer, u16 entryCount, u16 activeCount) {
     u16 i;
-    u16 hikae;
+    u32 available;
     u16 out;
     FightPokemon* fp;
     u8 result;
@@ -2451,9 +2451,9 @@ u16 fightTrainerGetHikaeFightPokemonNum(FightTrainer* trainer, u16 num, u16 rese
     if (trainer == 0) {
         return 0;
     }
-    hikae = 0;
+    available = 0;
     out = 0;
-    for (i = 0; i < num; i++) {
+    for (i = 0; i < entryCount; i++) {
         fp = fightTrainerGetValidFightPokemonPtr(trainer, i);
         if (fp == 0) {
             continue;
@@ -2465,20 +2465,20 @@ u16 fightTrainerGetHikaeFightPokemonNum(FightTrainer* trainer, u16 num, u16 rese
         if (result == 2) {
             out++;
         } else {
-            hikae++;
+            available++;
         }
     }
     for (;;) {
-        if (out >= reserve) {
+        if (out >= activeCount) {
             break;
         }
-        if (hikae < 1) {
+        if (static_cast<u16>(available) < 1) {
             break;
         }
-        hikae--;
+        available--;
         out++;
     }
-    return hikae;
+    return available;
 }
 
 u32 fightTrainerGetNamePtr(FightTrainer* trainer) {

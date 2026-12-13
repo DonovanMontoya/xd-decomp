@@ -13,11 +13,7 @@ struct AiFightPokemonRecord {
 };
 typedef char AiFightPokemonRecordSize[sizeof(AiFightPokemonRecord)==0x300?1:-1];
 extern "C" {
-u32 fightFloor_GetFightTypeTrainerNum(FIGHT_FLOOR*);
-u32 fightFloor_GetFightTypeEntryPokemonNum(FIGHT_FLOOR*);
-u32 fightFloor_GetFightTypeFightoutPokemonNum(FIGHT_FLOOR*);
 
-s32 fightSideGetHikaeFightPokemonNum(void*,u16,u32,u32);
 u8 pokemon_GetLevel(Pokemon*);
 u8 fightTrainerAiDB_GetStrokeValue(u32);
 void *memcpy(void*,const void*,u32);

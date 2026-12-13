@@ -21,7 +21,6 @@ typedef ModelSequence FightModelSequenceView;
 
 extern "C" {
 void* fightTrainer_GetSequencePtr(FightTrainer*);
-u32 fightFloor_GetFightType(void*);
 u32 fightFloor_GetEnvSndId(void*);
 u32 fightOutPokemonGetVoiceSndId(FightOutPokemon*);
 u32 fightOutPokemon_GetKanseiSndId(FightOutPokemon*);

@@ -1,4 +1,5 @@
 #include <game/pxdvs/app/deck/deck_layout.hpp>
+#include <game/pxdvs/app/fight/fightType.hpp>
 #include <game/pxdvs/app/fight/fightTarget.hpp>
 #include <game/maximum/GSAPI/baselib/random.h>
 #include <game/pxdvs/app/fight/fightTrainerAiComboPrivate.hpp>
@@ -74,7 +75,7 @@ bool fightAi_FixedActCheck(FIGHT_TRAINER *trainer,FightOutPokemon *attacker,u16 
     return fightAi_CanMoveAppointWaza(trainer,attacker,move)!=0;
 }
 FightOutPokemon *fightAi_GetWazaDataIDFromFixActDef(FIGHT_TRAINER*, FightOutPokemon *pokemon, u8 target) {
-    u8 fightType = fightFloor_GetFightType(0);
+    u16 fightType = fightFloor_GetFightType(0);
     switch (target) {
     case 1:
         return pokemon;

@@ -1,4 +1,5 @@
 #pragma force_active on
+#include <game/pxdvs/app/fight/fightTrainerIrekae.hpp>
 #include <global.h>
 #include <game/pxdvs/app/fight/fightPokemonEntry.hpp>
 #include <game/pxdvs/app/joutai/joutai.hpp>
@@ -23,7 +24,6 @@ void* fightSide_GetJoutaiPtr(void*,u32);
 void joutaiInitAry(void*,u16);
 void fightTrainerInitAry(void*,u16);
 void fightSideInit(void*);
-s32 fightTrainerGetHikaeFightPokemonNum(void*,u32,u32);
 void* fightTrainerGetValidFightPokemonPtr(void*,u16);
 u8 fightPokemonCheckFightOut(void*);
 void* fightPokemonGetPokemonPtr(void*);
@@ -39,7 +39,6 @@ void fightSideWriteJoutaiDataId(void* side, u16 id, u16 value);
 s32 fightSideCheckWriteJoutaiDataId(void* side, u16 id);
 u8 fightSideIsJoutaiDataId(void* side, u16 id);
 void fightSideInitJoutaiDataId(void* side, u16 id);
-s32 fightSideGetHikaeFightPokemonNum(void* side,u16 trainerCount,u32 maxPokemon,u32 mode);
 s32 fightSideGetNokoriFightPokemonNum(void* side,u16 trainerCount,u16 pokemonCount);
 s32 fightSideGetFightPokemonNum(void* side,u16 trainerCount,u16 pokemonCount,u8 requireLive);
 u32 fightSideGetFightPokemonMaxHp(void* side,u16 trainerCount,u16 pokemonCount);
@@ -136,16 +135,19 @@ void fightSideInitJoutaiDataId(void* side, u16 id) {
     if (joutaiDataBiosGetStatus(id) == 6) joutaiInitJoutaiDataId(side, id);
 }
 
-s32 fightSideGetHikaeFightPokemonNum(void* side,u16 trainerCount,u32 maxPokemon,u32 mode){
-    void* trainer;
+u32 fightSideGetHikaeFightPokemonNum(FightSide* side, u16 trainerCount, u16 entryCount, u16 activeCount) {
+    FIGHT_TRAINER* trainer;
     u16 i;
-    s32 count=0;
-    for(i=0;i<trainerCount;i++){
-        trainer=fightSide_GetFightTrainerPtr(side,i);
-        if(fightTrainerCheckValid(trainer))count+=fightTrainerGetHikaeFightPokemonNum(trainer,maxPokemon,mode);
+    u32 count = 0;
+    for (i = 0; i < trainerCount; i++) {
+        trainer = static_cast<FIGHT_TRAINER*>(fightSide_GetFightTrainerPtr(side, i));
+        if (fightTrainerCheckValid(trainer)) {
+            count += fightTrainerGetHikaeFightPokemonNum(trainer, entryCount, activeCount);
+        }
     }
     return count;
 }
+
 s32 fightSideGetNokoriFightPokemonNum(void* side,u16 trainerCount,u16 pokemonCount){return fightSideGetFightPokemonNum(side,trainerCount,pokemonCount,1);}
 s32 fightSideGetFightPokemonNum(void* side,u16 trainerCount,u16 pokemonCount,u8 requireLive){
     void* trainer;

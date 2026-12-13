@@ -1,5 +1,6 @@
 #pragma defer_codegen on
 #include <game/pxdvs/app/waza/wazaDB.hpp>
+#include <game/pxdvs/app/fight/fightType.hpp>
 #include <game/pxdvs/app/hero/heroParty.hpp>
 #include <game/pxdvs/app/fight/fightTarget.hpp>
 #include <game/pxdvs/app/fight/fightPokemon.hpp>
@@ -75,8 +76,6 @@ u8 nonTrainerPokemonisActive;
 
 extern "C" {
 struct FightSide;
-u8 fightFloor_GetFightTypeTrainerNum(void*);
-u8 fightFloor_GetFightTypeFightoutPokemonNum(void*);
 FightTrainer* fightSide_GetFightTrainerPtr(FightSide*, u16);
 u8 fightTrainerCheckValid(FightTrainer*);
 FightOutPokemon* fightTrainer_GetFightoutPokemonPtr(FightTrainer*, u16);
@@ -395,7 +394,7 @@ extern "C" void fightOutPokemonKizetuEffect(FightOutPokemon* poke, u8 phase) {
                 if (wazaSequenceSysLastWazaIsImpactPoint(reinterpret_cast<void*>(2)) == 1) break;
                 GSthreadSwitch();
             }
-            u8 fightType = fightFloor_GetFightType(nullptr);
+            u16 fightType = fightFloor_GetFightType(nullptr);
             fightMenuFightOutPokemonCloseStatusMenu(poke, fightType, 1);
             fightPokemonSetNonTrainerPokemonIsActiveFlag(0);
             fadeSet(3, 0.5f);
@@ -426,7 +425,7 @@ extern "C" void fightOutPokemonKizetuEffect(FightOutPokemon* poke, u8 phase) {
         }
         WazaSequence_Free(animation);
         if (wild == 0) {
-            u8 fightType = fightFloor_GetFightType(nullptr);
+            u16 fightType = fightFloor_GetFightType(nullptr);
             fightMenuFightOutPokemonCloseStatusMenu(poke, fightType, 1);
         }
         if (wild == 1) {
@@ -459,7 +458,7 @@ extern "C" void fightOutPokemonModosuEffect(FightOutPokemon* poke, u8 phase) {
         WazaSequence_Free(Sequence_GetWaza(sequence, inId, 4));
     } else if (phase == 4) {
         fightOutPokemonFreeSequence(poke);
-        u8 fightType = fightFloor_GetFightType(nullptr);
+        u16 fightType = fightFloor_GetFightType(nullptr);
         fightMenuFightOutPokemonCloseStatusMenu(poke, fightType, 1);
     }
 }
@@ -593,7 +592,7 @@ extern "C" void fightOutPokemonHokakuEffect(FightOutPokemon* poke, u8 shakes,
             if (missId != 0) WazaSequence_Free(Sequence_GetWaza(sequence, missId, 4));
             if (shakes >= 4) {
                 fightOutPokemonFreeSequence(poke);
-                u8 fightType = fightFloor_GetFightType(nullptr);
+                u16 fightType = fightFloor_GetFightType(nullptr);
                 fightMenuFightOutPokemonCloseStatusMenu(poke, fightType, 1);
             } else {
                 if (savedFlags != nullptr) Sequence_SetFlags(sequence, *savedFlags);
@@ -658,7 +657,7 @@ extern "C" void fightOutPokemonHokakuEffect(FightOutPokemon* poke, u8 shakes,
             if (outId != 0) WazaSequence_Free(Sequence_GetWaza(sequence, outId, 4));
             if (shakes >= 4) {
                 fightOutPokemonFreeSequence(poke);
-                u8 fightType = fightFloor_GetFightType(nullptr);
+                u16 fightType = fightFloor_GetFightType(nullptr);
                 fightMenuFightOutPokemonCloseStatusMenu(poke, fightType, 1);
             } else {
                 if (savedFlags != nullptr) Sequence_SetFlags(sequence, *savedFlags);
@@ -697,7 +696,7 @@ void fightOutPokemonFreeAllSequenceWaza(FightOutPokemon* poke) {
 extern "C" {
 void fightOutPokemonWazaEffect(FightOutPokemon* poke, u16 move, u32 slot, bool wait, s32 menuId) {
     void* sequence;
-    u8 type = fightFloor_GetFightType(nullptr);
+    u16 type = fightFloor_GetFightType(nullptr);
     sequence = fightOutPokemon_GetSequencePtr(poke);
     if (sequence != nullptr) {
         MENU_POKEMON_STATUS menu;
@@ -719,7 +718,7 @@ extern "C" {
 extern "C" void fightOutPokemonDarkPokemonEffect(FightOutPokemon* poke, u8 openMenu, u8 kind, u8 phase) {
     WazaSequence* animation;
     u16 animationId;
-    u8 fightType = fightFloor_GetFightType(nullptr);
+    u16 fightType = fightFloor_GetFightType(nullptr);
     void* sequence = fightOutPokemon_GetSequencePtr(poke);
     if (sequence == nullptr) return;
     if (kind == 0) animationId = 0x3a;
@@ -750,7 +749,7 @@ void fightOutPokemonDarkPokemonKaijoEffect(FightOutPokemon* poke,
     void* sequence;
     WazaSequence* animation;
     u16 animationId;
-    u8 fightType = fightFloor_GetFightType(nullptr);
+    u16 fightType = fightFloor_GetFightType(nullptr);
     sequence = fightOutPokemon_GetSequencePtr(poke);
     if (sequence == nullptr) return;
     if (phase == 0) {
@@ -1147,7 +1146,7 @@ static FightTarget* _fightOutPokemonCheckFightActionSelectSub(FightOutPokemon* p
 }
 extern "C" {
 extern "C" u8 fightOutPokemonCheckFightActionSelect(FightOutPokemon* poke, u8 createAction) {
-    u8 fightType = fightFloor_GetFightType(nullptr);
+    u16 fightType = fightFloor_GetFightType(nullptr);
     if (poke == nullptr) return 0;
     if (fightOutPokemonCheckFightOut(poke) == 0) return 0;
     if (fightOutPokemonIsJoutaiDataId(poke, 0x12) == 1 || fightOutPokemonIsJoutaiDataId(poke, 0x22) == 1) {
@@ -1306,7 +1305,7 @@ extern "C" {
 u8 fightOutPokemonIsFightActionAttackWazaOut(FightOutPokemon* fop, u16 waza, FightTarget* targetFop) {
     FightActionBuff* action;
     FightWaza* fightWaza;
-    u8 type = fightFloor_GetFightType(0);
+    u16 type = fightFloor_GetFightType(0);
     u16 target;
     if (fop == 0) {
         return 0;
@@ -1375,7 +1374,7 @@ u32 fightOutPokemonGetFightActionUseItemDataId(FightOutPokemon* poke) {
 }
 extern "C" {
 u8 fightOutPokemonIsFightActionUseItem(FightOutPokemon* poke, u16 item, FightTarget* target) {
-    u8 type = fightFloor_GetFightType(nullptr);
+    u16 type = fightFloor_GetFightType(nullptr);
     if (poke == nullptr) return 0;
     u16 targetId;
     if (target == nullptr) targetId = 0;
@@ -2299,7 +2298,7 @@ extern "C" u8 fightOutPokemonCheckWaruagaki(FightOutPokemon* poke) {
 }
 extern "C" {
 extern "C" u8 fightOutPokemonCheckFightActionWazaSelect(FightOutPokemon* poke, u8 createAction) {
-    u8 fightType = fightFloor_GetFightType(nullptr);
+    u16 fightType = fightFloor_GetFightType(nullptr);
     if (poke == nullptr) return 0;
     if (fightOutPokemonCheckFightOut(poke) == 0) return 0;
     Pokemon* pokemon = fightOutPokemonGetPokemonPtr(poke);

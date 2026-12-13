@@ -1,4 +1,5 @@
 #include <game/pxdvs/app/hero/heroParty.hpp>
+#include <game/pxdvs/app/fight/fightType.hpp>
 #include <game/pxdvs/app/fight/fightPokemonEntry.hpp>
 #include <game/pxdvs/app/fight/fightTarget.hpp>
 #include <game/pxdvs/app/fight/fightMenuMessage.hpp>
@@ -50,7 +51,6 @@ u32 fightEnemyTrainerWazaSeqHdl;
 u8 WildPokemonCatchFlag;
 u16 _fight_kaisi_pre_trainer_intr_wzx_data_id;
 
-u32 fightFloor_GetFightType(void *);
 void *fightActionBiosGetActorFightTargetPtr(void *);
 void fightSeqSpecificationActionCounterInit(void *);
 u8 fightFloorSetFightResultId(void *, s32);
@@ -122,7 +122,6 @@ void wazaSequenceSysFreeAllWaza(void);
 extern u8 fight_action_data_kaisi[];
 extern u8 WAZA_FieldWeather[];
 u8 dbgMenuFightGetAllFightTrainerOperateFlag(void);
-u8 fightFloor_GetFightTypeTrainerNum(void *);
 void *fightFloorGetValidFightSidePtr(void *, u32);
 void *fightSideGetValidFightTrainerPtr(void *, u16);
 #define fightSideGetValidFightTrainerPtrU32 ((void *(*)(void *, u32))fightSideGetValidFightTrainerPtr)
@@ -213,7 +212,6 @@ void *fightTrainerGetPrefixNamePtr(void *);
 
 extern "C" {
 u32 fightActionDataBiosGetBuff(void *);
-u8 fightFloor_GetFightTypeFightoutPokemonNum(void *);
 u8 fightSideCheckValid(void *);
 s32 fightSideGetDoFightTrainerCount(void *);
 u8 fightTrainerGetDoFightOutFightOutPokemonCount(void *);
@@ -248,7 +246,6 @@ void fightMenuFightOutPokemonCloseStatusMenu(void *, u8, u8);
 u8 deckDataVirtualDB_GetAllyJoutai(u16,u8);
 u8 deckDataVirtualDB_GetEnemyJoutai(u16,u8);
 extern "C" {
-u8 fightFloor_GetFightTypeEntryPokemonNum(void *);
 u32 fightSide_GetFightSideDataId(void *);
 void *fightSide_GetFightTrainerPtr(void *,u8);
 u32 fightEncountDataBiosGetFightTrainerDataId(void *,u8);
@@ -340,7 +337,7 @@ extern "C" s32 fightActionFlowKaijou(void) {
     void *data;
     u32 floorData;
     void *t;
-    u8 type;
+    u16 type;
     u16 id = fightGetFightEncountDataId();
     data = fightEncountDataBiosGetPtr(id);
     fightFloorCreate(fightFloorGetStatus(0, 0, 0, 0), id);
@@ -368,7 +365,7 @@ extern "C" s32 fightActionFlowKaisiNyuujouTrainer(void *actor) {
     u32 trainerId;
     u8 gridY;
     u8 sideCount;
-    u8 type;
+    u16 type;
     s32 offset;
     u32 trainerCount;
     u32 sideId;
@@ -383,7 +380,7 @@ extern "C" s32 fightActionFlowKaisiNyuujouTrainer(void *actor) {
     u8 index;
     target=fightActionDataBiosGetBuff(fightActionBiosGetFightActionDataPtr(actor));
     data=fightEncountDataBiosGetPtr(fightFloor_GetEncountDataId(0));
-    type=fightFloor_GetFightType(0);
+    type = fightFloor_GetFightType(0);
     trainerCount=(u8)fightFloor_GetFightTypeTrainerNum(0);
     entryCount=fightFloor_GetFightTypeEntryPokemonNum(0);
     outCount=fightFloor_GetFightTypeFightoutPokemonNum(0);
@@ -514,7 +511,7 @@ static void _fightActionFlowKaisiNyuujouPokemonSubAppearMsg(FIGHT_TRAINER *train
 
 extern "C" s32 fightActionFlowKaisiNyuujouPokemon(void *actor) {
     u32 outCount;
-    u8 type;
+    u16 type;
     void *side;
     void *out;
     u32 trainerCount;
@@ -1017,7 +1014,7 @@ extern "C" s32 fightActionFlowAllFightTrainerSelectFightAction(void) {
     u8 operate;
     void *sp;
     u8 num;
-    u8 type;
+    u16 type;
     u16 j;
     u32 side;
     operate = dbgMenuFightGetAllFightTrainerOperateFlag();
@@ -1124,7 +1121,7 @@ extern "C" s32 fightActionFlowOneTurnPost(void *actor) {
 
 extern "C" s32 fightActionFlowFightNigeru(void *actor) {
     void *target;
-    u8 type = fightFloor_GetFightType(0);
+    u16 type = fightFloor_GetFightType(0);
     target = fightActionBiosGetActorFightTargetPtr(actor);
     fightSeqSpecificationActionCounterInit(target);
     u8 res;
@@ -1160,7 +1157,7 @@ extern "C" s32 fightActionFlowFightTrainerUseItem(void *actor) {
     void *target;
     void *item;
     u16 itemId;
-    u8 type;
+    u16 type;
     void *def;
     type = fightFloor_GetFightType(0);
     target = fightActionBiosGetActorFightTargetPtr(actor);
@@ -1181,7 +1178,7 @@ extern "C" s32 fightActionFlowFightOutPokemonOutWaza(void *actor) {
     u16 moto;
     FightWaza *waza;
     void *sel;
-    u8 type;
+    u16 type;
     void *attacker;
     void *pk;
     s8 banme;

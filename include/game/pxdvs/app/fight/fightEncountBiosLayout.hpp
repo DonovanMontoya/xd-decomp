@@ -17,7 +17,6 @@ struct FightEncountRecord {
     u32 syoukaiWzxDataId;
     FightTrainerInfoRecord trainerInfo[4];
 };
-struct FightTypeRecord { u8 trainerCount; };
 struct FightDeckRecord { u8 pad00[2]; u8 pokemonCount; u8 pad03[5]; u32 entryPokemonId; u32 fightoutPokemonId; };
 typedef char FightLayoutAssert_diskId[(offsetof(FightEncountRecord, diskId)==8) ? 1 : -1];
 typedef char FightLayoutAssert_fightName[(offsetof(FightEncountRecord, fightName)==0x0c) ? 1 : -1];

@@ -1,4 +1,5 @@
 #include <game/pxdvs/app/waza/wazaDB.hpp>
+#include <game/pxdvs/app/fight/fightType.hpp>
 #include <game/pxdvs/app/fight/fightWazaAccess.hpp>
 #include <game/pxdvs/app/hero/heroParty.hpp>
 #include <game/pxdvs/app/joutai/joutai.hpp>
@@ -81,8 +82,6 @@ FightOutPokemon * fightFloor_GetAttackPokemonPtr(void *);
 u8 fightFloor_GetFightKindDarkpokemonHypermodeFlag(void *);
 u32 fightFloor_GetFightKindDoBadgeCheckFlag(FIGHT_FLOOR *);
 u32 fightFloor_GetFightKindDoItemSoubiTokukoutokubouupFlag(FIGHT_FLOOR *);
-u16 fightFloor_GetFightSideFightOutPokemonSideMax(void *);
-u32 fightFloor_GetFightType(void*);
 s32 fightFloor_SetAppointItemDataId(void *, u16);
 void fightFloor_SetAppointPokemonPtr(void *,FightOutPokemon *);
 void fightFloor_SetAttackPokemonPtr(void *, u8 *);
@@ -1660,7 +1659,7 @@ void *fightEvtGetSequence(void) {
 void fightSeqFightOutPokemonDarkCheckAppear(FightOutPokemon *pokemon,u8 mode) {
     f32 position[3];
     f32 rotation[3];
-    u8 fightType=fightFloor_GetFightType(0);
+    u8 fightType=(u8)fightFloor_GetFightType(0);
     if(pokemon && fightOutPokemonCheckFightOut(pokemon)!=0 && pokemonIsDarkPokemon(fightOutPokemonGetPokemonPtr(pokemon))!=0){
         FightPokemon *fightPokemon=fightOutPokemon_GetFightPokemonPtr(pokemon);
         if(fightOutPokemonIsGcHeroFightOutPokemon(pokemon)==1){
@@ -1668,7 +1667,7 @@ void fightSeqFightOutPokemonDarkCheckAppear(FightOutPokemon *pokemon,u8 mode) {
                 if((u16)pokemon_GetPokemonDataId(fightOutPokemonGetPokemonPtr(pokemon))!=0xF9)
                     pokemonAddDpFormPokemonDpFilterId(fightOutPokemonGetPokemonPtr(pokemon),0,0);
                 fightSeqCheckSetHensinBuffToMotoPokemon(pokemon,0xC5);
-                fightMenuFightOutPokemonRenewStatusMenu(pokemon,fightFloor_GetFightType(0),1);
+                fightMenuFightOutPokemonRenewStatusMenu(pokemon,(u8)fightFloor_GetFightType(0),1);
                 fightPokemon_SetDarkOutFlag(fightPokemon,1);
                 fightSeqCheckSetHensinBuffToMotoFightPokemon(pokemon,0xD1);
             }
@@ -1812,7 +1811,7 @@ s32 fightSeqCheckDarkPokemonJoutaiHyperAct(FightOutPokemon *arg0, u8 arg1) {
     FightOutPokemon *temp_r29_4;
     u32 temp_r0;
 
-    temp_r31 = fightFloor_GetFightType(NULL);
+    temp_r31 = (u8)fightFloor_GetFightType(NULL);
     if (arg0 == NULL) {
         return 0;
     }
@@ -1929,7 +1928,7 @@ u8 fightSeqAttackPokemonJoutaiCheck(void) {
     temp_r24 = wazaDB_GetIryoku(var_r30);
     temp_r26 = wazaDB_GetSeqId(var_r30);
     var_r22 = 0;
-    temp_r27 = fightFloor_GetFightType(NULL);
+    temp_r27 = (u8)fightFloor_GetFightType(NULL);
     temp_r29 = &ServerWork;
 loop_1:
     switch (fightseq_attack_pokemon_joutai_check_buff) {

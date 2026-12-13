@@ -1,6 +1,7 @@
 #pragma force_active on
 #pragma defer_codegen on
 #include <game/pxdvs/app/floor/floorPrivate.hpp>
+#include <game/pxdvs/app/fight/fightType.hpp>
 #include <libc/string.h>
 static void _fsysLoadCallbak(s32,void*,s32);
 extern "C" {
@@ -122,7 +123,6 @@ void fightDataRewrite();
 
 extern "C" {
 void* fightFloorGetNowPtr();
-u8 fightFloor_GetFightType(u32);
 s8 fightFloor_GetStatusMenuCnt(u8);
 void fightFloor_SetStatusMenuCnt(u8,s8);
 u8 menuIsCheck(u32);

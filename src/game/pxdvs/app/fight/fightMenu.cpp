@@ -1,4 +1,5 @@
 #include <game/pxdvs/GSAPI/GSgfxM/video.hpp>
+#include <game/pxdvs/app/fight/fightType.hpp>
 #include <game/pxdvs/app/fight/fightTarget.hpp>
 #pragma defer_codegen on
 #include <game/menuFightStatus.hpp>

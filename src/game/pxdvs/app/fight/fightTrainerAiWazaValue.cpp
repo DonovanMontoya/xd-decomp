@@ -1,4 +1,5 @@
 #include <game/pxdvs/app/waza/wazaDB.hpp>
+#include <game/pxdvs/app/fight/fightType.hpp>
 #include <game/maximum/GSAPI/baselib/random.h>
 #include <game/pxdvs/app/fight/fightTrainerIrekae.hpp>
 #include <game/pxdvs/app/tikei/tikeiBios.hpp>
@@ -34,8 +35,6 @@ u16 fightTrainerAiGetWazaZokuseiDataId(FIGHT_TRAINER *, u16, FightOutPokemon *);
 u16 fightTrainerAiGetFightOutPokemonZokuseiDataIdAry(FIGHT_TRAINER *, FightOutPokemon *, u16 *);
 u8 zokuseiBiosGetWazaKind(u16);
 u8 itemDataCheckValid(u16);
-u8 fightFloor_GetFightTypeFightoutPokemonNum(void *);
-u8 fightFloor_GetFightType(void *);
 u16 fightFloorGetFightTrainerFightOutPokemonPtrAry(void *, FIGHT_TRAINER *, FightOutPokemon **, u8, u8);
 u16 fightTrainerAiGetFightOutPokemonWazaDataIdAry(FIGHT_TRAINER *, FightOutPokemon *, u16 *, u8, u8);
 u8 fightActionCheckValid(void *);

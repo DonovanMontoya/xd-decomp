@@ -1,4 +1,5 @@
 #include <game/pxdvs/app/waza/wazaDB.hpp>
+#include <game/pxdvs/app/fight/fightType.hpp>
 #include <game/pxdvs/app/fight/fightWaza.hpp>
 #include <game/pxdvs/app/fight/fightWazaWzx.h>
 #include <game/pxdvs/app/fight/fightTarget.hpp>
@@ -13,7 +14,6 @@ extern u8* UserWork;
 u8 fight_seq_oiuchiflag;
 
 u8 fightFloorGetNowTenkouDataId(void*, u8);
-u8 fightFloor_GetFightType(void*);
 s16 fightOutPokemonGetCountAsJoutaiDataId(FightOutPokemon*, u16);
 FightWaza* fightOutPokemon_GetFightWazaPtr(FightOutPokemon*);
 u8 figthOutPokemonGetLevel(FightOutPokemon*);

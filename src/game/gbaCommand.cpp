@@ -1,4 +1,5 @@
 #include <game/gbaBattleCommand.hpp>
+#include <game/pxdvs/app/fight/fightType.hpp>
 #include <game/pxdvs/app/fight/fightTrainerIrekae.hpp>
 #include <game/pxdvs/app/fight/fightTarget.hpp>
 
@@ -9,7 +10,6 @@ struct FIGHT_FLOOR;
 struct FightFloor;
 struct FightOutPokemon;
 struct FightPokemon;
-struct FightTypeData;
 struct GamedataAttest;
 struct Pokemon;
 
@@ -29,9 +29,6 @@ struct FightOutPokemon {
     u8 _draft[1];
 };
 struct FightPokemon {
-    u8 _draft[1];
-};
-struct FightTypeData {
     u8 _draft[1];
 };
 struct GamedataAttest {
@@ -76,10 +73,6 @@ bool fightTimerCommandIsOver(void);
 u8 fightTrainerBiosGetControllerId(FIGHT_TRAINER* trainer);
 FightOutPokemon* fightTrainerGetValidFightOutPokemonPtr(FIGHT_TRAINER* trainer, u16 index);
 FightPokemon* fightTrainerGetValidFightPokemonPtr(FIGHT_TRAINER* trainer, u16 index);
-u8 fightTypeDataBiosGetEntryPokemonNum(FightTypeData* data);
-u8 fightTypeDataBiosGetFightoutPokemonNum(FightTypeData* data);
-FightTypeData* fightTypeDataBiosGetPtr(u16 id);
-u8 fightTypeDataBiosGetTrainerNum(FightTypeData* data);
 u8 gamedataAttestBiosGetLangareaId(GamedataAttest* attest);
 s32 gbaCommandChangePokemon(s32 p0, s32 p1, u32 p2, s32 p3);
 void gbaCommandChangePokemonEnd(s32 p0);

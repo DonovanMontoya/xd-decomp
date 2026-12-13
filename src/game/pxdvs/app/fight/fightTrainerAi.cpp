@@ -1,4 +1,5 @@
 #include <game/pxdvs/app/waza/wazaDB.hpp>
+#include <game/pxdvs/app/fight/fightType.hpp>
 #include <game/pxdvs/app/deck/deck_layout.hpp>
 #include <game/pxdvs/app/fight/fightTrainerIrekae.hpp>
 #include <game/pxdvs/app/fight/fightPokemonEntry.hpp>
@@ -67,7 +68,6 @@ s32 fightTrainerAiCheckFightFloorCheckFightActionFightOutPokemonIrekaeSelect(FIG
 Pokemon * fightOutPokemonGetPokemonPtr(FightOutPokemon *);
 u16 fightTrainerAiGetWazaZokuseiDataId(FIGHT_TRAINER *, u16, FightOutPokemon *);
 u16 fightTrainerAiGetFightOutPokemonZokuseiDataIdAry(FIGHT_TRAINER *, FightOutPokemon *, u16 *);
-u8 fightFloor_GetFightType(void *);
 u16 fightFloorGetFightTrainerFightOutPokemonPtrAry(FIGHT_FLOOR *, void *, FightOutPokemon **, u8, u8);
 FightActionBuff * fightOutPokemon_GetFightActionBuffPtr(FightOutPokemon *);
 u8 fightActionCheckValid(FightActionBuff*);
@@ -285,8 +285,6 @@ u8 fightOutPokemonCheckFightActionSelect(FightOutPokemon *, u8);
 void fightOutPokemonInitFightActionBuff(FightOutPokemon *);
 void fightAi_FixedAct(FIGHT_TRAINER *, u16);
 u8 fightFloor_GetFightKindUseItemFlag(void *);
-void * fightTypeDataBiosGetPtr(u16);
-u8 fightTypeDataBiosGetFightoutPokemonNum(void *);
 FIGHT_TRAINER * fightFloorGetFightOutPokemonPtrToFightTrainerPtr(void *, FightOutPokemon *);
 void fightTrainer_SetEnemyBadwazaHaveFlag(FIGHT_TRAINER *, s16, u8);
 void fightTrainer_SetEnemyDefense1banhikuiFlag(FIGHT_TRAINER *, s16, u8);
@@ -359,7 +357,7 @@ void fightTrainerAiSelectFightAction(FIGHT_TRAINER *arg0, u16 arg1) {
 
     fightTrainerAiSetEnemyPokemon(arg0);
     fightTrainerAiSetAllyPokemon(arg0);
-    num = (u8)fightTypeDataBiosGetFightoutPokemonNum(fightTypeDataBiosGetPtr(arg1));
+    num = fightTypeDataBiosGetFightoutPokemonNum(fightTypeDataBiosGetPtr(arg1));
     for (count = 0; count < num; count++) {
         p = fightTrainerGetValidFightOutPokemonPtr(arg0, count);
         if (p != NULL && fightOutPokemonCheckFightActionSelect(p, 1U) != 0) {
@@ -3179,7 +3177,7 @@ s16 fightAi_ThreatEnemyValue(FIGHT_TRAINER *inputTrainer, FightOutPokemon *input
 
     FightPokemon *allyParty[24],*enemyParty[24];
     FightOutPokemon *allies[8],*enemies[8];
-    void *side;
+    FightSide* side;
     s32 hp;
     u8 i;
     s16 value=0;
@@ -3187,12 +3185,12 @@ s16 fightAi_ThreatEnemyValue(FIGHT_TRAINER *inputTrainer, FightOutPokemon *input
     FightPokemon *defendFight;
     Pokemon *attackPokemon;
     u8 highestLevel;
-    u8 trainers, entries, outCount;
+    u16 trainers, entries, outCount;
 
     highestLevel=0;
-    trainers=fightFloor_GetFightTypeTrainerNum(0);
-    entries=fightFloor_GetFightTypeEntryPokemonNum(0);
-    outCount=fightFloor_GetFightTypeFightoutPokemonNum(0);
+    trainers = fightFloor_GetFightTypeTrainerNum(0);
+    entries = fightFloor_GetFightTypeEntryPokemonNum(0);
+    outCount = fightFloor_GetFightTypeFightoutPokemonNum(0);
     if(!attacker)return 0;
     if(!defender)return 0;
     FightPokemon *attackFight=fightOutPokemon_GetFightPokemonPtr(attacker);
@@ -3202,7 +3200,7 @@ s16 fightAi_ThreatEnemyValue(FIGHT_TRAINER *inputTrainer, FightOutPokemon *input
     fightFloorGetFightPokemonPtrToFightTrainerPtr(0,attackFight);
     FIGHT_TRAINER *enemyTrainer=fightFloorGetFightPokemonPtrToFightTrainerPtr(0,defendFight);
     u8 level=pokemon_GetLevel(defendPokemon);
-    side=fightTargetGetPtrAsNowFightType(2,trainer);
+    side = static_cast<FightSide*>(fightTargetGetPtrAsNowFightType(2, trainer));
     u16 attackSpeed=pokemon_GetNimbleness(attackPokemon);
     u16 defendSpeed=pokemon_GetNimbleness(defendPokemon);
     u16 allyCount=fightFloorGetFightTrainerFightOutPokemonPtrAry(0,trainer,allies,1,1);
@@ -3225,7 +3223,7 @@ s16 fightAi_ThreatEnemyValue(FIGHT_TRAINER *inputTrainer, FightOutPokemon *input
     for(i=0;i<allyCount;i++){
         if(highestLevel<pokemon_GetLevel(fightOutPokemonGetPokemonPtr(allies[i])))highestLevel=pokemon_GetLevel(fightOutPokemonGetPokemonPtr(allies[i]));
     }
-    fightSideGetHikaeFightPokemonNum(side,trainers,entries,outCount);
+    fightSideGetHikaeFightPokemonNum(side, trainers, entries, outCount);
     // Narrow at the comparisons so MWCC keeps the full return value and uses r15 for the slot.
     for (i = 0; i < 8; i++) {
         u32 flag = fightAi_GetEnemyWazaAndFlag(trainer, defendFight, &move, i);
@@ -3547,7 +3545,7 @@ u8 fightTrainerAi_SelComboPartner(Pokemon **candidates, Pokemon **out, u8 count,
     // Each of the six candidates can qualify on both sides of a single selection.
     u8 single[12], first[6], second[6];
     const DeckTrainer *deck = DeckTrainer::getDeckTrainerObj(fightTrainer_GetFightTrainerDataId(trainer));
-    u32 outCount = fightFloor_GetFightTypeFightoutPokemonNum(0);
+    u8 outCount = fightFloor_GetFightTypeFightoutPokemonNum(0);
     u8 i;
     for (i = 0; i < 20; i++) {
         u8 y, x;
@@ -3568,7 +3566,7 @@ u8 fightTrainerAi_SelComboPartner(Pokemon **candidates, Pokemon **out, u8 count,
             inverted = combo->inverted;
             u8 firstIndex, secondIndex;
             if (combo->count == 2) {
-                if ((u8)outCount == 1) continue;
+                if (outCount == 1) continue;
                 firstCount = 0;
                 for (u8 j = 0; j < count; j++) {
                     if ((u8)isPokemonComboPartner(candidates[j], order[i], 1) != 0) first[firstCount++] = j;
@@ -3617,7 +3615,7 @@ u8 fightTrainerAi_SelComboPartner(Pokemon **candidates, Pokemon **out, u8 count,
                 }
                 if (singleCount) {
                     out[selected++] = candidates[single[(u8)(HSD_Rand() % singleCount)]];
-                    if (selected >= (u8)outCount) return selected;
+                    if (selected >= outCount) return selected;
                 }
             }
         }

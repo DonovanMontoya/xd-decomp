@@ -1,4 +1,6 @@
 #include <game/maximum/GSAPI/baselib/random.h>
+#include <game/pxdvs/app/fight/fightTrainerIrekae.hpp>
+#include <game/pxdvs/app/fight/fightType.hpp>
 #include <game/pxdvs/app/fight/fightTarget.hpp>
 #include <game/pxdvs/app/fight/fightTrainerAiWazaPrivate.hpp>
 
@@ -151,10 +153,10 @@ static s32 _fightTrainerAiWazaSubWaza(
     FightOutPokemon *pokemon = inputPokemon;
     s32 bestDamage;
 
-    void *side = fightTargetGetPtrAsNowFightType(3, trainer);
-    u8 trainers = fightFloor_GetFightTypeTrainerNum(0);
-    u8 entryCount = fightFloor_GetFightTypeEntryPokemonNum(0);
-    u8 outCount = fightFloor_GetFightTypeFightoutPokemonNum(0);
+    FightSide* side = static_cast<FightSide*>(fightTargetGetPtrAsNowFightType(3, trainer));
+    u16 trainers = fightFloor_GetFightTypeTrainerNum(0);
+    u16 entryCount = fightFloor_GetFightTypeEntryPokemonNum(0);
+    u16 outCount = fightFloor_GetFightTypeFightoutPokemonNum(0);
     u16 aiDataId = fightTrainerDB_GetAiDataId(fightTrainer_GetFightTrainerDataId(trainer));
     u8 revise = fightTrainerAiDB_GetLastValueRevise(aiDataId);
     fightFloorGetFightOutPokemonPtrToFightTrainerPtr(0, pokemon);

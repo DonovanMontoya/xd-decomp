@@ -1,4 +1,5 @@
 #include <game/pxdvs/GSAPI/GSgfxM/video.hpp>
+#include <game/pxdvs/app/fight/fightType.hpp>
 #include <game/menuPokemon.hpp>
 #include <game/pxdvs/app/fight/fightTrainerIrekae.hpp>
 #include <game/pxdvs/app/fight/fightTarget.hpp>
@@ -90,7 +91,6 @@ tagWINDOW_WORK *windowSearchID(s32);
 void GSsndPlayNow(s32);
 s32 heroGetStatus(s32, s32, s32);
 u16 fightFloor_GetTurnCount(s32);
-u32 fightFloor_GetFightTypeFightoutPokemonNum(s32);
 u8 fightFloor_GetFightKindGetOkaneFlag(s32);
 u8 fightFloor_GetFightKindOkanePoolFlag(s32);
 void *fightTrainer_GetHeroPtr(FIGHT_TRAINER *);
@@ -225,9 +225,6 @@ void windowDrawSprite2(s32, s32, s16, s16, s32, tagWINDOW_WORK *, u16, s32, s32)
 }
 
 extern "C" {
-void *fightTypeDataBiosGetPtr(u16);
-u8 fightTypeDataBiosGetFightoutPokemonNum(void *);
-u8 fightTypeDataBiosGetTrainerNum(void *);
 bool fightOutPokemonCheckFightOut(FightOutPokemon *);
 u32 fightMenuGetFightOutPokemonPtrToStatusMenuId(FightOutPokemon *, u16, bool);
 
@@ -235,7 +232,6 @@ u32 fightMenuGetFightOutPokemonPtrToStatusMenuId(FightOutPokemon *, u16, bool);
 
 extern "C" {
 s32 menuCB_GetBattleController2P();
-u8 fightFloor_GetFightType(s32);
 void winMsgOpenFight(u32, s32, s32);
 void winMsgCloseFight(s32);
 
@@ -250,7 +246,6 @@ void *pokemonDataBiosGetPtr(u16);
 void *pokemonDataBiosGetName(void *);
 u16 pokemonGetTokuseiDataId(Pokemon *);
 u8 pokemonWazaGetMaxPP(Pokemon *, u16);
-u8 fightFloor_GetFightType(s32);
 u8 menuSubGetPokemonSexForDisp(Pokemon *);
 }
 
@@ -334,7 +329,7 @@ static s32 getKane(void) {
     u8 okaneBai;
     FIGHT_TRAINER *hero;
     u8 maxLevel;
-    u8 fightOutNum = fightFloor_GetFightTypeFightoutPokemonNum(0);
+    u32 fightOutNum = fightFloor_GetFightTypeFightoutPokemonNum(0);
     int j;
     void *p;
     void *p2;

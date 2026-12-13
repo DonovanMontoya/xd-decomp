@@ -1,5 +1,6 @@
 #pragma force_active on
 #include <game/pxdvs/app/waza/wazaDB.hpp>
+#include <game/pxdvs/app/fight/fightType.hpp>
 #include <game/pxdvs/app/fight/fightWazaAccess.hpp>
 #include <game/menuFightAction.hpp>
 #include <game/pxdvs/app/fight/fightTrainerIrekae.hpp>
@@ -15,7 +16,6 @@ struct FightOutPokemon;
 struct FightPokemon;
 struct FightSide;
 typedef FIGHT_TRAINER FightTrainer;
-struct FightTypeData;
 struct FightWaza;
 struct Joutai;
 struct TrainerInventoryItem;
@@ -135,13 +135,6 @@ u32 fightFloorGetBgmSndDataId(FIGHT_FLOOR*);
 u32 fightEncountGetEnvSndDataId(u32);
 u32 fightFloorGetNowTenkouDataId(FIGHT_FLOOR*, u8);
 u32 fightEncountDataBiosGetFightType(FightEncountData*);
-u8 fightFloor_GetFightType(FIGHT_FLOOR*);
-FightTypeData* fightTypeDataBiosGetPtr(u8);
-u32 fightTypeDataBiosGetName(FightTypeData*);
-u32 fightTypeDataBiosGetTrainerNum(FightTypeData*);
-u32 fightTypeDataBiosGetEntryPokemonNum(FightTypeData*);
-u32 fightTypeDataBiosGetFightoutPokemonNum(FightTypeData*);
-u32 fightTypeGetFightSideFightOutPokemonMax(u8);
 u32 fightEncountDataBiosGetFightKind(FightEncountData*);
 u32 fightFloor_GetFightKind(FIGHT_FLOOR*);
 FightKindData* fightKindDataBiosGetPtr(u8);
@@ -342,9 +335,6 @@ u8 fightFloorSetFightResultId(FIGHT_FLOOR*, u16);
 // Iteration callbacks receive the battle type as a halfword and an opaque context.
 typedef u8 (*FightFloorCallback)(void*, u16, void*);
 extern "C" {
-u8 fightFloor_GetFightTypeTrainerNum(FIGHT_FLOOR*);
-u8 fightFloor_GetFightTypeFightoutPokemonNum(FIGHT_FLOOR*);
-u32 fightFloor_GetFightTypeEntryPokemonNum(FIGHT_FLOOR*);
 FightOutPokemon* fightFloor_GetFightOutPokemonPtrAry(FIGHT_FLOOR*, u16);
 FightTrainer* fightSideGetValidFightTrainerPtr(FightSide*, u16);
 FightOutPokemon* fightTrainerGetValidFightOutPokemonPtr(FightTrainer*, u16);
@@ -669,7 +659,7 @@ void fightFloorSetTimeOutAllFightResult(FIGHT_FLOOR* floor) {
         return;
     }
     trainerNum = fightFloor_GetFightTypeTrainerNum(floor);
-    entryNum = ((u8(*)(FIGHT_FLOOR*))fightFloor_GetFightTypeEntryPokemonNum)(floor);
+    entryNum = fightFloor_GetFightTypeEntryPokemonNum(floor);
 
     side1 = (FightSide*)fightTargetGetPtrAsNowFightType(4, 0);
     nokori1 = ((u16(*)(FightSide*,u8,u8))fightSideGetNokoriFightPokemonNum)(side1, trainerNum, entryNum);
@@ -815,7 +805,7 @@ u16 fightFloorGetFightTrainerFightPokemonPtrAry(FIGHT_FLOOR* floor, void* target
     search.ally = ally;
     search.count = 0;
     search.output = output;
-    search.pokemonCount = static_cast<u8>(fightFloor_GetFightTypeEntryPokemonNum(nullptr));
+    search.pokemonCount = fightFloor_GetFightTypeEntryPokemonNum(nullptr);
     search.fightOutOnly = fightOutOnly;
     fightFloorLoopValidFightTrainer(floor, _fightFloorGetFightTrainerFightPokemonPtrArySub, &search, 0);
     return search.count;
@@ -1981,11 +1971,11 @@ u32 fightFloorGetStatus(FIGHT_FLOOR* floor, u16 dataId, u16 property, u16 index)
     case FLOOR_STATUS_FIGHT_ENCOUNT_ENV_SND_DATA_ID: return fightEncountGetEnvSndDataId(fightFloor_GetEncountDataId(static_cast<FIGHT_FLOOR*>(object)));
     case FLOOR_STATUS_NOW_TENKOU_DATA_ID: return static_cast<u8>(fightFloorGetNowTenkouDataId(static_cast<FIGHT_FLOOR*>(object), static_cast<u16>(index) != 0));
     case FLOOR_STATUS_FIGHT_ENCOUNT_DATA_FIGHT_TYPE: return static_cast<u8>(fightEncountDataBiosGetFightType(fightEncountDataBiosGetPtr(fightFloor_GetEncountDataId(static_cast<FIGHT_FLOOR*>(object)))));
-    case FLOOR_STATUS_FIGHT_TYPE_DATA_NAME: return fightTypeDataBiosGetName(fightTypeDataBiosGetPtr(static_cast<u8>(fightFloor_GetFightType(static_cast<FIGHT_FLOOR*>(object)))));
-    case FLOOR_STATUS_FIGHT_TYPE_DATA_TRAINER_NUM: return static_cast<u8>(fightTypeDataBiosGetTrainerNum(fightTypeDataBiosGetPtr(static_cast<u8>(fightFloor_GetFightType(static_cast<FIGHT_FLOOR*>(object))))));
-    case FLOOR_STATUS_FIGHT_TYPE_DATA_ENTRY_POKEMON_NUM: return static_cast<u8>(fightTypeDataBiosGetEntryPokemonNum(fightTypeDataBiosGetPtr(static_cast<u8>(fightFloor_GetFightType(static_cast<FIGHT_FLOOR*>(object))))));
-    case FLOOR_STATUS_FIGHT_TYPE_DATA_FIGHTOUT_POKEMON_NUM: return static_cast<u8>(fightTypeDataBiosGetFightoutPokemonNum(fightTypeDataBiosGetPtr(static_cast<u8>(fightFloor_GetFightType(static_cast<FIGHT_FLOOR*>(object))))));
-    case FLOOR_STATUS_FIGHT_TYPE_FIGHT_SIDE_FIGHT_OUT_POKEMON_MAX: return static_cast<u16>(fightTypeGetFightSideFightOutPokemonMax(static_cast<u8>(fightFloor_GetFightType(static_cast<FIGHT_FLOOR*>(object)))));
+    case FLOOR_STATUS_FIGHT_TYPE_DATA_NAME: return fightTypeDataBiosGetName(fightTypeDataBiosGetPtr(fightFloor_GetFightType(static_cast<FIGHT_FLOOR*>(object))));
+    case FLOOR_STATUS_FIGHT_TYPE_DATA_TRAINER_NUM: return fightTypeDataBiosGetTrainerNum(fightTypeDataBiosGetPtr(fightFloor_GetFightType(static_cast<FIGHT_FLOOR*>(object))));
+    case FLOOR_STATUS_FIGHT_TYPE_DATA_ENTRY_POKEMON_NUM: return fightTypeDataBiosGetEntryPokemonNum(fightTypeDataBiosGetPtr(fightFloor_GetFightType(static_cast<FIGHT_FLOOR*>(object))));
+    case FLOOR_STATUS_FIGHT_TYPE_DATA_FIGHTOUT_POKEMON_NUM: return fightTypeDataBiosGetFightoutPokemonNum(fightTypeDataBiosGetPtr(fightFloor_GetFightType(static_cast<FIGHT_FLOOR*>(object))));
+    case FLOOR_STATUS_FIGHT_TYPE_FIGHT_SIDE_FIGHT_OUT_POKEMON_MAX: return fightTypeGetFightSideFightOutPokemonMax(fightFloor_GetFightType(static_cast<FIGHT_FLOOR*>(object)));
     case FLOOR_STATUS_FIGHT_ENCOUNT_DATA_FIGHT_KIND: return static_cast<u8>(fightEncountDataBiosGetFightKind(fightEncountDataBiosGetPtr(fightFloor_GetEncountDataId(static_cast<FIGHT_FLOOR*>(object)))));
     case FLOOR_STATUS_FIGHT_KIND_DATA_NAME: return fightKindDataBiosGetName(fightKindDataBiosGetPtr(static_cast<u8>(fightFloor_GetFightKind(static_cast<FIGHT_FLOOR*>(object)))));
     case FLOOR_STATUS_FIGHT_KIND_DATA_BACK_SAVE_DATA_FLAG: return static_cast<u8>(fightKindDataBiosGetBackSaveDataFlag(fightKindDataBiosGetPtr(static_cast<u8>(fightFloor_GetFightKind(static_cast<FIGHT_FLOOR*>(object))))));

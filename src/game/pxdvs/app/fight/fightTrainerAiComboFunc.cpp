@@ -1,4 +1,5 @@
 #include <game/pxdvs/app/waza/wazaDB.hpp>
+#include <game/pxdvs/app/fight/fightType.hpp>
 #include <game/maximum/GSAPI/baselib/random.h>
 #include <game/pxdvs/app/fight/fightPokemonEntry.hpp>
 #include <game/pxdvs/app/fight/fightTrainerIrekae.hpp>
@@ -9,7 +10,6 @@
 extern "C" {
 typedef struct Pokemon Pokemon; typedef struct FightSide FightSide;
 struct FIGHT_FLOOR;
-u8 fightFloor_GetFightType(FIGHT_FLOOR*);
 u8 fightSideIsJoutaiDataId(FightSide *, u16);
 void fightAi_InitAllWazaValidSub(FightAiAllWazaValid *);
 void fightAi_AllWazaValid_AddComboList(FIGHT_TRAINER *, FightAiAllWazaValid *, u8 *, u8, u16, u8, u16);
@@ -39,11 +39,7 @@ u16 fightTrainerAiGetFightOutPokemonSoubiItemSoubiDataId(FIGHT_TRAINER *, FightO
 u16 fightTrainerAiGetFightPokemonSoubiItemSoubiDataId(FIGHT_TRAINER *, FightPokemon *);
 u16 fightTrainerAiGetFightOutPokemonZokuseiDataId(FIGHT_TRAINER *, FightOutPokemon *, u8);
 u16 fightAi_GetWazaZokuseiData_ThinkWeatherBall(u16, u16);
-u32 fightFloor_GetFightTypeFightoutPokemonNum(void *);
 u8 fightFloor_GetFightKindDorobouFlag(void *);
-u32 fightFloor_GetFightTypeEntryPokemonNum(void *);
-u32 fightFloor_GetFightTypeTrainerNum(void *);
-u16 fightSideGetHikaeFightPokemonNum(FightSide *, u8, u8, u8);
 u8 fightTrainerAiIsFightOutPokemonAllAbiCntTakai(FIGHT_TRAINER *, FightOutPokemon *);
 u8 fightTrainerAiIsFightOutPokemonAvoidCntHikui(FIGHT_TRAINER *, FightOutPokemon *);
 u8 fightTrainerAiIsFightOutPokemonNokoriHpHikui(FIGHT_TRAINER *, FightOutPokemon *);
@@ -2765,17 +2761,17 @@ u8 fightAiCombo_Makibisi_Hoeru_2(FIGHT_TRAINER *arg0, FightOutPokemon **arg1, u1
     FightSide *temp_r21;
     FightSide *temp_r3;
     s16 temp_r3_2;
-    u8 temp_r31;
-    u8 temp_r30;
-    u8 temp_r29;
+    u16 trainerNum;
+    u16 entryNum;
+    u16 fightoutNum;
     u8 var_r21;
     u16 temp_r20;
 
     sp8 = 0;
     temp_r20 = fightFloor_GetFightType(0);
-    temp_r31 = fightFloor_GetFightTypeTrainerNum(0);
-    temp_r30 = fightFloor_GetFightTypeEntryPokemonNum(0);
-    temp_r29 = fightFloor_GetFightTypeFightoutPokemonNum(0);
+    trainerNum = fightFloor_GetFightTypeTrainerNum(0);
+    entryNum = fightFloor_GetFightTypeEntryPokemonNum(0);
+    fightoutNum = fightFloor_GetFightTypeFightoutPokemonNum(0);
     var_r21 = 0;
     while (var_r21 < 0x40U) {
         fightAi_InitAllWazaValidSub(&spC[var_r21]);
@@ -2793,7 +2789,7 @@ u8 fightAiCombo_Makibisi_Hoeru_2(FIGHT_TRAINER *arg0, FightOutPokemon **arg1, u1
     if (fightSideIsJoutaiDataId(temp_r3, 0x4AU) == 1) {
         return 0;
     }
-    if (fightSideGetHikaeFightPokemonNum(temp_r21, temp_r31, temp_r30, temp_r29) == 0) {
+    if (static_cast<u16>(fightSideGetHikaeFightPokemonNum(temp_r21, trainerNum, entryNum, fightoutNum)) == 0) {
         return 0;
     }
     fightAi_AllWazaValid_AddComboList(arg0, spC, &sp8, 1U, 0xBFU, 1U, 0x2EU);
@@ -2832,9 +2828,9 @@ u8 fightAiCombo_StatusUp_Batontatti_1(FIGHT_TRAINER *arg0, FightOutPokemon **arg
     u8 pct;
     u8 n;
     FightSide* side;
-    u8 trainerNum;
-    u8 entryNum;
-    u8 fightoutNum;
+    u16 trainerNum;
+    u16 entryNum;
+    u16 fightoutNum;
 
     num = 0;
     fightType = fightFloor_GetFightType(0);
@@ -2842,7 +2838,7 @@ u8 fightAiCombo_StatusUp_Batontatti_1(FIGHT_TRAINER *arg0, FightOutPokemon **arg
     entryNum = fightFloor_GetFightTypeEntryPokemonNum(0);
     fightoutNum = fightFloor_GetFightTypeFightoutPokemonNum(0);
     side = (FightSide*)fightTargetGetPtr(2, arg0, fightType);
-    if (fightSideGetHikaeFightPokemonNum(side, trainerNum, entryNum, fightoutNum) == 0) {
+    if (static_cast<u16>(fightSideGetHikaeFightPokemonNum(side, trainerNum, entryNum, fightoutNum)) == 0) {
         return 0;
     }
     value = fightAiCombo_GetValidValue(arg1, arg2, arg3, arg4);

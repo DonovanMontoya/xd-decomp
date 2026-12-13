@@ -16,9 +16,6 @@ s16 fightAi_ThreatEnemyValue(FIGHT_TRAINER*,FightOutPokemon*,FightOutPokemon*,s1
 void *fightFloorGetFightOutPokemonPtrToFightTrainerPtr(void*,void*);
 u16 fightFloorGetFightTrainerFightOutPokemonPtrAry(FIGHT_FLOOR*, void*, FightOutPokemon**, u8, u8);
 u16 fightFloorGetValidFightOutPokemonCount(void*,u8,void*,u8);
-u32 fightFloor_GetFightTypeEntryPokemonNum(FIGHT_FLOOR*);
-u32 fightFloor_GetFightTypeFightoutPokemonNum(FIGHT_FLOOR*);
-u32 fightFloor_GetFightTypeTrainerNum(FIGHT_FLOOR*);
 u8 fightOutPokemonCheckFightOut(void*);
 FightActionBuff *fightOutPokemonCreateFightActionAttackWaza(FightOutPokemon*, u32, u32, u32, FightActionData*, u32, u16, s8, u8);
 void *fightOutPokemonGetPokemonPtr(void*);
@@ -26,7 +23,6 @@ u8 fightOutPokemon_GetFixAiDef(void*);
 u8 fightOutPokemon_GetFixAiWaza(void*);
 void fightOutPokemon_SetFixAiWaza(void*,u8);
 FightOutPokemon *fightSeqSelectDefensePokemonPtr(FightOutPokemon*, u16, u16, s32(*)(), u8, u8, s8);
-s32 fightSideGetHikaeFightPokemonNum(void*,u16,u32,u32);
 s32 fightTrainerAiAddValue(s32,s32);
 s32 fightTrainerAiAddValueByAddsubDataId(s32, FIGHT_TRAINER*, u16);
 u8 fightTrainerAiCheckHaveFightOutPokemonWazaDataId(FIGHT_TRAINER*, FightOutPokemon*, u16, s16*, u8);

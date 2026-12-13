@@ -1,4 +1,5 @@
 #include <game/maximum/GSAPI/baselib/random.h>
+#include <game/pxdvs/app/fight/fightType.hpp>
 #include <game/pxdvs/app/fight/fightTrainerIrekae.hpp>
 #include <game/pxdvs/app/fight/fightTarget.hpp>
 #include <global.h>
@@ -7,7 +8,6 @@ struct FIGHT_TRAINER;
 struct FightOutPokemon;
 struct FightPokemon;
 extern "C" {
-u32 fightFloor_GetFightType(void*);
 u16 fightTrainerAiGetFightOutPokemonWazaDataIdAry(FIGHT_TRAINER*,FightOutPokemon*,u16*,s16*,u8);
 u16 fightTrainerAiGetFightOutPokemonLastUseWazaDataId(FIGHT_TRAINER*,FightOutPokemon*);
 u8 fightTrainerAiGetFightOutPokemonAbiCntPhyAtk(FIGHT_TRAINER*,FightOutPokemon*);
@@ -31,8 +31,8 @@ extern "C" u8 fightAiCombo_Batontatti_Zikoanzi_Continue(FIGHT_TRAINER* trainer, 
     u16 desired=0;
     FightOutPokemon* partner;
     u8 attack,speed,partnerSpeed;
-    u8 fightType;
-    fightType=fightFloor_GetFightType(0);
+    u16 fightType;
+    fightType = fightFloor_GetFightType(0);
     count=fightTrainerAiGetFightOutPokemonWazaDataIdAry(trainer,pokemon,moves,slots,1);
     last=fightTrainerAiGetFightOutPokemonLastUseWazaDataId(trainer,pokemon);
     partner=static_cast<FightOutPokemon*>(fightTargetGetPtr(14,pokemon,fightType));
@@ -82,7 +82,7 @@ extern "C" u8 fightAiCombo_Batontatti_Nekodamasi_Continue(FIGHT_TRAINER* trainer
 }
 extern "C" u8 fightAiCombo_Sukirusuwappu_Irekae_Continue(FIGHT_TRAINER* trainer, FightOutPokemon* pokemon, FightOutPokemon**, u16) {
     u16 moves[4];s16 slots[4];
-    u8 type=fightFloor_GetFightType(0);
+    u16 type = fightFloor_GetFightType(0);
     fightTrainerAiGetFightOutPokemonWazaDataIdAry(trainer,pokemon,moves,slots,1);
     if(fightAi_GetTokuseiHaveFlag(trainer,pokemon,54)!=2)return 0;
     if(fightTrainerAiIsFightPokemonTokuseiDataId(trainer,getFightPokemonPtr__15FightOutPokemonFv(pokemon),54)==1)return 0;

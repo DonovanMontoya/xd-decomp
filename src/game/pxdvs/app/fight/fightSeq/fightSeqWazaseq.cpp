@@ -1,4 +1,5 @@
 #include <game/pxdvs/app/hero/heroParty.hpp>
+#include <game/pxdvs/app/fight/fightType.hpp>
 #include <game/pxdvs/app/joutai/joutai.hpp>
 #include <game/pxdvs/app/fight/fightTarget.hpp>
 #include <game/menuFightStatus.hpp>
@@ -458,7 +459,7 @@ void WS_NEKONOTE(void) {
     s32 count;
     u8* seq;
     FightOutPokemon* attacker;
-    u8 fightType;
+    u16 fightType;
     u16 rnd;
     s32 quot;
     u16 wazaId;
@@ -727,7 +728,7 @@ void WS_REVENGE(void) {
     u16 temp_r29;
     s32 temp_r28;
     FightWaza *temp_r27;
-    u8 temp_r26;
+    u16 temp_r26;
 
     temp_r26 = fightFloor_GetFightType(0);
     fightSeq_GetWazaSeq();
@@ -992,7 +993,7 @@ void WS_REFLESH(void) {
 extern "C" {
 void WS_SHIZENNOCHIKARA(void) {
     u16 temp_r31;
-    u8 temp_r30;
+    u16 temp_r30;
     FightOutPokemon *temp_r3;
     FightWaza *temp_r28;
     u16 temp_r3_2;
@@ -1051,7 +1052,7 @@ void WS_OKIMIYAGE(void) {
     Pokemon *temp_r28;
     u8 temp_r27;
     s32 temp_r26_2;
-    u8 temp_r26;
+    u16 temp_r26;
     u8 temp_r0;
 
     temp_r26 = fightFloor_GetFightType(0);
@@ -1346,7 +1347,7 @@ void WS_MARUKUNARU(void) {
 
 extern "C" {
 void WS_KOUSOKUSPIN(void) {
-    u8 fightType;
+    u16 fightType;
     FightOutPokemon* attacker;
     FightSide* side;
     FightOutPokemon* target;
@@ -2038,7 +2039,7 @@ void WS_MICHIDURE(void) {
 extern "C" {
 void WS_NEGOTO(void) {
     u8* seq;
-    u8 fightType;
+    u16 fightType;
     FightOutPokemon* attacker;
     u8 count;
     s16 j;
@@ -2197,7 +2198,7 @@ void WS_TEXTURE2(void) {
     s32 buf[0x14];
     u8* seq;
     FightOutPokemon* attacker;
-    u8 fightType;
+    u16 fightType;
     u16 hitWaza;
     u32 hitZokusei;
     FightOutPokemon* relative;
@@ -2373,7 +2374,7 @@ static void _fightSeqDamageHanekaesi(u16 status1, u16 status2, u8 nextArg, u32 j
     FightWaza* waza;
     s16 value2;
     u16 value1;
-    u8 fightType;
+    u16 fightType;
 
     fightType = fightFloor_GetFightType(0);
     attacker = (FightOutPokemon*)fightTargetGetPtrAsNowFightType(0x11, 0);
@@ -2429,7 +2430,7 @@ void WS_CHIKYUUNAGE(void) {
 extern "C" {
 void WS_YUBIWOHURU(void) {
     u16 buf[400];
-    u8 fightType;
+    u16 fightType;
     FightOutPokemon* attacker;
     FightWaza* waza;
     u32 id;
@@ -2684,7 +2685,7 @@ void WS_SHIROIKIRI(void) {
 extern "C" {
 void WS_CONDITION_GAUGE(void) {
     FightOutPokemon *temp_r3;
-    u8 temp_r31;
+    u16 temp_r31;
 
     temp_r31 = fightFloor_GetFightType(0);
     temp_r3 = (FightOutPokemon*)fightTargetGetPtrAsNowFightType(fightSeq_GetWazaSeq()[1], 0);
@@ -3583,7 +3584,7 @@ void WS_REFLEC(void) {
 extern "C" {
 void WS_OUMU_CHECK(void) {
     u16 buf[4];
-    u8 fightType;
+    u16 fightType;
     FightOutPokemon* attacker;
     FightWaza* waza;
     u16 oumu;
@@ -3705,7 +3706,7 @@ void WS_JIBAKU(void) {
 
 extern "C" {
 void WS_JIBAKU_INIT(void) {
-    u8 fightType;
+    u16 fightType;
     FightWaza* waza;
     FightOutPokemon* attacker;
     s32 menuId;

@@ -3,7 +3,7 @@
 #include <dolphin/types.h>
 #include <libc/stddef.h>
 #include <game/pxdvs/app/fight/fightFloor.hpp>
-struct FightEncountData; struct FightKindData; struct FightTypeData;
+struct FightEncountData; struct FightKindData;
 typedef char FloorDBOffset_turnCount[offsetof(FIGHT_FLOOR, turnCount) == 0x10 ? 1 : -1];
 typedef char FloorDBOffset_encountDataId[offsetof(FIGHT_FLOOR, encountDataId) == 0x12 ? 1 : -1];
 typedef char FloorDBOffset_attackPokemonPtr[offsetof(FIGHT_FLOOR, attackPokemonPtr) == 0xddf4 ? 1 : -1];

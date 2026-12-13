@@ -1,4 +1,5 @@
 #include <game/pxdvs/app/hero/heroParty.hpp>
+#include <game/pxdvs/app/fight/fightType.hpp>
 #include <game/pxdvs/app/fight/fightTarget.hpp>
 #include <game/pxdvs/app/joutai/joutai.hpp>
 #include <game/pxdvs/app/fight/fightSeq/fightSeqSpActionPrivate.hpp>
@@ -38,7 +39,7 @@ void WS_SUBROUTINE_CALL(void) {
     FightOutPokemon* out;
     FIGHT_TRAINER* trainer;
     u8* seq;
-    u8 type;
+    u16 type;
     FightPokemon* expPokemon;
     type = fightFloor_GetFightType(0);
     seq = fightSeq_GetWazaSeq();
@@ -393,7 +394,7 @@ void WS_OKODUKAI_CALC(void) {
     FIGHT_TRAINER* trainer;
     Hero* hero;
     u8 maxLevel;
-    u8 count;
+    u32 count;
     s32 j;
     FightPokemon* p1;
     FightPokemon* p2;
@@ -567,7 +568,7 @@ void WS_OBOEWAZANO_SET(void) {
 
 void WS_POKEDELACTOR(void) {
     FightOutPokemon* pokemon;
-    u8 type;
+    u16 type;
     type = fightFloor_GetFightType(0);
     pokemon = (FightOutPokemon*)fightTargetGetPtrAsNowFightType(fightSeq_GetWazaSeq()[1], 0);
     if (fightOutPokemonCheckFightOut(pokemon) == 1) {
@@ -678,7 +679,7 @@ void WS_POKE_RESHUFFLE(void) {
     FightOutPokemon* pokemon;
     FIGHT_TRAINER* trainer;
     s16 entry;
-    u8 type;
+    u16 type;
     u16 search;
     u8* seq;
     type = fightFloor_GetFightType(0);
@@ -731,7 +732,7 @@ void WS_APPEAR_EFFECT_WAIT(void) {
     FightOutPokemon* pokemon;
     FightOutPokemon* buff;
     FIGHT_TRAINER* trainer;
-    u8 type;
+    u16 type;
     u8 mode;
     Pokemon* poke;
     u8* seq;
@@ -839,7 +840,7 @@ void WS_APPEAR_EFFECT_INIT(void) {
 
 void WS_MODOSU_EFFECT(void) {
     FightOutPokemon* pokemon;
-    u8 type;
+    u16 type;
     type = fightFloor_GetFightType(0);
     fightSeq_GetWazaSeq();
     pokemon = (FightOutPokemon*)fightTargetGetPtrAsNowFightType(0x14, 0);

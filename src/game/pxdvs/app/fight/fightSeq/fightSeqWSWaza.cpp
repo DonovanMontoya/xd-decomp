@@ -1,5 +1,6 @@
 #pragma force_active on
 #include <game/pxdvs/app/waza/wazaDB.hpp>
+#include <game/pxdvs/app/fight/fightType.hpp>
 #include <game/pxdvs/app/fight/fightMenuMessage.hpp>
 #include <game/pxdvs/app/fight/fightTarget.hpp>
 #include <game/pxdvs/app/fight/fightPokemonDarkEffects.hpp>
@@ -64,7 +65,6 @@ void fightFloor_SetAppointPokemonPtr(void*, FightOutPokemon*);
 void fightFloor_SetAttackMsgId(void*, u32);
 void fightFloor_SetCriticakMsgId(void*, u32);
 void fightFloor_SetWazakoukaMsgId(void*, u32);
-s32 fightFloor_GetFightType(void*);
 u16 fightFloor_GetEncountDataId(void*);
 u16 fightFloor_GetTurnCount(void*);
 void fightFloor_SetTurnCount(void*, u16);
@@ -1059,7 +1059,7 @@ void fightSeqExec(FightAction* action, void* seq, u8 sca) {
 }
 
 void fightSeqItemExec(void* floor, u16 itemId) {
-    u8 fightType;
+    u16 fightType;
     FightOutPokemon* attack;
     FightOutPokemon* defense;
     FIGHT_TRAINER* trainer;
@@ -1252,7 +1252,7 @@ void fightSeqSpecificationActionCounterInit(FightOutPokemon* pokemon) {
 }
 
 void fightSeqWazaExec(void* floor, u16 wazaId) {
-    u8 fightType;
+    u16 fightType;
     u16 seqId;
     FightOutPokemon* attack;
     void* attackSide;

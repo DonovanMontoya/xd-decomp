@@ -5,6 +5,7 @@
 
 typedef struct FIGHT_FLOOR FIGHT_FLOOR;
 typedef struct FIGHT_TRAINER FIGHT_TRAINER;
+typedef struct FightSide FightSide;
 typedef struct FightOutPokemon FightOutPokemon;
 typedef struct FightPokemon FightPokemon;
 
@@ -15,6 +16,8 @@ u8 fightFloorCheckFightActionFightOutPokemonIrekaeSelect(FIGHT_FLOOR* floor, Fig
                                                         FightOutPokemon** blocker);
 u8 fightTrainerCheckCanIrekaeFightPokemon(FIGHT_TRAINER* trainer, FightPokemon* pokemon);
 FightPokemon* fightTrainerSearchIrekaeFightPokemon(FIGHT_TRAINER* trainer, u16* index);
+u32 fightTrainerGetHikaeFightPokemonNum(FIGHT_TRAINER* trainer, u16 entryCount, u16 activeCount);
+u32 fightSideGetHikaeFightPokemonNum(FightSide* side, u16 trainerCount, u16 entryCount, u16 activeCount);
 u16 fightTrainerGetIrekaeFightPokemonAry(FIGHT_TRAINER* trainer, FightPokemon** candidates);
 
 s16 fightTrainerSelectIrekaeFightPokemon(FIGHT_TRAINER* trainer, u16 fightType, u8 selectType,

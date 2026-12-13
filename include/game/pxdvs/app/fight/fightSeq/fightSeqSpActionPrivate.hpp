@@ -59,8 +59,6 @@ u16 fightFloor_GetEncountDataId(void*);
 u8 fightFloor_GetFightKindDoZukanMitaFlag(void*);
 u8 fightFloor_GetFightKindGetOkaneFlag(void*);
 u8 fightFloor_GetFightKindOkanePoolFlag(void*);
-u32 fightFloor_GetFightType(void*);
-u32 fightFloor_GetFightTypeFightoutPokemonNum(void*);
 void fightFloor_SetAppointPokemonPtr(void*, FightOutPokemon*);
 void fightFloor_SetAttackPokemonPtr(void*, FightOutPokemon*);
 void fightFloor_SetDefPokemonAndAtkFightWazaTargetId(void*, FightOutPokemon*);

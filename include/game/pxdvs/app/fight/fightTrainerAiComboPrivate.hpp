@@ -15,7 +15,7 @@ struct FixedActionShell {u8 reset,unused[3];u8* sequence[2];};
 extern "C" {
 extern const ComboStatusMove statusUpWazaTbl[],statusDownWazaTbl[];
 extern const u16 NemuraseWazaTbl[],MahiWazaTbl[],KonranWazaTbl[],DokuWazaTbl[],YakedoWazaTbl[];
-u16 fightFloor_GetEncountDataId(void*);u32 fightFloor_GetFightType(void*);u32 fightFloor_GetTurnCount(void*);u8 fightFloorIsNowEncountVirtualBattle(void*);
+u16 fightFloor_GetEncountDataId(void*);u32 fightFloor_GetTurnCount(void*);u8 fightFloorIsNowEncountVirtualBattle(void*);
 void *fightEncountDataBiosGetPtr(u16);u16 fightEncountDataBiosGetDiskId(void*);u16 fightEncountDataBiosGetFightTrainerDataId(void*,u8);u32 deckDataVirtualDB_GetEnemyDeck__FUs(u16);
 u16 fightTrainer_GetFightTrainerDataId(FIGHT_TRAINER*);FightOutPokemon *fightTrainer_GetFightoutPokemonPtr(FIGHT_TRAINER*,u16);
 u8 fightOutPokemon_GetFixAiWaza(FightOutPokemon*);void fightOutPokemon_SetFixAiWaza(FightOutPokemon*,u8);void fightOutPokemon_SetFixAiDef(FightOutPokemon*,u8);

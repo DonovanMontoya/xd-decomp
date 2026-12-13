@@ -1,8 +1,8 @@
 #include <global.h>
+#include <game/pxdvs/app/fight/fightType.hpp>
 #include <game/pxdvs/app/fight/fightTarget.hpp>
 extern "C" {
 u32 HSD_Rand();
-u8 fightFloor_GetFightType(void*);
 u16 fightJoukenDataBiosGetLink(u16);
 u8 fightJoukenDataBiosGetForm(u16);
 u8 fightJoukenDataBiosGetValueKind(u16,u16);
