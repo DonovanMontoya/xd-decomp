@@ -276,8 +276,11 @@ void GSgfxVideoSecondInit() {
 void GSgfxVideoInit(u8 count, u16 height, GSgfxVideoMode mode) {
     if (count != 0 && count <= 3 && height <= 528) {
         VIInit();
-        _videoState.count = count;
-        _videoState.requestedHeight = height;
+        // Assigning through locals keeps the narrowed values out of r3 until the mode argument is loaded.
+        u8 bufferCount;
+        u16 requestedHeight;
+        _videoState.count = bufferCount = count;
+        _videoState.requestedHeight = requestedHeight = height;
         _videoState.callback = 0;
         _videoState.vsync = 0;
         _videoOneShotPostCB = 0;
