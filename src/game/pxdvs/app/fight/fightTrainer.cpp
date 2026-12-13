@@ -218,7 +218,6 @@ u8 fightTrainerCreateFightTrainerPokemonDataIdToPokemon(u16 id, Pokemon* pokemon
 void deckCreate(u16 id, u16 pokemonId, Pokemon* pokemon);
 void pokemon_SetFightTrainerPokemonDataId(Pokemon* pokemon, u16 id);
 u16 fightFloor_GetFightFloorDataId(u32 side);
-s16 heroCatchPokemon(Hero* hero, Pokemon* pokemon, u32 floorId, u16 ballId, u8 useBox);
 void heroBiosSetRnd(Hero* hero, u32 rnd);
 u32 gamedataGetStatus(void* data, u16 kind);
 void pokemonCreate(Pokemon* pokemon, u16 id, u8 level, void* attest);

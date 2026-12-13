@@ -297,7 +297,7 @@ s32 heroGetPokemon(Hero* hero, Pokemon* src, bool useBox) {
     return (s16)slot;
 }
 
-s32 heroCatchPokemon(Hero* hero, Pokemon* src, u32 floorId, u16 ballId, u8 useBox) {
+s16 heroCatchPokemon(Hero* hero, Pokemon* src, u32 floorId, u16 ballId, u8 useBox) {
     Pokemon copy;
     u8 level;
     u8 sex;
@@ -317,10 +317,12 @@ s32 heroCatchPokemon(Hero* hero, Pokemon* src, u32 floorId, u16 ballId, u8 useBo
         if (useBox == 0) {
             return -2;
         }
-        s32 hit = (u32)__cntlzw(1 - pcboxAddPokemon(0, &copy, -1)) >> 5;
-        return hit - 2;
+        if (pcboxAddPokemon(0, &copy, -1) == 1) {
+            return -1;
+        }
+        return -2;
     }
-    return (s16)slot;
+    return slot;
 }
 
 u8 heroAddPokemon(Hero* hero, Pokemon* pokemon) {
@@ -418,68 +420,62 @@ void heroSetStatus(Hero* hero, u16 id, u32 value) {
     if (id == 0 || id >= 0x1A) {
         return;
     }
-    if (hero == 0) {
-        hero = (Hero*)savedataGetStatus(0, 0);
-        if (hero == 0) {
-            return;
+    void* save;
+    if (hero || ((save = (void*)savedataGetStatus(0, 0)) &&
+                 (hero = (Hero*)savedataGetStatus(save, 2)))) {
+        switch (id) {
+        case 1:
+            heroBiosSetNamePtr(hero, (void*)value);
+            break;
+        case 2:
+            heroBiosSetRnd(hero, value);
+            break;
+        case 0xB:
+            heroBiosSetSexDataId(hero, value);
+            break;
+        case 0xC:
+            heroBiosSetPokedoru(hero, value);
+            break;
+        case 0xD:
+            heroBiosSetPokecoupon(hero, value);
+            break;
+        case 0xE:
+            heroBiosSetPokecouponAll(hero, value);
+            break;
+        case 0xF:
+            heroBiosSetBadge01Flag(hero, value);
+            break;
+        case 0x10:
+            heroBiosSetBadge02Flag(hero, value);
+            break;
+        case 0x11:
+            heroBiosSetBadge03Flag(hero, value);
+            break;
+        case 0x12:
+            heroBiosSetBadge04Flag(hero, value);
+            break;
+        case 0x13:
+            heroBiosSetBadge05Flag(hero, value);
+            break;
+        case 0x14:
+            heroBiosSetBadge06Flag(hero, value);
+            break;
+        case 0x15:
+            heroBiosSetBadge07Flag(hero, value);
+            break;
+        case 0x16:
+            heroBiosSetBadge08Flag(hero, value);
+            break;
+        case 0x17:
+            heroBiosSetHizukiNamePtr(hero, (void*)value);
+            break;
+        case 0x18:
+            heroBiosSetHizukiFlag(hero, value);
+            break;
+        case 0x19:
+            heroBiosSetHomePlace(hero, value);
+            break;
         }
-        hero = (Hero*)savedataGetStatus(hero, 2);
-        if (hero == 0) {
-            return;
-        }
-    }
-    switch (id) {
-    case 1:
-        heroBiosSetNamePtr(hero, (void*)value);
-        break;
-    case 2:
-        heroBiosSetRnd(hero, value);
-        break;
-    case 0xB:
-        heroBiosSetSexDataId(hero, value);
-        break;
-    case 0xC:
-        heroBiosSetPokedoru(hero, value);
-        break;
-    case 0xD:
-        heroBiosSetPokecoupon(hero, value);
-        break;
-    case 0xE:
-        heroBiosSetPokecouponAll(hero, value);
-        break;
-    case 0xF:
-        heroBiosSetBadge01Flag(hero, value);
-        break;
-    case 0x10:
-        heroBiosSetBadge02Flag(hero, value);
-        break;
-    case 0x11:
-        heroBiosSetBadge03Flag(hero, value);
-        break;
-    case 0x12:
-        heroBiosSetBadge04Flag(hero, value);
-        break;
-    case 0x13:
-        heroBiosSetBadge05Flag(hero, value);
-        break;
-    case 0x14:
-        heroBiosSetBadge06Flag(hero, value);
-        break;
-    case 0x15:
-        heroBiosSetBadge07Flag(hero, value);
-        break;
-    case 0x16:
-        heroBiosSetBadge08Flag(hero, value);
-        break;
-    case 0x17:
-        heroBiosSetHizukiNamePtr(hero, (void*)value);
-        break;
-    case 0x18:
-        heroBiosSetHizukiFlag(hero, value);
-        break;
-    case 0x19:
-        heroBiosSetHomePlace(hero, value);
-        break;
     }
 }
 

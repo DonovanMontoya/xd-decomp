@@ -3,6 +3,7 @@
 #include <game/pxdvs/app/fade/fade.hpp>
 #include <global.h>
 #include <game/maximum/app/bingo/bingoBios.hpp>
+#include <game/pxdvs/app/hero/heroParty.hpp>
 #include <game/pxdvs/app/pokemon/darkPokemon.hpp>
 #include <game/pxdvs/app/pokemon/pokemon.hpp>
 
@@ -65,10 +66,8 @@ void esabaSetPokemon(u16, u16);
 void esabaSetPokemonRnd(s32, s32);
 void evolutionOpen(Pokemon*, Pokemon*, s32, s16*, s32, void*);
 void fadeCheck(s32);
-s32 gamedataGetStatus(s32, s32);
+u32 gamedataGetStatus(void*, u16);
 Pokemon* heroBiosGetPokemonPtr(u32*, s32);
-void heroCatchPokemon(s32, Pokemon*, s32, s32, s32);
-s32 heroGetStatus(s32, s32, s32);
 s32 memoDataGetPokemonRndFromID(s32, u16);
 s32 memoDataGetPokemonTrainerRndFromID(s32, u16);
 void memoDataSetMemoFlag(s32);
@@ -114,7 +113,7 @@ void pcboxDebugPokemonSetupFull(void);
 void pokemonBiosSetCatchTrainerRnd(Pokemon*, s32);
 void pokemonBiosSetRnd(Pokemon*, s32);
 u8 pokemonCheckValid(Pokemon*);
-void pokemonCreate(Pokemon*, u16, s32, s32);
+void pokemonCreate(Pokemon*, u16, u8, void*);
 s32 pokemonCreateRndFit(Pokemon*, s32, s32, s32, s32);
 void pokemonSetDarkPokemonStatus(Pokemon*, u16);
 void reliveHallDebugPokemonSetup(s32);
@@ -778,7 +777,7 @@ static void _debugPokemonCreate(Pokemon* pokemon, u16 id) {
     s32 rnd;
     s32 trainerRnd;
 
-    pokemonCreate(pokemon, id, 10, gamedataGetStatus(0, 1));
+    pokemonCreate(pokemon, id, 10, (void*)gamedataGetStatus(0, 1));
     rnd = memoDataGetPokemonRndFromID(0, id);
     trainerRnd = memoDataGetPokemonTrainerRndFromID(0, id);
     pokemonBiosSetRnd(pokemon, rnd);
@@ -977,7 +976,7 @@ static void _esabaSetPokemon(long place, long id) {
 static void _pokemonCreate(Pokemon* pokemon, u16 id, u32 trainerRnd) {
     s32 rnd;
 
-    pokemonCreate(pokemon, id, 10, gamedataGetStatus(0, 1));
+    pokemonCreate(pokemon, id, 10, (void*)gamedataGetStatus(0, 1));
     rnd = memoDataGetPokemonRndFromID(0, id);
     pokemonBiosSetRnd(pokemon, rnd);
     pokemonBiosSetCatchTrainerRnd(pokemon, trainerRnd);

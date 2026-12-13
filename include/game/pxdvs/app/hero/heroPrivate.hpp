@@ -32,7 +32,7 @@ void FloorModuleInterface_clear(FloorModuleInterface*);
 u32 floorRegisterModule(u8, u32, FloorModuleInterface*);
 void GSlogWrite(const char*, ...);
 u32 HSD_Rand();
-void* savedataGetStatus(void*, u32);
+u32 savedataGetStatus(void*, u16);
 
 void* heroBiosGetNamePtr(Hero*);
 u32 heroBiosGetRnd(Hero*);

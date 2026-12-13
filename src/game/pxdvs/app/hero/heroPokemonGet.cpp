@@ -8,7 +8,6 @@ extern "C" {
 void gamedataAttestCreate(void*, u8, u8, u8, u8);
 u32 gamedataGetStatus(void*, u16);
 s16 heroGetPokemon(Hero*, Pokemon*, bool);
-s16 heroCatchPokemon(Hero*, Pokemon*, u32, u16, u8);
 void memoDataSet(Memo*, void*);
 void pokemonCreate(Pokemon*, u16, u8, void*);
 u32 pokemonCreateRndFit(Pokemon*, s8, s8, s8, u32);
