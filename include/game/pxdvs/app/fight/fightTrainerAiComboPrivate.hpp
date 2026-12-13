@@ -1,12 +1,12 @@
 #ifndef FIGHT_TRAINER_AI_COMBO_PRIVATE_HPP
 #define FIGHT_TRAINER_AI_COMBO_PRIVATE_HPP
 #include <game/pxdvs/app/fight/fightWazaBiosLayout.hpp>
+#include <game/pxdvs/app/fight/fightTrainerAiWaza.h>
 struct FIGHT_FLOOR;
 struct FIGHT_TRAINER;struct FightOutPokemon;struct Pokemon;
 #include <game/pxdvs/app/fight/fightTrainerAiCombo.h>
 typedef FightAiAllWazaValid ComboWaza;
 struct FixedActionShell {u8 reset,unused[3];u8* sequence[2];};
-typedef u8 (*ComboHit)(FIGHT_TRAINER*,FightOutPokemon*,u16,FightOutPokemon*);
 #define ComboStatusUp _GetAllWazaTableValue_StatusUpWaza__FP13FIGHT_TRAINERP20AI_ALLWAZA_VALID_TBLPs
 #define ComboStatusDown _GetAllWazaTableValue_StatusDownWaza__FP13FIGHT_TRAINERPP15FightOutPokemonP20AI_ALLWAZA_VALID_TBLPs
 #define ComboStatusChangeSub _GetAllWazaTableValue_JoutaiChangeWazaSub__FP13FIGHT_TRAINERPP15FightOutPokemonP20AI_ALLWAZA_VALID_TBLPsUc
@@ -23,7 +23,7 @@ Pokemon *fightOutPokemonGetPokemonPtr(FightOutPokemon*);u16 pokemon_GetPokemonWa
 u16 fightFloorGetFightTrainerFightOutPokemonPtrAry(FIGHT_FLOOR*,void*,FightOutPokemon**,u8,u8);
 FIGHT_TRAINER *fightFloorGetFightOutPokemonPtrToFightTrainerPtr(void*,FightOutPokemon*);u8 fightFloorCmpfightOutPokemonNimbleness(void*,FightOutPokemon*,FightOutPokemon*,u8);s8 fightAi_getAnotherPokeNo(u8);
 u8 getComboFuncId__15FightOutPokemonFv(FightOutPokemon*);void setComboFuncId__15FightOutPokemonFUc(FightOutPokemon*,u8);
-ComboHit wazaDB_GetFightTrainerAiWazaHitFuncPtr(u16);u8 fightAi_CanMoveAppointWaza(FIGHT_TRAINER*,FightOutPokemon*,u16);u8 wazaIsWazaTypeId(u16,u16);
+u8 fightAi_CanMoveAppointWaza(FIGHT_TRAINER*,FightOutPokemon*,u16);u8 wazaIsWazaTypeId(u16,u16);
 void fightAi_CreateAction_FromAllWazaValid(FIGHT_TRAINER*,ComboWaza*);
 s32 fightTrainerAiAddValueByAddsubDataId(s32,FIGHT_TRAINER*,u16);
 s16 fightAi_ThreatEnemyValue(FIGHT_TRAINER*,FightOutPokemon*,FightOutPokemon*,s16,u16,s8,s8);

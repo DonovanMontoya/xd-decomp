@@ -67,9 +67,9 @@ void fightAi_FixedActIrekaeInit(FightOutPokemon *pokemon){
     if(fixAiShell[(u8)deck->getFixedActionID()].reset==0)fightOutPokemon_SetFixAiWaza(pokemon,6);
 }
 bool fightAi_FixedActCheck(FIGHT_TRAINER *trainer,FightOutPokemon *attacker,u16 move,FightOutPokemon *defender){
-    ComboHit hit=wazaDB_GetFightTrainerAiWazaHitFuncPtr(move);
+    AiWazaFunc hit=wazaDB_GetFightTrainerAiWazaHitFuncPtr(move);
     if(!trainer)return 0;if(!attacker)return 0;if(!defender)return 0;
-    if(hit(trainer,attacker,move,defender)==0)return 0;
+    if((u8)hit(trainer,attacker,move,defender)==0)return 0;
     if(fightOutPokemonIsHinsi(defender)==1)return 0;
     return fightAi_CanMoveAppointWaza(trainer,attacker,move)!=0;
 }

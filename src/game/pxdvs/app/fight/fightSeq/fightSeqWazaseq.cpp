@@ -218,16 +218,15 @@ void WS_HUKITOBASHI_OIUCHI(void) {
 
 extern "C" {
 void WS_HOGOSYOKU(void) {
-    u8 zokusei;
+    u16 tikei;
     u8* seq;
     u8 i;
     FightOutPokemon* pokemon;
-    u32 t;
-    zokusei = fightFloor_GetTikeiDataId(0);
+    u8 zokusei;
+    tikei = fightFloor_GetTikeiDataId(0);
     seq = fightSeq_GetWazaSeq();
     pokemon = (FightOutPokemon*)fightTargetGetPtrAsNowFightType(0x11, 0);
-    t = tikeiDataBiosGetZokuseiDataId(zokusei);
-    zokusei = t;
+    zokusei = tikeiDataBiosGetZokuseiDataId(tikei);
     if (fightOutPokemonIsZokuseiDataId(pokemon, zokusei) == 0) {
         for (i = 0; i < 2; i++) {
             fightOutPokemonSetZokuseiDataId(pokemon, i, zokusei);
@@ -349,7 +348,7 @@ void WS_MONOHIROI(void) {
 
 extern "C" {
 void WS_HIMITUNOTIKARA(void) {
-    u8 tikei;
+    u16 tikei;
     tikei = fightFloor_GetTikeiDataId(0);
     fightSeq_GetWazaSeq();
     ServerWork.flags[3] = tikeiDataBiosGetFightKoukaId(tikei);

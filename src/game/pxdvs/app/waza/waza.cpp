@@ -170,13 +170,13 @@ block_7:
                 wazaDataBiosSetRiskFlag(data, (u8) value);
                 return;
             case 28:
-                wazaDataBiosSetFightTrainerAiWazaValueFuncPtr(data, (void *) value);
+                wazaDataBiosSetFightTrainerAiWazaValueFuncPtr(data, (AiWazaFunc)value);
                 return;
             case 29:
-                wazaDataBiosSetFightTrainerAiWazaHitFuncPtr(data, (void *) value);
+                wazaDataBiosSetFightTrainerAiWazaHitFuncPtr(data, (AiWazaFunc)value);
                 return;
             case 30:
-                wazaDataBiosSetFightTrainerAiWazaDamageFuncPtr(data, (void *) value);
+                wazaDataBiosSetFightTrainerAiWazaDamageFuncPtr(data, (AiWazaFunc)value);
                 return;
             case 32:
                 wazaDataBiosSetFightWazaWzxTypeFuncPtr(data, reinterpret_cast<WazaWzxTypeFunction*>(value));

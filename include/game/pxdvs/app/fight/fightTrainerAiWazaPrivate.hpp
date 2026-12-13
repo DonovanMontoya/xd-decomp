@@ -1,14 +1,10 @@
 #ifndef FIGHT_TRAINER_AI_WAZA_PRIVATE_HPP
 #define FIGHT_TRAINER_AI_WAZA_PRIVATE_HPP
 #include <global.h>
+#include <game/pxdvs/app/fight/fightTrainerAiWaza.h>
 struct FIGHT_FLOOR;
-struct FIGHT_TRAINER;
-struct FightOutPokemon;
-struct FightPokemon;
 struct FightActionData;
 struct FightActionBuff;
-typedef s32 (*AiWazaFunc)(FIGHT_TRAINER*, FightOutPokemon*, u16, FightOutPokemon*);
-typedef s32 (*AiReserveWazaFunc)(FIGHT_TRAINER*, FightOutPokemon*, u16, FightPokemon*);
 extern "C" {
 u8 dbgMenuFightGetFightTrainerAiLastValueReviseFlag();
 u8 fightAi_FixedActCheck(void*,void*,u16,void*);
@@ -80,16 +76,8 @@ u8 fightTrainerPokemonPartDB_GetWazaTypeRevise(u16,u8);
 u16 fightTrainer_GetFightTrainerDataId(void*);
 void pokemonGetMezamerupower(void*,u16*,u16*);
 u8 wazaDB_GetBouon(u16);
-AiReserveWazaFunc wazaDB_GetFightTrainerAiWazaDamageFightPokemonFuncPtr(u16);
-AiWazaFunc wazaDB_GetFightTrainerAiWazaDamageFuncPtr(u16);
-AiWazaFunc wazaDB_GetFightTrainerAiWazaHitFuncPtr(u16);
-AiWazaFunc wazaDB_GetFightTrainerAiWazaValueFuncPtr(u16);
 u8 wazaDB_GetRangeId(u16);
 extern FightActionData fight_action_data_waza;
-s32 fightTrainerAiWazaDoWazaDamageFightPokemonFunc(FIGHT_TRAINER*, FightOutPokemon*, u16, FightPokemon*, u8);
-s32 fightTrainerAiWazaDoWazaDamageFunc(FIGHT_TRAINER*, FightOutPokemon*, u16, FightOutPokemon*, u8);
-s32 fightTrainerAiWazaDoWazaHitFunc(FIGHT_TRAINER*, FightOutPokemon*, u16, FightOutPokemon*);
-s32 fightTrainerAiWazaDoWazaValueFunc(FIGHT_TRAINER*, FightOutPokemon*, u16, FightOutPokemon*);
 s32 fightTrainerAiWazaSelectDefensePokemon();
 }
 #endif

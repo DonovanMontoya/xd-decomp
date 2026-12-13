@@ -1,9 +1,9 @@
 #ifndef FIGHT_TRAINER_AI_PRIVATE_HPP
 #define FIGHT_TRAINER_AI_PRIVATE_HPP
 #include <dolphin/types.h>
+#include <game/pxdvs/app/fight/fightTrainerAiWaza.h>
 struct FIGHT_FLOOR;
 struct FIGHT_TRAINER;struct FightOutPokemon;struct Pokemon;struct FightPokemon;struct Hero;
-typedef s32 (*AiDirectHitFunction)(FIGHT_TRAINER*,FightOutPokemon*,u16,FightOutPokemon*);
 struct AiWordPair {u32 data[2];};
 struct AiWordBlock20 {u32 data[8];};
 struct AiWordBlock200 {u32 data[128];};
@@ -19,8 +19,6 @@ u32 fightFloor_GetFightTypeFightoutPokemonNum(FIGHT_FLOOR*);
 
 s32 fightSideGetHikaeFightPokemonNum(void*,u16,u32,u32);
 u8 pokemon_GetLevel(Pokemon*);
-s32 fightTrainerAiWazaDoWazaHitFunc(FIGHT_TRAINER*,FightOutPokemon*,u16,FightOutPokemon*);
-AiDirectHitFunction wazaDB_GetFightTrainerAiWazaHitFuncPtr(u16);
 u8 fightTrainerAiDB_GetStrokeValue(u32);
 void *memcpy(void*,const void*,u32);
 u8 fightTrainerAiDB_GetPokemonDataOrderAceBossFlag(s32);u8 fightTrainerAiDB_GetPokemonDataOrderOutFlag(s32);u8 fightTrainerAiDB_GetPokemonSelectRandomFlag(s32);

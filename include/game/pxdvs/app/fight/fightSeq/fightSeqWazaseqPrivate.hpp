@@ -1,7 +1,9 @@
 #ifndef FIGHT_SEQ_WAZASEQ_PRIVATE_HPP
 #define FIGHT_SEQ_WAZASEQ_PRIVATE_HPP
 #include <game/pxdvs/app/fight/fightWaza.hpp>
+#include <game/pxdvs/app/tikei/tikeiBios.hpp>
 
+struct FIGHT_FLOOR;
 struct FightOutPokemon;
 struct FightPokemon;
 struct FIGHT_TRAINER;
@@ -44,7 +46,7 @@ void* fightFloor_GetFightOutPokemonFromDefaultSortData(void);
 u16 fightFloor_GetFightSideFightOutPokemonSideMax(void *);
 u32 fightFloor_GetFightType(void*);
 u8 fightFloor_GetFightTypeTrainerNum(s32);
-u32 fightFloor_GetTikeiDataId(void*);
+u8 fightFloor_GetTikeiDataId(FIGHT_FLOOR*);
 s32 fightFloor_SetAppointItemDataId(void *, u16);
 void fightFloor_SetAppointPokemonPtr(void *,void*);
 s32 fightFloor_SetAttackPokemonFightWazaJoutaiDataId(s32, s32);
@@ -210,9 +212,6 @@ u8 pokemon_GetPokemonWazaPp(Pokemon*, u16);
 u32 pokemon_GetRnd(void*);
 void pokemon_SetHp(void*,u32);
 void pokemon_SetPokemonWazaPp(Pokemon*, u16, u8);
-u16 tikeiDataBiosGetFightKoukaId(u8);
-u16 tikeiDataBiosGetWazaId(u8);
-u32 tikeiDataBiosGetZokuseiDataId(u8);
 u8 wazaCheckDarkWaza(u16);
 u8 wazaDB_GetAvg(u16);
 s16 wazaDB_GetIryoku(u16);

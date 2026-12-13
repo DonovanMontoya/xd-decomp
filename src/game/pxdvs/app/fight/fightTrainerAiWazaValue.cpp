@@ -1,10 +1,12 @@
 #include <game/maximum/GSAPI/baselib/random.h>
+#include <game/pxdvs/app/tikei/tikeiBios.hpp>
+#include <game/pxdvs/app/fight/fightTrainerAiWaza.h>
 #include <game/pxdvs/app/fight/fightTarget.hpp>
 #include <game/pxdvs/app/fight/fightPokemonConditions.hpp>
 #ifdef __cplusplus
 extern "C" {
 #endif
-typedef struct FIGHT_TRAINER FIGHT_TRAINER; typedef struct FightOutPokemon FightOutPokemon; typedef struct FightPokemon FightPokemon; typedef struct Pokemon Pokemon; typedef struct FightWaza FightWaza; typedef struct FightSide FightSide;
+typedef struct Pokemon Pokemon; typedef struct FightWaza FightWaza; typedef struct FightSide FightSide;
 s32 fightTrainerAiAddValue(s32, s32);
 s32 fightTrainerAiAddValueByAddsubDataId(s32, FIGHT_TRAINER *, u16);
 s32 fightTrainerGetStatus(FIGHT_TRAINER *, u16, u16, u16);
@@ -24,14 +26,11 @@ u8 fightTrainerAiIsFightOutPokemonNokoriHp(FIGHT_TRAINER *, FightOutPokemon *, f
 u8 fightTrainerAiCheckFightFloorCheckFightActionFightOutPokemonIrekaeSelect(FIGHT_TRAINER *, void *, FightOutPokemon *, FightOutPokemon **);
 u8 fightTrainerAiCheckJoutaiKieWazaHitWazaDataId(FIGHT_TRAINER *, u16, u16);
 u16 fightTrainerAiGetFightOutPokemonZokuseiDataIdWazaJoutaiDataId(FIGHT_TRAINER *, FightOutPokemon *, u16, u16);
-s32 fightTrainerAiWazaDoWazaDamageFunc(FIGHT_TRAINER *, FightOutPokemon *, u16, FightOutPokemon *, u8);
-s32 fightTrainerAiWazaDoWazaHitFunc(FIGHT_TRAINER *, FightOutPokemon *, u16, FightOutPokemon *);
-s32 fightTrainerAiWazaDoWazaValueFunc(FIGHT_TRAINER *, FightOutPokemon *, u16, FightOutPokemon *);
 u8 pokemonIsDarkPokemon(Pokemon *);
 u16 fightOutPokemonGetUseWazaDataId(FightOutPokemon *);
 u8 fightSeqIsDoItemGetWaza(FightOutPokemon *);
-u8 fightFloor_GetTikeiDataId(void *);
-u16 tikeiDataBiosGetWazaId(u32);
+struct FIGHT_FLOOR;
+u8 fightFloor_GetTikeiDataId(FIGHT_FLOOR*);
 u16 fightTrainerAiGetWazaZokuseiDataId(FIGHT_TRAINER *, u16, FightOutPokemon *);
 u16 fightTrainerAiGetFightOutPokemonZokuseiDataIdAry(FIGHT_TRAINER *, FightOutPokemon *, u16 *);
 u8 zokuseiBiosGetWazaKind(u16);
@@ -235,7 +234,6 @@ s16 fightSideGetCountAsJoutaiDataId(FightSide *, u16);
 u16 fightTrainerAiCheckOumu(FIGHT_TRAINER *, FightOutPokemon *);
 FIGHT_TRAINER *fightFloorGetFightOutPokemonPtrToFightTrainerPtr(void *, FightOutPokemon *);
 FightPokemon *fightTrainerSearchIrekaeFightPokemon(FIGHT_TRAINER *, u16 *);
-u16 tikeiDataBiosGetFightKoukaId(u32);
 u8 fightAi_GetTokuseiHaveFlag(FIGHT_TRAINER *, FightOutPokemon *, u16);
 u8 pokemonIsDarkPokemon(Pokemon *);
 u8 wazaCheckDarkWaza(u16);
@@ -246,8 +244,6 @@ u8 _fightTrainerAiWazaValueKuroikiriSubAbiCntCheck__FP13FIGHT_TRAINERPP15FightOu
 u8 _fightTrainerAiWazaValueIsAllyHaveWazaDataId__FP13FIGHT_TRAINERP15FightOutPokemonUs(FIGHT_TRAINER *, FightOutPokemon *, u16);
 
 typedef u8 (*StatCheck)(FIGHT_TRAINER *, FightOutPokemon *);
-typedef s32 (*WazaValueFunc)(FIGHT_TRAINER *, FightOutPokemon *, u16, FightOutPokemon *);
-WazaValueFunc wazaDB_GetFightTrainerAiWazaValueFuncPtr(u16);
 extern const u16 joutaiIzyouWazaTbl[];
 extern const u16 KonranWazaTbl[];
 extern const u16 moukakeiTbl[];
@@ -266,8 +262,8 @@ u8 fightTrainerAiIsFightOutPokemonAvoidCntTakai(FIGHT_TRAINER *, FightOutPokemon
 #endif
 
 #pragma force_active on
-static inline WazaValueFunc fai_GetFunc(u16 id) {
-    WazaValueFunc f = wazaDB_GetFightTrainerAiWazaValueFuncPtr(id);
+static inline AiWazaFunc fai_GetFunc(u16 id) {
+    AiWazaFunc f = wazaDB_GetFightTrainerAiWazaValueFuncPtr(id);
     if (f == 0) {
         f = fightTrainerAiWazaValueNull;
     }
@@ -1132,7 +1128,7 @@ s32 fightTrainerAiWazaValueMamoru(FIGHT_TRAINER* t, FightOutPokemon* self, u16 w
     u16 count;
     u16 i;
     u16 j;
-    WazaValueFunc func;
+    AiWazaFunc func;
     handle = 0;
     allyJisin = 0;
     allyJibaku = 0;
@@ -1493,7 +1489,7 @@ s32 fightTrainerAiWazaValueRisaikuru(FIGHT_TRAINER *arg0, FightOutPokemon *arg1,
 }
 extern "C" {
 s32 fightTrainerAiWazaValueSiroikiri(FIGHT_TRAINER *arg0, FightOutPokemon *arg1, u16 arg2, FightOutPokemon *arg3) {
-    s32 (*var_r3)(FIGHT_TRAINER *, FightOutPokemon *, u16, FightOutPokemon *);
+    AiWazaFunc var_r3;
     s32 var_r31;
     u16 temp_r3;
 
@@ -2336,8 +2332,8 @@ s32 fightTrainerAiWazaValueKoraeru(FIGHT_TRAINER *arg0, FightOutPokemon *arg1, u
     u16 var_r16;
     u8 var_r16_2;
     FightOutPokemon *temp_r4;
-    s32 (*var_r3)(FIGHT_TRAINER *, FightOutPokemon *, u16, FightOutPokemon *);
-    s32 (*var_r3_2)(FIGHT_TRAINER *, FightOutPokemon *, u16, FightOutPokemon *);
+    AiWazaFunc var_r3;
+    AiWazaFunc var_r3_2;
     u16 temp_r3;
 
     var_r23 = 0;

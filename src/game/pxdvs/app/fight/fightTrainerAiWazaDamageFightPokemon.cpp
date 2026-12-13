@@ -1,4 +1,6 @@
 #include <game/pxdvs/app/fight/fightSeq/fightSeqDamage.hpp>
+#include <game/pxdvs/app/tikei/tikeiBios.hpp>
+#include <game/pxdvs/app/fight/fightTrainerAiWaza.h>
 #include <game/pxdvs/app/fight/fightTarget.hpp>
 #include <dolphin/types.h>
 
@@ -22,7 +24,8 @@ static void _fightTrainerAiWazaDamageFightPokemon104SubPre2__FP13FIGHT_TRAINERUs
 static void _fightTrainerAiWazaDamageFightPokemon104SubPre1__FP13FIGHT_TRAINERUsP15FightOutPokemonP12FightPokemon(FIGHT_TRAINER *arg0, u16 arg1, FightOutPokemon *arg2, FightPokemon *arg3);
 static void _fightTrainerAiWazaDamageFightPokemon099SubPre__FP13FIGHT_TRAINERUsP15FightOutPokemonP12FightPokemon(FIGHT_TRAINER *arg0, u16 arg1, FightOutPokemon *arg2, FightPokemon *arg3);
 u16 fightFloorGetFightTrainerFightPokemonPtrAry(void *, FIGHT_TRAINER *, FightPokemon **, u8, u8);
-u8 fightFloor_GetTikeiDataId(void *);
+struct FIGHT_FLOOR;
+u8 fightFloor_GetTikeiDataId(FIGHT_FLOOR*);
 s16 fightOutPokemonGetCountAsJoutaiDataId(FightOutPokemon *, u16);
 Pokemon * fightOutPokemonGetPokemonPtr(FightOutPokemon *);
 FightWaza * fightOutPokemon_GetFightWazaPtr(FightOutPokemon *);
@@ -35,12 +38,10 @@ u16 fightTrainerAiGetWazaIryoku(FIGHT_TRAINER *, u16);
 u16 fightTrainerAiGetWazaZokuseiDataId(FIGHT_TRAINER *, u16, FightOutPokemon *);
 u8 fightTrainerAiIsFightOutPokemonJoutaiDataId(FIGHT_TRAINER *, FightOutPokemon *, u16);
 u8 fightTrainerAiIsFightOutPokemonJoutaiKaragenki(FIGHT_TRAINER *, FightOutPokemon *);
-s32 fightTrainerAiWazaDoWazaDamageFightPokemonFunc(FIGHT_TRAINER *, FightOutPokemon *, u32, FightPokemon *, u8);
 u16 fightWaza_GetIryoku(FightWaza *);
 void fightWaza_SetIryoku(FightWaza *, u16);
 void fightWaza_SetZokusei(FightWaza *, u16);
-s32 tikeiDataBiosGetWazaId(u16);
-u16 wazaDB_GetSeqId(u32);
+u16 wazaDB_GetSeqId(u16);
 u8 joutaiDataBiosGetMaxCount(u16);
 u16 pokemonDB_GetWeight(u32);
 void pokemonGetMezamerupower(Pokemon *, u16 *, u16 *);
@@ -97,7 +98,7 @@ s32 fightTrainerAiWazaDamageFightPokemon177(FIGHT_TRAINER* trainer, FightOutPoke
 s32 fightTrainerAiWazaDamageFightPokemon176(FIGHT_TRAINER* trainer, FightOutPokemon* attacker, u16 move, FightPokemon* defender);
 s32 fightTrainerAiWazaDamageFightPokemon175(FIGHT_TRAINER* trainer, FightOutPokemon* attacker, u16 move, FightPokemon* defender);
 s32 fightTrainerAiWazaDamageFightPokemon174(FIGHT_TRAINER* trainer, FightOutPokemon* attacker, u16 move, FightPokemon* defender);
-s32 fightTrainerAiWazaDamageFightPokemon173(FIGHT_TRAINER* trainer, FightOutPokemon* attacker, u32 move, FightPokemon* defender);
+s32 fightTrainerAiWazaDamageFightPokemon173(FIGHT_TRAINER* trainer, FightOutPokemon* attacker, u16 move, FightPokemon* defender);
 s32 fightTrainerAiWazaDamageFightPokemon172(FIGHT_TRAINER* trainer, FightOutPokemon* attacker, u16 move, FightPokemon* defender);
 s32 fightTrainerAiWazaDamageFightPokemon171(FIGHT_TRAINER* trainer, FightOutPokemon* attacker, u16 move, FightPokemon* defender);
 s32 fightTrainerAiWazaDamageFightPokemon170(FIGHT_TRAINER* trainer, FightOutPokemon* attacker, u16 move, FightPokemon* defender);
@@ -547,16 +548,15 @@ s32 fightTrainerAiWazaDamageFightPokemon174(FIGHT_TRAINER* trainer, FightOutPoke
 }
 }
 extern "C" {
-s32 fightTrainerAiWazaDamageFightPokemon173(FIGHT_TRAINER *arg0, FightOutPokemon *arg1, u32 arg2, FightPokemon *arg3) {
-    s32 temp_r30;
-    u32 temp_r31;
-    u16 other;
+s32 fightTrainerAiWazaDamageFightPokemon173(FIGHT_TRAINER *trainer, FightOutPokemon *attacker, u16 move, FightPokemon *defender) {
+    u32 moveSequence;
+    u16 terrainMove;
 
-    temp_r30 = tikeiDataBiosGetWazaId(fightFloor_GetTikeiDataId(0));
-    temp_r31 = (u16)wazaDB_GetSeqId(arg2);
-    other = wazaDB_GetSeqId(temp_r30);
-    if (other != temp_r31) {
-        return fightTrainerAiWazaDoWazaDamageFightPokemonFunc(arg0, arg1, temp_r30, arg3, 1U);
+    terrainMove = tikeiDataBiosGetWazaId(fightFloor_GetTikeiDataId(0));
+    moveSequence = wazaDB_GetSeqId(move);
+    u16 terrainSequence = wazaDB_GetSeqId(terrainMove);
+    if (terrainSequence != moveSequence) {
+        return fightTrainerAiWazaDoWazaDamageFightPokemonFunc(trainer, attacker, terrainMove, defender, 1);
     }
     return 0;
 }

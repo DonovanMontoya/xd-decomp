@@ -1,20 +1,4 @@
-#include <dolphin/types.h>
-#include <game/pxdvs/app/fight/fightWazaWzx.h>
-
-/* Six callbacks per move, selected by wazaBios/wazaDB and invoked by the fight code.
- * Individual declarations retain the parameter widths of their reconstructed definitions. */
-typedef struct FIGHT_TRAINER FIGHT_TRAINER;
-typedef struct FightPokemon FightPokemon;
-typedef s32 (*AiWazaFunction)(FIGHT_TRAINER*, FightOutPokemon*, u16, FightOutPokemon*);
-typedef s32 (*AiWazaPokemonFunction)(FIGHT_TRAINER*, FightOutPokemon*, u16, FightPokemon*);
-typedef struct WazaFunctionRecord {
-    AiWazaFunction fightTrainerAiWazaValue;
-    AiWazaFunction fightTrainerAiWazaHit;
-    AiWazaFunction fightTrainerAiWazaDamage;
-    AiWazaPokemonFunction fightTrainerAiWazaDamageFightPokemon;
-    WazaWzxTypeFunction* fightWazaWzxType;
-    WazaWzxVariationFunction* fightWazaWzxVariation;
-} WazaFunctionRecord;
+#include <game/pxdvs/app/waza/wazaFuncData.h>
 
 extern s32 fightTrainerAiWazaDamage000(FIGHT_TRAINER *arg0, FightOutPokemon *arg1, u16 arg2, FightOutPokemon *arg3);
 extern s32 fightTrainerAiWazaDamage001(FIGHT_TRAINER *arg0, FightOutPokemon *arg1, u16 arg2, FightOutPokemon *arg3);
@@ -173,7 +157,7 @@ extern s32 fightTrainerAiWazaDamage169(FIGHT_TRAINER *arg0, FightOutPokemon *arg
 extern s32 fightTrainerAiWazaDamage170(FIGHT_TRAINER *arg0, FightOutPokemon *arg1, u16 arg2, FightOutPokemon *arg3);
 extern s32 fightTrainerAiWazaDamage171(FIGHT_TRAINER *arg0, FightOutPokemon *arg1, u16 arg2, FightOutPokemon *arg3);
 extern s32 fightTrainerAiWazaDamage172(FIGHT_TRAINER *arg0, FightOutPokemon *arg1, u16 arg2, FightOutPokemon *arg3);
-extern s32 fightTrainerAiWazaDamage173(FIGHT_TRAINER *arg0, FightOutPokemon *arg1, u32 arg2, FightOutPokemon *arg3);
+extern s32 fightTrainerAiWazaDamage173(FIGHT_TRAINER *arg0, FightOutPokemon *arg1, u16 arg2, FightOutPokemon *arg3);
 extern s32 fightTrainerAiWazaDamage174(FIGHT_TRAINER *arg0, FightOutPokemon *arg1, u16 arg2, FightOutPokemon *arg3);
 extern s32 fightTrainerAiWazaDamage175(FIGHT_TRAINER *arg0, FightOutPokemon *arg1, u16 arg2, FightOutPokemon *arg3);
 extern s32 fightTrainerAiWazaDamage176(FIGHT_TRAINER *arg0, FightOutPokemon *arg1, u16 arg2, FightOutPokemon *arg3);
@@ -375,7 +359,7 @@ extern s32 fightTrainerAiWazaDamageFightPokemon169(FIGHT_TRAINER *arg0, FightOut
 extern s32 fightTrainerAiWazaDamageFightPokemon170(FIGHT_TRAINER* trainer, FightOutPokemon* attacker, u16 move, FightPokemon* defender);
 extern s32 fightTrainerAiWazaDamageFightPokemon171(FIGHT_TRAINER* trainer, FightOutPokemon* attacker, u16 move, FightPokemon* defender);
 extern s32 fightTrainerAiWazaDamageFightPokemon172(FIGHT_TRAINER* trainer, FightOutPokemon* attacker, u16 move, FightPokemon* defender);
-extern s32 fightTrainerAiWazaDamageFightPokemon173(FIGHT_TRAINER *arg0, FightOutPokemon *arg1, u32 arg2, FightPokemon *arg3);
+extern s32 fightTrainerAiWazaDamageFightPokemon173(FIGHT_TRAINER *arg0, FightOutPokemon *arg1, u16 arg2, FightPokemon *arg3);
 extern s32 fightTrainerAiWazaDamageFightPokemon174(FIGHT_TRAINER* trainer, FightOutPokemon* attacker, u16 move, FightPokemon* defender);
 extern s32 fightTrainerAiWazaDamageFightPokemon175(FIGHT_TRAINER* trainer, FightOutPokemon* attacker, u16 move, FightPokemon* defender);
 extern s32 fightTrainerAiWazaDamageFightPokemon176(FIGHT_TRAINER* trainer, FightOutPokemon* attacker, u16 move, FightPokemon* defender);
@@ -2914,8 +2898,8 @@ WazaFunctionRecord waza_func_data[] = {
     {
         fightTrainerAiWazaValueSizennotikara,
         fightTrainerAiWazaHit173,
-        (AiWazaFunction)fightTrainerAiWazaDamage173,
-        (AiWazaPokemonFunction)fightTrainerAiWazaDamageFightPokemon173,
+        fightTrainerAiWazaDamage173,
+        fightTrainerAiWazaDamageFightPokemon173,
         fightWazaWzxTypeFuncNull,
         fightWazaWzxVariationFuncNull,
     },

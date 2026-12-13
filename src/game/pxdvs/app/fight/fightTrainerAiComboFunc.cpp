@@ -1,9 +1,10 @@
 #include <game/maximum/GSAPI/baselib/random.h>
+#include <game/pxdvs/app/fight/fightTrainerAiWaza.h>
 #include <game/pxdvs/app/fight/fightTarget.hpp>
 #include <game/pxdvs/app/fight/fightTrainerAiCombo.h>
 #include <game/pxdvs/app/fight/fightWazaBiosLayout.hpp>
 extern "C" {
-typedef struct FIGHT_TRAINER FIGHT_TRAINER; typedef struct FightOutPokemon FightOutPokemon; typedef struct FightPokemon FightPokemon; typedef struct Pokemon Pokemon; typedef struct FightSide FightSide;
+typedef struct Pokemon Pokemon; typedef struct FightSide FightSide;
 struct FIGHT_FLOOR;
 u8 fightFloor_GetFightType(FIGHT_FLOOR*);
 u8 fightSideIsJoutaiDataId(FightSide *, u16);
@@ -67,7 +68,6 @@ s16 fightSideGetCountAsJoutaiDataId(FightSide *, u16);
 u16 fightTrainerAiCheckOumu(FIGHT_TRAINER *, FightOutPokemon *);
 FIGHT_TRAINER *fightFloorGetFightOutPokemonPtrToFightTrainerPtr(void *, FightOutPokemon *);
 FightPokemon *fightTrainerSearchIrekaeFightPokemon(FIGHT_TRAINER *, u16 *);
-u16 tikeiDataBiosGetFightKoukaId(u8);
 u8 fightAi_GetTokuseiHaveFlag(FIGHT_TRAINER *, FightOutPokemon *, u16);
 Pokemon *fightOutPokemonGetPokemonPtr(FightOutPokemon *);
 u8 pokemonIsDarkPokemon(Pokemon *);
@@ -82,12 +82,9 @@ u8 _fightTrainerAiWazaValueIsFightOutPokemonNeoki__FP13FIGHT_TRAINERP15FightOutP
 u8 _fightTrainerAiWazaValueKuroikiriSubAbiCntCheck__FP13FIGHT_TRAINERPP15FightOutPokemonUsUcUc(FIGHT_TRAINER *, FightOutPokemon **, u16, u8, u8);
 u8 _fightTrainerAiWazaValueIsAllyHaveWazaDataId__FP13FIGHT_TRAINERP15FightOutPokemonUs(FIGHT_TRAINER *, FightOutPokemon *, u16);
 
-typedef u8 (*WazaHitFunc)(FIGHT_TRAINER *, FightOutPokemon *, u16, FightOutPokemon *);
-WazaHitFunc wazaDB_GetFightTrainerAiWazaHitFuncPtr(u16);
 u16 fightTrainerGetIrekaeFightPokemonAry(FIGHT_TRAINER *, FightPokemon **);
 u16 fightTrainerAiGetFightPokemonWazaDataIdAry(FIGHT_TRAINER *, FightPokemon *, u16 *, s16 *, u8);
 u16 fightTrainerAiGetFightOutPokemonWazaDataIdAry(FIGHT_TRAINER *, FightOutPokemon *, u16 *, s16 *, u8);
-s32 fightTrainerAiWazaDoWazaDamageFunc(FIGHT_TRAINER *, FightOutPokemon *, u16, FightOutPokemon *, u8);
 u16 figthOutPokemonGetPokemonDataId(FightOutPokemon *);
 u16 zokuseiGetWazaJoutai(u16, u16);
 extern const ComboStatusMove statusUpWazaTbl[];
@@ -564,8 +561,8 @@ u8 fightAiCombo_Batontatti_Zikoanzi_2(FIGHT_TRAINER *trainer,
                 s16 value = fightAiCombo_GetAllWazaValueTable(&candidates[i], base, trainer, allies, enemies, -1);
                 u16 move = candidates[i].moves[user];
                 if (move == 0xB6) {
-                    WazaHitFunc hit = wazaDB_GetFightTrainerAiWazaHitFuncPtr(move);
-                    if (hit(trainer, candidates[i].attackers[user], candidates[i].moves[user], candidates[i].defenders[user]) == 0) value = 0;
+                    AiWazaFunc hit = wazaDB_GetFightTrainerAiWazaHitFuncPtr(move);
+                    if ((u8)hit(trainer, candidates[i].attackers[user], candidates[i].moves[user], candidates[i].defenders[user]) == 0) value = 0;
                     if (fightAi_GetWazaHaveFlag(trainer, getFightPokemonPtr__15FightOutPokemonFv(candidates[i].attackers[user]), 0xE2) != 2) value = 0;
                 }
                 if (best < value) {
@@ -616,8 +613,8 @@ u8 fightAiCombo_Batontatti_Zikoanzi_2(FIGHT_TRAINER *trainer,
                     fightAi_GetWazaHaveFlag(trainer,
                         getFightPokemonPtr__15FightOutPokemonFv(candidates[idx].attackers[attacker]), 0xE2) != 2) value = 0;
                 if (candidates[idx].moves[attacker] == 0xFC) {
-                    WazaHitFunc hit = wazaDB_GetFightTrainerAiWazaHitFuncPtr(candidates[idx].moves[attacker]);
-                    if (hit(trainer, candidates[idx].attackers[attacker],
+                    AiWazaFunc hit = wazaDB_GetFightTrainerAiWazaHitFuncPtr(candidates[idx].moves[attacker]);
+                    if ((u8)hit(trainer, candidates[idx].attackers[attacker],
                             candidates[idx].moves[attacker], candidates[idx].defenders[attacker]) == 0) value = 0;
                 }
             }
@@ -741,8 +738,8 @@ u8 fightAiCombo_Batontatti_Nekodamasi_2(FIGHT_TRAINER *trainer,
                 score = fightAiCombo_GetAllWazaValueTable(&candidates[i], initial, trainer, allies, enemies, -1);
                 u16 move = candidates[i].moves[user];
                 if (move == 0xB6) {
-                    WazaHitFunc hit = wazaDB_GetFightTrainerAiWazaHitFuncPtr(move);
-                    if (hit(trainer, candidates[i].attackers[user], candidates[i].moves[user], candidates[i].defenders[user]) == 0) score = 0;
+                    AiWazaFunc hit = wazaDB_GetFightTrainerAiWazaHitFuncPtr(move);
+                    if ((u8)hit(trainer, candidates[i].attackers[user], candidates[i].moves[user], candidates[i].defenders[user]) == 0) score = 0;
                     if (fightAi_GetWazaHaveFlag(trainer, getFightPokemonPtr__15FightOutPokemonFv(candidates[i].attackers[user]), 0xE2) != 2) score = 0;
                 }
                 if (best < score) {
@@ -791,8 +788,8 @@ u8 fightAiCombo_Batontatti_Nekodamasi_2(FIGHT_TRAINER *trainer,
                     fightAi_GetWazaHaveFlag(trainer,
                         getFightPokemonPtr__15FightOutPokemonFv(candidates[idx].attackers[attacker]), 0xE2) != 2) value = 0;
                 if (candidates[idx].moves[attacker] == 0xFC) {
-                    WazaHitFunc hit = wazaDB_GetFightTrainerAiWazaHitFuncPtr(candidates[idx].moves[attacker]);
-                    if (hit(trainer, candidates[idx].attackers[attacker],
+                    AiWazaFunc hit = wazaDB_GetFightTrainerAiWazaHitFuncPtr(candidates[idx].moves[attacker]);
+                    if ((u8)hit(trainer, candidates[idx].attackers[attacker],
                             candidates[idx].moves[attacker], candidates[idx].defenders[attacker]) == 0) value = 0;
                 }
             }
@@ -1101,8 +1098,8 @@ u8 fightAiCombo_Hakaikousen_Hoeru_2(FIGHT_TRAINER *arg0, FightOutPokemon **arg1,
         for (var_r21_2 = 0; var_r21_2 < ai_allwaza_valid_work.count; var_r21_2++) {
             temp_r3 = sp64[var_r22].moves[var_r21_2];
             if (temp_r3 == 0x2E || temp_r3 == 0x12) {
-                u8 (*hit0)(FIGHT_TRAINER *, FightOutPokemon *, u16, FightOutPokemon *) = wazaDB_GetFightTrainerAiWazaHitFuncPtr(temp_r3);
-                if (hit0(arg0, sp64[var_r22].attackers[var_r21_2], sp64[var_r22].moves[var_r21_2], sp64[var_r22].defenders[var_r21_2]) == 0) {
+                AiWazaFunc hit0 = wazaDB_GetFightTrainerAiWazaHitFuncPtr(temp_r3);
+                if ((u8)hit0(arg0, sp64[var_r22].attackers[var_r21_2], sp64[var_r22].moves[var_r21_2], sp64[var_r22].defenders[var_r21_2]) == 0) {
                     var_r18 = 0;
                 }
             }
@@ -1151,7 +1148,7 @@ u8 fightAiCombo_Ibaru_Irekae_2(FIGHT_TRAINER *arg0, FightOutPokemon **arg1, u16 
     u8 flagB;
     u8 other;
     u8 found;
-    WazaHitFunc hitFunc;
+    AiWazaFunc hitFunc;
 
     found = 0;
     sp8 = 0;
@@ -1210,7 +1207,7 @@ u8 fightAiCombo_Ibaru_Irekae_2(FIGHT_TRAINER *arg0, FightOutPokemon **arg1, u16 
         for (k = 0; k < ai_allwaza_valid_work.count; k++) {
             if (sp64[cnt].moves[k] == 0xCF) {
                 hitFunc = wazaDB_GetFightTrainerAiWazaHitFuncPtr(sp64[cnt].moves[k]);
-                if (hitFunc(arg0, sp64[cnt].attackers[k], sp64[cnt].moves[k], sp64[cnt].defenders[k]) == 0) {
+                if ((u8)hitFunc(arg0, sp64[cnt].attackers[k], sp64[cnt].moves[k], sp64[cnt].defenders[k]) == 0) {
                     value = 0;
                 }
                 if (fightTrainerAiIsFightOutPokemonTokuseiDataId(arg0, sp64[cnt].defenders[(s8) fightAi_getAnotherPokeNo(k)], 0x14U) == 1 || fightTrainerAiGetFightOutPokemonSoubiItemSoubiDataId(arg0, sp64[cnt].defenders[(s8) fightAi_getAnotherPokeNo(k)]) == 8) {
@@ -1510,7 +1507,7 @@ u8 fightAiCombo_Dokudoku_Karagenki_2(FIGHT_TRAINER *arg0, FightOutPokemon **arg1
     s16 var_r17;
     u8 var_r16;
     FightOutPokemon *temp_r16;
-    u8 (*temp_r16_2)(FIGHT_TRAINER *, FightOutPokemon *, u16, FightOutPokemon *);
+    AiWazaFunc temp_r16_2;
     u8 temp_r4;
     s32 rnd;
     u8 var_r31;
@@ -1551,7 +1548,7 @@ u8 fightAiCombo_Dokudoku_Karagenki_2(FIGHT_TRAINER *arg0, FightOutPokemon **arg1
                     var_r17 += 0xA;
                 }
                 temp_r16_2 = wazaDB_GetFightTrainerAiWazaHitFuncPtr(sp4C[var_r21].moves[(s8) fightAi_getAnotherPokeNo(var_r20)]);
-                if (temp_r16_2(arg0, sp4C[var_r21].attackers[(s8) fightAi_getAnotherPokeNo(var_r20)], sp4C[var_r21].moves[(s8) fightAi_getAnotherPokeNo(var_r20)], sp4C[var_r21].defenders[(s8) fightAi_getAnotherPokeNo(var_r20)]) == 0) {
+                if ((u8)temp_r16_2(arg0, sp4C[var_r21].attackers[(s8) fightAi_getAnotherPokeNo(var_r20)], sp4C[var_r21].moves[(s8) fightAi_getAnotherPokeNo(var_r20)], sp4C[var_r21].defenders[(s8) fightAi_getAnotherPokeNo(var_r20)]) == 0) {
                     var_r17 = 0;
                 }
             }
@@ -1909,8 +1906,8 @@ u8 fightAiCombo_Sukirusuwappu_Irekae_2(FIGHT_TRAINER *arg0, FightOutPokemon **ar
             }
             temp_r3 = sp4C[var_r23].moves[var_r22];
             if (temp_r3 == 0x11D) {
-                u8 (*hit0)(FIGHT_TRAINER *, FightOutPokemon *, u16, FightOutPokemon *) = wazaDB_GetFightTrainerAiWazaHitFuncPtr(temp_r3);
-                if (hit0(arg0, sp4C[var_r23].attackers[var_r22], sp4C[var_r23].moves[var_r22], sp4C[var_r23].defenders[var_r22]) == 0) {
+                AiWazaFunc hit0 = wazaDB_GetFightTrainerAiWazaHitFuncPtr(temp_r3);
+                if ((u8)hit0(arg0, sp4C[var_r23].attackers[var_r22], sp4C[var_r23].moves[var_r22], sp4C[var_r23].defenders[var_r22]) == 0) {
                     var_r19 = 0;
                 }
                 if (sp4C[var_r23].moves[(s8) fightAi_getAnotherPokeNo(var_r22)] == 0x11D) {
@@ -2385,7 +2382,7 @@ u8 fightAiCombo_Nihonbare_Asanohizasi_2(FIGHT_TRAINER *arg0, FightOutPokemon **a
     u8 temp_r4_3;
     u8 sp8;
     s32 rnd;
-    WazaHitFunc hitFunc;
+    AiWazaFunc hitFunc;
 
     var_r17 = 0;
     sp8 = 0;
@@ -2441,7 +2438,7 @@ u8 fightAiCombo_Nihonbare_Asanohizasi_2(FIGHT_TRAINER *arg0, FightOutPokemon **a
         var_r18 = fightAiCombo_GetAllWazaValueTable(&sp4C[var_r21], var_r30, arg0, arg1, arg3, -1);
         for (var_r20 = 0; var_r20 < ai_allwaza_valid_work.count; var_r20++) {
             hitFunc = wazaDB_GetFightTrainerAiWazaHitFuncPtr(sp4C[var_r21].moves[var_r20]);
-            if (hitFunc(arg0, sp4C[var_r21].attackers[var_r20], sp4C[var_r21].moves[var_r20], sp4C[var_r21].defenders[var_r20]) == 0) {
+            if ((u8)hitFunc(arg0, sp4C[var_r21].attackers[var_r20], sp4C[var_r21].moves[var_r20], sp4C[var_r21].defenders[var_r20]) == 0) {
                 var_r18 = 0;
             }
             if (sp4C[var_r21].moves[var_r20] == 0xF1 && fightTrainerAiIsFightOutPokemonNokoriHpHikui(arg0, sp4C[var_r21].attackers[(s8) fightAi_getAnotherPokeNo(var_r20)]) == 0) {
@@ -2874,8 +2871,8 @@ u8 fightAiCombo_StatusUp_Batontatti_1(FIGHT_TRAINER *arg0, FightOutPokemon **arg
             tbl[k].attackers[(s8)fightAi_getAnotherPokeNo(i)] = 0;
             for (m2 = 0; m2 < 0xE; m2++) {
                 if (tbl[k].moves[i] == statusUpWazaTbl[m2].move) {
-                    u8 (*hitFn)(FIGHT_TRAINER*, FightOutPokemon*, u16, FightOutPokemon*) = wazaDB_GetFightTrainerAiWazaHitFuncPtr(tbl[k].moves[i]);
-                    if (hitFn(arg0, (FightOutPokemon*)tbl[k].attackers[i], tbl[k].moves[i], (FightOutPokemon*)tbl[k].defenders[i]) == 0) {
+                    AiWazaFunc hitFn = wazaDB_GetFightTrainerAiWazaHitFuncPtr(tbl[k].moves[i]);
+                    if ((u8)hitFn(arg0, (FightOutPokemon*)tbl[k].attackers[i], tbl[k].moves[i], (FightOutPokemon*)tbl[k].defenders[i]) == 0) {
                         cur = 0;
                     }
                     none = 0;
@@ -3423,7 +3420,7 @@ u8 fightAiCombo_Haradaiko_Zikoanzi_2(FIGHT_TRAINER *arg0, FightOutPokemon **arg1
     u8 sp8;
     s32 rnd;
     u8 var_r31;
-    WazaHitFunc hitFunc;
+    AiWazaFunc hitFunc;
 
     var_r19 = 0;
     sp8 = 0;
@@ -3459,7 +3456,7 @@ u8 fightAiCombo_Haradaiko_Zikoanzi_2(FIGHT_TRAINER *arg0, FightOutPokemon **arg1
         for (var_r21 = 0; var_r21 < ai_allwaza_valid_work.count; var_r21++) {
             if (sp4C[var_r22].moves[var_r21] == 0xF4) {
                 hitFunc = wazaDB_GetFightTrainerAiWazaHitFuncPtr(sp4C[var_r22].moves[var_r21]);
-                if (hitFunc(arg0, sp4C[var_r22].attackers[var_r21], sp4C[var_r22].moves[var_r21], sp4C[var_r22].defenders[var_r21]) == 0) {
+                if ((u8)hitFunc(arg0, sp4C[var_r22].attackers[var_r21], sp4C[var_r22].moves[var_r21], sp4C[var_r22].defenders[var_r21]) == 0) {
                     var_r18_2 = 0;
                 }
             }

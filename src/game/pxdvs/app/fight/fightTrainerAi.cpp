@@ -64,7 +64,6 @@ u8 fightTrainerAiGetWazaPp(FIGHT_TRAINER *, u16);
 u8 wazaDB_GetAvg(u16);
 s32 fightTrainerAiCheckFightFloorCheckFightActionFightOutPokemonIrekaeSelect(FIGHT_TRAINER *, void *, FightOutPokemon *, FightOutPokemon **);
 u16 fightTrainerAiGetFightOutPokemonZokuseiDataIdWazaJoutaiDataId(FIGHT_TRAINER *, FightOutPokemon *, u16, u16);
-s32 fightTrainerAiWazaDoWazaDamageFunc(FIGHT_TRAINER *, FightOutPokemon *, u16, FightOutPokemon *, u8);
 Pokemon * fightOutPokemonGetPokemonPtr(FightOutPokemon *);
 u16 fightTrainerAiGetWazaZokuseiDataId(FIGHT_TRAINER *, u16, FightOutPokemon *);
 u16 fightTrainerAiGetFightOutPokemonZokuseiDataIdAry(FIGHT_TRAINER *, FightOutPokemon *, u16 *);
@@ -329,7 +328,6 @@ u8 _fightAi_CheckDoFightActionStrokeCheckIgnoreWaza__FUs(u16);
 u8 fightAi_CreateAllWazaValid_GetDefense(u16, u8);
 FIGHT_TRAINER * fightFloorGetFightPokemonPtrToFightTrainerPtr(void *, FightPokemon *);
 u8 fightFloorCmpfightOutPokemonNimbleness(void *, FightOutPokemon *, FightOutPokemon *, u8);
-s32 fightTrainerAiWazaDoWazaDamageFightPokemonFunc(FIGHT_TRAINER *, FightOutPokemon *, u16, FightPokemon *, u8);
 void fightPokemon_SetAiDamage(FightPokemon *, u16, u8, s32);
 s16 fightOutPokemonGetFightEntryId(FightOutPokemon *);
 void fightTrainerInitEnemyPokemonFightOutStatus(FIGHT_TRAINER *, u8);
@@ -2804,7 +2802,7 @@ void fightAi_CreateAllWazaValid(FIGHT_TRAINER *trainer,FightOutPokemon **attacke
         for(u8 first=0;first<4;first++){
         u8 second;u8 firstTarget;
         for(firstTarget=0;firstTarget<2;firstTarget++)for(second=0;second<4;second++)for(u8 secondTarget=0;secondTarget<2;secondTarget++){
-            AiDirectHitFunction hit;u8 hitFirst;u8 hitSecond;
+            AiWazaFunc hit;u8 hitFirst;u8 hitSecond;
             totals[0][1]=0;totals[0][0]=0;totals[1][1]=0;totals[1][0]=0;selectedMoves[0]=0;selectedMoves[1]=0;
             if(attackers[0]&&moves[0][first]){
                 eligible[0][first]=fightAi_CreateAllWazaValid_GetDefense(moves[0][first],firstTarget);
@@ -2831,7 +2829,7 @@ void fightAi_CreateAllWazaValid(FIGHT_TRAINER *trainer,FightOutPokemon **attacke
                     }
                     if(hitFirst==1||hitSecond==1)selectedMoves[0]=moves[0][first];else selectedMoves[0]=0;
                 }else{
-                    AiDirectHitFunction hit=wazaDB_GetFightTrainerAiWazaHitFuncPtr(moves[0][first]);
+                    AiWazaFunc hit=wazaDB_GetFightTrainerAiWazaHitFuncPtr(moves[0][first]);
                     if (defense[0] &&
                         (u8)hit(trainer, attackers[0], moves[0][first], defense[0]) == 1 &&
                         (u8)fightTrainerAiWazaDoWazaHitFunc(trainer, attackers[0], moves[0][first], defense[0]) == 1) {
@@ -2866,7 +2864,7 @@ void fightAi_CreateAllWazaValid(FIGHT_TRAINER *trainer,FightOutPokemon **attacke
                     }
                     if(hitFirst==1||hitSecond==1)selectedMoves[1]=moves[1][second];else selectedMoves[1]=0;
                 }else{
-                    AiDirectHitFunction hit=wazaDB_GetFightTrainerAiWazaHitFuncPtr(moves[1][second]);
+                    AiWazaFunc hit=wazaDB_GetFightTrainerAiWazaHitFuncPtr(moves[1][second]);
                     if (defense[1] &&
                         (u8)hit(trainer, attackers[1], moves[1][second], defense[1]) == 1 &&
                         (u8)fightTrainerAiWazaDoWazaHitFunc(trainer, attackers[1], moves[1][second], defense[1]) == 1) {
