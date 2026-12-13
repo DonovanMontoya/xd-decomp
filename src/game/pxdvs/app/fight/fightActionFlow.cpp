@@ -182,7 +182,7 @@ void fightMsgctrlSetValue(u32, void *);
 void fightMenuCloseMsg(void);
 u16 *pokemon_GetNicknamePtr(Pokemon *);
 u32 fightFloor_GetFightFloorDataId(void *);
-void *fightTargetGetPtrAsNowFightType(u32, void *);
+void* fightTargetGetPtrAsNowFightType(u16 id, void* base);
 void *fightTrainer_GetSequencePtr(void *);
 u16 fightTrainer_GetFightTrainerDataId(void *);
 u32 fightFloor_GetSyoukaiWzxDataId(void *);

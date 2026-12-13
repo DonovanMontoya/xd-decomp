@@ -94,7 +94,7 @@ u8 fightFloor_GetFightKindGetOkaneFlag(s32);
 u8 fightFloor_GetFightKindOkanePoolFlag(s32);
 void *fightTrainer_GetHeroPtr(FIGHT_TRAINER *);
 u8 fightTrainer_GetOkaneBai(FIGHT_TRAINER *);
-FIGHT_TRAINER *fightTargetGetPtrAsNowFightType(s32, FIGHT_TRAINER *);
+void* fightTargetGetPtrAsNowFightType(u16 id, void* base);
 u16 fightTrainer_GetFightTrainerDataId(FIGHT_TRAINER *);
 s32 fightTrainerDB_GetKindDataId(u16);
 u16 *fightTrainerKindDataBiosGetPtr(u16);
@@ -355,7 +355,7 @@ static s32 getKane(void) {
         return -1;
     }
     okaneBai = fightTrainer_GetOkaneBai(hero);
-    target = fightTargetGetPtrAsNowFightType(9, hero);
+    target = (FIGHT_TRAINER *)fightTargetGetPtrAsNowFightType(9, hero);
     bairitu = fightTrainerKindDataBiosGetSyoukinBairitu(
         fightTrainerKindDataBiosGetPtr((u8)fightTrainerDB_GetKindDataId(
             fightTrainer_GetFightTrainerDataId(target))));

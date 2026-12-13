@@ -184,7 +184,7 @@ void fightSideInitJoutaiDataId(u8 *, s32);
 u8 fightSideIsJoutaiDataId(FightSide *, u16);
 void fightSideSetNowKaisuuJoutaiDataId(u8 *, s32, s32);
 FightOutPokemon * fightTargetGetPtr(u16,FightOutPokemon *,u16);
-void * fightTargetGetPtrAsNowFightType(u8, FightOutPokemon *);
+void* fightTargetGetPtrAsNowFightType(u16 id, void* base);
 FightOutPokemon* fightTargetGetRelativeHostSideFightTargetIdToTragetPtr(u32, u16);
 u16 fightTargetGetTragetPtrToRelativeHostSideFightTargetId(FightOutPokemon*, u16);
 Hero * fightTrainer_GetHeroPtr(FIGHT_TRAINER *);
@@ -2285,7 +2285,7 @@ s32 _SideConditionCheck2SubMiraiyoti__FPvUsPv(void *rawPokemon, u16 arg1, void *
             temp_r27 = fightOutPokemonGetIdBuffJoutaiDataId(arg0, 0x34U);
             var_r29 = fightTargetGetRelativeHostSideFightTargetIdToTragetPtr(fightOutPokemonGetUserFightTargetIdJoutaiDataId(arg0, 0x34U), arg1);
             if (fightOutPokemonCheckFightOut(var_r29) == 0) {
-                var_r29 = (FightOutPokemon *)fightTargetGetPtrAsNowFightType(0xEU, (FightOutPokemon *) var_r29);
+                var_r29 = (FightOutPokemon *)fightTargetGetPtrAsNowFightType(0xEU, var_r29);
             }
             if ((u16) temp_r27 == 0xF8) {
                 ServerWork.flags[5] = 0;
@@ -2703,9 +2703,9 @@ void fightSeqFloorJoutaiCheck(void) {
         while ((u8)i < 2U) {
             side = fightFloorGetValidFightSidePtr(NULL, i);
             if (side != NULL) {
-                poke = (FightOutPokemon *)fightTargetGetPtrAsNowFightType(0xCU, (FightOutPokemon *) side);
+                poke = (FightOutPokemon *)fightTargetGetPtrAsNowFightType(0xCU, side);
                 if (fightOutPokemonCheckFightOut(poke) == 0) {
-                    poke = (FightOutPokemon *)fightTargetGetPtrAsNowFightType(0xDU, (FightOutPokemon *) side);
+                    poke = (FightOutPokemon *)fightTargetGetPtrAsNowFightType(0xDU, side);
                 }
                 fightFloor_SetAttackPokemonPtr(NULL, (u8 *) poke);
                 if (fightSideIsJoutaiDataId(side, 0x48U) == 1) {
@@ -2728,9 +2728,9 @@ void fightSeqFloorJoutaiCheck(void) {
         while ((u8)i < 2U) {
             side = fightFloorGetValidFightSidePtr(NULL, i);
             if (side != NULL) {
-                poke = (FightOutPokemon *)fightTargetGetPtrAsNowFightType(0xCU, (FightOutPokemon *) side);
+                poke = (FightOutPokemon *)fightTargetGetPtrAsNowFightType(0xCU, side);
                 if (fightOutPokemonCheckFightOut(poke) == 0) {
-                    poke = (FightOutPokemon *)fightTargetGetPtrAsNowFightType(0xDU, (FightOutPokemon *) side);
+                    poke = (FightOutPokemon *)fightTargetGetPtrAsNowFightType(0xDU, side);
                 }
                 fightFloor_SetAttackPokemonPtr(NULL, (u8 *) poke);
                 if (fightSideIsJoutaiDataId(side, 0x49U) == 1) {
@@ -2753,9 +2753,9 @@ void fightSeqFloorJoutaiCheck(void) {
         while ((u8)i < 2U) {
             side = fightFloorGetValidFightSidePtr(NULL, i);
             if (side != NULL) {
-                poke = (FightOutPokemon *)fightTargetGetPtrAsNowFightType(0xCU, (FightOutPokemon *) side);
+                poke = (FightOutPokemon *)fightTargetGetPtrAsNowFightType(0xCU, side);
                 if (fightOutPokemonCheckFightOut(poke) == 0) {
-                    poke = (FightOutPokemon *)fightTargetGetPtrAsNowFightType(0xDU, (FightOutPokemon *) side);
+                    poke = (FightOutPokemon *)fightTargetGetPtrAsNowFightType(0xDU, side);
                 }
                 fightFloor_SetAttackPokemonPtr(NULL, (u8 *) poke);
                 if (fightSideIsJoutaiDataId(side, 0x4CU) == 1) {
@@ -2777,9 +2777,9 @@ void fightSeqFloorJoutaiCheck(void) {
         while ((u8)i < 2U) {
             side = fightFloorGetValidFightSidePtr(NULL, i);
             if (side != NULL) {
-                poke = (FightOutPokemon *)fightTargetGetPtrAsNowFightType(0xCU, (FightOutPokemon *) side);
+                poke = (FightOutPokemon *)fightTargetGetPtrAsNowFightType(0xCU, side);
                 if (fightOutPokemonCheckFightOut(poke) == 0) {
-                    poke = (FightOutPokemon *)fightTargetGetPtrAsNowFightType(0xDU, (FightOutPokemon *) side);
+                    poke = (FightOutPokemon *)fightTargetGetPtrAsNowFightType(0xDU, side);
                 }
                 fightFloor_SetAttackPokemonPtr(NULL, (u8 *) poke);
                 if (fightSideIsJoutaiDataId(side, 0x4BU) == 1) {

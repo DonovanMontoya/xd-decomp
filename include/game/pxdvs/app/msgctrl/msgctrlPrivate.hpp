@@ -65,7 +65,7 @@ u32 fightTrainerKindDataBiosGetPrefixName(void*);
 s32 pokecoloGetCountryCode();
 s32 pokecoloGetLanguage();
 u32 fightFloorGetStatus(u32, u32, u32, u32);
-void* fightTargetGetPtrAsNowFightType(u32, FightOutPokemon*);
+void* fightTargetGetPtrAsNowFightType(u16 id, void* base);
 FightTrainer* fightFloorGetFightOutPokemonPtrToFightTrainerPtr(u32, FightOutPokemon*);
 FightTrainer* fightSideGetValidFightTrainerPtr(void*, u16);
 u8 fightTrainerCheckDoFight(FightTrainer*);

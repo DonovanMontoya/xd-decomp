@@ -162,7 +162,7 @@ u8 fightSideIsJoutaiDataId(void*, u16);
 void fightSideWriteJoutaiDataId(void*, u16, u32);
 s32 fightTargetDataBiosGetBuff(void *);
 void * fightTargetDataBiosGetPtr(s32);
-void* fightTargetGetPtrAsNowFightType(u8, void*);
+void* fightTargetGetPtrAsNowFightType(u16 id, void* base);
 FightOutPokemon* fightTargetGetRelativeHostSideFightTargetIdToTragetPtr(u32, u16);
 u32 fightTargetGetTragetPtrToRelativeHostSideFightTargetId(void*, u8);
 FightPokemon * fightTrainerCheckTemotiPokemonFightEntry(void*,u32);

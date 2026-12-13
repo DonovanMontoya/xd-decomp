@@ -98,7 +98,7 @@ u32 fightItem_GetItemDataId(FightItem*);
 u32 fightItem_GetTargetDataId(FightItem*);
 u16 fightWaza_GetMotoWazaDataId(FightWaza*);
 u16 wazaDB_GetSeqId(u16);
-FightTarget* fightTargetGetPtrAsNowFightType(u8, void*);
+void* fightTargetGetPtrAsNowFightType(u16 id, void* base);
 s32 fightActionGetPri(FightActionBuff*);
 u8 itemDataCheckValid(u16);
 u8 itemDB_GetKind(u16);

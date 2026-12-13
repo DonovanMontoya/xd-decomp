@@ -77,7 +77,7 @@ FIGHT_TRAINER* fightFloorGetFightOutPokemonPtrToFightTrainerPtr(void*, FightOutP
 u16 fightFloorGetFightTrainerFightOutPokemonPtrAry(void*, FIGHT_TRAINER*, FightOutPokemon**, u8, u8);
 void fightSideInitJoutaiDataId(void*, u16);
 
-FightOutPokemon* fightTargetGetPtrAsNowFightType(u8, void*);
+void* fightTargetGetPtrAsNowFightType(u16 id, void* base);
 u16 fightTargetGetTragetPtrToRelativeHostSideFightTargetId(FightOutPokemon*, u8);
 
 void* fightSeq_GetWazaSeq(void);
@@ -815,7 +815,7 @@ void DamageCalcHikaePokemon(FightPokemon* hikae) {
     FightWaza* waza;
     s32 damage;
 
-    attack = fightTargetGetPtrAsNowFightType(0x11, 0);
+    attack = (FightOutPokemon*)fightTargetGetPtrAsNowFightType(0x11, 0);
     side = (FightSide*)fightTargetGetPtrAsNowFightType(3, attack);
     wazaId = fightOutPokemon_GetUseWazaDataId(attack);
     waza = fightOutPokemon_GetFightWazaPtr(attack);
@@ -846,7 +846,7 @@ void CriticalCheckHikaePokemon(FightPokemon* hikae) {
     u16 item;
     u16 tokuseiFlag;
 
-    attack = fightTargetGetPtrAsNowFightType(0x11, 0);
+    attack = (FightOutPokemon*)fightTargetGetPtrAsNowFightType(0x11, 0);
     fightOutPokemonGetTokuseiDataId(attack);
     item = fightOutPokemonGetSoubiItemSoubiDataId(attack);
     waza = fightOutPokemon_GetFightWazaPtr(attack);
@@ -1089,8 +1089,8 @@ void fightSeqItemExec(void* floor, u16 itemId) {
     s16 up;
 
     fightType = fightFloor_GetFightType(0);
-    attack = fightTargetGetPtrAsNowFightType(0x11, 0);
-    defense = fightTargetGetPtrAsNowFightType(0x12, 0);
+    attack = (FightOutPokemon*)fightTargetGetPtrAsNowFightType(0x11, 0);
+    defense = (FightOutPokemon*)fightTargetGetPtrAsNowFightType(0x12, 0);
     trainer = fightFloorGetFightOutPokemonPtrToFightTrainerPtr(0, attack);
     hero = fightTrainer_GetHeroPtr(trainer);
     item = fightOutPokemon_GetFightItemPtr(attack);
@@ -1279,9 +1279,9 @@ void fightSeqWazaExec(void* floor, u16 wazaId) {
 
     fightType = fightFloor_GetFightType(0);
     seqId = wazaDB_GetSeqId(wazaId);
-    attack = fightTargetGetPtrAsNowFightType(0x11, 0);
+    attack = (FightOutPokemon*)fightTargetGetPtrAsNowFightType(0x11, 0);
     attackSide = fightTargetGetPtrAsNowFightType(2, attack);
-    defense = fightTargetGetPtrAsNowFightType(0x12, 0);
+    defense = (FightOutPokemon*)fightTargetGetPtrAsNowFightType(0x12, 0);
     defenseSide = fightTargetGetPtrAsNowFightType(2, defense);
     if (!fightOutPokemonCheckFightOut(attack)) {
         return;
@@ -1307,7 +1307,7 @@ void fightSeqWazaExec(void* floor, u16 wazaId) {
                                                    fightTargetGetTragetPtrToRelativeHostSideFightTargetId(select, fightType), buffId, 1);
         wazaId = waza;
         fightFloor_SetDefensePokemonPtr(0, select);
-        defense = fightTargetGetPtrAsNowFightType(0x12, 0);
+        defense = (FightOutPokemon*)fightTargetGetPtrAsNowFightType(0x12, 0);
         defenseSide = fightTargetGetPtrAsNowFightType(2, defense);
     }
     if (wazaId == 0xA5 || wazaCheckDarkWaza(wazaId) == 1) {
@@ -1332,12 +1332,12 @@ void fightSeqWazaExec(void* floor, u16 wazaId) {
     }
     if (!fightOutPokemonCheckFightOut(defense)) {
         if (attackSide == defenseSide) {
-            defense = fightTargetGetPtrAsNowFightType(0xF, attack);
+            defense = (FightOutPokemon*)fightTargetGetPtrAsNowFightType(0xF, attack);
             if (fightOutPokemonCheckFightOut(defense)) {
                 goto found;
             }
         }
-        defense = fightTargetGetPtrAsNowFightType(0xE, defense);
+        defense = (FightOutPokemon*)fightTargetGetPtrAsNowFightType(0xE, defense);
         if (defense != 0) {
             if (fightOutPokemonCheckFightOut(defense)) {
                 goto found;
@@ -1504,9 +1504,9 @@ void SCA_End(void) {
     u8 id;
     int i;
 
-    attack = fightTargetGetPtrAsNowFightType(0x11, 0);
+    attack = (FightOutPokemon*)fightTargetGetPtrAsNowFightType(0x11, 0);
     waza = fightOutPokemon_GetFightWazaPtr(attack);
-    defense = fightTargetGetPtrAsNowFightType(0x12, 0);
+    defense = (FightOutPokemon*)fightTargetGetPtrAsNowFightType(0x12, 0);
     defenseWaza = 0;
     if (defense != 0) {
         defenseWaza = fightOutPokemon_GetFightWazaPtr(defense);
