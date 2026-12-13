@@ -279,6 +279,7 @@ typedef char Pokemon_combo_check[(offsetof(Pokemon, comboPartnerAll) == 0xBC) ? 
 // Prototypes of the pokemon.cpp C functions. Units that declare conflicting local prototypes can
 // define POKEMON_HPP_NO_PROTOTYPES before including this header to get only the struct definitions.
 #ifndef POKEMON_HPP_NO_PROTOTYPES
+extern "C" void pokemonSetCatchStatus(Pokemon* poke, u32 floorId, u8 level, u16 ballId, u8 sex, u32 trainerRnd, u16* trainerName);
 extern "C" void pokemonSetDp(Pokemon*, f32);
 
 extern "C" void pokemonSetTokuseiFlag(Pokemon* , u32);

@@ -268,7 +268,7 @@ FightPokemon * fightTrainerGetEntryIdToFightPokemonPtr(FIGHT_TRAINER *,s16);
 s32 fightTrainerGetFightOutPokemonToTemotiBanme(FIGHT_TRAINER *,FightOutPokemon *);
 FightPokemon * fightTrainerGetValidFightPokemonPtr(FIGHT_TRAINER *,u16);
 u8 fightTrainerIsGcHero(FightTrainer*);
-u8 fightTrainerIsMineFightPokemon(FIGHT_TRAINER *,FightPokemon *);
+bool fightTrainerIsMineFightPokemon(FIGHT_TRAINER *,FightPokemon *);
 u32 fightTrainerSearchIrekaeFightPokemon(FIGHT_TRAINER *,s16 *);
 s16 fightTrainerSelectIrekaeFightPokemon(FIGHT_TRAINER *,u16,u8,FightOutPokemon *);
 FightPokemon* fightTrainer_GetFightPokemonPtr(FightTrainer*, u16);

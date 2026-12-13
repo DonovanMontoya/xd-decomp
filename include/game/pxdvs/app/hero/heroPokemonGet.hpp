@@ -3,6 +3,17 @@
 
 #include <global.h>
 
+class Hero;
+
+extern "C" {
+s16 heroPokemonGetBlacky(Hero*, s32);
+s16 heroPokemonGetEifie(Hero*, s32);
+s16 heroPokemonGetPrasle(Hero*, s32);
+s16 heroPokemonGetHouou(Hero*, s32);
+s16 heroPokemonGetPikachu(Hero*, s32);
+s16 heroPokemonGetCelebi(Hero*, s32);
+}
+
 struct HeroPokemonGetParam {
   u8 trainerSexID;         // 0x0
   u8 catchLevel;           // 0x1

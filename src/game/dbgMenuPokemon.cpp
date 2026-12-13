@@ -1,5 +1,7 @@
 #include <dolphin/types.h>
 
+struct Pokemon;
+
 #pragma force_active on
 
 typedef struct DbgMenuPokemonKeyInfo {
@@ -126,7 +128,7 @@ void pokemonInitDarkPokemon(s32);
 void pokemonInitJoutai(s32);
 void pokemonInitJoutaiDataId(s32, s32);
 u8 pokemonIsDarkPokemon(s32);
-void pokemonSetCatchStatus(s32, s32, s32, s32, s32, s32, s32 *);
+void pokemonSetCatchStatus(Pokemon*, u32, u8, u16, u8, u32, u16*);
 void pokemonSetCountAsJoutaiDataId(s32, u16, s16);
 void pokemonSetDarkPokemonStatus(s32, u16);
 void pokemonSetKaisuuJoutaiDataId(s32, u16, s8);
@@ -173,7 +175,7 @@ static s32 dbgMenuPokemonEditSubGetTotalEffort(s32);
 #pragma opt_common_subs off
 s32 dbgMenuPokemonEditSub(s32 arg0, u8 arg1, s8 *arg2, s8 *arg3, s8 *arg4, s8 *arg5) {
     PokemonBackup backup;
-    u32 origin[1]={0};
+    u16 origin[2] = {0};
     u16 individual[6]={0x93,0x94,0x95,0x96,0x97,0x98};
     u16 effort[6]={0x8d,0x8e,0x8f,0x90,0x91,0x92};
     s32 editValue;
@@ -267,7 +269,7 @@ s32 dbgMenuPokemonEditSub(s32 arg0, u8 arg1, s8 *arg2, s8 *arg3, s8 *arg4, s8 *a
     backup=*(PokemonBackup*)arg0;
     if (pokemonCheckValid(arg0) == 0) {
         pokemonCreate(arg0, 0x115, 1, gamedataGetStatus(0, 1));
-        pokemonSetCatchStatus(arg0, 0, 1, 0, 2, 0, (s32 *) origin);
+        pokemonSetCatchStatus((Pokemon*)arg0, 0, 1, 0, 2, 0, origin);
     }
     temp_r27 = pokemonGetStatus(arg0, 0, 0xC9, 0);
 loop_11:

@@ -358,7 +358,7 @@ void toolentryCreateDebugPokemon() {
     p = (Pokemon*)_toolentryDebugPokemon;
     for (i = 0; i < _toolentryDebugPokemonNum; i++) {
         pokemonCreate(p, i + 1, 10, gamedataGetStatus(0, 1));
-        s32 chr = GSmsgGetGSchar(i + 1);
+        u16* chr = GSmsgGetGSchar(i + 1);
         pokemonSetCatchStatus(p, 0, 8, 1, 0, 0, chr);
         pokemonAllKaihuku(p);
         p++;

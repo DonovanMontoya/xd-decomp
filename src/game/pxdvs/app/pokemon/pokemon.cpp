@@ -158,8 +158,6 @@ u8 pokemonWazaGetMaxPP(Pokemon* poke, u16 index);
 
 u8 pokemonWazaGetZokusei(Pokemon* poke, u16 index);
 
-void pokemonSetCatchStatus(Pokemon* poke, u32 floorId, u8 level, u32 ballId, u8 sex, u32 trainerRnd, u16* trainerName);
-
 bool pokemonCheckValid(Pokemon* poke);
 
 u16 pokemonGetTokuseiDataId(Pokemon* poke);
@@ -1338,7 +1336,7 @@ bool pokemonCheckValid(Pokemon* poke)
 }
 
 extern "C" {
-void pokemonSetCatchStatus(Pokemon* poke, u32 floorId, u8 level, u32 ballId, u8 sex, u32 trainerRnd, u16* trainerName)
+void pokemonSetCatchStatus(Pokemon* poke, u32 floorId, u8 level, u16 ballId, u8 sex, u32 trainerRnd, u16* trainerName)
 {
     if (poke) {
         pokemon_SetCatchFloorId(poke, floorId);

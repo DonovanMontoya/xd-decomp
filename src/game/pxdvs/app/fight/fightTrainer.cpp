@@ -123,8 +123,6 @@ void fightOutPokemonInit(FightOutPokemon* fo);
 u8 fightActionCheckValid(FightAction* action);
 void fightActionInit(FightAction* action);
 
-u8 heroCheckValid(Hero* hero);
-u8 heroIsMinePokemon(Hero* hero, Pokemon* pokemon);
 void heroInit(Hero* hero);
 void heroBiosCopy(Hero* dst, Hero* src);
 Item* heroItemGetItemKindToItemAryPtr(Hero* hero, u32 kind, u16* count, u32 a, u32 b, u32 c);
@@ -219,8 +217,8 @@ void pokemon_SetCatchTrainerRnd(Pokemon* pokemon, u32 rnd);
 u8 fightTrainerCreateFightTrainerPokemonDataIdToPokemon(u16 id, Pokemon* pokemon, u32 rnd, u16 darkId, u16 level);
 void deckCreate(u16 id, u16 pokemonId, Pokemon* pokemon);
 void pokemon_SetFightTrainerPokemonDataId(Pokemon* pokemon, u16 id);
-s16 heroCatchPokemon(Hero* hero, Pokemon* pokemon, u32 a, u16 ballId, u32 b);
 u16 fightFloor_GetFightFloorDataId(u32 side);
+s16 heroCatchPokemon(Hero* hero, Pokemon* pokemon, u32 floorId, u16 ballId, u8 useBox);
 void heroBiosSetRnd(Hero* hero, u32 rnd);
 u32 gamedataGetStatus(void* data, u16 kind);
 void pokemonCreate(Pokemon* pokemon, u16 id, u8 level, void* attest);
@@ -368,7 +366,7 @@ u8 fightTrainerCheckCanIrekaeFightPokemon(FightTrainer* trainer, FightPokemon* f
 u8 fightTrainerCheckIrekaeReserveFightPokemon(FightTrainer* trainer, FightPokemon* fp);
 FightOutPokemon* fightTrainerGetFightPokemonPtrToFightOutPokemonPtr(FightTrainer* trainer, FightPokemon* fp);
 FightPokemon* fightTrainerSearchIrekaeFightPokemon(FightTrainer* trainer, u16* index);
-u8 fightTrainerIsMinePokemon(FightTrainer* trainer, Pokemon* pokemon);
+bool fightTrainerIsMinePokemon(FightTrainer* trainer, Pokemon* pokemon);
 u8 fightTrainerIsGcHero(FightTrainer* trainer);
 void fightTrainerInit(FightTrainer* trainer);
 void fightTrainerInitFightActionBuff(FightTrainer* trainer);
@@ -2189,7 +2187,7 @@ void fightTrainerTimeOutSelectFightAction(FightTrainer* trainer, FightOutPokemon
                                                fightTargetGetTragetPtrToRelativeHostSideFightTargetId(target, side), i, 0);
 }
 
-u8 fightTrainerIsMinePokemon(FightTrainer* trainer, Pokemon* pokemon) {
+bool fightTrainerIsMinePokemon(FightTrainer* trainer, Pokemon* pokemon) {
     Hero* hero = fightTrainer_GetHeroPtr(trainer);
 
     if (hero == 0) {
@@ -2198,7 +2196,7 @@ u8 fightTrainerIsMinePokemon(FightTrainer* trainer, Pokemon* pokemon) {
     return heroIsMinePokemon(hero, pokemon);
 }
 
-u8 fightTrainerIsMineFightPokemon(FightTrainer* trainer, FightPokemon* fp) {
+bool fightTrainerIsMineFightPokemon(FightTrainer* trainer, FightPokemon* fp) {
     Pokemon* pokemon = fightPokemonGetPokemonPtr(fp);
 
     if (pokemon == 0) {
