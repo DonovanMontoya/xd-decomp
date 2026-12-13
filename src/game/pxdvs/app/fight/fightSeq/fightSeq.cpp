@@ -1,4 +1,5 @@
 #include <game/pxdvs/app/hero/heroParty.hpp>
+#include <game/pxdvs/app/joutai/joutai.hpp>
 #include <game/pxdvs/app/fight/fightTarget.hpp>
 #include <game/pxdvs/app/fight/fightMenuMessage.hpp>
 #include <game/pxdvs/app/fight/fightPokemonDarkEffects.hpp>
@@ -104,7 +105,6 @@ void fightOutPokemonCopyAllAbiCnt(FightOutPokemon*, FightOutPokemon*);
 void fightOutPokemonCopyJoutaiDataId(FightOutPokemon*, FightOutPokemon*, u16);
 u32 fightOutPokemonGetBuffJoutaiDataId(FightOutPokemon *,u16);
 u32 fightOutPokemonGetCountAsJoutaiDataId(FightOutPokemon*, u16);
-u16 fightOutPokemonGetIdBuffJoutaiDataId(FightOutPokemon*, u16);
 u32 fightOutPokemonGetKaisuuJoutaiDataId(FightOutPokemon*, u16);
 char * fightOutPokemonGetNicknamePtr(FightOutPokemon *);
 s8 fightOutPokemonGetNowKaisuuJoutaiDataId(FightOutPokemon *,u16);
@@ -114,7 +114,6 @@ u16 fightOutPokemonGetSoubiItemDataId(FightOutPokemon *);
 u32 fightOutPokemonGetSoubiItemSoubiDataId(FightOutPokemon*);
 s8 fightOutPokemonGetTasteLike(FightOutPokemon *, u16);
 u16 fightOutPokemonGetTokuseiDataId(FightOutPokemon *);
-u16 fightOutPokemonGetUserFightTargetIdJoutaiDataId(FightOutPokemon*, u16);
 u16 fightOutPokemonGetWazaZokuseiDataId(FightOutPokemon *);
 void fightOutPokemonInitFightPokemonEnemyAry(FightOutPokemon *, u8 *);
 void fightOutPokemonInitJoutaiDataId(FightOutPokemon*, u16);

@@ -1,5 +1,6 @@
 #include <game/pxdvs/app/hero/heroParty.hpp>
 #include <game/pxdvs/app/fight/fightTarget.hpp>
+#include <game/pxdvs/app/joutai/joutai.hpp>
 #include <game/pxdvs/app/fight/fightSeq/fightSeqSpActionPrivate.hpp>
 
 static s32 _WsScaEndSetSub(void*, u16, void*);

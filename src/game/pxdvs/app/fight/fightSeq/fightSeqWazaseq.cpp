@@ -1,4 +1,5 @@
 #include <game/pxdvs/app/hero/heroParty.hpp>
+#include <game/pxdvs/app/joutai/joutai.hpp>
 #include <game/pxdvs/app/fight/fightTarget.hpp>
 #include <game/menuFightStatus.hpp>
 #include <game/pxdvs/app/fight/fightSeq/fightSeqDamage.hpp>

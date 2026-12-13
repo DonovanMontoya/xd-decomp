@@ -1,4 +1,5 @@
 #include <dolphin/types.h>
+#include <game/pxdvs/app/joutai/joutai.hpp>
 #include <game/pxdvs/app/fight/fightTarget.hpp>
 
 extern "C" {
@@ -7,7 +8,6 @@ u8 fightTrainerAiGetFightFloorNowTenkouDataId(FIGHT_TRAINER *, void *, u8);
 u8 fightSideIsJoutaiDataId(FightSide *, u16);
 u16 fightOutPokemon_GetFightoutTurnCount(FightOutPokemon *);
 s16 fightOutPokemonGetCountAsJoutaiDataId(FightOutPokemon *, u16);
-u16 fightOutPokemonGetUserFightTargetIdJoutaiDataId(FightOutPokemon *, u16);
 u16 fightTrainerAiGetWazaIryoku(FIGHT_TRAINER *, u16);
 u16 fightTrainerAiGetFightOutPokemonZokuseiDataIdWazaJoutaiDataId(FIGHT_TRAINER *, FightOutPokemon *, u16, u16);
 s32 fightTrainerAiWazaDoWazaHitFunc(FIGHT_TRAINER *, FightOutPokemon *, u16, FightOutPokemon *);

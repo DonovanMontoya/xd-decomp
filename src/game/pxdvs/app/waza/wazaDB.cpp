@@ -51,9 +51,9 @@ u16 fightWaza_GetMotoWazaDataId(FightWazaRecord* data) { if (data == 0) { return
 
 s8 fightWaza_GetWazaBanme(FightWazaRecord* data) { if (data == 0) { return 0; } else { return data->wazaBanme; } }
 
-void* wazaDB_GetFightWazaWzxVariationFuncPtr(u16 identifier) { WazaDataRecord* data = wazaDataBiosGetPtr(identifier); if (data == 0) { return 0; } else { WazaFunctionRecord* functions = wazaFuncDataBiosGetPtr(wazaDataBiosGetWazaFuncDataId(data)); if (functions == 0) { return 0; } else { return functions->fightWazaWzxVariation; } } }
+WazaWzxVariationFunction* wazaDB_GetFightWazaWzxVariationFuncPtr(u16 identifier) { WazaDataRecord* data = wazaDataBiosGetPtr(identifier); if (data == 0) { return 0; } else { WazaFunctionRecord* functions = wazaFuncDataBiosGetPtr(wazaDataBiosGetWazaFuncDataId(data)); if (functions == 0) { return 0; } else { return functions->fightWazaWzxVariation; } } }
 
-void* wazaDB_GetFightWazaWzxTypeFuncPtr(u16 identifier) { WazaDataRecord* data = wazaDataBiosGetPtr(identifier); if (data == 0) { return 0; } else { WazaFunctionRecord* functions = wazaFuncDataBiosGetPtr(wazaDataBiosGetWazaFuncDataId(data)); if (functions == 0) { return 0; } else { return functions->fightWazaWzxType; } } }
+WazaWzxTypeFunction* wazaDB_GetFightWazaWzxTypeFuncPtr(u16 identifier) { WazaDataRecord* data = wazaDataBiosGetPtr(identifier); if (data == 0) { return 0; } else { WazaFunctionRecord* functions = wazaFuncDataBiosGetPtr(wazaDataBiosGetWazaFuncDataId(data)); if (functions == 0) { return 0; } else { return functions->fightWazaWzxType; } } }
 
 void* wazaDB_GetFightTrainerAiWazaDamageFightPokemonFuncPtr(u16 identifier) { WazaDataRecord* data = wazaDataBiosGetPtr(identifier); if (data == 0) { return 0; } else { WazaFunctionRecord* functions = wazaFuncDataBiosGetPtr(wazaDataBiosGetWazaFuncDataId(data)); if (functions == 0) { return 0; } else { return functions->fightTrainerAiWazaDamageFightPokemon; } } }
 

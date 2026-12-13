@@ -4,10 +4,10 @@
 #include <game/pxdvs/app/fight/fightWazaBiosLayout.hpp>
 #include <game/pxdvs/app/pokemon/pokemonFightRecords.hpp>
 extern "C" {
-void wazaDataBiosSetFightWazaWzxVariationFuncPtr(WazaDataRecord* data, void* callback);
-void wazaDataBiosSetFightWazaWzxTypeFuncPtr(WazaDataRecord* data, void* callback);
-void* wazaDataBiosGetFightWazaWzxVariationFuncPtr(WazaDataRecord* data);
-void* wazaDataBiosGetFightWazaWzxTypeFuncPtr(WazaDataRecord* data);
+void wazaDataBiosSetFightWazaWzxVariationFuncPtr(WazaDataRecord* data, WazaWzxVariationFunction* callback);
+void wazaDataBiosSetFightWazaWzxTypeFuncPtr(WazaDataRecord* data, WazaWzxTypeFunction* callback);
+WazaWzxVariationFunction* wazaDataBiosGetFightWazaWzxVariationFuncPtr(WazaDataRecord* data);
+WazaWzxTypeFunction* wazaDataBiosGetFightWazaWzxTypeFuncPtr(WazaDataRecord* data);
 void wazaDataBiosSetFightTrainerAiWazaDamageFuncPtr(WazaDataRecord* data, void* callback);
 void wazaDataBiosSetFightTrainerAiWazaHitFuncPtr(WazaDataRecord* data, void* callback);
 void wazaDataBiosSetFightTrainerAiWazaValueFuncPtr(WazaDataRecord* data, void* callback);
@@ -98,8 +98,6 @@ FightJoutai* fightWaza_GetJoutaiPtr(FightWazaRecord* data, u16 index);
 u16 fightWaza_GetTargetDataId(FightWazaRecord* data);
 u16 fightWaza_GetUseWazaDataId(FightWazaRecord* data);
 u16 fightWaza_GetMotoWazaDataId(FightWazaRecord* data);
-void* wazaDB_GetFightWazaWzxVariationFuncPtr(u16 identifier);
-void* wazaDB_GetFightWazaWzxTypeFuncPtr(u16 identifier);
 void* wazaDB_GetFightTrainerAiWazaDamageFightPokemonFuncPtr(u16 identifier);
 void* wazaDB_GetFightTrainerAiWazaDamageFuncPtr(u16 identifier);
 void* wazaDB_GetFightTrainerAiWazaHitFuncPtr(u16 identifier);

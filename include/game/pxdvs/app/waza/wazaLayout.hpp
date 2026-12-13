@@ -1,6 +1,7 @@
 #ifndef WAZA_LAYOUT_HPP
 #define WAZA_LAYOUT_HPP
 #include <dolphin/types.h>
+#include <game/pxdvs/app/fight/fightWazaWzx.h>
 #include <libc/stddef.h>
 #include <game/pxdvs/app/fight/fightWaza.hpp>
 struct WazaDataRecord {
@@ -92,8 +93,8 @@ struct WazaFunctionRecord {
     void* fightTrainerAiWazaHit;
     void* fightTrainerAiWazaDamage;
     void* fightTrainerAiWazaDamageFightPokemon;
-    void* fightWazaWzxType;
-    void* fightWazaWzxVariation;
+    WazaWzxTypeFunction* fightWazaWzxType;
+    WazaWzxVariationFunction* fightWazaWzxVariation;
 };
 typedef char WazaFunctionRecordSize[sizeof(WazaFunctionRecord) == 0x18 ? 1 : -1];
 extern "C" {

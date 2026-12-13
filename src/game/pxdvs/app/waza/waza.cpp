@@ -179,10 +179,10 @@ block_7:
                 wazaDataBiosSetFightTrainerAiWazaDamageFuncPtr(data, (void *) value);
                 return;
             case 32:
-                wazaDataBiosSetFightWazaWzxTypeFuncPtr(data, (void *) value);
+                wazaDataBiosSetFightWazaWzxTypeFuncPtr(data, reinterpret_cast<WazaWzxTypeFunction*>(value));
                 return;
             case 33:
-                wazaDataBiosSetFightWazaWzxVariationFuncPtr(data, (void *) value);
+                wazaDataBiosSetFightWazaWzxVariationFuncPtr(data, reinterpret_cast<WazaWzxVariationFunction*>(value));
                 return;
             case 31:
                 wazaDataBiosSetWazawzxdataId(data, value);

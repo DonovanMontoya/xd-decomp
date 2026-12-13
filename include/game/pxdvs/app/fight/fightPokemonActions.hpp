@@ -8,7 +8,6 @@ struct Hero;
 extern "C" {
 bool fightOutPokemonCheckFightOut(FightOutPokemon*);
 u8 fightOutPokemonIsJoutaiDataId(FightOutPokemon*, u16);
-u32 fightOutPokemonGetIdBuffJoutaiDataId(FightOutPokemon*, u16);
 u32 fightOutPokemonGetBuffJoutaiDataId(FightOutPokemon*, u16);
 void fightOutPokemonInitJoutaiKeep(FightOutPokemon*);
 void fightOutPokemonInitJoutaiDataId(FightOutPokemon*, u16);

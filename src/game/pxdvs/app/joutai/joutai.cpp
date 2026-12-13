@@ -1,47 +1,59 @@
 #include <global.h>
-struct Joutai { u16 unk0,unk2; u8 unk4,unk5,unk6,unk7; s32 unk8; u16 unkC; u16 pad; };
-extern "C" {
-u8 joutaiDataBiosGetWriteMode(u16); u8 joutaiDataBiosGetKaisuuDataId(u16); s32 kaisuuGetKaisuu(u32); u8 joutaiDataBiosGetMaxCount(u16); u16 joutaiDataBiosGetSameJoutai(u16); u8 joutaiDataBiosGetUseBanme(u16); s32 joutaiDataBiosGetStatusKind(u16); s32 joutaiDataBiosGetStatus(u16); Joutai *statusGetStatus(s32,void*,s32,s32,s32);
-u8 joutaiBiosGetCount(Joutai*); u16 joutaiBiosGetJoutaiDataId(Joutai*);
-s32 joutaiBiosGetBuff(Joutai*); s32 joutaiBiosGetIdBuff(Joutai*); s32 joutaiBiosGetUserFightTargetId(Joutai*); s32 joutaiBiosGetNowKaisuu(Joutai*); s32 joutaiBiosGetKaisuu(Joutai*);
-void joutaiBiosSetBuff(Joutai*,s32); void joutaiBiosSetIdBuff(Joutai*,s32); void joutaiBiosSetNowKaisuu(Joutai*,s32);
-void init__7_JOUTAIFv(Joutai*); u8 isValid__7_JOUTAIFv(Joutai*); u8 joutaiIsJoutaiDataId(void*,u16);
-static Joutai *_joutaiGetTargetJoutaiPtrAsJoutaiDataId__FPvUs(void*,u16); static void _joutaiInit__FP7_JOUTAI(Joutai*);
-void writeJoutaiDataId__7_JOUTAIFUsUs(Joutai *arg0, u16 arg1, u16 arg2) {
-    u8 temp_r3;
-    u32 var_r30;
-    u32 var_r31;
+#include <game/pxdvs/app/joutai/joutai.hpp>
 
-    if (arg1 != 0) {
-        temp_r3 = joutaiDataBiosGetWriteMode(arg1);
-        if (temp_r3 == 4) {
-            var_r31 = ((u32(*)(Joutai*))joutaiBiosGetCount)(arg0);
+extern "C" {
+u8 joutaiDataBiosGetWriteMode(u16);
+u8 joutaiDataBiosGetKaisuuDataId(u16);
+s32 kaisuuGetKaisuu(u32);
+u16 joutaiDataBiosGetSameJoutai(u16);
+u8 joutaiDataBiosGetUseBanme(u16);
+s32 joutaiDataBiosGetStatusKind(u16);
+s32 joutaiDataBiosGetStatus(u16);
+FightJoutai *statusGetStatus(s32, void*, s32, s32, s32);
+s32 joutaiBiosGetNowKaisuu(FightJoutai*);
+s32 joutaiBiosGetKaisuu(FightJoutai*);
+void init__7_JOUTAIFv(FightJoutai*);
+u8 isValid__7_JOUTAIFv(FightJoutai*);
+u8 joutaiIsJoutaiDataId(void*, u16);
+static FightJoutai *_joutaiGetTargetJoutaiPtrAsJoutaiDataId__FPvUs(void*, u16);
+static void _joutaiInit__FP7_JOUTAI(FightJoutai*);
+
+void writeJoutaiDataId__7_JOUTAIFUsUs(FightJoutai *record, u16 condition, u16 userFightTargetId) {
+    u8 mode;
+    u8 count;
+    u8 previous;
+
+    if (condition != 0) {
+        mode = joutaiDataBiosGetWriteMode(condition);
+        if (mode == 4) {
+            previous = joutaiBiosGetCount(record);
         } else {
-            var_r31 = 0;
+            previous = 0;
         }
-        init__7_JOUTAIFv(arg0);
-        arg0->unk0 = arg1;
-        arg0->unk2 = arg2;
-        arg0->unk4 = kaisuuGetKaisuu(joutaiDataBiosGetKaisuuDataId(arg1));
-        if (temp_r3 == 4) {
-            var_r30 = var_r31 + 1;
-            u32 m = ((u32(*)(u16))joutaiDataBiosGetMaxCount)(arg1);
-            if ((u8)m < (u8)var_r30) {
-                var_r30 = m;
+        init__7_JOUTAIFv(record);
+        record->dataId = condition;
+        record->userFightTargetId = userFightTargetId;
+        record->kaisuu = kaisuuGetKaisuu(joutaiDataBiosGetKaisuuDataId(condition));
+        if (mode == 4) {
+            count = previous;
+            ++count;
+            u8 maximum = joutaiDataBiosGetMaxCount(condition);
+            if (maximum < count) {
+                count = maximum;
             }
-            arg0->unk6 = var_r30;
+            record->count = count;
         }
     }
 }
 
-s32 checkWriteJoutaiDataId__7_JOUTAIFUs(Joutai *arg0, u16 arg1) {
+s32 checkWriteJoutaiDataId__7_JOUTAIFUs(FightJoutai *arg0, u16 arg1) {
     u16 temp_r31;
     u8 temp_r3;
 
     if (arg1 == 0) {
         return 1;
     }
-    temp_r31 = arg0->unk0;
+    temp_r31 = arg0->dataId;
     temp_r3 = joutaiDataBiosGetWriteMode(arg1);
     switch ((s32) temp_r3) {                        /* irregular */
     case 0:
@@ -71,111 +83,111 @@ s32 checkWriteJoutaiDataId__7_JOUTAIFUs(Joutai *arg0, u16 arg1) {
     }
 }
 
-u8 isValid__7_JOUTAIFv(Joutai *arg0) {
+u8 isValid__7_JOUTAIFv(FightJoutai *arg0) {
     return joutaiBiosGetJoutaiDataId(arg0) != 0;
 }
 
-void init__7_JOUTAIFv(Joutai *arg0) {
-    arg0->unk0 = 0;
-    arg0->unk2 = 0;
-    arg0->unk4 = 0;
-    arg0->unk5 = 0;
-    arg0->unk6 = 0;
-    arg0->unk8 = 0;
-    arg0->unkC = 0;
+void init__7_JOUTAIFv(FightJoutai *arg0) {
+    arg0->dataId = 0;
+    arg0->userFightTargetId = 0;
+    arg0->kaisuu = 0;
+    arg0->nowKaisuu = 0;
+    arg0->count = 0;
+    arg0->buff = 0;
+    arg0->idBuff = 0;
 }
 
-void joutaiCopy(void *arg0, void *arg1, u16 arg2) {
-    Joutai *temp_r3;
-    Joutai *temp_r3_2;
+void joutaiCopy(void *destination, void *source, u16 condition) {
+    FightJoutai *to;
+    FightJoutai *from;
 
-    if (arg2 != 0) {
-        temp_r3 = _joutaiGetTargetJoutaiPtrAsJoutaiDataId__FPvUs(arg0, arg2);
-        if ((temp_r3 != NULL) && (joutaiIsJoutaiDataId(arg1, arg2) != 0)) {
-            temp_r3_2 = _joutaiGetTargetJoutaiPtrAsJoutaiDataId__FPvUs(arg1, arg2);
-            if (temp_r3_2 != NULL) {
-                temp_r3->unk0 = (u16) temp_r3_2->unk0;
-                temp_r3->unk2 = (u16) temp_r3_2->unk2;
-                temp_r3->unk4 = (u8) temp_r3_2->unk4;
-                temp_r3->unk5 = (u8) temp_r3_2->unk5;
-                temp_r3->unk6 = (u8) temp_r3_2->unk6;
-                temp_r3->unk7 = (u8) temp_r3_2->unk7;
-                temp_r3->unk8 = (s32) temp_r3_2->unk8;
-                temp_r3->unkC = (u16) temp_r3_2->unkC;
+    if (condition != 0) {
+        to = _joutaiGetTargetJoutaiPtrAsJoutaiDataId__FPvUs(destination, condition);
+        if ((to != NULL) && (joutaiIsJoutaiDataId(source, condition) != 0)) {
+            from = _joutaiGetTargetJoutaiPtrAsJoutaiDataId__FPvUs(source, condition);
+            if (from != NULL) {
+                to->dataId = from->dataId;
+                to->userFightTargetId = from->userFightTargetId;
+                to->kaisuu = from->kaisuu;
+                to->nowKaisuu = from->nowKaisuu;
+                to->count = from->count;
+                to->reserved07 = from->reserved07;
+                to->buff = from->buff;
+                to->idBuff = from->idBuff;
             }
         }
     }
 }
 
-void joutaiSetBuff(void *arg0, u16 arg1, s32 arg2) {
-    Joutai *target;
+void joutaiSetBuff(void *arg0, u16 arg1, u32 arg2) {
+    FightJoutai *target;
     if ((arg1 != 0) && (joutaiIsJoutaiDataId(arg0, arg1) != 0) && ((target = _joutaiGetTargetJoutaiPtrAsJoutaiDataId__FPvUs(arg0, arg1)) != NULL)) {
         joutaiBiosSetBuff(target, arg2);
     }
 }
 
-s32 joutaiGetBuff(void *arg0, u16 arg1) {
+u32 joutaiGetBuff(void *arg0, u16 arg1) {
     if (arg1 == 0) {
         return 0;
     }
     if (joutaiIsJoutaiDataId(arg0, arg1) == 0) {
         return 0;
     }
-    Joutai *target = _joutaiGetTargetJoutaiPtrAsJoutaiDataId__FPvUs(arg0, arg1);
+    FightJoutai *target = _joutaiGetTargetJoutaiPtrAsJoutaiDataId__FPvUs(arg0, arg1);
     if (target == NULL) {
         return 0;
     }
     return joutaiBiosGetBuff(target);
 }
 
-void joutaiSetIdBuff(void *arg0, u16 arg1, s32 arg2) {
-    Joutai *target;
+void joutaiSetIdBuff(void *arg0, u16 arg1, u16 arg2) {
+    FightJoutai *target;
     if ((arg1 != 0) && (joutaiIsJoutaiDataId(arg0, arg1) != 0) && ((target = _joutaiGetTargetJoutaiPtrAsJoutaiDataId__FPvUs(arg0, arg1)) != NULL)) {
         joutaiBiosSetIdBuff(target, arg2);
     }
 }
 
-s32 joutaiGetIdBuff(void *arg0, u16 arg1) {
+u16 joutaiGetIdBuff(void *arg0, u16 arg1) {
     if (arg1 == 0) {
         return 0;
     }
     if (joutaiIsJoutaiDataId(arg0, arg1) == 0) {
         return 0;
     }
-    Joutai *target = _joutaiGetTargetJoutaiPtrAsJoutaiDataId__FPvUs(arg0, arg1);
+    FightJoutai *target = _joutaiGetTargetJoutaiPtrAsJoutaiDataId__FPvUs(arg0, arg1);
     if (target == NULL) {
         return 0;
     }
     return joutaiBiosGetIdBuff(target);
 }
 
-s32 joutaiGetUserFightTargetId(void *arg0, u16 arg1) {
-    if (arg1 == 0) {
+u16 joutaiGetUserFightTargetId(void *target, u16 condition) {
+    if (condition == 0) {
         return 0;
     }
-    if (joutaiIsJoutaiDataId(arg0, arg1) == 0) {
+    if (joutaiIsJoutaiDataId(target, condition) == 0) {
         return 0;
     }
-    Joutai *target = _joutaiGetTargetJoutaiPtrAsJoutaiDataId__FPvUs(arg0, arg1);
-    if (target == NULL) {
+    FightJoutai *record = _joutaiGetTargetJoutaiPtrAsJoutaiDataId__FPvUs(target, condition);
+    if (record == NULL) {
         return 0;
     }
-    return joutaiBiosGetUserFightTargetId(target);
+    return joutaiBiosGetUserFightTargetId(record);
 }
 
-void joutaiSetKaisuuJoutaiDataId(void *arg0, u16 arg1, s8 arg2) {
-    Joutai *temp_r3;
+void joutaiSetKaisuuJoutaiDataId(void *arg0, u16 arg1, u8 arg2) {
+    FightJoutai *temp_r3;
 
     if ((arg1 != 0) && (joutaiIsJoutaiDataId(arg0, arg1) != 0)) {
         temp_r3 = _joutaiGetTargetJoutaiPtrAsJoutaiDataId__FPvUs(arg0, arg1);
         if (temp_r3 != NULL) {
-            temp_r3->unk4 = arg2;
+            temp_r3->kaisuu = arg2;
         }
     }
 }
 
-void joutaiSetNowKaisuuJoutaiDataId(void *arg0, u16 arg1, s32 arg2) {
-    Joutai *target;
+void joutaiSetNowKaisuuJoutaiDataId(void *arg0, u16 arg1, u8 arg2) {
+    FightJoutai *target;
     if ((arg1 != 0) && (joutaiIsJoutaiDataId(arg0, arg1) != 0) && ((target = _joutaiGetTargetJoutaiPtrAsJoutaiDataId__FPvUs(arg0, arg1)) != NULL)) {
         joutaiBiosSetNowKaisuu(target, arg2);
     }
@@ -188,7 +200,7 @@ s32 joutaiGetNowKaisuuJoutaiDataId(void *arg0, u16 arg1) {
     if (joutaiIsJoutaiDataId(arg0, arg1) == 0) {
         return -1;
     }
-    Joutai *target = _joutaiGetTargetJoutaiPtrAsJoutaiDataId__FPvUs(arg0, arg1);
+    FightJoutai *target = _joutaiGetTargetJoutaiPtrAsJoutaiDataId__FPvUs(arg0, arg1);
     if (target == NULL) {
         return -1;
     }
@@ -202,20 +214,20 @@ s32 joutaiGetKaisuuJoutaiDataId(void *arg0, u16 arg1) {
     if (joutaiIsJoutaiDataId(arg0, arg1) == 0) {
         return -1;
     }
-    Joutai *target = _joutaiGetTargetJoutaiPtrAsJoutaiDataId__FPvUs(arg0, arg1);
+    FightJoutai *target = _joutaiGetTargetJoutaiPtrAsJoutaiDataId__FPvUs(arg0, arg1);
     if (target == NULL) {
         return -1;
     }
     return joutaiBiosGetKaisuu(target);
 }
 
-void joutaiSetCountAsJoutaiDataId(void *arg0, u16 arg1, s8 arg2) {
-    Joutai *temp_r3;
+void joutaiSetCountAsJoutaiDataId(void *arg0, u16 arg1, u8 arg2) {
+    FightJoutai *temp_r3;
 
     if ((arg1 != 0) && (joutaiIsJoutaiDataId(arg0, arg1) != 0)) {
         temp_r3 = _joutaiGetTargetJoutaiPtrAsJoutaiDataId__FPvUs(arg0, arg1);
         if (temp_r3 != NULL) {
-            temp_r3->unk6 = arg2;
+            temp_r3->count = arg2;
         }
     }
 }
@@ -227,7 +239,7 @@ s32 joutaiGetCountAsJoutaiDataId(void *arg0, u16 arg1) {
     if (joutaiIsJoutaiDataId(arg0, arg1) == 0) {
         return -1U;
     }
-    Joutai *target = _joutaiGetTargetJoutaiPtrAsJoutaiDataId__FPvUs(arg0, arg1);
+    FightJoutai *target = _joutaiGetTargetJoutaiPtrAsJoutaiDataId__FPvUs(arg0, arg1);
     if (target == NULL) {
         return -1U;
     }
@@ -235,7 +247,7 @@ s32 joutaiGetCountAsJoutaiDataId(void *arg0, u16 arg1) {
 }
 
 void joutaiWriteJoutaiDataId(void *arg0, u16 arg1, u16 arg2) {
- Joutai *target;
+    FightJoutai *target;
     if ((arg1 != 0) && ((target = _joutaiGetTargetJoutaiPtrAsJoutaiDataId__FPvUs(arg0, arg1)) != NULL)) {
         writeJoutaiDataId__7_JOUTAIFUsUs(target, arg1, arg2);
     }
@@ -245,7 +257,7 @@ s32 joutaiCheckWriteJoutaiDataId(void *arg0, u16 arg1) {
     if (arg1 == 0) {
         return 1;
     }
-    Joutai *target = _joutaiGetTargetJoutaiPtrAsJoutaiDataId__FPvUs(arg0, arg1);
+    FightJoutai *target = _joutaiGetTargetJoutaiPtrAsJoutaiDataId__FPvUs(arg0, arg1);
     if (target == NULL) {
         return 0;
     }
@@ -253,7 +265,7 @@ s32 joutaiCheckWriteJoutaiDataId(void *arg0, u16 arg1) {
 }
 
 u8 joutaiIsJoutaiDataId(void *arg0, u16 arg1) {
-    Joutai *temp_r3;
+    FightJoutai *temp_r3;
 
     if (arg1 == 0) {
         return 0U;
@@ -269,26 +281,26 @@ u8 joutaiIsJoutaiDataId(void *arg0, u16 arg1) {
 }
 
 void joutaiInitJoutaiDataId(void *arg0, u16 arg1) {
- Joutai *target;
+    FightJoutai *target;
     if ((arg1 != 0) && (joutaiIsJoutaiDataId(arg0, arg1) != 0) && ((target = _joutaiGetTargetJoutaiPtrAsJoutaiDataId__FPvUs(arg0, arg1)) != NULL)) {
         _joutaiInit__FP7_JOUTAI(target);
     }
 }
 
-void joutaiInitAry(Joutai *arg0, u16 arg1) {
+void joutaiInitAry(FightJoutai *arg0, u16 arg1) {
  if(arg0 != 0) { for(u16 i=0; i<arg1; i++) _joutaiInit__FP7_JOUTAI(arg0+i); }
 }
 
-void _joutaiInit__FP7_JOUTAI(Joutai *arg0) {
+void _joutaiInit__FP7_JOUTAI(FightJoutai *arg0) {
     if (arg0 != 0) {
         init__7_JOUTAIFv(arg0);
     }
 }
 
-Joutai *_joutaiGetTargetJoutaiPtrAsJoutaiDataId__FPvUs(void *arg0, u16 arg1) {
+FightJoutai *_joutaiGetTargetJoutaiPtrAsJoutaiDataId__FPvUs(void *arg0, u16 arg1) {
     u16 temp_r31;
     s32 temp_r30;
-    Joutai *temp_r3;
+    FightJoutai *temp_r3;
     s32 status;
 
     temp_r31 = joutaiDataBiosGetUseBanme(arg1);

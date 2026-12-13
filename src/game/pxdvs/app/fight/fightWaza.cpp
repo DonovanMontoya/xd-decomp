@@ -1,22 +1,16 @@
 #include <game/pxdvs/app/fight/fightPokemon.hpp>
+#include <game/pxdvs/app/fight/fightWazaWzx.h>
 #include <game/pxdvs/app/fight/fightPokemonConditions.hpp>
 
 struct WazaSequence;
-struct FightTarget;
-typedef u32 (*FightWazaVariationFunc)(u32, FightOutPokemon*, FightTarget*, u32);
-typedef void (*FightWazaTypeFunc)(u32, FightOutPokemon*, FightTarget*, u32, u32);
 
 extern "C" {
-u32 wazaDB_GetWazawzxdataId(u32);
+u32 wazaDB_GetWazawzxdataId(u16);
 WazaSequence* Sequence_GetWaza(void*, u16, u32);
 void WazaSequence_Start(WazaSequence*, u32);
 u8 WazaSequence_IsActive(WazaSequence*);
 void WazaSequence_Free(WazaSequence*);
 void GSthreadSwitch();
-FightWazaTypeFunc wazaDB_GetFightWazaWzxTypeFuncPtr(u32);
-FightWazaVariationFunc wazaDB_GetFightWazaWzxVariationFuncPtr(u32);
-void fightWazaWzxTypeFuncNull(u32, FightOutPokemon*, FightTarget*, u32, u32);
-u32 fightWazaWzxVariationFuncNull(u32, FightOutPokemon*, FightTarget*, u32);
 u32 wazaDB_GetIryoku(u32);
 u32 wazaDB_GetZokuseiDataId(u32);
 void fightWaza_SetWazaBanme(FightWaza*, s8);
@@ -41,7 +35,7 @@ void fightWazaInitLoop(FightWaza*);
 void fightWazaInitJoutai(FightWaza*);
 void fightWazaSetUseWazaStatus(FightWaza*, u32);
 
-void fightWazaDoEffect(void* sequence, u32 move, u32 slot, u8 wait) {
+void fightWazaDoEffect(void* sequence, u16 move, u32 slot, bool wait) {
     u32 effect = wazaDB_GetWazawzxdataId(move);
     WazaSequence* animation = Sequence_GetWaza(sequence, static_cast<u16>(effect), slot);
     if (animation != nullptr) {
@@ -53,13 +47,13 @@ void fightWazaDoEffect(void* sequence, u32 move, u32 slot, u8 wait) {
     }
 }
 
-void fightWazaDoEffectFunc(u32 move, FightOutPokemon* attacker, FightTarget* defender, u32 phase) {
-    FightWazaTypeFunc type = wazaDB_GetFightWazaWzxTypeFuncPtr(move);
+void fightWazaDoEffectFunc(u16 move, FightOutPokemon* attacker, FightOutPokemon* defender, u16 mode) {
+    WazaWzxTypeFunction* type = wazaDB_GetFightWazaWzxTypeFuncPtr(move);
     if (type == nullptr) type = fightWazaWzxTypeFuncNull;
-    FightWazaVariationFunc variation = wazaDB_GetFightWazaWzxVariationFuncPtr(move);
+    WazaWzxVariationFunction* variation = wazaDB_GetFightWazaWzxVariationFuncPtr(move);
     if (variation == nullptr) variation = fightWazaWzxVariationFuncNull;
-    u32 value = variation(move, attacker, defender, phase);
-    type(move, attacker, defender, phase, value);
+    u8 value = variation(move, attacker, defender, mode);
+    type(move, attacker, defender, mode, value);
 }
 
 u8 fightWazaIsMix(FightWaza* move) {

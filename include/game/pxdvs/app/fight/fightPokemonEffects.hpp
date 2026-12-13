@@ -28,7 +28,7 @@ u32 fightOutPokemon_GetKanseiSndId(FightOutPokemon*);
 u32 pokemon_GetCatchBallId(Pokemon*);
 u32 itemBallDB_GetOpenWzxDataId(u8);
 u32 itemBallDB_GetOutWzxDataId(u8);
-void Sequence_LoadWaza(void*, u16, u32, u8);
+WazaSequence* Sequence_LoadWaza(void*, u16, u8, u8);
 WazaSequence* Sequence_GetWaza(void*, u16, u32);
 void Sequence_SetLookTarget(void*, void*);
 void WazaSequence_Start(WazaSequence*, u32);

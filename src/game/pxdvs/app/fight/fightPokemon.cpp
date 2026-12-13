@@ -93,7 +93,7 @@ FightTrainer* fightFloorGetFightOutPokemonPtrToFightTrainerPtr(void*, FightOutPo
 #include <game/pxdvs/app/fight/fightPokemonMenus.hpp>
 extern "C" {
 
-u32 fightActionGetKindDataId(FightActionBuff*);
+u16 fightActionGetKindDataId(FightActionBuff*);
 u32 fightItem_GetItemDataId(FightItem*);
 u32 fightItem_GetTargetDataId(FightItem*);
 u16 fightWaza_GetMotoWazaDataId(FightWaza*);
@@ -169,7 +169,6 @@ s32 fightMenuGetFightOutPokemonPtrToStatusMenuId(FightOutPokemon*, u32, u32);
 u8 dbgMenuFightGetFightPokeStMenuOpenFlag(s32);
 void menuOpenCustom(s32, u32, u32, u32, u32, u32, ...);
 void fightFloor_SetStatusMenuCnt(s32, s32);
-void fightWazaDoEffect(void*, u32, u32, u8);
 void fightMenuCloseCustom(s32, u32, u32);
 
 }
@@ -225,8 +224,6 @@ extern "C" { void fightOutPokemonSetBuffJoutaiDataId(FightOutPokemon* poke, u16 
 extern "C" { u32 fightOutPokemonGetBuffJoutaiDataId(FightOutPokemon* poke, u16 condition); }
 extern "C" { void fightOutPokemonCopyJoutaiDataId(FightOutPokemon* target, FightOutPokemon* source, u16 condition); }
 extern "C" { void fightOutPokemonSetIdBuffJoutaiDataId(FightOutPokemon* poke, u16 condition, u16 value); }
-extern "C" { u32 fightOutPokemonGetIdBuffJoutaiDataId(FightOutPokemon* poke, u16 condition); }
-extern "C" { u32 fightOutPokemonGetUserFightTargetIdJoutaiDataId(FightOutPokemon* poke, u16 condition); }
 extern "C" { void fightOutPokemonSetKaisuuJoutaiDataId(FightOutPokemon* poke, u16 condition, u8 value); }
 extern "C" { void fightOutPokemonSetNowKaisuuJoutaiDataId(FightOutPokemon* poke, u16 condition, u8 value); }
 extern "C" { u32 fightOutPokemonGetNowKaisuuJoutaiDataId(FightOutPokemon* poke, u16 condition); }
@@ -241,8 +238,6 @@ extern "C" { void fightPokemonSetBuffJoutaiDataId(FightPokemon* poke, u16 condit
 extern "C" { u32 fightPokemonGetBuffJoutaiDataId(FightPokemon* poke, u16 condition); }
 extern "C" { void fightPokemonCopyJoutaiDataId(FightPokemon* target, FightPokemon* source, u16 condition); }
 extern "C" { void fightPokemonSetIdBuffJoutaiDataId(FightPokemon* poke, u16 condition, u16 value); }
-extern "C" { u32 fightPokemonGetIdBuffJoutaiDataId(FightPokemon* poke, u16 condition); }
-extern "C" { u32 fightPokemonGetUserFightTargetIdJoutaiDataId(FightPokemon* poke, u16 condition); }
 extern "C" { void fightPokemonSetKaisuuJoutaiDataId(FightPokemon* poke, u16 condition, u8 value); }
 extern "C" { void fightPokemonSetNowKaisuuJoutaiDataId(FightPokemon* poke, u16 condition, u8 value); }
 extern "C" { u32 fightPokemonGetNowKaisuuJoutaiDataId(FightPokemon* poke, u16 condition); }
@@ -339,10 +334,8 @@ extern "C" { void fightOutPokemonSetWazaEffectDownFlag(FightOutPokemon* poke, u8
 extern "C" { extern "C" void* fightOutPokemonCreateSequence(FightOutPokemon* poke, u16 weather, s8 rare); }
 extern "C" { extern "C" void fightOutPokemonRegWzxFree(FightOutPokemon* poke); }
 extern "C" { u32 fightOutPokemonRegWzxLoad(FightOutPokemon* poke); }
-extern "C" { void fightOutPokemonWazaEffect(FightOutPokemon* poke, u32 effect, u32 slot, u8 phase, s32 menuId); }
 extern "C" { void fightOutPokemonFreeAllSequenceWaza(FightOutPokemon* poke); }
 extern "C" { void fightOutPokemonFreeWazaEffect(FightOutPokemon* poke, u16 move, u32 slot); }
-extern "C" { void fightOutPokemonLoadWazaEffect(FightOutPokemon* poke, u16 move, u32 slot, u8 variation); }
 extern "C" { extern "C" void fightOutPokemonHokakuEffect(FightOutPokemon* poke, u8 shakes,
     u32 ballId, u8 phase, u8* savedFlags); }
 extern "C" { extern "C" void fightOutPokemonDasuEffect(FightTrainer* trainer, FightOutPokemon* poke, u8 phase); }
@@ -684,7 +677,7 @@ void fightOutPokemonLoadWazaEffect(FightOutPokemon* poke, u16 move, u32 slot, u8
     u32 effect = wazaDB_GetWazawzxdataId(move);
     ModelSequence* sequence = static_cast<ModelSequence*>(fightOutPokemon_GetSequencePtr(poke));
     if (sequence != nullptr) {
-        ((void (*)(void*, u16, u8, u8))Sequence_LoadWaza)(sequence, effect, slot, variation);
+        Sequence_LoadWaza(sequence, effect, slot, variation);
         ModelSequence* model;
         if (sequence->type == 1) model = sequence;
         else model = nullptr;
@@ -707,7 +700,7 @@ void fightOutPokemonFreeAllSequenceWaza(FightOutPokemon* poke) {
 }
 }
 extern "C" {
-void fightOutPokemonWazaEffect(FightOutPokemon* poke, u32 effect, u32 slot, u8 phase, s32 menuId) {
+void fightOutPokemonWazaEffect(FightOutPokemon* poke, u16 move, u32 slot, bool wait, s32 menuId) {
     void* sequence;
     u8 type = fightFloor_GetFightType(nullptr);
     sequence = fightOutPokemon_GetSequencePtr(poke);
@@ -722,8 +715,8 @@ void fightOutPokemonWazaEffect(FightOutPokemon* poke, u32 effect, u32 slot, u8 p
                 fightFloor_SetStatusMenuCnt(menuId, -1);
             }
         }
-        fightWazaDoEffect(sequence, effect, slot, phase);
-        if (phase == 1 && menuId >= 0) fightMenuCloseCustom(menuId, 0, 0);
+        fightWazaDoEffect(sequence, move, slot, wait);
+        if (wait == 1 && menuId >= 0) fightMenuCloseCustom(menuId, 0, 0);
     }
 }
 }
@@ -1335,7 +1328,7 @@ u8 fightOutPokemonIsFightActionAttackWazaOut(FightOutPokemon* fop, u16 waza, Fig
     if (!fightActionCheckValid(action)) {
         return 0;
     }
-    if (((u16(*)(FightActionBuff*))fightActionGetKindDataId)(action) != 0x13) {
+    if (fightActionGetKindDataId(action) != 0x13) {
         return 0;
     }
     fightWaza = fightOutPokemon_GetFightWazaPtr(fop);
@@ -1379,7 +1372,7 @@ u32 fightOutPokemonGetFightActionUseItemDataId(FightOutPokemon* poke) {
     FightActionBuff* action = fightOutPokemon_GetFightActionBuffPtr(poke);
     if (action == nullptr) return 0;
     if (fightActionCheckValid(action) == 0) return 0;
-    if (static_cast<u16>(fightActionGetKindDataId(action)) != 0x12) return 0;
+    if (fightActionGetKindDataId(action) != 0x12) return 0;
     FightItem* item = fightOutPokemon_GetFightItemPtr(poke);
     if (item == nullptr) return 0;
     return fightItem_GetItemDataId(item);
@@ -1395,7 +1388,7 @@ u8 fightOutPokemonIsFightActionUseItem(FightOutPokemon* poke, u16 item, FightTar
     FightActionBuff* action = fightOutPokemon_GetFightActionBuffPtr(poke);
     if (action == nullptr) return 0;
     if (fightActionCheckValid(action) == 0) return 0;
-    if (static_cast<u16>(fightActionGetKindDataId(action)) != 0x12) return 0;
+    if (fightActionGetKindDataId(action) != 0x12) return 0;
     FightItem* itemRecord = fightOutPokemon_GetFightItemPtr(poke);
     if (itemRecord == nullptr) return 0;
     u32 selectedItem = fightItem_GetItemDataId(itemRecord);
@@ -1843,7 +1836,7 @@ void fightPokemonSetKaisuuJoutaiDataId(FightPokemon* poke, u16 condition, u8 val
 }
 }
 extern "C" {
-u32 fightPokemonGetUserFightTargetIdJoutaiDataId(FightPokemon* poke, u16 condition) {
+u16 fightPokemonGetUserFightTargetIdJoutaiDataId(FightPokemon* poke, u16 condition) {
     if (joutaiDataBiosGetStatus(condition) == 0x7c || joutaiDataBiosGetStatus(condition) == 0xc8) {
         // These permanent conditions have no auxiliary battle-condition payload.
     }
@@ -1852,7 +1845,7 @@ u32 fightPokemonGetUserFightTargetIdJoutaiDataId(FightPokemon* poke, u16 conditi
 }
 }
 extern "C" {
-u32 fightPokemonGetIdBuffJoutaiDataId(FightPokemon* poke, u16 condition) {
+u16 fightPokemonGetIdBuffJoutaiDataId(FightPokemon* poke, u16 condition) {
     if (joutaiDataBiosGetStatus(condition) == 0x7c || joutaiDataBiosGetStatus(condition) == 0xc8) {
         // These permanent conditions have no auxiliary battle-condition payload.
     }
@@ -2000,7 +1993,7 @@ void fightOutPokemonSetKaisuuJoutaiDataId(FightOutPokemon* poke, u16 condition, 
 }
 }
 extern "C" {
-u32 fightOutPokemonGetUserFightTargetIdJoutaiDataId(FightOutPokemon* poke, u16 condition) {
+u16 fightOutPokemonGetUserFightTargetIdJoutaiDataId(FightOutPokemon* poke, u16 condition) {
     if (joutaiDataBiosGetStatus(condition) == 0x7c || joutaiDataBiosGetStatus(condition) == 0xc8 ||
         joutaiDataBiosGetStatus(condition) == 0xcd) {
         return fightPokemonGetUserFightTargetIdJoutaiDataId(fightOutPokemon_GetFightPokemonPtr(poke), condition);
@@ -2009,7 +2002,7 @@ u32 fightOutPokemonGetUserFightTargetIdJoutaiDataId(FightOutPokemon* poke, u16 c
 }
 }
 extern "C" {
-u32 fightOutPokemonGetIdBuffJoutaiDataId(FightOutPokemon* poke, u16 condition) {
+u16 fightOutPokemonGetIdBuffJoutaiDataId(FightOutPokemon* poke, u16 condition) {
     if (joutaiDataBiosGetStatus(condition) == 0x7c || joutaiDataBiosGetStatus(condition) == 0xc8 ||
         joutaiDataBiosGetStatus(condition) == 0xcd) {
         return fightPokemonGetIdBuffJoutaiDataId(fightOutPokemon_GetFightPokemonPtr(poke), condition);
@@ -2245,7 +2238,7 @@ extern "C" u8 fightOutPokemonCheckCanOutOkWazaBanme(FightOutPokemon* poke, u16 i
     u32 item;
     u16 lastMove;
     u8 result;
-    u32 lockedMove;
+    u16 lockedMove;
     result = 0;
     if (poke == nullptr) return 6;
     pokemon = fightOutPokemonGetPokemonPtr(poke);
@@ -2266,11 +2259,12 @@ extern "C" u8 fightOutPokemonCheckCanOutOkWazaBanme(FightOutPokemon* poke, u16 i
     if (fightOutPokemonIsJoutaiDataId(poke, 0x30) == 1 && power == 0) result = 3;
     if (fightFloorCheckHuuinWazaFightOutPokemon(nullptr, poke, move) == 1) result = 4;
     if (static_cast<u16>(item) == 0x1d) {
-        if (fightOutPokemonIsJoutaiDataId(poke, 0x36) == 1)
+        if (fightOutPokemonIsJoutaiDataId(poke, 0x36) == 1) {
             lockedMove = fightOutPokemonGetIdBuffJoutaiDataId(poke, 0x36);
-        else lockedMove = 0;
-        disabled = lockedMove;
-        if (disabled != 0 && disabled != 0x176 && disabled != 0xffff && disabled != move) result = 5;
+        } else {
+            lockedMove = 0;
+        }
+        if (lockedMove != 0 && lockedMove != 0x176 && lockedMove != 0xffff && lockedMove != move) result = 5;
         if (choiceMove != nullptr) *choiceMove = lockedMove;
     }
     if (pokemonWazaCheckValid(pokemon, index) == 0 || static_cast<u8>(pp) == 0) result = 6;
@@ -2323,12 +2317,14 @@ extern "C" u8 fightOutPokemonCheckFightActionWazaSelect(FightOutPokemon* poke, u
         return 1;
     }
     if (fightOutPokemonIsJoutaiDataId(poke, 0x2a) == 1) {
-        u32 encoreMove = fightOutPokemonGetIdBuffJoutaiDataId(poke, 0x2a);
+        u16 encoreMove = fightOutPokemonGetIdBuffJoutaiDataId(poke, 0x2a);
         u32 index = fightOutPokemonGetBuffJoutaiDataId(poke, 0x2a);
         u16 move = pokemon_GetPokemonWazaDataId(pokemon, static_cast<u16>(index));
         wazaDB_GetPri(move);
         if (createAction != 0) {
-            if (static_cast<u16>(encoreMove) != static_cast<u16>(move)) fightOutPokemonInitJoutaiDataId(poke, 0x2a);
+            if (encoreMove != move) {
+                fightOutPokemonInitJoutaiDataId(poke, 0x2a);
+            }
             FightTarget* target = fightSeqSelectDefensePokemonPtr(poke, move, fightType, nullptr, 1, 1, -1);
             u16 targetId = fightTargetGetTragetPtrToRelativeHostSideFightTargetId(target, fightType);
             fightOutPokemonCreateFightActionAttackWaza(poke, 0, 0x13, 0, &fight_action_data_waza, move, targetId, index, 1);
@@ -2456,7 +2452,7 @@ void fightOutPokemonSetHensinStatusAfterLevelUp(FightOutPokemon* poke) {
         0x8e, 0x8f, 0x90, 0x91, 0x92, 0x99, 0xc7, 0x79, 0xc6
     };
     for (u8 i = 0; i < 18; i++) {
-        fightOutPokemonSetHensinPokemonStatusId(poke, properties[i], 0, 1);
+        fightOutPokemonSetHensinPokemonStatusId(poke, getId(properties, i), 0, 1);
     }
 }
 }
@@ -2466,8 +2462,7 @@ void fightOutPokemonAddFightOutPokemonEnemyDamage(FightOutPokemon* attacker,
     if (attacker != nullptr && defender != nullptr && attacker != defender) {
         FightOutPokemonEnemy* enemy = fightOutPokemonEnemySearchAry(
             fightOutPokemon_GetFightOutPokemonEnemyPtr(defender, 0), 4, attacker);
-        if (enemy != nullptr)
-            {
+        if (enemy != nullptr) {
             s32 previous = fightOutPokemonEnemyBiosGetDamage(enemy);
             previous += damage;
             fightOutPokemonEnemyBiosSetDamage(enemy, previous);
@@ -2539,7 +2534,7 @@ void fightOutPokemonGetRndStatus(FightOutPokemon* poke, u32* personality, u32* t
         rnd = fightOutPokemonGetBuffJoutaiDataId(poke, 0x10);
         u8 low = fightOutPokemonGetKaisuuJoutaiDataId(poke, 0x10);
         u8 high = fightOutPokemonGetNowKaisuuJoutaiDataId(poke, 0x10);
-        u16 id = fightOutPokemonGetIdBuffJoutaiDataId(poke, 0x10);
+        u32 id = fightOutPokemonGetIdBuffJoutaiDataId(poke, 0x10);
         trainer = (u16)(low | (high << 8)) | (id << 16);
     } else {
         pokemon = fightOutPokemonGetPokemonPtr(poke);

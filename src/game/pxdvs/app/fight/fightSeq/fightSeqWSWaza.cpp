@@ -128,7 +128,6 @@ FightAction* fightOutPokemon_GetFightActionBuffPtr(FightOutPokemon*);
 u8 fightOutPokemon_GetNamakeFlag(FightOutPokemon*);
 FightItem* fightOutPokemon_GetFightItemPtr(FightOutPokemon*);
 Pokemon* fightOutPokemonGetPokemonPtr(FightOutPokemon*);
-u16 fightOutPokemonGetIdBuffJoutaiDataId(FightOutPokemon*, u16);
 s32 fightOutPokemonGetBuffJoutaiDataId(FightOutPokemon*, u16);
 FightAction* fightOutPokemonCreateFightActionAttackWaza(FightOutPokemon*, s32, s32, s32, void*, u16, u16, s8, u8);
 u8 fightOutPokemon_GetAbicntAverage(FightOutPokemon*);

@@ -2283,7 +2283,7 @@ s32 fightTrainerAiWazaValueRokkuon(FIGHT_TRAINER *arg0, FightOutPokemon *arg1, u
     if (fightTrainerAiIsFightOutPokemonJoutaiDataId(arg0, arg3, 0x1DU) == 0) {
         var_r30 = fightTrainerAiAddValueByAddsubDataId(0, arg0, 0x1B8U);
     }
-    if ((fightTrainerAiIsFightOutPokemonJoutaiDataId(arg0, arg3, 0x1DU) == 1) && (temp_r31 == (u16)fightOutPokemonGetUserFightTargetIdJoutaiDataId(arg3, 0x1DU))) {
+    if ((fightTrainerAiIsFightOutPokemonJoutaiDataId(arg0, arg3, 0x1DU) == 1) && (temp_r31 == fightOutPokemonGetUserFightTargetIdJoutaiDataId(arg3, 0x1DU))) {
         var_r30 = fightTrainerAiAddValueByAddsubDataId(var_r30, arg0, 0x1B9U);
     }
     return var_r30;
@@ -3347,7 +3347,7 @@ s32 fightTrainerAiWazaValueBakuretuPanti(FIGHT_TRAINER *arg0, FightOutPokemon *a
 
     var_r31 = 0;
     temp_r31 = fightTargetGetTragetPtrToRelativeHostSideFightTargetId(arg1, fightFloor_GetFightType(0));
-    if ((fightTrainerAiIsFightOutPokemonJoutaiDataId(arg0, arg3, 0x1DU) == 1) && (temp_r31 == (u16)fightOutPokemonGetUserFightTargetIdJoutaiDataId(arg3, 0x1DU))) {
+    if ((fightTrainerAiIsFightOutPokemonJoutaiDataId(arg0, arg3, 0x1DU) == 1) && (temp_r31 == fightOutPokemonGetUserFightTargetIdJoutaiDataId(arg3, 0x1DU))) {
         var_r31 = fightTrainerAiAddValueByAddsubDataId(0, arg0, 0x12AU);
     }
     var_r31 = fightTrainerAiAddValueByAddsubDataId(var_r31, arg0, 0x12BU);
@@ -3372,7 +3372,7 @@ s32 fightTrainerAiWazaValueDenjihou(FIGHT_TRAINER *arg0, FightOutPokemon *arg1, 
     temp_r30 = fightTargetGetTragetPtrToRelativeHostSideFightTargetId(arg1, fightFloor_GetFightType(0));
     fightFloorGetFightTrainerFightOutPokemonPtrAry(0, arg0, sp8, 1U, 1U);
     var_r29 = fightTrainerAiAddValueByAddsubDataId(0, arg0, 0x125U);
-    if ((fightTrainerAiIsFightOutPokemonJoutaiDataId(arg0, arg3, 0x1DU) == 1) && (temp_r30 == (u16)fightOutPokemonGetUserFightTargetIdJoutaiDataId(arg3, 0x1DU))) {
+    if ((fightTrainerAiIsFightOutPokemonJoutaiDataId(arg0, arg3, 0x1DU) == 1) && (temp_r30 == fightOutPokemonGetUserFightTargetIdJoutaiDataId(arg3, 0x1DU))) {
         var_r29 = fightTrainerAiAddValueByAddsubDataId(var_r29, arg0, 0x126U);
     }
     if (fightFloorGetFightTrainerFightOutPokemonIsFightActionAttackWazaOut(0, arg0, 1U, 1U, 0x10EU, arg1) == 1) {

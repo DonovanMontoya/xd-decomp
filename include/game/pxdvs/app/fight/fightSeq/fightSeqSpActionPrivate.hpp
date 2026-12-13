@@ -1,6 +1,7 @@
 #ifndef FIGHT_SEQ_SP_ACTION_PRIVATE_HPP
 #define FIGHT_SEQ_SP_ACTION_PRIVATE_HPP
 #include <game/pxdvs/app/fight/fightMenuMessage.hpp>
+#include <game/pxdvs/app/fight/fightWazaWzx.h>
 #include <game/pxdvs/app/fight/fightWaza.hpp>
 
 struct FightOutPokemon;
@@ -81,7 +82,6 @@ void fightOutPokemonDamageEffect(FightOutPokemon*);
 void fightOutPokemonDasuEffect(FIGHT_TRAINER*, FightOutPokemon*, u8);
 void fightOutPokemonDoItemSoubi(FightOutPokemon*, s32, s32, s32);
 void fightOutPokemonFreeAllSequenceWaza(FightOutPokemon*);
-u16 fightOutPokemonGetIdBuffJoutaiDataId(FightOutPokemon*, u16);
 s32 fightOutPokemonGetJoutaiMigawariHp(FightOutPokemon*);
 char* fightOutPokemonGetNamePtr(FightOutPokemon*);
 char* fightOutPokemonGetNicknamePtr(FightOutPokemon*);
@@ -163,7 +163,6 @@ void fightTrainer_SetEnemyTokuseiFlag(FIGHT_TRAINER*, s32, u8);
 void fightWazaInitJoutai(FightWaza*);
 u8 fightWazaIsHit(FightWaza*);
 void fightWazaSetUseWazaStatus(FightWaza*, u16);
-void fightWazaWzxTypeFuncMigawari(u16, FightOutPokemon*, FightOutPokemon*, u16, u32);
 void fightWaza_SetDamage(FightWaza*, s32);
 void fightWaza_SetMotoWazaDataId(FightWaza*, u16);
 u8 figthPokemonGetLevel(FightPokemon*);

@@ -1,0 +1,62 @@
+#ifndef GAME_FIGHT_WAZA_WZX_H
+#define GAME_FIGHT_WAZA_WZX_H
+
+#include <dolphin/types.h>
+
+typedef struct FightOutPokemon FightOutPokemon;
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+typedef u8 WazaWzxVariationFunction(u16 move, FightOutPokemon* attacker, FightOutPokemon* defender, u16 mode);
+typedef void WazaWzxTypeFunction(u16 move, FightOutPokemon* attacker, FightOutPokemon* defender, u16 mode, u8 variation);
+
+WazaWzxVariationFunction* wazaDB_GetFightWazaWzxVariationFuncPtr(u16 move);
+WazaWzxTypeFunction* wazaDB_GetFightWazaWzxTypeFuncPtr(u16 move);
+void fightWazaDoEffectFunc(u16 move, FightOutPokemon* attacker, FightOutPokemon* defender, u16 mode);
+
+WazaWzxVariationFunction fightWazaWzxVariationFuncHakidasu;
+WazaWzxVariationFunction fightWazaWzxVariationFuncIceball;
+WazaWzxVariationFunction fightWazaWzxVariationFuncKawarawari;
+WazaWzxVariationFunction fightWazaWzxVariationFuncKetaguri;
+WazaWzxVariationFunction fightWazaWzxVariationFuncKorogaru;
+WazaWzxVariationFunction fightWazaWzxVariationFuncMagnitude;
+WazaWzxVariationFunction fightWazaWzxVariationFuncNomikomu;
+WazaWzxVariationFunction fightWazaWzxVariationFuncNormal;
+WazaWzxVariationFunction fightWazaWzxVariationFuncNull;
+WazaWzxVariationFunction fightWazaWzxVariationFuncOiuchi;
+WazaWzxVariationFunction fightWazaWzxVariationFuncOngaesi;
+WazaWzxVariationFunction fightWazaWzxVariationFuncPresent;
+WazaWzxVariationFunction fightWazaWzxVariationFuncRenzokugiri;
+WazaWzxVariationFunction fightWazaWzxVariationFuncTikyuunage;
+WazaWzxVariationFunction fightWazaWzxVariationFuncTripleKick;
+WazaWzxVariationFunction fightWazaWzxVariationFuncWeatherBall;
+WazaWzxVariationFunction fightWazaWzxVariationFuncWeatherHP;
+WazaWzxVariationFunction fightWazaWzxVariationFuncYatuatari;
+
+WazaWzxTypeFunction fightWazaWzxTypeFuncAllAlly;
+WazaWzxTypeFunction fightWazaWzxTypeFuncAllEnemy;
+WazaWzxTypeFunction fightWazaWzxTypeFuncAtt;
+WazaWzxTypeFunction fightWazaWzxTypeFuncAttDef;
+WazaWzxTypeFunction fightWazaWzxTypeFuncAttDefSpc;
+WazaWzxTypeFunction fightWazaWzxTypeFuncHensin;
+WazaWzxTypeFunction fightWazaWzxTypeFuncHuuin;
+WazaWzxTypeFunction fightWazaWzxTypeFuncItamiwake;
+WazaWzxTypeFunction fightWazaWzxTypeFuncKawarawari;
+WazaWzxTypeFunction fightWazaWzxTypeFuncMagiccort;
+WazaWzxTypeFunction fightWazaWzxTypeFuncMigawari;
+WazaWzxTypeFunction fightWazaWzxTypeFuncNegaigoto;
+WazaWzxTypeFunction fightWazaWzxTypeFuncNormal;
+WazaWzxTypeFunction fightWazaWzxTypeFuncNormal2;
+WazaWzxTypeFunction fightWazaWzxTypeFuncNull;
+WazaWzxTypeFunction fightWazaWzxTypeFuncSpc;
+WazaWzxTypeFunction fightWazaWzxTypeFuncTame;
+WazaWzxTypeFunction fightWazaWzxTypeFuncTedasuke;
+WazaWzxTypeFunction fightWazaWzxTypeFuncVampire;
+
+#ifdef __cplusplus
+}
+#endif
+
+#endif
