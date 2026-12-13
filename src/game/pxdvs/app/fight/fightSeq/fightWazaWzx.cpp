@@ -1,3 +1,4 @@
+#include <game/pxdvs/app/waza/wazaDB.hpp>
 #include <game/pxdvs/app/fight/fightWaza.hpp>
 #include <game/pxdvs/app/fight/fightWazaWzx.h>
 #include <game/pxdvs/app/fight/fightTarget.hpp>
@@ -15,13 +16,9 @@ u8 fightFloorGetNowTenkouDataId(void*, u8);
 u8 fightFloor_GetFightType(void*);
 s16 fightOutPokemonGetCountAsJoutaiDataId(FightOutPokemon*, u16);
 FightWaza* fightOutPokemon_GetFightWazaPtr(FightOutPokemon*);
-u16 fightWaza_GetIryoku(FightWaza*);
-u16 fightWaza_GetTargetDataId(FightWaza*);
-s32 fightWaza_GetDamage(FightWaza*);
 u8 figthOutPokemonGetLevel(FightOutPokemon*);
 u8 fightOutPokemonCheckFightOut(FightOutPokemon*);
 u8 fightOutPokemonIsJoutaiDataId(FightOutPokemon*, u16);
-u32 wazaDB_GetWazawzxdataId(u16);
 void* fightOutPokemon_GetSequencePtr(FightOutPokemon*);
 void* fightOutPokemonCreateSequence(FightOutPokemon*, u32, s32);
 void fightOutPokemonBiosCopy(void*, FightOutPokemon*);

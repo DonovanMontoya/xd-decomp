@@ -1,5 +1,6 @@
 #ifndef FIGHT_TRAINER_AI_WAZA_PRIVATE_HPP
 #define FIGHT_TRAINER_AI_WAZA_PRIVATE_HPP
+#include <game/pxdvs/app/waza/wazaDB.hpp>
 #include <global.h>
 #include <game/pxdvs/app/fight/fightPokemonEntry.hpp>
 #include <game/pxdvs/app/fight/fightTrainerAiWaza.h>
@@ -46,13 +47,10 @@ u8 fightTrainerAiGetFightOutPokemonPartDataId(FIGHT_TRAINER*, FightOutPokemon*);
 u16 fightTrainerAiGetFightOutPokemonSoubiItemSoubiDataId(FIGHT_TRAINER*, FightOutPokemon*);
 u16 fightTrainerAiGetFightOutPokemonWazaDataId(FIGHT_TRAINER*, FightOutPokemon*, u8);
 u16 fightTrainerAiGetFightOutPokemonWazaDataIdAry(FIGHT_TRAINER*, FightOutPokemon*, u16*, s16*, u8);
-u16 fightTrainerAiGetFightOutPokemonZokuseiDataIdWazaJoutaiDataId(FIGHT_TRAINER*, FightOutPokemon*, u16, u16);
 s32 fightTrainerAiGetValueAryMaxBanme(s32*,u16,u8);
 u8 fightTrainerAiGetWazaAvg(FIGHT_TRAINER*, u16);
-u16 fightTrainerAiGetWazaIryoku(FIGHT_TRAINER*, u16);
 u8 fightTrainerAiGetWazaRangeId(FIGHT_TRAINER*, u16);
 u8 fightTrainerAiGetWazaRiskFlag(FIGHT_TRAINER*, u16);
-u8 fightTrainerAiGetWazaTypeId(FIGHT_TRAINER*, u16, u8);
 u16 fightTrainerAiGetWazaZokuseiDataId(FIGHT_TRAINER*, u16, FightOutPokemon*);
 
 u16 fightTrainerAiIsFightOutPokemonAllAbiCntTakai(FIGHT_TRAINER*, FightOutPokemon*);
@@ -75,8 +73,6 @@ u16 fightTrainerDB_GetAiDataId(u16);
 u8 fightTrainerPokemonPartDB_GetWazaTypeRevise(u16,u8);
 u16 fightTrainer_GetFightTrainerDataId(void*);
 void pokemonGetMezamerupower(void*,u16*,u16*);
-u8 wazaDB_GetBouon(u16);
-u8 wazaDB_GetRangeId(u16);
 extern FightActionData fight_action_data_waza;
 s32 fightTrainerAiWazaSelectDefensePokemon();
 }

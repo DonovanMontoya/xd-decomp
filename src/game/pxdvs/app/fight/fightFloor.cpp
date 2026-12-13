@@ -1,4 +1,6 @@
 #pragma force_active on
+#include <game/pxdvs/app/waza/wazaDB.hpp>
+#include <game/pxdvs/app/fight/fightWazaAccess.hpp>
 #include <game/menuFightAction.hpp>
 #include <game/pxdvs/app/fight/fightTrainerIrekae.hpp>
 #include <game/pxdvs/app/fight/fightTarget.hpp>
@@ -176,7 +178,7 @@ u16 fightOutPokemonGetMotoWazaDataId(FightOutPokemon*);
 u32 fightOutPokemon_GetDamageValue(FightOutPokemon*);
 u32 fightOutPokemon_GetCritical(FightOutPokemon*);
 u32 fightOutPokemon_GetJoutaiDataId(FightOutPokemon*, u16);
-u32 fightOutPokemon_GetIsHit(FightOutPokemon*);
+bool fightOutPokemon_GetIsHit(FightOutPokemon*);
 u32 fightOutPokemon_GetDamage(FightOutPokemon*);
 u32 fightOutPokemon_GetIryoku(FightOutPokemon*);
 u32 fightOutPokemon_GetTargetId(FightOutPokemon*);
@@ -423,7 +425,6 @@ struct FightFloorSealedMoveSearch {
 };
 extern "C" {
 FightWaza* fightOutPokemon_GetFightWazaPtr(FightOutPokemon*);
-void fightWazaInitJoutai(FightWaza*);
 u8 fightOutPokemonIsAlly(FightOutPokemon*,FightOutPokemon*);
 s8 pokemonSearchWazaDataId(Pokemon*,u16);
 }
@@ -485,7 +486,6 @@ u32 fightFloor_GetFightKindDoBadgeCheckFlag(FIGHT_FLOOR*);
 u32 fightFloor_GetFirstAttackRnd(FIGHT_FLOOR*);
 u32 fightOutPokemonGetNowNimbleness(FightOutPokemon*, u32, u32, u32, Hero*);
 u16 fightOutPokemonGetCmpNimblenessWazaDataId(FightOutPokemon*);
-s8 wazaDB_GetPri(u16);
 
 }
 

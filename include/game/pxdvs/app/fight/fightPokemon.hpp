@@ -17,7 +17,6 @@ void fightOutPokemonSetHensinPokemonStatusId(FightOutPokemon*, u16, u16, u8);
 void fightOutPokemonSetHensinStatusAfterLevelUp(FightOutPokemon*);
 void joutaiInitAry(FightJoutai*, u16);
 void fightActionInit(FightActionBuff*);
-void fightWazaInit(FightWaza*);
 void fightItemInit(FightItem*);
 void fightOutPokemonEnemyInitAry(FightOutPokemonEnemy*, u16);
 void fightOutPokemonBiosSetHensinMotoPkxId(FightOutPokemon*, u16);

@@ -1,6 +1,7 @@
 #pragma defer_codegen on
 #pragma force_active on
 #define POKEMON_HPP_NO_PROTOTYPES
+#include <game/pxdvs/app/waza/wazaDB.hpp>
 #include <game/pxdvs/app/fade/fade.hpp>
 #include <game/pxdvs/app/pokemon/pokemon.hpp>
 #include <game/menuReliveMeter.h>
@@ -80,7 +81,6 @@ u16 pokemonGetSoubiItemDataId(Pokemon*);
 u32 pokemonCheckRare(Pokemon*);
 s32 menuSubGetPokemonSexForDisp(Pokemon*);
 u32 GSmsgGetRect(u32);
-u8 wazaDB_GetCompatible(u32);
 u16 zokuseiBiosGetWazaJoutai(u16, u16);
 u8 pokemonWazaGetMaxPP(Pokemon*, u16);
 void GSmsgPrintRight(s32, s32, s32, s32, s32, u32, u32);

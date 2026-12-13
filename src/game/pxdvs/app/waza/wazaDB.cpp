@@ -1,3 +1,4 @@
+#include <game/pxdvs/app/waza/wazaDB.hpp>
 #include <game/pxdvs/app/waza/wazaLayout.hpp>
 #pragma dont_inline on
 extern "C" {

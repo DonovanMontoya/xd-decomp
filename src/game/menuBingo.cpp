@@ -1,5 +1,6 @@
 #pragma peephole off
 #pragma pool_strings off
+#include <game/pxdvs/app/waza/wazaDB.hpp>
 #include <game/pxdvs/app/fade/fade.hpp>
 #include <dolphin/types.h>
 #include <libc/stddef.h>
@@ -362,7 +363,6 @@ void menuCloseCustom(s32 menuID, s32 a, s32 b);
 
 extern "C" {
 u32 menuSubCalcColor(tagWINDOW_WORK*, tagSPRITE_WORK*);
-u8 wazaDB_GetZokuseiDataId(u16 id);
 u16 zokuseiBiosGetSpriteID(u16 id);
 u32 wazaGetStatus(void* ptr, u16 dataID, u16 status, u32 index);
 }

@@ -1,6 +1,7 @@
 #ifndef GAME_FIGHT_WAZA_HPP
 #define GAME_FIGHT_WAZA_HPP
 
+#include <game/pxdvs/app/fight/fightWazaAccess.hpp>
 #include <game/pxdvs/app/joutai/joutai.hpp>
 #include <libc/stddef.h>
 
@@ -35,8 +36,6 @@ typedef char FightWazaRecord_kaisuuOffset[offsetof(FightWaza, kaisuu) == 0xa8 ? 
 typedef char FightWazaRecord_autoMakeFlagOffset[offsetof(FightWaza, autoMakeFlag) == 0xa9 ? 1 : -1];
 
 extern "C" void fightWazaBiosCopy(FightWaza* dst, const FightWaza* src);
-extern "C" s8 fightWaza_GetWazaBanme(FightWaza* data);
-extern "C" u16 fightWaza_GetZokusei(FightWaza* data);
 
 extern "C" void fightWazaDoEffect(void* sequence, u16 move, u32 slot, bool wait);
 extern "C" void fightOutPokemonLoadWazaEffect(FightOutPokemon* poke, u16 move, u32 slot, u8 variation);

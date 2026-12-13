@@ -1,3 +1,4 @@
+#include <game/pxdvs/app/waza/wazaDB.hpp>
 #include <dolphin/types.h>
 #include <game/pxdvs/app/fight/fightTarget.hpp>
 
@@ -104,7 +105,6 @@ bool pokemonWazaCheckValid(Pokemon* pokemon, u32 wazaNum);
 u8 pokemonWazaGetMaxPP(Pokemon* pokemon, u32 wazaNum);
 u32 pokemon_GetPoolFriend(Pokemon* poke);
 u8 wazaCheckDarkWaza(u16 wazaID);
-u8 wazaDB_GetPp(u16 id);
 }
 
 struct POKEMON_EVOLUTION_INFO {

@@ -1,4 +1,5 @@
 #pragma force_active on
+#include <game/pxdvs/app/waza/wazaDB.hpp>
 #include <game/pxdvs/app/fight/fightMenuMessage.hpp>
 #include <game/pxdvs/app/fight/fightTarget.hpp>
 #include <game/pxdvs/app/fight/fightPokemonDarkEffects.hpp>
@@ -101,16 +102,6 @@ void fightOutPokemonBiosCopy(FightOutPokemon*, FightOutPokemon*);
 void pokemonBiosCopy(Pokemon*, Pokemon*);
 Pokemon* fightPokemon_GetPokemonBuffPtr(FightPokemon*);
 FightWaza* fightOutPokemon_GetFightWazaPtr(FightOutPokemon*);
-void fightWazaInit(FightWaza*);
-void fightWazaCreate(FightWaza*, u32, u16, u32, u32);
-u8 fightWazaIsHit(FightWaza*);
-s32 fightWaza_GetDamage(FightWaza*);
-void fightWaza_SetDamage(FightWaza*, s32);
-u16 fightWaza_GetIryoku(FightWaza*);
-u8 fightWaza_GetCritical(FightWaza*);
-u8 fightWaza_GetDamageValue(FightWaza*);
-void fightWaza_SetCritical(FightWaza*, u8);
-void fightWazaInitJoutaiDataId(FightWaza*, u8);
 u16 fightOutPokemon_GetUseWazaDataId(FightOutPokemon*);
 u16 fightOutPokemon_GetMotoWazaDataId(FightOutPokemon*);
 u8 fightOutPokemonIsJoutaiDataId(FightOutPokemon*, u16);
@@ -161,8 +152,6 @@ u16 pokemonGetSoubiItemSoubiDataId(Pokemon*);
 u16 pokemonGetTokuseiDataId(Pokemon*);
 void* pokemonTokuseiDataBiosGetPtr(u16);
 u32 pokemonTokuseiDataBiosGetName(void*);
-u16 wazaDB_GetSeqId(u16);
-u32 wazaDB_GetName(u16);
 u8 wazaCheckDarkWaza(u16);
 u32 wazaGetStatus(u32, u32, u32, u32);
 void* fightWazaCriticalDataBiosGetPtr(u16);

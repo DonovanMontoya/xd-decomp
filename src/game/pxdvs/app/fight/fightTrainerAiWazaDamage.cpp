@@ -1,3 +1,5 @@
+#include <game/pxdvs/app/waza/wazaDB.hpp>
+#include <game/pxdvs/app/fight/fightWazaAccess.hpp>
 #include <game/pxdvs/app/fight/fightSeq/fightSeqDamage.hpp>
 #include <game/pxdvs/app/tikei/tikeiBios.hpp>
 #include <game/pxdvs/app/fight/fightTrainerAiWaza.h>
@@ -234,14 +236,9 @@ u16 fightSeqGetKetaguriIryoku(u16);
 u16 fightSeqGetOngaesiIryoku(u8);
 u16 fightSeqGetYatuatariIryoku(u8);
 u8 fightTrainerAiGetFightFloorNowTenkouDataId(FIGHT_TRAINER *, void *, u8);
-u16 fightTrainerAiGetWazaIryoku(FIGHT_TRAINER *, u16);
 u16 fightTrainerAiGetWazaZokuseiDataId(FIGHT_TRAINER *, u16, FightOutPokemon *);
 u8 fightTrainerAiIsFightOutPokemonJoutaiDataId(FIGHT_TRAINER *, FightOutPokemon *, u16);
 u8 fightTrainerAiIsFightOutPokemonJoutaiKaragenki(FIGHT_TRAINER *, FightOutPokemon *);
-u16 fightWaza_GetIryoku(FightWaza *);
-void fightWaza_SetIryoku(FightWaza *, u16);
-void fightWaza_SetZokusei(FightWaza *, u16);
-u16 wazaDB_GetSeqId(u16);
 u8 joutaiDataBiosGetMaxCount(u16);
 u16 pokemonDB_GetWeight(u32);
 void pokemonGetMezamerupower(Pokemon *, u16 *, u16 *);
@@ -662,10 +659,10 @@ s32 fightTrainerAiWazaDamage149(FIGHT_TRAINER *arg0, FightOutPokemon *arg1, u16 
 
 s32 fightTrainerAiWazaDamage148(FIGHT_TRAINER *trainer, FightOutPokemon *attacker, u16 moveId, FightOutPokemon *defender) {
     s32 damage;
-    u32 power;
+    u16 power;
     u16 moveType;
 
-    power = fightTrainerAiGetWazaIryoku(trainer, moveId);
+    power = (u16)fightTrainerAiGetWazaIryoku(trainer, moveId);
     moveType = fightTrainerAiGetWazaZokuseiDataId(trainer, moveId, attacker);
     FightSide *side = (FightSide*)fightTargetGetPtrAsNowFightType(2U, defender);
     damage = fightSeqWazaDamageCalc(attacker, defender, side, moveId, power, moveType);

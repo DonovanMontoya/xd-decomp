@@ -1,5 +1,6 @@
 #ifndef FIGHT_SEQ_WAZASEQ_PRIVATE_HPP
 #define FIGHT_SEQ_WAZASEQ_PRIVATE_HPP
+#include <game/pxdvs/app/waza/wazaDB.hpp>
 #include <game/pxdvs/app/fight/fightWaza.hpp>
 #include <game/pxdvs/app/fight/fightPokemonEntry.hpp>
 #include <game/pxdvs/app/fight/fightTrainerIrekae.hpp>
@@ -51,7 +52,6 @@ u8 fightFloor_GetFightTypeTrainerNum(s32);
 u8 fightFloor_GetTikeiDataId(FIGHT_FLOOR*);
 s32 fightFloor_SetAppointItemDataId(void *, u16);
 void fightFloor_SetAppointPokemonPtr(void *,void*);
-s32 fightFloor_SetAttackPokemonFightWazaJoutaiDataId(s32, s32);
 void fightFloor_SetAttackPokemonPtr(void*, void*);
 void fightFloor_SetDefPokemonAndAtkFightWazaTargetId(void *,void*);
 void fightFloor_SetDefensePokemonPtr(void*, void*);
@@ -162,20 +162,6 @@ FightPokemon * fightTrainerCheckTemotiPokemonFightEntry(void*,u32);
 Hero * fightTrainer_GetHeroPtr(void*);
 u32 fightTrainer_GetKoban(void*);
 u32 fightTrainer_GetOkaneBai(void*);
-void fightWazaInitJoutaiDataId(void*, u16);
-u8 fightWazaIsHit(void*);
-void fightWazaSetUseWazaStatus(void *, u16);
-u32 fightWaza_GetDamage(void*);
-s32 fightWaza_GetHitDamage(void*);
-u16 fightWaza_GetIryoku(FightWaza*);
-u16 fightWaza_GetTargetDataId(void*);
-void fightWaza_SetDamage(void*, s32);
-void fightWaza_SetDamageValue(void*,u8);
-void fightWaza_SetIryoku(void*,u16);
-void fightWaza_SetKaisuu(void*, u8);
-void fightWaza_SetMotoWazaDataId(void*, u16);
-void fightWaza_SetWazaBanme(void*, s8);
-void fightWaza_SetZokusei(void*, u32);
 u8 figthOutPokemonGetLevel(void*);
 u32 figthOutPokemonGetPokemonDataId(void*);
 u32 figthOutPokemonGetSoubiItemBuff(void*);
@@ -212,12 +198,6 @@ u32 pokemon_GetRnd(void*);
 void pokemon_SetHp(void*,u32);
 void pokemon_SetPokemonWazaPp(Pokemon*, u16, u8);
 u8 wazaCheckDarkWaza(u16);
-u8 wazaDB_GetAvg(u16);
-s16 wazaDB_GetIryoku(u16);
-u32 wazaDB_GetName(u16);
-u8 wazaDB_GetPp(u16);
-u16 wazaDB_GetSeqId(u16);
-u8 wazaDB_GetZokuseiDataId(u16);
 u32 wazaGetStatus(s32,u16,s32,s32);
 u32 zokuseiBiosGetName(u16);
 }

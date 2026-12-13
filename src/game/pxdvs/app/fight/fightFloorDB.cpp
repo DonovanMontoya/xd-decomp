@@ -1,3 +1,4 @@
+#include <game/pxdvs/app/fight/fightWazaAccess.hpp>
 #include <game/pxdvs/app/fight/fightFloorDBLayout.hpp>
 #include <game/pxdvs/app/fight/fightTarget.hpp>
 #pragma dont_inline on

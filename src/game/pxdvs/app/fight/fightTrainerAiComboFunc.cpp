@@ -1,3 +1,4 @@
+#include <game/pxdvs/app/waza/wazaDB.hpp>
 #include <game/maximum/GSAPI/baselib/random.h>
 #include <game/pxdvs/app/fight/fightPokemonEntry.hpp>
 #include <game/pxdvs/app/fight/fightTrainerIrekae.hpp>
@@ -25,7 +26,6 @@ s32 fightTrainerAiAddValueByAddsubDataId(s32, FIGHT_TRAINER *, u16);
 u16 fightOutPokemon_GetLastUseWazaDataId(FightOutPokemon *);
 s32 fightOutPokemonGetNowHpPercentage(FightOutPokemon *);
 u16 fightTrainerAiGetWazaZokuseiDataId(FIGHT_TRAINER *, u16, FightOutPokemon *);
-u8 wazaDB_GetZokuseiDataId(u16);
 u8 wazaIsWazaTypeId(u16, u16);
 void fightAi_CreateAction_FromAllWazaValid(FIGHT_TRAINER *, FightAiAllWazaValid *);
 u8 fightFloorCmpfightOutPokemonNimbleness(void *, FightOutPokemon *, FightOutPokemon *, u8);

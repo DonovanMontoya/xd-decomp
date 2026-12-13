@@ -1,4 +1,5 @@
 #pragma defer_codegen on
+#include <game/pxdvs/app/waza/wazaDB.hpp>
 #include <game/pxdvs/app/hero/heroParty.hpp>
 #include <game/pxdvs/app/fight/fightTarget.hpp>
 #include <game/pxdvs/app/fight/fightPokemon.hpp>
@@ -7,7 +8,6 @@ extern "C" {
 u16 pokemon_GetPokemonWazaDataId(Pokemon*, u16);
 void pokemon_SetPokemonWazaDataId(Pokemon*, u16, u16);
 void pokemon_SetPokemonWazaPp(Pokemon*, u16, u8);
-u8 wazaDB_GetPp(u16);
 u16 fightOutPokemonGetTokuseiDataId(FightOutPokemon*);
 void fightOutPokemonSetTokuseiDataId(FightOutPokemon*, u16);
 u16 fightOutPokemonGetZokuseiDataId(FightOutPokemon*, u8);
@@ -96,8 +96,6 @@ extern "C" {
 u16 fightActionGetKindDataId(FightActionBuff*);
 u32 fightItem_GetItemDataId(FightItem*);
 u32 fightItem_GetTargetDataId(FightItem*);
-u16 fightWaza_GetMotoWazaDataId(FightWaza*);
-u16 wazaDB_GetSeqId(u16);
 s32 fightActionGetPri(FightActionBuff*);
 u8 itemDataCheckValid(u16);
 u8 itemDB_GetKind(u16);
@@ -120,7 +118,6 @@ void Sequence_SetDownFlag(void*, u8);
 void Sequence_FreeAllWaza(void*);
 void Sequence_Free(void*);
 void battleGridRemovePokemon(void*);
-u32 wazaDB_GetWazawzxdataId(u16);
 void fightOutPokemonRegWzxFree(FightOutPokemon*);
 u32 fightOutPokemonRegWzxLoad(FightOutPokemon*);
 u32 pokemonDB_GetPkxDataId(u32);
@@ -146,7 +143,6 @@ u8 fightActionCreate(FightActionBuff*, u32, FightOutPokemon*, u32, u32, FightAct
 void fightActionBiosSetBuffDataId(FightActionBuff*, u32);
 void fightItemCreate(FightItem*, u16, u16, s32);
 void fightItem_SetBuff(FightItem*, u8);
-void fightWazaCreate(FightWaza*, s8, u32, u16, u8);
 void fightFloorSetShadow();
 u8 pokemonDB_GetZokuseiDataId(u32, u16);
 u16 pokemonGetTokuseiDataId(Pokemon*);

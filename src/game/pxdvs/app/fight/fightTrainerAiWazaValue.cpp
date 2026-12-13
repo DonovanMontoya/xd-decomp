@@ -1,3 +1,4 @@
+#include <game/pxdvs/app/waza/wazaDB.hpp>
 #include <game/maximum/GSAPI/baselib/random.h>
 #include <game/pxdvs/app/fight/fightTrainerIrekae.hpp>
 #include <game/pxdvs/app/tikei/tikeiBios.hpp>
@@ -19,14 +20,11 @@ s32 fightTrainerAiCmpFightOutPokemonSubayasa(FIGHT_TRAINER *, FightOutPokemon *,
 u16 fightOutPokemon_GetFightoutTurnCount(FightOutPokemon *);
 u8 fightOutPokemon_GetSuccessCnt(FightOutPokemon *);
 s32 fightTrainerAiValueAddsubDB_GetValue(u16);
-u16 fightTrainerAiGetWazaIryoku(FIGHT_TRAINER *, u16);
 u8 fightTrainerAiGetWazaAddKoukaAvg(FIGHT_TRAINER *, u16);
 u8 fightTrainerAiGetWazaPp(FIGHT_TRAINER *, u16);
-u8 wazaDB_GetAvg(u16);
 u8 fightTrainerAiIsFightOutPokemonNokoriHp(FIGHT_TRAINER *, FightOutPokemon *, f32, s32);
 u8 fightTrainerAiCheckFightFloorCheckFightActionFightOutPokemonIrekaeSelect(FIGHT_TRAINER *, void *, FightOutPokemon *, FightOutPokemon **);
 u8 fightTrainerAiCheckJoutaiKieWazaHitWazaDataId(FIGHT_TRAINER *, u16, u16);
-u16 fightTrainerAiGetFightOutPokemonZokuseiDataIdWazaJoutaiDataId(FIGHT_TRAINER *, FightOutPokemon *, u16, u16);
 u8 pokemonIsDarkPokemon(Pokemon *);
 u16 fightOutPokemonGetUseWazaDataId(FightOutPokemon *);
 u8 fightSeqIsDoItemGetWaza(FightOutPokemon *);

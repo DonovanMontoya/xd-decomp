@@ -129,14 +129,9 @@ void *fightSideGetValidFightTrainerPtr(void *, u16);
 u8 fightMenuFightTrainerGcHeroOpenMenu(void *, u8, u8);
 u8 fightFloorLoopValidFightTrainer(void *, s32 (*)(void *, u16, void *), void *, u8);
 FightWaza *fightOutPokemon_GetFightWazaPtr(void *);
-u8 fightWazaCheckValid(void *);
-u16 fightWaza_GetTargetDataId(void *);
 void *fightOutPokemonGetPokemonPtr(void *);
 u16 fightOutPokemon_GetMotoWazaDataId(void *);
-u8 fightWaza_GetAutoMakeFlag(void *);
 u16 pokemon_GetPokemonWazaDataId(void *, u16);
-void fightWaza_SetMotoWazaDataId(void *, u16);
-void fightWazaSetUseWazaStatus(void *, u16);
 FightOutPokemon *fightSeqSelectDefensePokemonPtr(void *, u16, u8, void *, u8, u8, s16);
 void fightFloor_SetDefPokemonAndAtkFightWazaTargetId(void *, void *);
 void fightSeqWazaExec(void *, u16);
@@ -198,7 +193,7 @@ extern u16 _fight_kaisi_pre_trainer_intr_wzx_data_id_ary[5];
 extern u8 _fight_kaisi_pre_trainer_intr_wzx_data_id_num;
 }
 
-static inline void *_owGetDef(void *w, u8 t) {
+static inline void *_owGetDef(FightWaza *w, u8 t) {
     return fightTargetGetRelativeHostSideFightTargetIdToTragetPtr(fightWaza_GetTargetDataId(w), t);
 }
 

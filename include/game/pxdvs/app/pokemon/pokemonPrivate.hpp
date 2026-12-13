@@ -1,6 +1,7 @@
 #ifndef POKEMON_PRIVATE_H
 #define POKEMON_PRIVATE_H
 
+#include <game/pxdvs/app/waza/wazaDB.hpp>
 #include <global.h>
 #include <game/pxdvs/app/pokemon/pokemon.hpp>
 #include <game/relglobal.h>
@@ -83,7 +84,6 @@ u8 dbgMenuFightGetSoubikoukaFlag();
 u16 pokemon_GetPokemonWazaDataId(Pokemon*, u16);
 u8 pokemon_GetPokemonWazaPpCount(Pokemon*, u16);
 u8 wazaGetMaxPP(u16, u8);
-u8 wazaDB_GetZokuseiDataId(u16);
 u8 pokemonDB_GetGetWazaLevel(u32, u16);
 u16 pokemonDB_GetGetWazaDataId(u32, u16);
 void pokemonDB_SetMitaFlag(u32, bool);
@@ -158,7 +158,6 @@ void GScharCpy(void*, const void*);
 u16 menuFaceGetID(Pokemon*);
 u16 menuFaceGetID3(Pokemon*, u8, s8);
 u8 menuSubGetPokemonSexForFightDisp(Pokemon*);
-u32 wazaDB_GetName(u16);
 u32 zokuseiBiosGetName(u16);
 u8 pokemon_GetPokemonWazaPp(Pokemon*, u16);
 u32 pokemonGetLevelToExp(Pokemon*, u8);

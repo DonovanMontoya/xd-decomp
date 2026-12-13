@@ -1,3 +1,4 @@
+#include <game/pxdvs/app/waza/wazaDB.hpp>
 #include <game/pxdvs/app/hero/heroParty.hpp>
 #include <game/pxdvs/app/fight/fightPokemonEntry.hpp>
 #include <game/pxdvs/app/fight/fightTrainerIrekae.hpp>
@@ -83,7 +84,6 @@ u8 fightFloor_GetFightTypeFightoutPokemonNum(void *);
 u8 fightFloor_GetFightTypeTrainerNum(s32);
 s32 fightFloor_SetAppointItemDataId(s32, u16);
 void fightFloor_SetAppointPokemonPtr(void *,FightOutPokemon *);
-s32 fightFloor_SetAttackPokemonFightWazaJoutaiDataId(s32, s32);
 s32 fightFloor_SetCriticakMsgId(s32, s32);
 void fightFloor_SetDefPokemonAndAtkFightWazaTargetId(void *,FightOutPokemon *);
 void fightFloor_SetIrekaePokemonPtr(void *,FightOutPokemon *);
@@ -265,32 +265,11 @@ FightOutPokemon * fightTrainer_GetFightoutPokemonPtr(FIGHT_TRAINER *,u16);
 Hero * fightTrainer_GetHeroPtr(FIGHT_TRAINER *);
 u32 fightTrainer_GetKoban(FIGHT_TRAINER *);
 s32 fightTrainer_SetKoban(FIGHT_TRAINER *, u32);
-u8 fightWazaCheckWriteJoutaiDataId(FightWaza*, u16);
 u8 fightWazaCriticalDataBiosGetBunbo(void *);
 void * fightWazaCriticalDataBiosGetPtr(u16);
 u8 fightWazaHitKakurituDataBiosGetKake(void *);
 void * fightWazaHitKakurituDataBiosGetPtr(s8);
 u8 fightWazaHitKakurituDataBiosGetWaru(void *);
-void fightWazaInitJoutai(FightWaza*);
-void fightWazaInitJoutaiDataId(FightWaza*, u16);
-void fightWazaInitLoop(FightWaza *);
-u8 fightWazaIsHit(FightWaza*);
-u8 fightWazaIsJoutaiDataId(FightWaza*, u16);
-u8 fightWazaIsJoutaiSousai(void *);
-u8 fightWazaIsMix(void *);
-void fightWazaWriteJoutaiDataId(FightWaza*, u16, u32);
-u8 fightWaza_GetCritical(FightWaza*);
-u32 fightWaza_GetDamage(FightWaza*);
-u8 fightWaza_GetDamageValue(FightWaza*);
-u32 fightWaza_GetHitDamage(FightWaza*);
-u16 fightWaza_GetIryoku(FightWaza*);
-u8 fightWaza_GetKaisuu(FightWaza *);
-u16 fightWaza_GetUseWazaDataId(FightWaza*);
-void fightWaza_SetCritical(FightWaza*, u8);
-void fightWaza_SetDamage(FightWaza*, u32);
-void fightWaza_SetHitDamage(FightWaza*, u32);
-void fightWaza_SetKaisuu(FightWaza *, u8);
-void fightWaza_SetMotoWazaDataId(FightWaza*, u16);
 u8 figthOutPokemonGetLevel(FightOutPokemon *);
 u16 figthOutPokemonGetPokemonDataId(FightOutPokemon *);
 u32 figthOutPokemonGetSoubiItemBuff(FightOutPokemon*);
@@ -332,17 +311,6 @@ s32 soundContinueBGMEX(u32, s32, s32);
 u32 soundPauseBGMEX(s32, s32);
 s32 soundPlayWait(s32);
 u8 wazaCheckDarkWaza(u16);
-u8 wazaDB_GetAddFightKoukaAvg(u16);
-u8 wazaDB_GetAvg(u16);
-s16 wazaDB_GetIryoku(u16);
-u8 wazaDB_GetMajikku(u16);
-u8 wazaDB_GetMamoru(u16);
-u32 wazaDB_GetName(u16);
-u8 wazaDB_GetOumugaesi(u16);
-u8 wazaDB_GetRangeId(u16);
-u16 wazaDB_GetSeqId(u16);
-u8 wazaDB_GetYokodori(u16);
-u8 wazaDB_GetZokuseiDataId(u16);
 u8 wazaSequenceSysLastWazaIsImpactPoint(u32);
 u8 waza_GetZokuseiKindData(u16);
 u8 zokuseiBiosGetWazaKind(u16);
@@ -442,7 +410,7 @@ extern "C" void WS_WKC_ACT(void)
     u8 posMode;
     u8 targets;
     u8 bSeqIssued;
-    u8 hit;
+    bool hit;
     s16 dmgAtk;
     s16 dmgSpe;
     u16 iryoku;
@@ -470,7 +438,7 @@ extern "C" void WS_WKC_ACT(void)
         zokusei = fightWaza_GetZokusei(waza);
         targets = wazaDB_GetRangeId(useMove);
         seqId = wazaDB_GetSeqId(useMove);
-        iryoku = (u16)((s16(*)(u16))wazaDB_GetIryoku)(useMove);
+        iryoku = (u16)wazaDB_GetIryoku(useMove);
     } else {
         heldItem = 0;
         waza = 0;
@@ -628,7 +596,7 @@ extern "C" void WS_WKC_ACT(void)
                     zokusei = fightWaza_GetZokusei(waza);
                     targets = wazaDB_GetRangeId(useMove);
                     seqId = wazaDB_GetSeqId(useMove);
-                    iryoku = (u16)((s16(*)(u16))wazaDB_GetIryoku)(useMove);
+                    iryoku = (u16)wazaDB_GetIryoku(useMove);
                 } else {
                     heldItem = 0;
                     waza = 0;

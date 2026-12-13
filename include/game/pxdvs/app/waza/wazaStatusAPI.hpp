@@ -1,5 +1,6 @@
 #ifndef WAZA_STATUS_API_HPP
 #define WAZA_STATUS_API_HPP
+#include <game/pxdvs/app/waza/wazaDB.hpp>
 #include <game/pxdvs/app/waza/wazaLayout.hpp>
 #include <game/pxdvs/app/fight/fightWazaBiosLayout.hpp>
 #include <game/pxdvs/app/pokemon/pokemonFightRecords.hpp>
@@ -75,51 +76,7 @@ u8 wazaDataBiosGetPp(WazaDataRecord* data);
 u32 wazaDataBiosGetName(WazaDataRecord* data);
 WazaDataRecord* wazaDataBiosGetPtr(u16 identifier);
 WazaFunctionRecord* wazaFuncDataBiosGetPtr(u16 identifier);
-void fightWaza_SetAutoMakeFlag(FightWazaRecord* data, u8 value);
-void fightWaza_SetKaisuu(FightWazaRecord* data, u8 value);
-void fightWaza_SetZokusei(FightWazaRecord* data, u16 value);
-void fightWaza_SetIryoku(FightWazaRecord* data, u16 value);
-void fightWaza_SetHitDamage(FightWazaRecord* data, u32 value);
-void fightWaza_SetDamage(FightWazaRecord* data, u32 value);
-void fightWaza_SetDamageValue(FightWazaRecord* data, u8 value);
-void fightWaza_SetCritical(FightWazaRecord* data, u8 value);
-void fightWaza_SetTargetDataId(FightWazaRecord* data, u16 value);
-void fightWaza_SetUseWazaDataId(FightWazaRecord* data, u16 value);
-void fightWaza_SetMotoWazaDataId(FightWazaRecord* data, u16 value);
-void fightWaza_SetWazaBanme(FightWazaRecord* data, s8 value);
-u8 fightWaza_GetAutoMakeFlag(FightWazaRecord* data);
-u8 fightWaza_GetKaisuu(FightWazaRecord* data);
-u16 fightWaza_GetIryoku(FightWazaRecord* data);
-u32 fightWaza_GetHitDamage(FightWazaRecord* data);
-u32 fightWaza_GetDamage(FightWazaRecord* data);
-u8 fightWaza_GetDamageValue(FightWazaRecord* data);
-u8 fightWaza_GetCritical(FightWazaRecord* data);
-FightJoutai* fightWaza_GetJoutaiPtr(FightWazaRecord* data, u16 index);
-u16 fightWaza_GetTargetDataId(FightWazaRecord* data);
-u16 fightWaza_GetUseWazaDataId(FightWazaRecord* data);
-u16 fightWaza_GetMotoWazaDataId(FightWazaRecord* data);
-u8 wazaDB_GetCompatible(u16 identifier);
-u32 wazaDB_GetWazawzxdataId(u16 identifier);
-u8 wazaDB_GetRiskFlag(u16 identifier);
-u8 wazaDB_GetTypeId(u16 identifier, u16 index);
-u8 wazaDB_GetHidenFlag(u16 identifier);
-u8 wazaDB_GetBouon(u16 identifier);
-u8 wazaDB_GetOujanosirusi(u16 identifier);
-u8 wazaDB_GetOumugaesi(u16 identifier);
-u8 wazaDB_GetYokodori(u16 identifier);
-u8 wazaDB_GetMajikku(u16 identifier);
-u8 wazaDB_GetMamoru(u16 identifier);
-u8 wazaDB_GetDageki(u16 identifier);
-u8 wazaDB_GetAddFightKoukaAvg(u16 identifier);
-u16 wazaDB_GetSeqId(u16 identifier);
-s16 wazaDB_GetIryoku(u16 identifier);
-u8 wazaDB_GetAvg(u16 identifier);
-u8 wazaDB_GetRangeId(u16 identifier);
-s8 wazaDB_GetPri(u16 identifier);
 u8 waza_GetZokuseiKindData(u16 identifier);
-u8 wazaDB_GetZokuseiDataId(u16 identifier);
-u8 wazaDB_GetPp(u16 identifier);
-u32 wazaDB_GetName(u16 identifier);
 u8 fightWazaHitKakurituDataBiosGetWaru(FightWazaHitKakurituBiosRecord* p);
 u8 fightWazaHitKakurituDataBiosGetKake(FightWazaHitKakurituBiosRecord* p);
 FightWazaHitKakurituBiosRecord* fightWazaHitKakurituDataBiosGetPtr(u16 id);

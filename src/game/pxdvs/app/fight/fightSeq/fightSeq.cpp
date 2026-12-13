@@ -1,3 +1,5 @@
+#include <game/pxdvs/app/waza/wazaDB.hpp>
+#include <game/pxdvs/app/fight/fightWazaAccess.hpp>
 #include <game/pxdvs/app/hero/heroParty.hpp>
 #include <game/pxdvs/app/joutai/joutai.hpp>
 #include <game/pxdvs/app/fight/fightTarget.hpp>
@@ -185,14 +187,6 @@ u8 fightSideIsJoutaiDataId(FightSide *, u16);
 void fightSideSetNowKaisuuJoutaiDataId(u8 *, s32, s32);
 Hero * fightTrainer_GetHeroPtr(FIGHT_TRAINER *);
 void fightTrainer_SetOkaneBai(FIGHT_TRAINER *, s32);
-u8 fightWazaCheckWriteJoutaiDataId(FightWaza*, u16);
-void fightWazaCreate(void *, s32, u16, u16, s32);
-u8 fightWazaIsHit(FightWaza*);
-void fightWazaSetUseWazaStatus(void *, s32);
-void fightWazaWriteJoutaiDataId(FightWaza*, u16, u32);
-u8 fightWaza_GetCritical(FightWaza*);
-u32 fightWaza_GetDamage(FightWaza*);
-void fightWaza_SetDamage(FightWaza*, u32);
 u32 figthOutPokemonGetLevel(FightOutPokemon *);
 u16 figthOutPokemonGetPokemonDataId(FightOutPokemon *);
 u32 figthOutPokemonGetSoubiItemBuff(FightOutPokemon*);
@@ -227,14 +221,6 @@ u32 tasteDataGetNigateMsgDataId(void *);
 void * tasteDataGetPtr(u16);
 u8 tenkouDataBiosGetSolarFlag(u8);
 u8 wazaCheckDarkWaza(u16);
-u8 wazaDB_GetBouon(u16);
-u8 wazaDB_GetDageki(u16);
-s16 wazaDB_GetIryoku(u16);
-u32 wazaDB_GetName(u16);
-u8 wazaDB_GetOujanosirusi(u16);
-u8 wazaDB_GetRangeId(u16);
-u16 wazaDB_GetSeqId(u16);
-u8 wazaDB_GetZokuseiDataId(u16);
 void wazaSequenceSysFreeAllWaza(void);
 u8 waza_GetZokuseiKindData(u16);
 u32 zokuseiBiosGetName(u16);
@@ -688,7 +674,7 @@ s32 _fightSeqSoubiItemCheckWazaHitAfterAllSub__FPvUsPv(void *rawPokemon, u16 arg
 
 u8 fightSeqSoubiItemCheckWazaHitAfter(FightOutPokemon *arg0, FightOutPokemon *arg1) {
     u16 temp_r21;
-    u8 temp_r22;
+    bool hit;
     FightWaza *temp_r30;
     u8 result;
     s32 temp_r25;
@@ -713,14 +699,14 @@ u8 fightSeqSoubiItemCheckWazaHitAfter(FightOutPokemon *arg0, FightOutPokemon *ar
         return 0;
     }
     temp_r23 = fightOutPokemon_GetUseWazaDataId(arg0);
-    temp_r22 = fightWazaIsHit(temp_r30);
+    hit = fightWazaIsHit(temp_r30);
     temp_r23_2 = wazaDB_GetOujanosirusi(temp_r23);
     temp_r24 = fightOutPokemon_GetMyselfDamageAtkValue(arg1);
     temp_r25 = fightOutPokemon_GetMyselfDamageSpeValue(arg1);
     temp_r26_2 = fightOutPokemon_GetKaigaraDamageValue(arg1);
     switch ((s32) (u16) temp_r26) {                 /* irregular */
     case 0x1E:
-        if ((temp_r22 == 1) && (((s16) temp_r24 != 0) || ((s16) temp_r25 != 0)) && (temp_r23_2 == 1) && ((s32) (HSD_Rand() % 100) < (s32) temp_r31) && (fightOutPokemonCheckFightOut(arg1) == 1)) {
+        if ((hit == 1) && (((s16) temp_r24 != 0) || ((s16) temp_r25 != 0)) && (temp_r23_2 == 1) && ((s32) (HSD_Rand() % 100) < (s32) temp_r31) && (fightOutPokemonCheckFightOut(arg1) == 1)) {
             ServerWork.flags[3] = 8;
             temp_r21_2 = fightSeq_GetWazaSeq();
             fightSeqTuikaAct(0U, 0U);
@@ -728,7 +714,7 @@ u8 fightSeqSoubiItemCheckWazaHitAfter(FightOutPokemon *arg0, FightOutPokemon *ar
         }
         break;
     case 0x3E:
-        if ((temp_r22 == 1) && (temp_r26_2 != 0) && (temp_r26_2 != 0xFFFF) && (arg0 != arg1) && (fightOutPokemonIsHpMantan(arg0) == 0) && (fightOutPokemonCheckFightOut(arg0) == 1)) {
+        if ((hit == 1) && (temp_r26_2 != 0) && (temp_r26_2 != 0xFFFF) && (arg0 != arg1) && (fightOutPokemonIsHpMantan(arg0) == 0) && (fightOutPokemonCheckFightOut(arg0) == 1)) {
             fightFloor_SetAppointItemDataId(NULL, temp_r21);
             fightFloor_SetItemPokemonPtr(NULL, arg0);
             fightFloor_SetAppointPokemonPtr(NULL, arg0);
@@ -1241,7 +1227,7 @@ extern "C" u8 fightSeqFightOutPokemonTokuseiCheckWazaHitAfter(FightOutPokemon *a
     u16 type = fightOutPokemonGetWazaZokuseiDataId(attacker);
     u8 contact = wazaDB_GetDageki(move);
     FightWaza *waza = fightOutPokemon_GetFightWazaPtr(attacker);
-    u8 hit = fightWazaIsHit(waza);
+    bool hit = fightWazaIsHit(waza);
     u8 selfAttack = fightOutPokemon_GetKonranMyselfAttackFlag(attacker);
     EffectSporeStatuses effectSporeStatuses = effectSporeChoices;
     u8 result = 0;

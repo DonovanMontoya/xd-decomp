@@ -1,5 +1,6 @@
 #ifndef FIGHT_POKEMON_ACTIONS_HPP
 #define FIGHT_POKEMON_ACTIONS_HPP
+#include <game/pxdvs/app/waza/wazaDB.hpp>
 #include <game/pxdvs/app/fight/fightPokemon.hpp>
 struct FightTarget;
 struct FIGHT_FLOOR;
@@ -13,8 +14,6 @@ void fightOutPokemonInitJoutaiKeep(FightOutPokemon*);
 void fightOutPokemonInitJoutaiDataId(FightOutPokemon*, u16);
 u32 fightOutPokemonGetSoubiItemSoubiDataId(FightOutPokemon*);
 u32 figthOutPokemonGetSoubiItemBuff(FightOutPokemon*);
-s16 wazaDB_GetIryoku(u16);
-s8 wazaDB_GetPri(u16);
 u32 pokemon_GetPokemonWazaPp(Pokemon*, u16);
 bool pokemonWazaCheckValid(Pokemon*, u16);
 u8 fightFloorCheckHuuinWazaFightOutPokemon(FIGHT_FLOOR*, FightOutPokemon*, u16);
@@ -28,9 +27,6 @@ FightTarget* fightSeqSelectDefensePokemonPtr(FightOutPokemon*, u16, u8,
 extern FightActionData fight_action_data_waza;
 FightActionBuff* fightOutPokemonCreateFightActionAttackWaza(FightOutPokemon*, u32, u32, u32,
     FightActionData*, u32, u16, s8, u8);
-bool fightWazaCheckValid(FightWaza*);
-u16 fightWaza_GetUseWazaDataId(FightWaza*);
-u16 fightWaza_GetTargetDataId(FightWaza*);
 u32 pokemon_GetNimbleness(Pokemon*);
 u32 fightAbicntDoKakeWaru(u16, u32);
 u32 fightOutPokemonGetNowNimbleness(FightOutPokemon*, u8, u8, u16, Hero*);

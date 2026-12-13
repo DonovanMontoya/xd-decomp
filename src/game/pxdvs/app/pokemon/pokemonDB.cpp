@@ -13,28 +13,6 @@ extern u8 pokemonWazaCheckValid(Pokemon*,u16);
 extern WazaData* wazaDataBiosGetPtr(u16);
 extern u8 wazaDataBiosGetPp(WazaData*);
 
-void fightWaza_SetHitDamage(FightWaza*,s32);
-void fightWaza_SetTargetDataId(FightWaza*,u16);
-void fightWaza_SetIryoku(FightWaza*,u16);
-void fightWaza_SetDamage(FightWaza*,s32);
-void fightWaza_SetCritical(FightWaza*,u8);
-void fightWaza_SetDamageValue(FightWaza*,u8);
-void fightWaza_SetMotoWazaDataId(FightWaza*,u16);
-void fightWaza_SetUseWazaDataId(FightWaza*,u16);
-s32 fightWaza_GetHitDamage(FightWaza*);
-u16 fightWaza_GetTargetDataId(FightWaza*);
-u16 fightWaza_GetIryoku(FightWaza*);
-s32 fightWaza_GetDamage(FightWaza*);
-u8 fightWazaIsHit(FightWaza*);
-u8 fightWaza_GetCritical(FightWaza*);
-u8 fightWaza_GetDamageValue(FightWaza*);
-u16 fightWaza_GetMotoWazaDataId(FightWaza*);
-u16 fightWaza_GetUseWazaDataId(FightWaza*);
-u8 fightWazaIsJoutaiDataId(FightWaza*,u16);
-u8 fightWazaCheckWriteJoutaiDataId(FightWaza*,u16);
-void fightWazaInitJoutaiDataId(FightWaza*,u16);
-void fightWazaInitJoutai(FightWaza*);
-void fightWazaWriteJoutaiDataId(FightWaza*,u16,u32);
 
 void fightOutPokemon_SetFixAiDef(FightOutPokemon* poke, u8 value) {
     if (poke != nullptr) poke->fixAiDef = value;
@@ -1197,7 +1175,7 @@ s32 fightOutPokemon_GetDamage(FightOutPokemon* poke) {
     return fightWaza_GetDamage(waza);
 }
 
-u8 fightOutPokemon_GetIsHit(FightOutPokemon* poke) {
+bool fightOutPokemon_GetIsHit(FightOutPokemon* poke) {
     if (poke == nullptr) return 0;
     FightWaza* waza = fightOutPokemon_GetFightWazaPtr(poke);
     return fightWazaIsHit(waza);

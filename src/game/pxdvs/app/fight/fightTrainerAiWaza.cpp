@@ -485,7 +485,7 @@ s32 fightTrainerAiWazaDoWazaHitFunc(FIGHT_TRAINER *trainer, FightOutPokemon *att
 
 static u8 _fightTrainerAiWazaDoWazaHitFuncPre(
     FIGHT_TRAINER *trainer, FightOutPokemon *attacker, u16 move, FightOutPokemon *defender) {
-    u16 movePower;
+    s16 movePower;
     u8 range;
     u16 element;
     u8 canHit;
@@ -498,10 +498,10 @@ static u8 _fightTrainerAiWazaDoWazaHitFuncPre(
         return 0U;
     }
     if ((move != 0) && (move != 0x176) && (range != 7) && (range != 5)) {
-        if ((fightTrainerAiIsFightOutPokemonTokuseiDataId(trainer, defender, 0xA) == 1) && (element == 0xD) && ((s16)movePower != 0)) {
+        if ((fightTrainerAiIsFightOutPokemonTokuseiDataId(trainer, defender, 0xA) == 1) && (element == 0xD) && (movePower != 0)) {
             canHit = 0;
         }
-        if ((fightTrainerAiIsFightOutPokemonTokuseiDataId(trainer, defender, 0xB) == 1) && (element == 0xB) && ((s16)movePower != 0)) {
+        if ((fightTrainerAiIsFightOutPokemonTokuseiDataId(trainer, defender, 0xB) == 1) && (element == 0xB) && (movePower != 0)) {
             canHit = 0;
         }
         if ((fightTrainerAiIsFightOutPokemonTokuseiDataId(trainer, defender, 0x12) == 1) && (element == 0xA) && (fightTrainerAiIsFightOutPokemonJoutaiDataId(trainer, defender, 7) == 0)) {

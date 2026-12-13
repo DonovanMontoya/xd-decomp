@@ -1,5 +1,6 @@
 #ifndef FIGHT_SEQ_SP_ACTION_PRIVATE_HPP
 #define FIGHT_SEQ_SP_ACTION_PRIVATE_HPP
+#include <game/pxdvs/app/waza/wazaDB.hpp>
 #include <game/pxdvs/app/fight/fightMenuMessage.hpp>
 #include <game/pxdvs/app/fight/fightPokemonEntry.hpp>
 #include <game/pxdvs/app/fight/fightTrainerIrekae.hpp>
@@ -155,11 +156,6 @@ u8 fightTrainer_GetOkaneBai(FIGHT_TRAINER*);
 void* fightTrainer_GetSequencePtr(FIGHT_TRAINER*);
 void fightTrainer_SetEnemyStoreTokuseiData(FIGHT_TRAINER*, s16, u16);
 void fightTrainer_SetEnemyTokuseiFlag(FIGHT_TRAINER*, s16, u8);
-void fightWazaInitJoutai(FightWaza*);
-u8 fightWazaIsHit(FightWaza*);
-void fightWazaSetUseWazaStatus(FightWaza*, u16);
-void fightWaza_SetDamage(FightWaza*, s32);
-void fightWaza_SetMotoWazaDataId(FightWaza*, u16);
 u8 figthPokemonGetLevel(FightPokemon*);
 void heroAddPokedoru(Hero*, u32);
 s16 itemUse2Pokemon(SpActionItemEffect*, Pokemon*, FightPokemon*, u16, u8);
@@ -177,9 +173,6 @@ u16 pokemon_GetPokemonWazaDataId(Pokemon*, u16);
 void pokemon_SetHp(Pokemon*, u32);
 void scriptAddPremium(u32);
 void soundOpenPlayME(u32, u32, u32);
-u8 wazaDB_GetHidenFlag(u16);
-char* wazaDB_GetName(u16);
-u16 wazaDB_GetSeqId(u16);
 u8 wazaSequenceSysLastWazaIsImpactPoint(s32);
 }
 #endif

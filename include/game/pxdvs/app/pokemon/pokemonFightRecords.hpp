@@ -254,7 +254,7 @@ s32 fightOutPokemon_GetHitDamage(FightOutPokemon*);
 u16 fightOutPokemon_GetTargetId(FightOutPokemon*);
 u16 fightOutPokemon_GetIryoku(FightOutPokemon*);
 s32 fightOutPokemon_GetDamage(FightOutPokemon*);
-u8 fightOutPokemon_GetIsHit(FightOutPokemon*);
+bool fightOutPokemon_GetIsHit(FightOutPokemon*);
 u8 fightOutPokemon_GetCritical(FightOutPokemon*);
 u8 fightOutPokemon_GetDamageValue(FightOutPokemon*);
 u16 fightOutPokemon_GetMotoWazaDataId(FightOutPokemon*);

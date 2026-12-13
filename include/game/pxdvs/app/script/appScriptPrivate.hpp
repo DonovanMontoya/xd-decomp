@@ -1,5 +1,6 @@
 #ifndef APPSCRIPT_PRIVATE_HPP
 #define APPSCRIPT_PRIVATE_HPP
+#include <game/pxdvs/app/waza/wazaDB.hpp>
 #include <game/pxdvs/app/fade/fade.hpp>
 #include <global.h>
 #include <game/pxdvs/GSAPI/GSScript/tiga.hpp>
@@ -231,7 +232,6 @@ u8 floorGetHumanColision(void);
 void peopleSetTresureSearchDistance(u16, f32);
 u8* GSmsgGetGSchar(s32);
 u32 floorTresureGetResID(u16);
-u8 wazaDB_GetHidenFlag(u16);
 f32 PSVECDistance(GSvec*, GSvec*);
 void GSresFreeResource(u32, u32);
 void scriptGlowStart(u8, u8, u8, u8, u8, f32);
