@@ -227,16 +227,16 @@ inline bool cBingo::canMove(int pos) {
         int col = v % 4;
         int row = v / 4;
         if ((u32)(v - 4) == pos && row - 1 >= 0) {
-            return movePanelOpenAt(pos) == 0;
+            return !movePanelOpenAt(pos);
         }
         if ((u32)(v + 4) == pos && row + 1 <= 3) {
-            return movePanelOpenAt(pos) == 0;
+            return !movePanelOpenAt(pos);
         }
         if ((u32)(v - 1) == pos && col - 1 >= 0) {
-            return movePanelOpenAt(pos) == 0;
+            return !movePanelOpenAt(pos);
         }
         if ((u32)(v + 1) == pos && col + 1 <= 3) {
-            return movePanelOpenAt(pos) == 0;
+            return !movePanelOpenAt(pos);
         }
     } else {
         int col = pos % 4;
