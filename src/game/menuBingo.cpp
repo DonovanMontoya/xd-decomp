@@ -1268,16 +1268,16 @@ static inline bool canMoveAt(int pos) {
         int col = gBingo.panelCursor % 4;
         int row = gBingo.panelCursor / 4;
         if ((u32)(gBingo.panelCursor - 4) == pos && row - 1 >= 0) {
-            return gBingo.panelOpenAt(pos) == 0;
+            return !gBingo.panelOpenAt(pos);
         }
         if ((u32)(gBingo.panelCursor + 4) == pos && row + 1 <= 3) {
-            return gBingo.panelOpenAt(pos) == 0;
+            return !gBingo.panelOpenAt(pos);
         }
         if ((u32)(gBingo.panelCursor - 1) == pos && col - 1 >= 0) {
-            return gBingo.panelOpenAt(pos) == 0;
+            return !gBingo.panelOpenAt(pos);
         }
         if ((u32)(gBingo.panelCursor + 1) == pos && col + 1 <= 3) {
-            return gBingo.panelOpenAt(pos) == 0;
+            return !gBingo.panelOpenAt(pos);
         }
     } else {
         int pcol = pos % 4;
@@ -2026,8 +2026,7 @@ void menuBingoMain(void) {
             gBingo.selectionResult = -1;
             do {
                 GSthreadSwitch();
-                cBingo& board = gBingo;
-                board.setStepMessage();
+                gBingo.setStepMessage();
                 if (windowGetKeyInfo()->trg & 0x40) {
                     GSthreadSwitch();
                     menuOpen(0xF6, 0);
@@ -2045,7 +2044,7 @@ void menuBingoMain(void) {
                     menuClose(0x100);
                     menuCloseSync(0x100, 1);
                 }
-                roundResult = board.boardResult;
+                roundResult = gBingo.boardResult;
             } while (roundResult == BingoPlaying);
             gBingo.messageId = 0;
             gBingo.step = 14;
