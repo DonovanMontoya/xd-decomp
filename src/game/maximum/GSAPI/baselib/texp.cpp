@@ -65,12 +65,14 @@ void HSD_TExpRef(HSD_TExp* texp, u8 sel);
 HSD_TExpType HSD_TExpGetType(HSD_TExp* texp);
 
 static inline unsigned int TExpDefault(unsigned int value, unsigned int fallback) {
-    if (value == HSD_TE_UNDEF) value = fallback;
-    return value;
+    unsigned int result = value;
+    if (result == HSD_TE_UNDEF) result = fallback;
+    return result;
 }
 static inline int TExpSwapDefault(int value, int fallback) {
-    if (value == HSD_TE_UNDEF) value = fallback;
-    return value;
+    int result = value;
+    if (result == HSD_TE_UNDEF) result = fallback;
+    return result;
 }
 static inline HSD_TExp* TevAlloc(void)
 {
