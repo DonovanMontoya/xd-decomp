@@ -3630,8 +3630,7 @@ void fightSeqTypeCheck(u8 applyDamage, u8 advance, u8 writeStatus, u8 requirePow
         (wazaCheckDarkWaza(moveId) != 1) &&
         ((moveId != 0x137) || (fightFloorGetNowTenkouDataId(NULL, 1U) != 5)) &&
         ((requirePower != 1) || (power != 0))) {
-        const u32 damageFlag = (u8)applyDamage;
-        if ((damageFlag == 1) && ((attackerType1 == moveType) || (attackerType2 == moveType))) {
+        if ((applyDamage == 1) && ((attackerType1 == moveType) || (attackerType2 == moveType))) {
             fightWaza_SetDamage(waza, (u32) ((s32) (fightWaza_GetDamage(waza) * 0xF) / 10));
         }
         if ((defenderAbility == 0x1A) && (moveType == 4)) {
@@ -3644,11 +3643,11 @@ void fightSeqTypeCheck(u8 applyDamage, u8 advance, u8 writeStatus, u8 requirePow
             ServerWork.flags[6] = 4;
         } else if ((fightOutPokemonIsJoutaiDataId(defender, 0x19U) != 1) ||
                    ((defense.type1 != 7) && (defense.type2 != 7)) || (moveType > 1U)) {
-            figthSeqZokuseiCheckCalc(waza,
-                zokuseiGetWazaJoutai(moveType, defense.type1), moveId, damageFlag);
+            u16 joutai = zokuseiGetWazaJoutai(moveType, defense.type1);
+            figthSeqZokuseiCheckCalc(waza, joutai, moveId, applyDamage);
             if (defense.type1 != defense.type2) {
                 figthSeqZokuseiCheckCalc(waza,
-                    zokuseiGetWazaJoutai(moveType, defense.type2), moveId, damageFlag);
+                    zokuseiGetWazaJoutai(moveType, defense.type2), moveId, applyDamage);
             }
         }
         if ((defenderAbility == 0x19) &&
