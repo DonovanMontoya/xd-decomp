@@ -2562,6 +2562,7 @@ static f32 _peopleGetDiffAngleFixForNeck(f32 first, f32 second, tagPeopleWork* w
 
 #pragma push
 #pragma opt_propagation off
+#pragma opt_dead_assignments off
 static void _peopleMoveRotate(tagPeopleWork* work) {
     GSvec rotation;
     f32 diff;
@@ -2607,6 +2608,8 @@ static void _peopleMoveRotate(tagPeopleWork* work) {
         } else {
             if (rotation.param2 - work->targetRotation > 3.2986722f) rotation.param2 = rotation.param2 - 6.2831855f;
             else if (work->targetRotation - rotation.param2 > 3.2986722f) rotation.param2 += 6.2831855f;
+            // The dead store is removed during register colouring, which makes MWCC schedule this block again.
+            speed = 0.0f;
             f32 target = work->targetRotation;
             f32 current = rotation.param2;
             speed = (target - current) / (10.0f * (2.3f - work->rotationRate));
