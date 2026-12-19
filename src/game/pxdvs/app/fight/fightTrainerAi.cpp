@@ -3168,25 +3168,34 @@ block_31:
 #pragma push
 #pragma opt_propagation off
 s16 fightAi_ThreatEnemyValue(FIGHT_TRAINER *inputTrainer, FightOutPokemon *inputAttacker, FightOutPokemon *inputDefender,
-                              s16 weather, u16 mode, s8 hitFlag, s8 canKnockout) {
+                              s16 inputWeather, u16 mode, s8 hitFlag, s8 inputKnockout) {
+    // Register allocation follows this declaration order; the parameters are copied in parameter order.
+    s8 canKnockout;
     s8 canHit;
-    FightOutPokemon *defender = inputDefender;
-    canHit = hitFlag;
-    FightOutPokemon *attacker = inputAttacker;
-    FIGHT_TRAINER *trainer = inputTrainer;
-
+    FightOutPokemon *defender;
+    FightOutPokemon *attacker;
+    FIGHT_TRAINER *trainer;
+    s32 hit;
     FightPokemon *allyParty[24],*enemyParty[24];
     FightOutPokemon *allies[8],*enemies[8];
-    FightSide* side;
     s32 hp;
     u8 i;
-    s16 value=0;
+    s16 value;
     u16 move;
     FightPokemon *defendFight;
     Pokemon *attackPokemon;
     u8 highestLevel;
     u16 trainers, entries, outCount;
+    FightSide* side;
+    s16 weather;
 
+    trainer = inputTrainer;
+    attacker = inputAttacker;
+    defender = inputDefender;
+    weather = inputWeather;
+    canHit = hitFlag;
+    canKnockout = inputKnockout;
+    value=0;
     highestLevel=0;
     trainers = fightFloor_GetFightTypeTrainerNum(0);
     entries = fightFloor_GetFightTypeEntryPokemonNum(0);
@@ -3211,7 +3220,9 @@ s16 fightAi_ThreatEnemyValue(FIGHT_TRAINER *inputTrainer, FightOutPokemon *input
     for(i=0;i<4;i++){
         move=pokemon_GetPokemonWazaDataId(attackPokemon,i);
         if(move!=0x176&&move!=0&&move!=0x163){
-            s32 hit=fightTrainerAiWazaDoWazaHitFunc(trainer,attacker,move,defender);
+            // The compound assignment writes the call result straight into hit's own register.
+            hit=0;
+            hit+=fightTrainerAiWazaDoWazaHitFunc(trainer,attacker,move,defender);
             if((u8)hit==1&&canHit==-1)canHit=1;
             if(fightTrainerAiIsWazaTypeId(trainer,move,1)!=0){
                 fightTrainerAiWazaDoWazaDamageFunc(trainer,attacker,move,defender,1);
