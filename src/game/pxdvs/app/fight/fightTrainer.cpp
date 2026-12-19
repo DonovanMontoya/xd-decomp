@@ -1067,21 +1067,39 @@ u8 fightTrainerCheckTrainerDataIdValid(u16 id, s32 allowNoAi) {
 
 #pragma push
 #pragma opt_propagation off
-u8 fightTrainerCreateFightTrainerPokemonDataIdToPokemon(u16 id, Pokemon* pokemon, u32 unused, u16 inputDarkId, u16 inputEncountId) {
+static inline u32 getHeroBiosRnd(Hero* save) {
+    return heroBiosGetRnd(save);
+}
+
+static inline u8 getDeckPokemonLevel(DeckPokemon* deck) {
+    return deck->getLevel();
+}
+
+static inline u32 createUnfixedRnd(Pokemon* pokemon, u32 seed) {
+    return pokemonCreateRndFit(pokemon, -1, -1, 0, seed);
+}
+
+static inline u16 getDeckPokemonId(DeckPokemon* deck) {
+    return deck->getPokemonID();
+}
+
+u8 fightTrainerCreateFightTrainerPokemonDataIdToPokemon(u16 id, Pokemon* pokemon, u32 unused, u16 darkId, u16 encountId) {
     u16 rndKinds[6] = {0x93, 0x94, 0x95, 0x96, 0x97, 0x98};
-    u8 sex;
     u8 statusRnd[6];
     u8 statusEffort[6];
     u16 waza[4];
     DeckPokemon* deck;
     Hero* save;
+    u8 seikaku;
+    u8 sex;
+    u32 friendLevel;
+    u8 tokusei;
+    u8 combo;
     u32 seed;
     u16 pokemonId;
     u8 fightKind;
     u8 level;
     u16 effortKinds[6] = {0x8D, 0x8E, 0x8F, 0x90, 0x91, 0x92};
-    u8 seikaku;
-    u8 tokusei;
     u16 item;
     u8 random;
     u8 i;
@@ -1091,16 +1109,6 @@ u8 fightTrainerCreateFightTrainerPokemonDataIdToPokemon(u16 id, Pokemon* pokemon
     u8 j;
     u8 done;
 
-    struct {
-        u8 combo;
-        u32 friendLevel;
-    } partner;
-    // Separate initialization keeps the sex and nature arguments in their retail registers.
-    partner.combo = 0;
-    partner.friendLevel = 0;
-
-    u16 darkId = inputDarkId;
-    u16 encountId = inputEncountId;
     deck = DeckPokemon::getDeckPokemonObj(id);
     u8 darkFlag = 0;
     save = (Hero*)savedataGetStatus(0, 2);
@@ -1108,18 +1116,22 @@ u8 fightTrainerCreateFightTrainerPokemonDataIdToPokemon(u16 id, Pokemon* pokemon
         encountId = fightGetFightEncountDataId();
     }
     fightKind = fightEncountDataBiosGetFightKind(fightEncountDataBiosGetPtr(encountId));
-    pokemonId = deck->getPokemonID();
+    pokemonId = getDeckPokemonId(deck);
     if (pokemonId == 0) {
         return 0;
     }
     random = deck->getRandomSetting() != 0;
-    level = deck->getLevel();
-    partner.friendLevel = deck->getFriendLevel();
-    sex = deck->getSex();
-    seikaku = deck->getSeikakuID();
-    tokusei = deck->getTokuseiFlag();
+    level = getDeckPokemonLevel(deck);
+    friendLevel = deck->getFriendLevel();
+    // Accumulating into zeroed locals keeps these getter results in their own registers.
+    sex = 0;
+    sex += deck->getSex();
+    seikaku = 0;
+    seikaku += deck->getSeikakuID();
+    tokusei = 0;
+    tokusei += deck->getTokuseiFlag();
     item = deck->getHoldItem();
-    partner.combo = deck->getComboPartnerAll();
+    combo = deck->getComboPartnerAll();
     for (i = 0; i < 6; i++) {
         statusRnd[i] = deck->getStatusRnd(i);
     }
@@ -1139,7 +1151,7 @@ u8 fightTrainerCreateFightTrainerPokemonDataIdToPokemon(u16 id, Pokemon* pokemon
             darkFlag = 0;
         }
     }
-    seed = heroBiosGetRnd(save);
+    seed = getHeroBiosRnd(save);
     if (darkId != 0 && darkFlag == 1) {
         for (i = 0; i < 6; i++) {
             s32 status = (u16)darkPokemonBiosGetStatusRnd(darkId, i);
@@ -1148,7 +1160,7 @@ u8 fightTrainerCreateFightTrainerPokemonDataIdToPokemon(u16 id, Pokemon* pokemon
         pokemon_SetRnd(pokemon, darkPokemonBiosGetRnd(darkId));
     }
     if (darkId == 0) {
-        pokemon_SetFriend(pokemon, partner.friendLevel);
+        pokemon_SetFriend(pokemon, friendLevel);
         if (random == 0) {
             pokemon_SetRnd(pokemon, pokemonCreateRndFit(pokemon, sex, seikaku, 0, seed));
             pokemonSetTokuseiFlag(pokemon, tokusei != 0);
@@ -1160,7 +1172,7 @@ u8 fightTrainerCreateFightTrainerPokemonDataIdToPokemon(u16 id, Pokemon* pokemon
             }
         }
         if (random == 1) {
-            pokemon_SetRnd(pokemon, pokemonCreateRndFit(pokemon, -1, -1, 0, seed));
+            pokemon_SetRnd(pokemon, createUnfixedRnd(pokemon, seed));
             for (i = 0; i < 6; i++) {
                 statusEffort[i] = 0;
             }
@@ -1223,7 +1235,7 @@ u8 fightTrainerCreateFightTrainerPokemonDataIdToPokemon(u16 id, Pokemon* pokemon
             }
         }
     }
-    pokemon_SetComboPartnerAll(pokemon, partner.combo);
+    pokemon_SetComboPartnerAll(pokemon, combo);
     pokemonDoItemSoubi(pokemon, item, 1);
     u16 w;
     for (u8 slot = 0; slot < 4; slot++) {
