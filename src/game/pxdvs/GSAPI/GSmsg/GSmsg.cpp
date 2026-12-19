@@ -745,8 +745,9 @@ static s32 _msgMainSub(MsgTask* task, u8 mode, u32 buttons, bool paused) {
     if (frames == 0)
         frames = 1;
     if (!paused) {
-        s32 steps = frames * (s8)multiplier;
-        for (s32 i = 0; i < steps; ++i) {
+        // The unused result is deleted during register colouring, so MWCC schedules this block a second time.
+        __cntlzw((u32)frames);
+        for (s32 i = 0; i < frames * (s8)multiplier; ++i) {
             for (;;) {
                 u16 code = _msgGetNextCode(task);
                 if (!code) {
