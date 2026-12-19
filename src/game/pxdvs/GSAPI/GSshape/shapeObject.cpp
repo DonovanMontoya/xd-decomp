@@ -618,6 +618,8 @@ bool GsShapeObject::WaveTextureCoord(u32 texture, f32 offsetU, f32 offsetV, cons
     else if (offsetU < 0.0f) offsetU -= (f32)((int)offsetU - 1);
     if (offsetV > 1.0f) offsetV -= (f32)(int)offsetV;
     else if (offsetV < 0.0f) offsetV -= (f32)((int)offsetV - 1);
+    // The unused result is deleted during register colouring, so MWCC schedules this block a second time.
+    __fabs(offsetU);
     shiftU = (int)(offsetU * (f32)segmentsU) % segmentsU;
     shiftV = (int)(offsetV * (f32)segmentsV) % segmentsV;
     f32 fractionU = (f32)segmentsU * (offsetU - (f32)shiftU / (f32)segmentsU);
