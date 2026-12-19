@@ -878,9 +878,9 @@ static inline void GetClearFlags(LayerNode* layer, bool* color, bool* alpha, boo
         bool nc,na,nd;
         GetWantClearFlags(next,&nc,&na,&nd);
         flags=layer->flags;
-        c=static_cast<u8>((flags&8) || nc);
-        a=static_cast<u8>((flags&0x10) || na);
-        d=static_cast<u8>((flags&0x20) || nd);
+        c=static_cast<u8>((flags&8) || nc)!=0;
+        a=static_cast<u8>((flags&0x10) || na)!=0;
+        d=static_cast<u8>((flags&0x20) || nd)!=0;
     }
     if (color) *color=c;
     if (alpha) *alpha=a;
