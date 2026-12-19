@@ -2652,8 +2652,13 @@ void cBingo::dispShufflePanel(u32 n, tagWINDOW_WORK* w, tagSPRITE_WORK* sp) {
 
 void cBingo::dispPkmPanel(u32 n, tagWINDOW_WORK* w, tagSPRITE_WORK* sp) {
     int idx;
+    s32 layer;
+    BingoPokemon* pk;
+    tagSPRITE_WORK* sprite;
     int xoff;
-    s32 layer = winSpriteGetLayerID(w, sp);
+    // The integer round trip keeps this copy of sp; a plain copy is propagated away.
+    sprite = (tagSPRITE_WORK*)(u32)sp;
+    layer = winSpriteGetLayerID(w, sprite);
     idx = findPokemonOrder(n + 1);
     if (idx >= 0) {
         xoff = 0;
@@ -2676,7 +2681,7 @@ void cBingo::dispPkmPanel(u32 n, tagWINDOW_WORK* w, tagSPRITE_WORK* sp) {
             }
             break;
         }
-        *(u32*)&sp->r = color | w->alpha;
+        *(u32*)&sprite->r = color | w->alpha;
         cnt = countPokemon();
         if (n == cnt - 1) {
             for (int i = 0; i < 16; i++) {
@@ -2700,21 +2705,21 @@ void cBingo::dispPkmPanel(u32 n, tagWINDOW_WORK* w, tagSPRITE_WORK* sp) {
         pos.x = (f32)(xoff + 14);
         u16 face = pokemonDataBiosGetStatusFaceMenuSpriteId(mPokemon[idx].pkm.getPokemonDataPtr(), 0);
         u8 save[0x78];
-        memcpy(save, sp, 0x78);
-        sp->h = 0x2A;
-        sp->w = 0x2A;
-        menuFaceDispFromID2(w, sp, (u16)face, &pos);
-        memcpy(sp, save, 0x78);
+        memcpy(save, sprite, 0x78);
+        sprite->h = 0x2A;
+        sprite->w = 0x2A;
+        menuFaceDispFromID2(w, sprite, (u16)face, &pos);
+        memcpy(sprite, save, 0x78);
         windowDrawSprite2(xoff, 0, 0xB8, 0x46, color | w->alpha, w, 0x27A, 0, layer);
         u32 no = idx;
         msgctrlSetValue(0x34, mPokemon[no].point + mPokemon[no].pendingPoints);
         GSmsgPrint2(layer, xoff + 0x4F, 0x2D, color | w->alpha, 0x4271);
         msgctrlSetValue(0x37, (u32)GSmsgGetGSchar(0xDAD6));
-        GSmsgPrintRect(layer, xoff + 0x3F, 0x19, sp->w, sp->h, color | w->alpha, 0x4278);
-        BingoPokemon* pk = &mPokemon[no];
+        GSmsgPrintRect(layer, xoff + 0x3F, 0x19, sprite->w, sprite->h, color | w->alpha, 0x4278);
+        pk = &mPokemon[no];
         s32 tmp1 = pokemonGetStatus(&pk->pkm, 0, 0x77, 0);
         msgctrlSetValue(0x37, tmp1);
-        GSmsgPrintRect(layer, xoff + 0x40, 9, sp->w, sp->h, color | w->alpha, 0x4279);
+        GSmsgPrintRect(layer, xoff + 0x40, 9, sprite->w, sprite->h, color | w->alpha, 0x4279);
         u32 sexMsg;
         u8 sex = menuSubGetPokemonSexForDisp(pk);
         switch (sex) {
