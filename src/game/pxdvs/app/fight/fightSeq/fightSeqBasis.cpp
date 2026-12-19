@@ -1966,6 +1966,10 @@ void WS_GET_EXP(void) {
         u8 fightType;
         u8 messageOpen;
         u8 cameraSet;
+        // Award values and the hoisted level-up status pointer live with the other state fields.
+        u32 participation;
+        u32 shared;
+        FightMenuLvupStatus *lvupStatus;
     } state;
 
     u32 sum;
@@ -1976,12 +1980,11 @@ void WS_GET_EXP(void) {
     FightPokemon *fp;
     u32 gain;
     FightOutPokemon *levelUpActive;
-    FightOutPokemon *expActive;
+    u32 msgId;
     Pokemon *pokemon;
     u32 cur;
     u32 next;
     s32 menuId;
-    u32 msgId;
     // The defeated species stays in a halfword stack slot across the award loop.
     volatile u16 species;
 
@@ -2038,8 +2041,8 @@ void WS_GET_EXP(void) {
                     }
                 }
                 fn_8014718C(state.foe, 1U);
-                u32 participation = partExp;
-                u32 shared = shareExp;
+                state.participation = partExp;
+                state.shared = shareExp;
                 for (i = 0; i < state.trainerCount; i++) {
                     trainer = fightSide_GetFightTrainerPtr(state.side, i);
                     if (fightTrainerCheckCanGetExp(trainer) != 0) {
@@ -2049,10 +2052,10 @@ void WS_GET_EXP(void) {
                             fp = fightTrainerCheckTemotiPokemonFightEntry(trainer, heroGetStatus(hero, 3U, slot));
                             if (fp != NULL && fightPokemonCheckFightOut(fp) != 0 && figthPokemonGetLevel(fp) < 100) {
                                 if (fightOutPokemonCheckMeetEnemyFightPokemon(state.foe, fp) == 1) {
-                                    gain = participation;
+                                    gain = state.participation;
                                 }
                                 if (fightPokemonGetSoubiItemSoubiDataId(fp) == 0x19) {
-                                    gain += shared;
+                                    gain += state.shared;
                                 }
                                 if (gain != 0) {
                                     if (fightPokemonGetSoubiItemSoubiDataId(fp) == 0x28) {
@@ -2091,7 +2094,10 @@ void WS_GET_EXP(void) {
                                         state.messageOpen = fightMenuOpenMsg(0x4E23U);
                                         fightMenuCloseMsg();
                                         fightPokemonGetEffortFromPokemon(fp, pokemonCheckInfectPokerus(fightPokemonGetPokemonPtr(fp), 0), species);
+                                        state.lvupStatus = &old_menu_lvup_status;
                                         for (;;) {
+                                            FightOutPokemon *expActive;
+                                            s32 expMenuId;
                                             if (gain == 0 || fightPokemonCheckFightOut(fp) == 0) {
                                                 break;
                                             }
@@ -2099,7 +2105,7 @@ void WS_GET_EXP(void) {
                                             if (curLevel >= 100) {
                                                 break;
                                             }
-                                            fightPokemonToMenuLvupStatus(fp, &old_menu_lvup_status);
+                                            fightPokemonToMenuLvupStatus(fp, state.lvupStatus);
                                             get_exp_fight_pokemon_ptr = fp;
                                             cur = figthPokemonGetExp(fp);
                                             next = fightPokemonGetLevelToExp(fp, curLevel + 1);
@@ -2133,10 +2139,12 @@ void WS_GET_EXP(void) {
                                                 figthPokemonSetExp(fp, sum);
                                                 expActive = fightTrainerCheckFightPokemonFightOut(trainer, fp);
                                                 if (expActive != NULL) {
-                                                    menuId = fightMenuGetFightOutPokemonPtrToStatusMenuId(expActive, state.fightType, 0);
-                                                    menuFightStatusStartAnimEXP(menuId, sum - fightPokemonGetLevelToExp(fp, curLevel));
+                                                    // Accumulating into zero moves the call result straight from r3.
+                                                    expMenuId = 0;
+                                                    expMenuId += fightMenuGetFightOutPokemonPtrToStatusMenuId(expActive, state.fightType, 0);
+                                                    menuFightStatusStartAnimEXP(expMenuId, sum - fightPokemonGetLevelToExp(fp, curLevel));
                                                     fightMainWaitFrame(0x40U);
-                                                    menuFightStatusWaitAnimeEXP(menuId, 1);
+                                                    menuFightStatusWaitAnimeEXP(expMenuId, 1);
                                                     fightMenuFightOutPokemonRenewStatusMenu(expActive, state.fightType, 1U);
                                                 }
                                             }
