@@ -3504,6 +3504,7 @@ void WS_TYPE_CHECK(void) {
     fightSeqTypeCheck(1U, 1U, 1U, 0U, 1U);
 }
 
+#pragma opt_lifetimes off
 void fightSeqTypeCheckHikaePokemon(FightPokemon *reserve, u8 applyDamage, u8 writeStatus, u8 requirePower) {
     FightOutPokemon *attacker;
     u16 moveId;
@@ -3511,7 +3512,8 @@ void fightSeqTypeCheckHikaePokemon(FightPokemon *reserve, u8 applyDamage, u8 wri
     u16 attackerType1;
     u16 moveType;
     u16 power;
-    Pokemon *defender;
+    // Holds the reserve Pokemon pointer, then its ability: one slot for both.
+    u32 defenderInfo;
     FightWaza *waza;
     u16 attackerType2;
     u8 hasStatus40;
@@ -3519,12 +3521,11 @@ void fightSeqTypeCheckHikaePokemon(FightPokemon *reserve, u8 applyDamage, u8 wri
     struct {
         u16 type1;
         u16 type2;
-        u16 ability;
     } defense;
 
     hasStatus40 = 0;
     hasStatus43 = 0;
-    defender = fightPokemon_GetPokemonBuffPtr(reserve);
+    defenderInfo = (u32)fightPokemon_GetPokemonBuffPtr(reserve);
     // Binding the target first keeps the attacker live across both type lookups.
     FightOutPokemon *const &target = (FightOutPokemon *)fightTargetGetPtrAsNowFightType(0x11U, NULL);
     attacker = target;
@@ -3535,10 +3536,10 @@ void fightSeqTypeCheckHikaePokemon(FightPokemon *reserve, u8 applyDamage, u8 wri
     power = wazaDB_GetIryoku(moveId);
     waza = fightOutPokemon_GetFightWazaPtr(attacker);
     moveType = fightWaza_GetZokusei(waza);
-    u32 speciesId = pokemon_GetPokemonDataId(defender);
+    u32 speciesId = pokemon_GetPokemonDataId((Pokemon *)defenderInfo);
     defense.type1 = pokemonDB_GetZokuseiDataId(speciesId, 0U);
     defense.type2 = pokemonDB_GetZokuseiDataId(speciesId, 1U);
-    defense.ability = pokemonDB_GetTokuseiDataId(speciesId, pokemon_GetTokuseiFlag(defender));
+    defenderInfo = pokemonDB_GetTokuseiDataId(speciesId, pokemon_GetTokuseiFlag((Pokemon *)defenderInfo));
     if (waza != NULL) {
         savedWaza = *waza;
     }
@@ -3546,7 +3547,7 @@ void fightSeqTypeCheckHikaePokemon(FightPokemon *reserve, u8 applyDamage, u8 wri
         if ((applyDamage == 1) && ((attackerType1 == moveType) || (attackerType2 == moveType))) {
             fightWaza_SetDamage(waza, (u32) ((s32) (fightWaza_GetDamage(waza) * 0xF) / 10));
         }
-        if ((defense.ability == 0x1A) && (moveType == 4)) {
+        if ((defenderInfo == 0x1A) && (moveType == 4)) {
             if (writeStatus == 1) {
                 fightFloor_SetAttackPokemonFightWazaJoutaiDataId(0, 0x43);
                 fightFloor_SetAttackPokemonFightWazaJoutaiDataId(0, 0x40);
@@ -3560,7 +3561,7 @@ void fightSeqTypeCheckHikaePokemon(FightPokemon *reserve, u8 applyDamage, u8 wri
                     zokuseiGetWazaJoutai(moveType, defense.type2), moveId, applyDamage);
             }
         }
-        if ((defense.ability == 0x19) &&
+        if ((defenderInfo == 0x19) &&
             ((u8)fightSeqTameWazaTurnCheck(attacker, moveId) == 2) &&
             ((fightWazaIsJoutaiDataId(waza, 0x41U) == 0) || (fightWazaIsJoutaiSousai(waza) == 1)) && (power != 0)) {
             if (writeStatus == 1) {
@@ -3590,6 +3591,7 @@ void fightSeqTypeCheckHikaePokemon(FightPokemon *reserve, u8 applyDamage, u8 wri
         }
     }
 }
+#pragma opt_lifetimes reset
 
 void fightSeqTypeCheck(u8 applyDamage, u8 advance, u8 writeStatus, u8 requirePower, u8 nextCommand) {
     FightWaza savedWaza;
