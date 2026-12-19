@@ -78,7 +78,7 @@ static inline bool _msgLanguageMatches(MsgBundle* bank) {
     return country == language;
 }
 
-static inline u16* _msgFindText(u32 key, MsgBundle** outBank, bool groupFirst = false)
+static inline u16* _msgFindText(u32 key, MsgBundle** outBank, bool groupFirst = false, bool narrowGroup = false)
 {
     if (!key) return 0;
     MsgBundle* bank;
@@ -93,7 +93,8 @@ static inline u16* _msgFindText(u32 key, MsgBundle** outBank, bool groupFirst = 
     u16* result;
     u32 lateGroup;
     bank = _pMw->bundles;
-    (groupFirst ? earlyGroup : lateGroup) = key >> 20;
+    // String expansion narrows the nested group so MWCC keeps it in a temporary.
+    (groupFirst ? earlyGroup : lateGroup) = narrowGroup ? (u16)(key >> 20) : key >> 20;
     sub = key & 0xFFFFF;
     for (; bank != 0; bank = bank->next) {
         if (key < 60000 && !_msgLanguageMatches(bank)) continue;
@@ -197,7 +198,7 @@ static inline u32 _msgNextByte(MsgTask* task) {
     return *cursor;
 }
 
-enum MsgLookupMode { MsgLookupNormal, MsgLookupRect, MsgLookupSize, MsgLookupDraw };
+enum MsgLookupMode { MsgLookupNormal, MsgLookupRect, MsgLookupSize, MsgLookupDraw, MsgLookupString };
 
 static inline u8 _msgCallCtrlFunc(MsgTask* task, u32 code, MsgLookupMode lookup = MsgLookupNormal)
 {
@@ -225,7 +226,7 @@ static inline u8 _msgCallCtrlFunc(MsgTask* task, u32 code, MsgLookupMode lookup 
                 else if (lookup == MsgLookupRect)
                     text = _msgFindRectText(result);
                 else
-                    text = _msgFindText(result, 0, lookup == MsgLookupDraw);
+                    text = _msgFindText(result, 0, lookup == MsgLookupDraw, lookup == MsgLookupString);
                 break;
             }
             if ((s8)task->textDepth >= 3) {
@@ -1495,7 +1496,7 @@ extern "C" u16* GSmsgMakeGScharStr(u16* destination, s32 capacity, u32 identifie
     output = (u8*)destination;
     limit = (capacity - 1) * 2;
 
-    text = _msgFindText(identifier, &bundle, true);
+    text = _msgFindText(identifier, &bundle);
     if (!text) return 0;
     static MsgTask Task;
     task = &Task;
@@ -1519,7 +1520,7 @@ extern "C" u16* GSmsgMakeGScharStr(u16* destination, s32 capacity, u32 identifie
         else { output = savedOutput; break; }
         argument = (const u8*)task->textCursor;
         depth = task->textDepth;
-        _msgCallCtrlFunc(task, command);
+        _msgCallCtrlFunc(task, command, MsgLookupString);
         if (depth == task->textDepth) {
             bytes += (const u8*)task->textCursor - argument;
             if (limit >= bytes) {
