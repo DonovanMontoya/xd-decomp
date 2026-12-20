@@ -189,6 +189,9 @@ class ProjectConfig:
         self.custom_build_steps: Optional[Dict[str, List[Dict[str, Any]]]] = (
             None  # Custom build steps, types are ["pre-compile", "post-compile", "post-link", "post-build"]
         )
+        self.objdiff_target_overrides: Dict[str, Path] = (
+            {}  # Object name -> objdiff target object built by a custom build step
+        )
         self.generate_compile_commands: bool = (
             True  # Generate compile_commands.json for clangd
         )
@@ -1366,7 +1369,12 @@ def generate_build_ninja(
         n.build(
             outputs=report_path,
             rule="report",
-            implicit=[objdiff, "objdiff.json", "all_source"],
+            implicit=[
+                objdiff,
+                "objdiff.json",
+                "all_source",
+                *config.objdiff_target_overrides.values(),
+            ],
             order_only="post-build",
         )
 
@@ -1393,7 +1401,12 @@ def generate_build_ninja(
         n.build(
             outputs=report_baseline_path,
             rule="report",
-            implicit=[objdiff, "all_source", "always"],
+            implicit=[
+                objdiff,
+                "all_source",
+                "always",
+                *config.objdiff_target_overrides.values(),
+            ],
             order_only="post-build",
         )
         n.build(
@@ -1644,7 +1657,7 @@ def generate_objdiff_config(
         name = str(Path(module_name) / base_object).replace(os.sep, "/")
         unit_config: Dict[str, Any] = {
             "name": name,
-            "target_path": obj_path,
+            "target_path": config.objdiff_target_overrides.get(obj_name, obj_path),
             "base_path": None,
             "scratch": None,
             "metadata": {

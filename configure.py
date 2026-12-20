@@ -18,6 +18,7 @@ from pathlib import Path
 from typing import Any, Dict, List
 
 from tools.project import (
+    EXE,
     Object,
     ProgressCategory,
     ProjectConfig,
@@ -189,6 +190,7 @@ if args.map:
 config.reconfig_deps = []
 
 if config.version == "GXXE01":
+    from tools.check_packed import STREAMS as PACKED_STREAMS
     from tools.extract_pokecolo_assets import ASSET_GROUPS
 
     config.source_dol = True
@@ -219,6 +221,38 @@ if config.version == "GXXE01":
                     "asset_dir": asset_dir,
                 },
             }
+        )
+
+    # The battle command streams hold 32-bit pointers at byte offsets, which
+    # DTK's split drops. Assemble their objdiff targets from the retail DOL
+    # with the relocations at the exact offsets (docs/packed_commands.md).
+    packed_checker = Path("tools/check_packed.py")
+    packed_dir = config.out_path() / "packed"
+    binutils_dir = config.binutils_path or config.build_dir / "binutils"
+    config.reconfig_deps.append(packed_checker)
+    config.custom_build_rules.append(
+        {
+            "name": "packed_targets",
+            "command": '$python "$checker" --assembler "$assembler" --emit "$out_dir"',
+            "description": "Assemble packed battle command targets",
+        }
+    )
+    config.custom_build_steps["post-compile"] = [
+        {
+            "rule": "packed_targets",
+            "outputs": [packed_dir / f"{name}.o" for name in PACKED_STREAMS],
+            "inputs": [retail_dol, Path("config/GXXE01/symbols.txt")],
+            "implicit": [packed_checker, binutils_dir],
+            "variables": {
+                "checker": packed_checker,
+                "assembler": binutils_dir / f"powerpc-eabi-as{EXE}",
+                "out_dir": packed_dir,
+            },
+        }
+    ]
+    for name in PACKED_STREAMS:
+        config.objdiff_target_overrides[f"game/pxdvs/app/fight/fightSeq/{name}.c"] = (
+            packed_dir / f"{name}.o"
         )
 
 # Optional numeric ID for decomp.me preset

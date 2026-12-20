@@ -1,8 +1,10 @@
-"""Compare GXXE01 packed battle commands using the local PowerPC assembler.
+"""Build and compare GXXE01 packed battle commands.
 
-Run from a built checkout with python3 tools/check_packed.py.
-An optional patched DTK executable selects the full resplit instead.
-All generated files go into a new directory under build/.
+The build runs this with --emit to assemble the objdiff targets for the two
+packed command streams from the retail DOL. Run it by hand from a built
+checkout to repeat the comparison in a separate report, or pass a patched DTK
+executable to compare against a full resplit instead. Manual runs write into a
+new directory under build/.
 """
 
 import argparse
@@ -100,10 +102,13 @@ def assemble_streams(out, assembler):
                     site += 1
             if site != address + size:
                 raise ValueError(f"Pointer crosses the end of {name}")
+        target = out / f"{unit}.o"
+        partial = target.with_suffix(".o.tmp")
         subprocess.run(
-            [assembler, "-mgekko", "-o", out / f"{unit}.o", "-"],
+            [assembler, "-mgekko", "-o", partial, "-"],
             input="\n".join(lines) + "\n", text=True, check=True,
         )
+        partial.replace(target)
 
 
 def split_config():
@@ -122,12 +127,22 @@ def split_config():
 
 def compare(out, resplit):
     project = json.loads(Path("objdiff.json").read_text())
-    targets = {UNIT_DIR + name: out / f"{name}.o" for name in STREAMS}
+    # The standard objdiff.json already points these units at the build's
+    # assembled targets. A resplit uses the patched DTK's split objects.
+    split_dir = UNIT_DIR.replace("main/", "obj/", 1)
+    targets = {
+        UNIT_DIR + name: out / "split" / split_dir / f"{name}.o" if resplit else out / f"{name}.o"
+        for name in STREAMS
+    }
     for unit in project["units"]:
         if "target_path" in unit:
             path = Path(unit["target_path"])
-            relative = path.relative_to("build/GXXE01")
-            target = out / "split" / relative if resplit else targets.get(unit["name"], path)
+            if unit["name"] in targets:
+                target = targets[unit["name"]]
+            elif resplit:
+                target = out / "split" / path.relative_to("build/GXXE01")
+            else:
+                target = path
             unit["target_path"] = str(target.resolve(strict=True))
         if "base_path" in unit:
             unit["base_path"] = str(Path(unit["base_path"]).resolve(strict=True))
@@ -152,8 +167,9 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("dtk", type=Path, nargs="?", help="resplit with a patched DTK v1.7.4")
     parser.add_argument("--assembler", type=Path, help="path to powerpc-eabi-as")
+    parser.add_argument("--emit", type=Path, help="only write the comparison targets into this directory")
     args = parser.parse_args()
-    if args.dtk and args.assembler:
+    if args.dtk and (args.assembler or args.emit):
         parser.error("Choose either an assembler or a patched DTK")
     if args.dtk and (not args.dtk.is_file() or args.dtk.resolve() == Path("build/tools/dtk").resolve()):
         parser.error("Supply a separate patched DTK executable. See docs/packed_commands.md")
@@ -161,6 +177,10 @@ def main():
     assembler = args.assembler or Path(f"build/binutils/powerpc-eabi-as{suffix}")
     if not args.dtk and not assembler.is_file():
         parser.error("Build the US version first or supply --assembler PATH")
+    if args.emit:
+        args.emit.mkdir(parents=True, exist_ok=True)
+        assemble_streams(args.emit, assembler)
+        return
     out = Path(tempfile.mkdtemp(prefix="packed-", dir="build"))
     print(f"Writing comparison to {out}", flush=True)
     if args.dtk:
