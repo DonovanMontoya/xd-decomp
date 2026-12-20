@@ -1,3 +1,4 @@
+#include <game/pxdvs/GSAPI/GSgfxM/video.hpp>
 #define DIST_FIELD(layer, type, offset) (*(type*)((u8*)(layer) + (offset)))
 #include <game/pxdvs/GSAPI/GSmodel/runtime.hpp>
 #include <game/pxdvs/GSAPI/GSpart/GSpart.hpp>
@@ -31,7 +32,6 @@ void GScameraGetPerspective(s32, f32*, f32*, f32*, f32*);
 void GScameraGetPosition(s32, Vec*);
 void GScameraLoadActiveCameraMatrix(s32);
 s32 GSgfxPerfbarCPUEntry(s32);
-void GSgfxVideoGetEFBSize(u16*, u16*);
 GStexture* GetFBTexture__10GSgfxLayerFv();
 u8 IsLayerVisible__10GSgfxLayerFv(GSgfxLayer*);
 void tunitFunc__10GSgfxLayerFUc14GSgfxTunitFunc(GSgfxLayer*, u8, s32);

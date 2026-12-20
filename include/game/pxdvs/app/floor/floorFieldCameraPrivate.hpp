@@ -86,8 +86,6 @@ void GSlogWrite(const char*, ...);
 u32 GSresGetResource(u32, u32);
 void GSmodelGetPosition(u32, GSvec*);
 void GSvecSet(GSvec*, f32, f32, f32);
-f32 GSgfxVideoGetLastRenderTime();
-u8 GSgfxVideoGetVsyncRate();
 void cameraGetTargetPos(GSvec*);
 void cameraGetTargetOfs(GSvec*);
 u8 cameraGetType();

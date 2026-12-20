@@ -1,3 +1,4 @@
+#include <game/pxdvs/GSAPI/GSgfxM/video.hpp>
 #pragma force_active on
 #include <game/pxdvs/app/wazaSequence/wazaSequenceSysPrivate.hpp>
 #include <dolphin/os/OSFastCast.h>
@@ -19,25 +20,10 @@ u32 gCameraShakeModels[9] = {0};
 #pragma pop
 extern u32 waza_resource_data[];
 
-extern "C" {
 
-}
 
-extern "C" {
 
-}
 
-extern "C" {
-
-}
-
-extern "C" {
-
-}
-
-extern "C" {
-
-}
 
 struct WazaTimeRec {
     s32 count;
@@ -61,9 +47,6 @@ void GSmodelSetPartAnimIndex(_GSmodel*, u32, u32, f32, u32);
 void GSmodelSetPartTexAnimIndex(_GSmodel*, u32, u32, u32, f32, u32);
 }
 
-extern "C" {
-
-}
 static inline void wazaSequenceSysFreeShakeModels(u32 *models) {
     for (s32 i = 0; i < 9; i++) {
         if (models[i] != 0) {

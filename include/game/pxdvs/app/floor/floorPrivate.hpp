@@ -1,5 +1,6 @@
 #ifndef FLOOR_PRIVATE_HPP
 #define FLOOR_PRIVATE_HPP
+#include <game/pxdvs/GSAPI/GSgfxM/GSgfxColAu8.hpp>
 #include <game/pxdvs/app/floor/floorData.hpp>
 
 struct GSthread;
@@ -37,15 +38,7 @@ struct GSmtx {
     static GSmtx makeIdentity();
 };
 
-struct GSgfxColAu8 {
-    u8 r, g, b, a;
-};
-
 enum GSgfxFogType { GSgfxFogNone = 0 };
-
-struct GSsizeS16 {
-    u16 w, h;
-};
 
 struct GSgfxLayer {
     u8 pad0[0x1678];
@@ -70,7 +63,6 @@ struct GSgfxLayer {
     void setFog(GSgfxFogType type, f32 start, f32 end, GSgfxColAu8 color);
 };
 
-extern "C" void GSgfxVideoGetEFBSize(GSsizeS16 *, s32);
 
 struct FLOOR_CHANGE_INFO {
     FLOOR_CHANGE_INFO();

@@ -1,3 +1,4 @@
+#include <game/pxdvs/GSAPI/GSgfxM/video.hpp>
 #pragma defer_codegen on
 #include "game/pxdvs/app/fade/fade_effect.hpp"
 #include <game/pxdvs/GSAPI/GSgfxM/vf.hpp>
@@ -103,7 +104,6 @@ void GSmemFree(void*);
 void fadeEffectDokuStop();
 s32 HSD_Rand();
 f32 HSD_Randf();
-void GSgfxVideoSetLockFrameRate(bool);
 void GSgfxVFInit(GSgfxVF*);
 void GSgfxVFCreate(GSgfxVF*);
 void GSgfxVFFree(GSgfxVF*);
@@ -603,7 +603,7 @@ bool fadeEffectHookFunction_virtual_hexa_decay(GSgfxLayerID id,bool active,f32 e
     texture=(GStexture*)opaque;
     if(!texture)return active;
     if(_fadeEffectFirstFlag==1) {
-        GSgfxVideoSetLockFrameRate(true);
+        GSgfxVideoSetLockFrameRate(1);
         _fadeEffectFirstFlag=0;
         _fadeEffectWork.direction=((u32)((HSD_Rand()<<16)|HSD_Rand())&1)!=0?1:0;
         _fadeEffectWork.frame=0;

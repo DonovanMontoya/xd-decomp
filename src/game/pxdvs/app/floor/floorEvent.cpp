@@ -1,3 +1,4 @@
+#include <game/pxdvs/GSAPI/GSgfxM/video.hpp>
 #include <game/pxdvs/app/floor/floorEventPrivate.hpp>
 static FloorEventME _playMEParam;
 void _floorEventWaitMotion(_GSmodel *);

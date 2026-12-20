@@ -1,6 +1,7 @@
 #ifndef POKEMON_PRIVATE_H
 #define POKEMON_PRIVATE_H
 
+#include <game/pxdvs/app/waza/wazaDB.hpp>
 #include <global.h>
 #include <game/pxdvs/app/pokemon/pokemon.hpp>
 #include <game/relglobal.h>
@@ -23,7 +24,7 @@ extern "C" {
 // Functions defined in this unit that other functions here call before their definition.
 bool pokemonCheckValid(Pokemon*);
 bool pokemonCheckFightOut(Pokemon*);
-u32 pokemonGetTokuseiDataId(Pokemon*);
+u16 pokemonGetTokuseiDataId(Pokemon*);
 u16 pokemonDoItemSoubi(Pokemon*, u16, u8);
 bool pokemonDataCheckValid(void*, u16);
 u8 pokemonIsDarkPokemon(Pokemon*);
@@ -47,7 +48,7 @@ u32 pokemonDB_GetPkxDataId(u32);
 // Other units.
 u32 figthOutPokemonGetPokemonDataId(void*);
 u16 pokemonDB_GetShout(u32);
-const char* pokemonDB_GetName(u16);
+u32 pokemonDB_GetName(u16);
 PokemonWaza* pokemonBiosGetPokemonWazaPtr(Pokemon*, u16, u8);
 void pokemonWazaBiosCopy(PokemonWaza*, const PokemonWaza*);
 u16 pokemon_GetDarkpokemonDataId(Pokemon*);
@@ -83,7 +84,6 @@ u8 dbgMenuFightGetSoubikoukaFlag();
 u16 pokemon_GetPokemonWazaDataId(Pokemon*, u16);
 u8 pokemon_GetPokemonWazaPpCount(Pokemon*, u16);
 u8 wazaGetMaxPP(u16, u8);
-u8 wazaDB_GetZokuseiDataId(u16);
 u8 pokemonDB_GetGetWazaLevel(u32, u16);
 u16 pokemonDB_GetGetWazaDataId(u32, u16);
 void pokemonDB_SetMitaFlag(u32, bool);
@@ -158,8 +158,7 @@ void GScharCpy(void*, const void*);
 u16 menuFaceGetID(Pokemon*);
 u16 menuFaceGetID3(Pokemon*, u8, s8);
 u8 menuSubGetPokemonSexForFightDisp(Pokemon*);
-const char* wazaDB_GetName(u16);
-const char* zokuseiBiosGetName(u8);
+u32 zokuseiBiosGetName(u16);
 u8 pokemon_GetPokemonWazaPp(Pokemon*, u16);
 u32 pokemonGetLevelToExp(Pokemon*, u8);
 void* memset(void*, int, u32);
@@ -170,9 +169,8 @@ u8 pokemon_GetSpeAtkRnd(Pokemon*);
 u8 pokemon_GetSpeDefRnd(Pokemon*);
 u8 pokemon_GetNimblenessRnd(Pokemon*);
 void gamedataAttestBiosCopy(void*, void*);
-u16* GSmsgGetGSchar(const char*);
+u16* GSmsgGetGSchar(u32);
 u32 pokemonDB_GetInitFriend(u16);
-u32 pokemonCreateRnd();
 u8 pokemonGetSex(Pokemon*);
 u8 pokemonGetSeikakuAsRnd(u32);
 void Sequence_SetStatus(void*, u32);

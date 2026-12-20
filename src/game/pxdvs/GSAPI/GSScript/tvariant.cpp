@@ -32,10 +32,15 @@ GSvec nullVec;
 varPool_t l_stringPool;
 varPool_t l_vectorPool;
 static char _tempString[0x100];
-struct VariantVectorStorage { f32 x, y, z; };
-static VariantVectorStorage vectorConversionStorage;
-static char addStringBuffer[0x100];
-static char multiplyStringBuffer[0x400];
+
+// The retail BSS stores the conversion vector before the add and multiply buffers.
+#pragma dollar_identifiers on
+extern "C" {
+    static GSvec vTemp$1217;
+    static s8 init$1218;
+    static char szDest$1118[0x100];
+}
+
 const char* tigaVariant::getTypeString(int type) {
     static const char* commType[] = {
         "type_nodef", "type_integer", "type_single", "type_string", "type_vector",
@@ -476,7 +481,8 @@ void tigaVariant::mul(tigaVariant* result, tigaVariant* other) {
     }
     case 3: {
         char buffer[0x100];
-        multiplyStringBuffer[0] = 0;
+        static char szDest[0x400];
+        szDest[0] = 0;
         char* text;
         if (primary->type == 3) text = primary->value.string; else text = primary->getCnvString(buffer);
         OPERAND_INTEGER(count, scalar)
@@ -485,9 +491,9 @@ void tigaVariant::mul(tigaVariant* result, tigaVariant* other) {
             result->value.string = "null";
             if (result->type != 1 && result->type != 2) Tiga::m_cpCurrentObject->cellMemory->dupVariant(result);
         } else {
-            for (s32 i = 0; i < count; i++) strcat(multiplyStringBuffer, text);
+            for (s32 i = 0; i < count; i++) strcat(szDest, text);
             result->type = 3;
-            result->value.string = multiplyStringBuffer;
+            result->value.string = szDest;
             if (result->type != 1 && result->type != 2) Tiga::m_cpCurrentObject->cellMemory->dupVariant(result);
         }
         break;
@@ -578,11 +584,11 @@ void tigaVariant::add(tigaVariant* result, tigaVariant* other) {
         char buffer[0x100];
         char* text;
         if (type == 3) text = value.string; else text = getCnvString(buffer);
-        strcpy(addStringBuffer, text);
+        strcpy(szDest$1118, text);
         if (other->type == 3) text = other->value.string; else text = other->getCnvString(buffer);
-        strcat(addStringBuffer, text);
+        strcat(szDest$1118, text);
         result->type = 3;
-        result->value.string = addStringBuffer;
+        result->value.string = szDest$1118;
         if (result->type != 1 && result->type != 2) Tiga::m_cpCurrentObject->cellMemory->dupVariant(result);
         break;
     }
@@ -613,18 +619,17 @@ char* tigaVariant::getCnvString(char* destination) {
 }
 
 GSvec* tigaVariant::getCnvVector() {
-    static s8 initialized;
-    if (!initialized) initialized = true;
+    if (!init$1218) init$1218 = true;
     if (type == 4) return value.vector;
     f32 scalar;
     if (type == 1) scalar = value.integer;
     else if (type == 2) scalar = value.single;
     else scalar = getCnvSingle();
     // The original writes x twice and leaves z unchanged.
-    ((GSvec*)&vectorConversionStorage)->param1 = scalar;
-    ((GSvec*)&vectorConversionStorage)->param2 = scalar;
-    ((GSvec*)&vectorConversionStorage)->param1 = scalar;
-    return (GSvec*)&vectorConversionStorage;
+    vTemp$1217.param1 = scalar;
+    vTemp$1217.param2 = scalar;
+    vTemp$1217.param1 = scalar;
+    return &vTemp$1217;
 }
 f32 tigaVariant::getCnvSingle() {
     if (type == 3) return atof(value.string);

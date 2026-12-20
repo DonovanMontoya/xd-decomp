@@ -1,3 +1,4 @@
+#include <game/pxdvs/GSAPI/GSgfxM/video.hpp>
 #pragma force_active on
 #include <global.h>
 // Limits use seconds; the worker accumulates 60 Hz render frames.
@@ -6,8 +7,6 @@ static const f32 sTimerFramesPerSecond[] = {60.0f};
 struct FightTimer { u8 over; u8 special; u8 pad[2]; f32 elapsed; f32 limit; u32 thread; };
 extern "C" {
 extern s32 GSfloorGetCurrentFloorGroupID(void);
-extern f32 GSgfxVideoGetLastRenderTime(void);
-extern u8 GSgfxVideoGetVsyncRate(void);
 extern void GSthreadBlock(u32);
 extern u32 GSthreadCreate(u32,s32,u32,u32,u32,void (*)(void*));
 extern void GSthreadSetArgs(u32,s32,...);

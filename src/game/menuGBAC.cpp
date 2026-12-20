@@ -1,3 +1,4 @@
+#include <game/pxdvs/GSAPI/GSgfxM/video.hpp>
 #pragma dollar_identifiers on
 #pragma peephole off
 #pragma pool_strings off
@@ -71,8 +72,6 @@ u32 gba_SIProbe(s32 chan);
 void GSthreadSwitch(void);
 u8 GSsndPlayNow(u32 id);
 u8 GSinputIsConnected(s32 port);
-u8 GSgfxVideoGetVsyncRate(void);
-f32 GSgfxVideoGetLastRenderTime(void);
 s32 pokecoloGetCountryCode(void);
 void* savedataBiosGetNowSavedataPtr(void);
 void* savedataBiosGetGamedataPtr(void* savedata);

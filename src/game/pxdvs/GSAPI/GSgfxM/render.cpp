@@ -15,12 +15,12 @@ void GSgfxRenderAbortFrame__Fv(void) {
     void *temp_r3;
 
     gsgfx_layer_inPrimitive = 0;
-    GSgfxVideoSetOneShotPostCallback__FPFPv_v(0);
+    GSgfxVideoSetOneShotPostCallback(0);
     GXAbortFrame();
     GSgfxTokenAbortFrame__Fv();
     temp_r3 = gsgfxState->xfb;
     if ((temp_r3 != 0) && (temp_r3 != (void*)0xfefefefe)) {
-        GSgfxVideoSetXFBReady__FPv((void*)temp_r3);
+        GSgfxVideoSetXFBReady((void*)temp_r3);
     }
     gsgfxState->copyState = 0;
     gsgfxState->xfb = 0;
@@ -83,7 +83,7 @@ void GSgfxRenderSetupFirstFrame__Fv(void) {
         GXSetCPUFifo(sdk(var_r31));
         GXGetFifoPtrs(sdk(var_r31), &sp8, &_renderPrepareFrameStart);
     }
-    GSgfxVideoSetupNextFrame__Fv();
+    GSgfxVideoSetupNextFrame();
     if ((s32) gsgfx_gpu_mode == 2) {
         GXSaveCPUFifo(sdk(var_r31));
         GXGetFifoPtrs(sdk(var_r31), &sp8, &_renderPrepareFrameEnd);
@@ -122,7 +122,7 @@ void GSgfxRender(void)
         GSgfxResetUpdate__Fv();
         GSgfxSSUpdate__Fv();
         GSgfxCaptureUpdate__FPv(_renderLastXFBPtr);
-        void *xfb = GSgfxVideoCopyEFBToXFB__Fv();
+        void *xfb = GSgfxVideoCopyEFBToXFB();
         if (GSgfxVideoGetXFBCount() > 1) {
             gsgfxState->xfb = xfb;
             GXSetDrawDone();
@@ -315,14 +315,14 @@ static void _renderBreakpointCallback__Fv(void) {
             return;
         }
         GSgfxPerfbarGPUEnd__Fv();
-        temp_r3 = GSgfxVideoFindFreeXFB__Fb(0);
+        temp_r3 = GSgfxVideoFindFreeXFB(0);
         if (temp_r3 == 0) {
-            GSgfxVideoSetOneShotPostCallback__FPFPv_v(_renderCopyEFB__FPv);
+            GSgfxVideoSetOneShotPostCallback(_renderCopyEFB__FPv);
             return;
         }
         gsgfxState->xfb = (void*)temp_r3;
         gsgfxState->copyState = 1;
-        GSgfxVideoBuildEFB2XFBCopy__FPvPv(_renderXFBCommandBuf,gsgfxState->xfb);
+        GSgfxVideoBuildEFB2XFBCopy(_renderXFBCommandBuf,gsgfxState->xfb);
         if (GSgfxTokenCleared(_renderXFBCopyToken) == 0) {
             GSgfxVideoGetVsyncCount();
             do {
@@ -334,7 +334,7 @@ static void _renderBreakpointCallback__Fv(void) {
     case 1:
         temp_r3_2 = gsgfxState->xfb;
         _renderLastXFBPtr = temp_r3_2;
-        GSgfxVideoSetXFBReady__FPv(temp_r3_2);
+        GSgfxVideoSetXFBReady(temp_r3_2);
         gsgfxState->copyState = 0;
         gsgfxState->xfb = 0;
         return;
@@ -344,7 +344,7 @@ static void _renderBreakpointCallback__Fv(void) {
 static void _renderCopyEFB__FPv(void *arg0) {
     gsgfxState->xfb = arg0;
     gsgfxState->copyState = 1;
-    GSgfxVideoBuildEFB2XFBCopy__FPvPv(_renderXFBCommandBuf,gsgfxState->xfb);
+    GSgfxVideoBuildEFB2XFBCopy(_renderXFBCommandBuf,gsgfxState->xfb);
     if (GSgfxTokenCleared(_renderXFBCopyToken) == 0) {
         GSgfxVideoGetVsyncCount();
         do {
@@ -360,7 +360,7 @@ static void _renderDrawDoneCallback__Fv(void) {
     if (GSgfxVideoGetXFBCount() != 1) {
         temp_r3 = gsgfxState->xfb;
         _renderLastXFBPtr = temp_r3;
-        GSgfxVideoSetXFBReady__FPv(temp_r3);
+        GSgfxVideoSetXFBReady(temp_r3);
         gsgfxState->xfb = 0;
     }
 }

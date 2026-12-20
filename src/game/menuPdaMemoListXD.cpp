@@ -1,4 +1,5 @@
 #include <game/menuPdaMemoListLayout.hpp>
+#include <game/pxdvs/app/pokemon/pokemonCreate.hpp>
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -18,8 +19,6 @@ u16 *GSmsgGetGSchar(u32);
 u32 pokemonDataBiosGetName(void *);
 void *pokemonDataBiosGetPtr(u16);
 s32 pokecoloGetCountryCode(void);
-void pokemonCreate(MemoPokemon *, u16, s32, s32);
-s32 pokemonGetStatus(MemoPokemon *, u16, u16, u16);
 void pokemonBiosSetRnd(MemoPokemon *, u32);
 void pokemonBiosSetCatchTrainerRnd(MemoPokemon *, u32);
 s32 gamedataGetStatus(s32, s32);
@@ -483,12 +482,12 @@ extern "C" void DispList__11pdaMemoListFP14tagWINDOW_WORKP14tagSPRITE_WORK(MemoW
             msgctrlSetValue(0x37, name);
             GSmsgPrint2(layer, 0, (s32)(y + nameOffset), window->alpha | 0xFFFFFF00,
                         0x4277);
-            u16 typeA = pokemonGetStatus(0, pokemonGetStatus(pokemon, 0, 0x6E, 0),
+            u16 typeA = pokemonGetStatus(0, (u16)pokemonGetStatus(pokemon, 0, 0x6E, 0),
                                      0x16, 0);
             windowDrawSprite2(type1->x - entry->x, y, type1->width, type1->height,
                               window->alpha | 0xFFFFFF00, window, zokuseiBiosGetSmallSpriteID(typeA), 0,
                               layer);
-            u16 typeB = pokemonGetStatus(0, pokemonGetStatus(pokemon, 0, 0x6E, 0),
+            u16 typeB = pokemonGetStatus(0, (u16)pokemonGetStatus(pokemon, 0, 0x6E, 0),
                                      0x16, 1);
             if (typeB != 0 && typeB != typeA) {
                 windowDrawSprite2(type2->x - entry->x, y, type2->width, type2->height,
@@ -627,7 +626,7 @@ MemoPokemon *GetPokemonPointer__11pdaMemoListFl(MemoWork *arg0, s32 arg1) {
     }
     if (var_r31 != 0) {
         temp_r30 = arg0->pokemon;
-        pokemonCreate(temp_r30, var_r31, 0xA, gamedataGetStatus(0, 1));
+        pokemonCreate(temp_r30, var_r31, 0xA, (void*)gamedataGetStatus(0, 1));
         temp_r31 = memoDataGetPokemonRndFromID(0, var_r31);
         temp_r29 = memoDataGetPokemonTrainerRndFromID(0, var_r31);
         pokemonBiosSetRnd(temp_r30, temp_r31);

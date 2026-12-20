@@ -58,6 +58,8 @@ struct DeckDarkPokemon {
     static DeckDarkPokemon* getDeckDarkPokemonObj(u32);
     u16 getDeckPokemonID() const;
     u8 getWorth() const;
+    u16 getDarkWaza(s8) const;
+    u16 getInitDarkPoint() const;
     u8 getSnatchRatio() const;
     u8 getUnderTakerFlag() const;
     u8 getRevers() const;
@@ -79,9 +81,12 @@ struct DeckTrainer {
     u16 aiID;
     u16 fixedActionID;
     u16 comboID[4];
-    u8 reserved34[4];
+    u8 comboActive[4];
 
     static DeckTrainer* getDeckTrainerObj(u32 index);
+    u8 getComboActive(u8 index) const;
+    u16 getComboID(u8 index) const;
+    u16 getFixedActionID() const;
     u16 getPokemonDataID(u8 index) const;
     u16 getDarkPokemonDataID(u8 index) const;
     void setPokemonDataID(u8 index, u16 id);
@@ -121,6 +126,9 @@ typedef char DeckTrainerSizeCheck[sizeof(DeckTrainer) == 0x38 ? 1 : -1];
 typedef char DeckTrainerKindCheck[offsetof(DeckTrainer, trainerKind) == 0x05 ? 1 : -1];
 typedef char DeckTrainerItemsCheck[offsetof(DeckTrainer, trainerItem) == 0x08 ? 1 : -1];
 typedef char DeckTrainerPokemonIdsCheck[offsetof(DeckTrainer, pokemonDataID) == 0x1C ? 1 : -1];
+typedef char DeckTrainerFixedActionCheck[offsetof(DeckTrainer, fixedActionID) == 0x2A ? 1 : -1];
+typedef char DeckTrainerComboIdsCheck[offsetof(DeckTrainer, comboID) == 0x2C ? 1 : -1];
+typedef char DeckTrainerComboActiveCheck[offsetof(DeckTrainer, comboActive) == 0x34 ? 1 : -1];
 typedef char DeckTrainerAISizeCheck[sizeof(DeckTrainerAILayout) == 0x20 ? 1 : -1];
 typedef char DeckTrainerAITotalsCheck[offsetof(DeckTrainerAILayout, statusDetermValTotalMax) == 0x0C ? 1 : -1];
 typedef char DeckTrainerAIAttrsCheck[offsetof(DeckTrainerAILayout, attrTypeID) == 0x14 ? 1 : -1];

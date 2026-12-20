@@ -1,3 +1,7 @@
+#include <game/pxdvs/app/deck/deck_layout.hpp>
+#include <game/pxdvs/app/fight/fightType.hpp>
+#include <game/pxdvs/app/fight/fightTarget.hpp>
+#include <game/maximum/GSAPI/baselib/random.h>
 #include <game/pxdvs/app/fight/fightTrainerAiComboPrivate.hpp>
 extern "C" {
 static void ComboStatusUp(FIGHT_TRAINER*,ComboWaza*,s16*);
@@ -5,6 +9,12 @@ static void ComboStatusDown(FIGHT_TRAINER*,FightOutPokemon**,ComboWaza*,s16*);
 static void ComboStatusChangeSub(FIGHT_TRAINER*,FightOutPokemon**,ComboWaza*,s16*,u8);
 static void ComboStatusChange(FIGHT_TRAINER*,FightOutPokemon**,ComboWaza*,s16*);
 static void ComboPower(FIGHT_TRAINER*,FightOutPokemon**,ComboWaza*,s16*);
+
+// A single turn stores a move, its target and the stop or repeat command.
+// Both versions give these three-byte sequences word-aligned storage.
+struct FixedActionSingleTurn {
+    u8 commands[3] __attribute__((aligned(4)));
+};
 
 extern u8 fixAct_v05_1[];
 extern u8 fixAct_v35_1[];
@@ -15,7 +25,7 @@ u8 fixAct_v04_1[]={1,5,1,5,6};
 u8 fixAct_v04_2[]={1,5,2,5,6};
 u8 fixAct_v07_1[]={1,5,2,3,3,3,6};
 u8 fixAct_v09_1[]={1,4,2,3,6};
-u8 fixAct_v10_1[]={1,3,7};
+FixedActionSingleTurn fixAct_v10_1 = {{1, 3, 7}};
 u8 fixAct_v12_1[]={1,3,2,5,6};
 u8 fixAct_v24_1[]={1,5,2,5,7};
 u8 fixAct_v25_1[]={1,5,2,5,3,5,6};
@@ -24,14 +34,14 @@ u8 fixAct_v26_1[]={1,5,2,5,7};
 u8 fixAct_v27_1[]={1,5,2,5,6};
 u8 fixAct_v30_1[]={1,5,2,5,3,5,7};
 u8 fixAct_t01_1[]={1,5,2,5,3,5,7};
-u8 fixAct_oore1[]={1,2,6};
+FixedActionSingleTurn fixAct_oore1 = {{1, 2, 6}};
 FixedActionShell fixAiShell[]={
 {0,{0,0,0},{0,0}},
 {0,{0,0,0},{fixAct_v02_1,0}},
 {0,{0,0,0},{fixAct_v04_1,fixAct_v04_2}},
 {0,{0,0,0},{fixAct_v05_1,0}},
 {0,{0,0,0},{fixAct_v07_1,0}},
-{0,{0,0,0},{fixAct_v10_1,0}},
+{0,{0,0,0},{fixAct_v10_1.commands,0}},
 {0,{0,0,0},{fixAct_v12_1,0}},
 {1,{0,0,0},{fixAct_v24_1,fixAct_v24_1}},
 {0,{0,0,0},{fixAct_v25_1,fixAct_v25_2}},
@@ -41,7 +51,7 @@ FixedActionShell fixAiShell[]={
 {1,{0,0,0},{fixAct_v35_1,fixAct_v35_2}},
 {0,{0,0,0},{fixAct_v18_1,0}},
 {0,{0,0,0},{fixAct_t01_1,0}},
-{0,{0,0,0},{fixAct_oore1,0}},
+{0,{0,0,0},{fixAct_oore1.commands,0}},
 {0,{0,0,0},{fixAct_v09_1,0}}
 };
 u8 fixAct_v05_1[]={1,3,2,3,3,3,4,3,6};
@@ -54,26 +64,38 @@ static inline u16 virtualDeckId(void *encounter){return deckDataVirtualDB_GetEne
 
 extern "C" {
 void fightAi_FixedActIrekaeInit(FightOutPokemon *pokemon){
-    void *deck=getDeckTrainerObj__11DeckTrainerFUl((u16)deckDataVirtualDB_GetEnemyDeck__FUs(fightEncountDataBiosGetDiskId(fightEncountDataBiosGetPtr(fightFloor_GetEncountDataId(0)))));
-    if(fixAiShell[getFixedActionID__11DeckTrainerCFv(deck)].reset==0)fightOutPokemon_SetFixAiWaza(pokemon,6);
+    const DeckTrainer *deck=DeckTrainer::getDeckTrainerObj((u16)deckDataVirtualDB_GetEnemyDeck__FUs(fightEncountDataBiosGetDiskId(fightEncountDataBiosGetPtr(fightFloor_GetEncountDataId(0)))));
+    if(fixAiShell[(u8)deck->getFixedActionID()].reset==0)fightOutPokemon_SetFixAiWaza(pokemon,6);
 }
 bool fightAi_FixedActCheck(FIGHT_TRAINER *trainer,FightOutPokemon *attacker,u16 move,FightOutPokemon *defender){
-    ComboHit hit=wazaDB_GetFightTrainerAiWazaHitFuncPtr(move);
+    AiWazaFunc hit=wazaDB_GetFightTrainerAiWazaHitFuncPtr(move);
     if(!trainer)return 0;if(!attacker)return 0;if(!defender)return 0;
-    if(hit(trainer,attacker,move,defender)==0)return 0;
+    if((u8)hit(trainer,attacker,move,defender)==0)return 0;
     if(fightOutPokemonIsHinsi(defender)==1)return 0;
     return fightAi_CanMoveAppointWaza(trainer,attacker,move)!=0;
 }
-FightOutPokemon *fightAi_GetWazaDataIDFromFixActDef(FIGHT_TRAINER*,FightOutPokemon *pokemon,u8 target){
-    u8 fightType=fightFloor_GetFightType(0);
-    switch(target){case 1:return pokemon;case 2:return fightTargetGetPtr(0xE,pokemon,fightType);case 3:return fightTargetGetPtr(0xF,pokemon,fightType);case 4:return fightTargetGetPtr(0x10,pokemon,fightType);default:return 0;}
+FightOutPokemon *fightAi_GetWazaDataIDFromFixActDef(FIGHT_TRAINER*, FightOutPokemon *pokemon, u8 target) {
+    u16 fightType = fightFloor_GetFightType(0);
+    switch (target) {
+    case 1:
+        return pokemon;
+    case 2:
+        return static_cast<FightOutPokemon*>(fightTargetGetPtr(0xE, pokemon, fightType));
+    case 3:
+        return static_cast<FightOutPokemon*>(fightTargetGetPtr(0xF, pokemon, fightType));
+    case 4:
+        return static_cast<FightOutPokemon*>(fightTargetGetPtr(0x10, pokemon, fightType));
+    default:
+        return 0;
+    }
 }
+
 u16 fightAi_GetWazaDataIDFromFixActWaza(FIGHT_TRAINER*,FightOutPokemon *pokemon,u8 slot){
     s32 value=slot;
     switch(value){case 1:case 2:case 3:case 4:return pokemon_GetPokemonWazaDataId(fightOutPokemonGetPokemonPtr(pokemon),(u16)(value-1));default:return 0;}
 }
 
-void fightAi_FixedAct(FIGHT_TRAINER *trainer){
+void fightAi_FixedAct(FIGHT_TRAINER *trainer, u16){
     u8 target;
     void *encounter;
     u16 deckId;
@@ -86,8 +108,8 @@ void fightAi_FixedAct(FIGHT_TRAINER *trainer){
     encounter=fightEncountDataBiosGetPtr(fightFloor_GetEncountDataId(0));
     if(fightFloorIsNowEncountVirtualBattle(0)==1)deckId=virtualDeckId(encounter);
     else deckId=fightEncountDataBiosGetFightTrainerDataId(encounter,1);
-    void *deck=getDeckTrainerObj__11DeckTrainerFUl(deckId);
-    u8 id=getFixedActionID__11DeckTrainerCFv(deck);
+    const DeckTrainer *deck=DeckTrainer::getDeckTrainerObj(deckId);
+    u8 id=(u8)deck->getFixedActionID();
     u8 *sequences[2]={0,0};
     sequences[0]=fixAiShell[id].sequence[0];sequences[1]=fixAiShell[id].sequence[1];
     for(u8 i=0;i<2;i++)if(sequences[i])for(u8 j=0;j<10;j++){
@@ -155,8 +177,8 @@ s16 fightAiCombo_GetAllWazaTableDefValue(FIGHT_TRAINER *trainer,FightOutPokemon 
         if(count>=2){
             if(!table->attackers[i])continue;
             if(wazaIsWazaTypeId(table->moves[i],1)==1){
-                s32 first=fightAi_ThreatEnemyValue(trainer,table->attackers[i],allies[0],weather,0,-1,-1);
-                s32 second=fightAi_ThreatEnemyValue(trainer,table->attackers[i],allies[1],weather,0,-1,-1);
+                s16 first = fightAi_ThreatEnemyValue(trainer, table->attackers[i], allies[0], weather, 0, -1, -1);
+                s16 second = fightAi_ThreatEnemyValue(trainer, table->attackers[i], allies[1], weather, 0, -1, -1);
                 switch(table->eligible[i]){case 0:value+=first-second;break;case 1:value+=second-first;break;}
             }
         }
@@ -188,43 +210,94 @@ static void ComboStatusUp(FIGHT_TRAINER *trainer,ComboWaza *table,s16 *score){
     }
     *score=value;
 }
-static void ComboStatusDown(FIGHT_TRAINER *trainer,FightOutPokemon **enemies,ComboWaza *table,s16 *score){
+static inline void readStatusDownStat(FIGHT_TRAINER* trainer, FightOutPokemon* target, u16 stat,
+                                      u16* immune, u8& immuneCount, u8& current) {
+    switch (stat) {
+    case 1:
+        current = fightTrainerAiGetFightOutPokemonAbiCntPhyAtk(trainer, target);
+        immune[2] = 0x34;
+        immuneCount = 3;
+        break;
+    case 2:
+        current = fightTrainerAiGetFightOutPokemonAbiCntPhyDef(trainer, target);
+        immuneCount = 2;
+        break;
+    case 3:
+        current = fightTrainerAiGetFightOutPokemonAbiCntSubayasa(trainer, target);
+        immuneCount = 2;
+        break;
+    case 4:
+        current = fightTrainerAiGetFightOutPokemonAbiCntSpeAtk(trainer, target);
+        immuneCount = 2;
+        break;
+    case 5:
+        current = fightTrainerAiGetFightOutPokemonAbiCntSpeDef(trainer, target);
+        immuneCount = 2;
+        break;
+    case 6:
+        current = fightTrainerAiGetFightOutPokemonAbiCntAvg(trainer, target);
+        immune[2] = 0x33;
+        immuneCount = 3;
+        break;
+    case 7:
+        current = fightTrainerAiGetFightOutPokemonAbiCntAvd(trainer, target);
+        immuneCount = 2;
+        break;
+    }
+}
+
+static void ComboStatusDown(FIGHT_TRAINER *trainer, FightOutPokemon **enemies, ComboWaza *table, s16 *score) {
     u16 immune[3];
-    u8 current,immuneCount,i,j,k,l;
+    u8 slot, moveIndex, index, abilityIndex;
+    s16 value;
+    u8 immuneCount;
+    u8 current;
     const ComboStatusMove *entry;
-    const u16 *stat;
-    const u16 *amount;
-    immune[0]=0x1D;
-    immune[1]=0x49;
-    s16 value=*score;
-    for(i=0;i<2;i++)if(table->attackers[i]){
-        for(j=0;j<18;j++){
-            entry=&statusDownWazaTbl[j];
-            if(table->moves[i]==entry->move){
-                switch(table->eligible[i]){
-                case 0:case 1:
-                    if(table->defenders[i]){
-                        switch(entry->stat){case 1:current=fightTrainerAiGetFightOutPokemonAbiCntPhyAtk(trainer,table->defenders[i]);immune[2]=0x34;immuneCount=3;break;case 2:current=fightTrainerAiGetFightOutPokemonAbiCntPhyDef(trainer,table->defenders[i]);immuneCount=2;break;case 3:current=fightTrainerAiGetFightOutPokemonAbiCntSubayasa(trainer,table->defenders[i]);immuneCount=2;break;case 4:current=fightTrainerAiGetFightOutPokemonAbiCntSpeAtk(trainer,table->defenders[i]);immuneCount=2;break;case 5:current=fightTrainerAiGetFightOutPokemonAbiCntSpeDef(trainer,table->defenders[i]);immuneCount=2;break;case 6:current=fightTrainerAiGetFightOutPokemonAbiCntAvg(trainer,table->defenders[i]);immune[2]=0x33;immuneCount=3;break;case 7:current=fightTrainerAiGetFightOutPokemonAbiCntAvd(trainer,table->defenders[i]);immuneCount=2;break;}
-                        if((u8)current-(entry->amount-1)<=0)value=0;
-                        for(k=0;k<immuneCount;k++)if(fightAi_GetTokuseiHaveFlag(trainer,table->defenders[i],immune[k])>=1)value=0;
+    struct {
+        const u16 *stat;
+        const u16 *amount;
+    } status;
+
+    immune[0] = 0x1D;
+    immune[1] = 0x49;
+    value = *score;
+    for (slot = 0; slot < 2; slot++) {
+        if (!table->attackers[slot]) continue;
+        for (moveIndex = 0; moveIndex < 18; moveIndex++) {
+            entry = &statusDownWazaTbl[moveIndex];
+            if (table->moves[slot] != entry->move) continue;
+            switch (table->eligible[slot]) {
+            case 0:
+            case 1:
+                if (table->defenders[slot]) {
+                    readStatusDownStat(trainer, table->defenders[slot], entry->stat, immune, immuneCount, current);
+                    if (current - (entry->amount - 1) <= 0) value = 0;
+                    for (index = 0; index < immuneCount; index++) {
+                        if (fightAi_GetTokuseiHaveFlag(trainer, table->defenders[slot], immune[index]) >= 1) value = 0;
                     }
-                    break;
-                case 3:break;
-                case 2:
-                    stat=&entry->stat;
-                    amount=&entry->amount;
-                    for(k=0;k<2;k++)if(enemies[k]){
-                        switch(*stat){case 1:current=fightTrainerAiGetFightOutPokemonAbiCntPhyAtk(trainer,enemies[k]);immune[2]=0x34;immuneCount=3;break;case 2:current=fightTrainerAiGetFightOutPokemonAbiCntPhyDef(trainer,enemies[k]);immuneCount=2;break;case 3:current=fightTrainerAiGetFightOutPokemonAbiCntSubayasa(trainer,enemies[k]);immuneCount=2;break;case 4:current=fightTrainerAiGetFightOutPokemonAbiCntSpeAtk(trainer,enemies[k]);immuneCount=2;break;case 5:current=fightTrainerAiGetFightOutPokemonAbiCntSpeDef(trainer,enemies[k]);immuneCount=2;break;case 6:current=fightTrainerAiGetFightOutPokemonAbiCntAvg(trainer,enemies[k]);immune[2]=0x33;immuneCount=3;break;case 7:current=fightTrainerAiGetFightOutPokemonAbiCntAvd(trainer,enemies[k]);immuneCount=2;break;}
-                        if((u8)current-(*amount-1)<=0)value=0;
-                        for(l=0;l<immuneCount;l++)if(fightAi_GetTokuseiHaveFlag(trainer,table->defenders[i],immune[l])>=1)value=0;
-                    }
-                    break;
                 }
+                break;
+            case 3:
+                break;
+            case 2:
+                status.stat = &entry->stat;
+                status.amount = &entry->amount;
+                for (index = 0; index < 2; index++) {
+                    if (!enemies[index]) continue;
+                    readStatusDownStat(trainer, enemies[index], *status.stat, immune, immuneCount, current);
+                    if (current - (*status.amount - 1) <= 0) value = 0;
+                    // Retail checks the selected defender's abilities for both enemies.
+                    for (abilityIndex = 0; abilityIndex < immuneCount; abilityIndex++) {
+                        if (fightAi_GetTokuseiHaveFlag(trainer, table->defenders[slot], immune[abilityIndex]) >= 1) value = 0;
+                    }
+                }
+                break;
             }
         }
     }
-    *score=value;
+    *score = value;
 }
+
 #pragma push
 #pragma opt_lifetimes off
 static void ComboStatusChangeSub(FIGHT_TRAINER *trainer,FightOutPokemon **enemies,ComboWaza *table,s16 *score,u8 status){
@@ -305,8 +378,8 @@ s16 fightAiCombo_GetAllWazaMaxValueTable(ComboWaza *table,u8 count,s16 base,FIGH
     return best;
 }
 
-s32 fightAiCombo_Act(FIGHT_TRAINER *trainer,FightOutPokemon **allies,u16 allyCount, s32){
-    void *deck;
+s32 fightAiCombo_Act(FIGHT_TRAINER *trainer,FightOutPokemon **allies,u16 allyCount, u16){
+    const DeckTrainer *deck;
     FightComboAction* action;
     ComboWaza selected;
     FightComboId *entry;
@@ -317,16 +390,16 @@ s32 fightAiCombo_Act(FIGHT_TRAINER *trainer,FightOutPokemon **allies,u16 allyCou
     if(!trainer)return 0;
     enemyCount=fightFloorGetFightTrainerFightOutPokemonPtrAry(0,trainer,enemies,0,1);
     for(i=0;i<4;i++){
-        deck=getDeckTrainerObj__11DeckTrainerFUl(fightTrainer_GetFightTrainerDataId(trainer));
-        entry=&comboid[getComboID__11DeckTrainerCFUc(deck,i)];
+        deck=DeckTrainer::getDeckTrainerObj(fightTrainer_GetFightTrainerDataId(trainer));
+        entry=&comboid[deck->getComboID(i)];
         action=entry->action;
-        active=getComboActive__11DeckTrainerCFUc(deck,i);
+        active=deck->getComboActive(i);
         if(active && action && action(trainer,allies,allyCount,enemies,enemyCount,&selected,active)==1){fightAi_CreateAction_FromAllWazaValid(trainer,&selected);return 1;}
     }
     return 0;
 }
 
-s32 fightAiCombo_ActContinue(FIGHT_TRAINER *trainer,FightOutPokemon *pokemon, s32){
+s32 fightAiCombo_ActContinue(FIGHT_TRAINER *trainer,FightOutPokemon *pokemon, u16){
     FightOutPokemon *enemies[8];
     u16 count=fightFloorGetFightTrainerFightOutPokemonPtrAry(0,trainer,enemies,0,1);
     u8 id=getComboFuncId__15FightOutPokemonFv(pokemon);

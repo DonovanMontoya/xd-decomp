@@ -6,14 +6,14 @@
 
 extern "C" {
 void *heroBiosGetPokemonPtr(void *, u16);
-u32 pokemonBiosGetPokemonWazaDataId(void *, u16);
+u16 pokemonBiosGetPokemonWazaDataId(void *, u16);
 s32 GBAMakeFromGSchar(u8 *, const u16 *, s32);
 s32 gamedataGetStatus(s32, s32);
 void *memset(void *, int, unsigned long);
 }
 
 static s32 convline(u8 *dst, const u16 **src);
-extern "C" s32 GetWazaDocGBA(u8 *dst, s32 id);
+extern "C" s32 GetWazaDocGBA(u8 *dst, u16 id);
 
 extern "C" s32 wazaconv(u32 trainer, GbaWazaText *dst) {
     s32 i;
@@ -22,7 +22,7 @@ extern "C" s32 wazaconv(u32 trainer, GbaWazaText *dst) {
         void *pokemon;
         pokemon = heroBiosGetPokemonPtr((void *)trainer, i);
         for (j = 0; j < 4; j++) {
-            u32 id = pokemonBiosGetPokemonWazaDataId(pokemon, j);
+            u16 id = pokemonBiosGetPokemonWazaDataId(pokemon, j);
             s32 result = GetWazaDocGBA(dst->text, id);
             if (result != 0) return result;
             dst = (GbaWazaText *)((u8 *)dst + 0x50);
@@ -31,7 +31,7 @@ extern "C" s32 wazaconv(u32 trainer, GbaWazaText *dst) {
     return 0;
 }
 
-extern "C" s32 GetWazaDocGBA(u8 *dst, s32 id) {
+extern "C" s32 GetWazaDocGBA(u8 *dst, u16 id) {
     WazaDataRecord* data = wazaDataBiosGetPtr(id);
     memset(dst, 0, 0x50);
     if (data != 0) {

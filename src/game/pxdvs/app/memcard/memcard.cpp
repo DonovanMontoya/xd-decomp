@@ -241,7 +241,9 @@ struct MemcardSavePack {
     u8* setSectionOffset(MemcardSection section, u32 offset) {
         header.offsets[section].low = offset;
         header.offsets[section].high = offset >> 16;
-        return &payload[offset];
+        u8* data = payload;
+        data += offset;
+        return data;
     }
 };
 
@@ -1666,7 +1668,31 @@ template <unsigned N> struct MemcardWords { u32 words[N]; };
 
 #pragma push
 #pragma peephole off
+static inline void copyPcBoxData(MemcardSavePack* pack, u32& offset) {
+    PCBOX* dst = (PCBOX*)pack->setSectionOffset(SectionPcBox, offset);
+    *dst = *(const PCBOX*)savedataGetStatus(0, 3);
+    offset += 0xBC60;
+}
+
+static inline void copySaveFlags(MemcardSavePack* pack, u32& offset) {
+    pack->setSectionOffset(SectionFlags, offset);
+    pack->header.flagLevel0Size = (u32)savedataGetStatus(0, 7) * 4;
+    pack->header.flagLevel1Size = (u32)savedataGetStatus(0, 8) * 4;
+    pack->header.flagLevel2Size = (u32)savedataGetStatus(0, 9) * 4;
+    pack->header.battleDiskFlagsSize = (u32)savedataGetStatus(0, 25) * 4;
+    pack->header.bingoFlagsSize = (u32)savedataGetStatus(0, 28) * 4;
+    u8* dst = pack->payload;
+    dst += offset;
+    u8* src = (u8*)savedataGetStatus(0, 23);
+    *(MemcardWords<8>*)dst = *(MemcardWords<8>*)src;
+    *(MemcardWords<32>*)(dst + 0x20) = *(MemcardWords<32>*)(src + 0x20);
+    *(MemcardWords<384>*)(dst + 0xA0) = *(MemcardWords<384>*)(src + 0xA0);
+    *(MemcardWords<5>*)(dst + 0x6A0) = *(MemcardWords<5>*)(src + 0x6A0);
+    offset += 0x6D0;
+}
+
 void _memcardDuplicateSaveData_multi(void* buffer) {
+    void* floorSource;
     u32 floorSize;
     void* floorData;
     s8 order[SectionCount];
@@ -1678,16 +1704,28 @@ void _memcardDuplicateSaveData_multi(void* buffer) {
         gamedatasaveSetStatus(0, 5, next);
     }
 
-    s32 i, word;
-    for (i = 0; i < 4; i++) {
-        _memcard_encrypt_key[i] = HSD_Rand();
+    s32 word;
+    for (word = 0; word < 4; word++) {
+        _memcard_encrypt_key[word] = HSD_Rand();
     }
     for (word = 0; word < (s32)(sizeof(MemcardSavePack) / sizeof(u16)); word += 4) {
-        for (i = 0; i < 4; ++i) {
+        for (s32 i = 0; i < 4; ++i) {
             words[word + i] += _memcard_encrypt_key[i];
         }
         advanceMemcardKey();
     }
+
+    struct {
+        s16 selected;
+        u32 offset;
+        s8* current;
+        s16 count;
+    } state;
+    // Initialize the section cursor field by field to preserve MWCC register allocation.
+    state.selected = 0;
+    state.offset = 0;
+    state.current = 0;
+    state.count = 0;
 
     header->sizes[SectionSystem] = sizeof(GamedataSaveRecord);
     header->sizes[SectionHero] = sizeof(Hero);
@@ -1713,16 +1751,17 @@ void _memcardDuplicateSaveData_multi(void* buffer) {
     for (s16 i = 0; i < SectionCount - 1; ++i) {
         order[i] = i + 1;
     }
-    header->offsets[SectionSystem].low = 0;
     order[SectionCount - 1] = -1;
-    header->offsets[SectionSystem].high = 0;
+    header->offsets[SectionSystem].low = state.offset;
+    header->offsets[SectionSystem].high = state.offset >> 16;
     *(GamedataSaveRecord*)pack->payload = *(const GamedataSaveRecord*)savedataGetStatus(0, 1);
 
-    u32 offset = 0xA0;
-    s16 count = SectionCount - 1;
-    while (count != 0) {
-        s16 selected = (s32)(u16)HSD_Rand() % count;
-        s8 section = order[selected];
+    state.offset = 0xA0;
+    state.count = SectionCount - 1;
+    while (state.count != 0) {
+        state.selected = (s32)(u16)HSD_Rand() % state.count;
+        state.current = &order[state.selected];
+        s8 section = *state.current;
         switch (section) {
         case SectionSystem:
             break;
@@ -1731,67 +1770,53 @@ void _memcardDuplicateSaveData_multi(void* buffer) {
                 _memcardStatusPtr->state != 7 && _memcard_anySaveOFF_Flag == 0) {
                 Hero::getHeroPtr()->setRestertPos();
             }
-            Hero* dst = (Hero*)pack->setSectionOffset(SectionHero, offset);
+            Hero* dst = (Hero*)pack->setSectionOffset(SectionHero, state.offset);
             *dst = *(const Hero*)savedataGetStatus(0, 2);
-            offset += 0x990;
+            state.offset += 0x990;
             break;
         }
         case SectionPcBox: {
-            PCBOX* dst = (PCBOX*)pack->setSectionOffset(SectionPcBox, offset);
-            *dst = *(const PCBOX*)savedataGetStatus(0, 3);
-            offset += 0xBC60;
+            copyPcBoxData(pack, state.offset);
             break;
         }
         case SectionMailbox: {
-            Mailbox* dst = (Mailbox*)pack->setSectionOffset(SectionMailbox, offset);
+            Mailbox* dst = (Mailbox*)pack->setSectionOffset(SectionMailbox, state.offset);
             *dst = *(const Mailbox*)savedataGetStatus(0, 10);
-            offset += 0x60;
+            state.offset += 0x60;
             break;
         }
         case SectionSodateya: {
-            u8* dst = pack->setSectionOffset(SectionSodateya, offset);
+            u8* dst = pack->setSectionOffset(SectionSodateya, state.offset);
             *(Sodateya*)dst = *(const Sodateya*)savedataGetStatus(0, 11);
-            offset += 0xE0;
+            state.offset += 0xE0;
             break;
         }
         case SectionMemo: {
-            Memo* dst = (Memo*)pack->setSectionOffset(SectionMemo, offset);
+            Memo* dst = (Memo*)pack->setSectionOffset(SectionMemo, state.offset);
             *dst = *(const Memo*)savedataGetStatus(0, 12);
-            offset += 0x1790;
+            state.offset += 0x1790;
             break;
         }
         case SectionTool: {
-            _TOOL_SAVEDATA* dst = (_TOOL_SAVEDATA*)pack->setSectionOffset(SectionTool, offset);
+            _TOOL_SAVEDATA* dst = (_TOOL_SAVEDATA*)pack->setSectionOffset(SectionTool, state.offset);
             *dst = *(const _TOOL_SAVEDATA*)savedataGetStatus(0, 14);
-            offset += 0x380;
+            state.offset += 0x380;
             break;
         }
         case SectionDarkPokemon: {
-            DarkPokemonSaveData* dst = (DarkPokemonSaveData*)pack->setSectionOffset(SectionDarkPokemon, offset);
+            DarkPokemonSaveData* dst = (DarkPokemonSaveData*)pack->setSectionOffset(SectionDarkPokemon, state.offset);
             *dst = *(const DarkPokemonSaveData*)savedataGetStatus(0, 15);
-            offset += 0x2410;
+            state.offset += 0x2410;
             break;
         }
         case SectionFlags: {
-            pack->setSectionOffset(SectionFlags, offset);
-            header->flagLevel0Size = (u32)savedataGetStatus(0, 7) * 4;
-            header->flagLevel1Size = (u32)savedataGetStatus(0, 8) * 4;
-            header->flagLevel2Size = (u32)savedataGetStatus(0, 9) * 4;
-            header->battleDiskFlagsSize = (u32)savedataGetStatus(0, 25) * 4;
-            header->bingoFlagsSize = (u32)savedataGetStatus(0, 28) * 4;
-            u8* dst = &pack->payload[offset];
-            u8* src = (u8*)savedataGetStatus(0, 23);
-            *(MemcardWords<8>*)dst = *(MemcardWords<8>*)src;
-            *(MemcardWords<32>*)(dst + 0x20) = *(MemcardWords<32>*)(src + 0x20);
-            *(MemcardWords<384>*)(dst + 0xA0) = *(MemcardWords<384>*)(src + 0xA0);
-            offset += 0x6D0;
-            *(MemcardWords<5>*)(dst + 0x6A0) = *(MemcardWords<5>*)(src + 0x6A0);
+            copySaveFlags(pack, state.offset);
             break;
         }
         case SectionExRibbon: {
-            u8* dst = pack->setSectionOffset(SectionExRibbon, offset);
+            u8* dst = pack->setSectionOffset(SectionExRibbon, state.offset);
             __copy(dst, savedataGetStatus(0, 16), 11);
-            offset += 0x20;
+            state.offset += 0x20;
             break;
         }
         case SectionFloor: {
@@ -1799,48 +1824,51 @@ void _memcardDuplicateSaveData_multi(void* buffer) {
                 _memcardStatusPtr->state != 7 && _memcard_anySaveOFF_Flag == 0) {
                 floorMakeSaveData(&floorData, &floorSize);
             }
-            void* dst = pack->setSectionOffset(SectionFloor, offset);
-            void* src = savedataGetStatus(0, 22);
+            pack->setSectionOffset(SectionFloor, state.offset);
+            u8* dst = pack->payload;
+            dst += state.offset;
+            floorSource = savedataGetStatus(0, 22);
             if (_memcardStatusPtr->state != 8 && _memcardStatusPtr->state != 13 &&
                 _memcardStatusPtr->state != 7 && _memcard_anySaveOFF_Flag == 0) {
-                memcpy(src, floorData, floorSize);
+                memcpy(floorSource, floorData, floorSize);
                 GSmemFree(floorData);
             }
             if (_memcard_anySaveOFF_Flag == 0) {
-                memcpy(dst, src, 0xC800);
+                memcpy(dst, floorSource, 0xC800);
             } else {
                 memset(dst, 0, 0xC800);
             }
-            offset += 0xC810;
+            state.offset += 0xC810;
             break;
         }
         case SectionYobi1:
-            pack->setSectionOffset(SectionYobi1, offset);
-            offset += 0x410;
+            pack->setSectionOffset(SectionYobi1, state.offset);
+            state.offset += 0x410;
             break;
         case SectionYobi2:
-            pack->setSectionOffset(SectionYobi2, offset);
-            offset += 0x810;
+            pack->setSectionOffset(SectionYobi2, state.offset);
+            state.offset += 0x810;
             break;
         case SectionYobi3:
-            pack->setSectionOffset(SectionYobi3, offset);
-            offset += 0x1010;
+            pack->setSectionOffset(SectionYobi3, state.offset);
+            state.offset += 0x1010;
             break;
         case SectionYobi4:
-            pack->setSectionOffset(SectionYobi4, offset);
-            offset += 0x2010;
+            pack->setSectionOffset(SectionYobi4, state.offset);
+            state.offset += 0x2010;
             break;
         case SectionRelive: {
-            CReliveHall* dst = (CReliveHall*)pack->setSectionOffset(SectionRelive, offset);
+            CReliveHall* dst = (CReliveHall*)pack->setSectionOffset(SectionRelive, state.offset);
             *dst = *(const CReliveHall*)savedataGetStatus(0, 21);
-            offset += 0x22B0;
+            state.offset += 0x22B0;
             break;
         }
         }
-        for (; selected < count; ++selected) {
-            order[selected] = order[selected + 1];
+        for (; state.selected < state.count; ++state.selected) {
+            *state.current = order[state.selected + 1];
+            ++state.current;
         }
-        --count;
+        --state.count;
     }
 }
 

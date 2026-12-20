@@ -1,29 +1,29 @@
 #include <game/pxdvs/app/waza/wazaLayout.hpp>
 #pragma dont_inline on
 extern "C" {
-void wazaDataBiosSetFightWazaWzxVariationFuncPtr(WazaDataRecord* data, void* callback) { if (!data) return; u16 identifier; if (data == 0) { identifier = 0; } else { identifier = data->wazaFuncDataId; } WazaFunctionRecord* functions; if (identifier >= waza_func_data_number) functions = 0; else functions = &waza_func_data[identifier]; if (functions) functions->fightWazaWzxVariation = callback; }
+void wazaDataBiosSetFightWazaWzxVariationFuncPtr(WazaDataRecord* data, WazaWzxVariationFunction* callback) { if (!data) return; u16 identifier; if (data == 0) { identifier = 0; } else { identifier = data->wazaFuncDataId; } WazaFunctionRecord* functions; if (identifier >= waza_func_data_number) functions = 0; else functions = &waza_func_data[identifier]; if (functions) functions->fightWazaWzxVariation = callback; }
 
-void wazaDataBiosSetFightWazaWzxTypeFuncPtr(WazaDataRecord* data, void* callback) { if (!data) return; u16 identifier; if (data == 0) { identifier = 0; } else { identifier = data->wazaFuncDataId; } WazaFunctionRecord* functions; if (identifier >= waza_func_data_number) functions = 0; else functions = &waza_func_data[identifier]; if (functions) functions->fightWazaWzxType = callback; }
+void wazaDataBiosSetFightWazaWzxTypeFuncPtr(WazaDataRecord* data, WazaWzxTypeFunction* callback) { if (!data) return; u16 identifier; if (data == 0) { identifier = 0; } else { identifier = data->wazaFuncDataId; } WazaFunctionRecord* functions; if (identifier >= waza_func_data_number) functions = 0; else functions = &waza_func_data[identifier]; if (functions) functions->fightWazaWzxType = callback; }
 
-void* wazaDataBiosGetFightWazaWzxVariationFuncPtr(WazaDataRecord* data) { if (!data) return 0; u16 identifier; if (data == 0) { identifier = 0; } else { identifier = data->wazaFuncDataId; } WazaFunctionRecord* functions; if (identifier >= waza_func_data_number) functions = 0; else functions = &waza_func_data[identifier]; if (!functions) return 0; return functions->fightWazaWzxVariation; }
+WazaWzxVariationFunction* wazaDataBiosGetFightWazaWzxVariationFuncPtr(WazaDataRecord* data) { if (!data) return 0; u16 identifier; if (data == 0) { identifier = 0; } else { identifier = data->wazaFuncDataId; } WazaFunctionRecord* functions; if (identifier >= waza_func_data_number) functions = 0; else functions = &waza_func_data[identifier]; if (!functions) return 0; return functions->fightWazaWzxVariation; }
 
-void* wazaDataBiosGetFightWazaWzxTypeFuncPtr(WazaDataRecord* data) { if (!data) return 0; u16 identifier; if (data == 0) { identifier = 0; } else { identifier = data->wazaFuncDataId; } WazaFunctionRecord* functions; if (identifier >= waza_func_data_number) functions = 0; else functions = &waza_func_data[identifier]; if (!functions) return 0; return functions->fightWazaWzxType; }
+WazaWzxTypeFunction* wazaDataBiosGetFightWazaWzxTypeFuncPtr(WazaDataRecord* data) { if (!data) return 0; u16 identifier; if (data == 0) { identifier = 0; } else { identifier = data->wazaFuncDataId; } WazaFunctionRecord* functions; if (identifier >= waza_func_data_number) functions = 0; else functions = &waza_func_data[identifier]; if (!functions) return 0; return functions->fightWazaWzxType; }
 
-void wazaDataBiosSetFightTrainerAiWazaDamageFuncPtr(WazaDataRecord* data, void* callback) { if (!data) return; u16 identifier; if (data == 0) { identifier = 0; } else { identifier = data->wazaFuncDataId; } WazaFunctionRecord* functions; if (identifier >= waza_func_data_number) functions = 0; else functions = &waza_func_data[identifier]; if (functions) functions->fightTrainerAiWazaDamage = callback; }
+void wazaDataBiosSetFightTrainerAiWazaDamageFuncPtr(WazaDataRecord* data, AiWazaFunc callback) { if (!data) return; u16 identifier; if (data == 0) { identifier = 0; } else { identifier = data->wazaFuncDataId; } WazaFunctionRecord* functions; if (identifier >= waza_func_data_number) functions = 0; else functions = &waza_func_data[identifier]; if (functions) functions->fightTrainerAiWazaDamage = callback; }
 
-void wazaDataBiosSetFightTrainerAiWazaHitFuncPtr(WazaDataRecord* data, void* callback) { if (!data) return; u16 identifier; if (data == 0) { identifier = 0; } else { identifier = data->wazaFuncDataId; } WazaFunctionRecord* functions; if (identifier >= waza_func_data_number) functions = 0; else functions = &waza_func_data[identifier]; if (functions) functions->fightTrainerAiWazaHit = callback; }
+void wazaDataBiosSetFightTrainerAiWazaHitFuncPtr(WazaDataRecord* data, AiWazaFunc callback) { if (!data) return; u16 identifier; if (data == 0) { identifier = 0; } else { identifier = data->wazaFuncDataId; } WazaFunctionRecord* functions; if (identifier >= waza_func_data_number) functions = 0; else functions = &waza_func_data[identifier]; if (functions) functions->fightTrainerAiWazaHit = callback; }
 
-void wazaDataBiosSetFightTrainerAiWazaValueFuncPtr(WazaDataRecord* data, void* callback) { if (!data) return; u16 identifier; if (data == 0) { identifier = 0; } else { identifier = data->wazaFuncDataId; } WazaFunctionRecord* functions; if (identifier >= waza_func_data_number) functions = 0; else functions = &waza_func_data[identifier]; if (functions) functions->fightTrainerAiWazaValue = callback; }
+void wazaDataBiosSetFightTrainerAiWazaValueFuncPtr(WazaDataRecord* data, AiWazaFunc callback) { if (!data) return; u16 identifier; if (data == 0) { identifier = 0; } else { identifier = data->wazaFuncDataId; } WazaFunctionRecord* functions; if (identifier >= waza_func_data_number) functions = 0; else functions = &waza_func_data[identifier]; if (functions) functions->fightTrainerAiWazaValue = callback; }
 
 void wazaDataBiosSetRiskFlag(WazaDataRecord* data, u8 value) { if (data) data->riskFlag = value; }
 
 void wazaDataBiosSetTypeId(WazaDataRecord* data, u16 index, u8 value) { if (!data) return; if (index >= 3) return; data->typeId[index] = value; }
 
-void* wazaDataBiosGetFightTrainerAiWazaDamageFuncPtr(WazaDataRecord* data) { if (!data) return 0; u16 identifier; if (data == 0) { identifier = 0; } else { identifier = data->wazaFuncDataId; } WazaFunctionRecord* functions; if (identifier >= waza_func_data_number) functions = 0; else functions = &waza_func_data[identifier]; if (!functions) return 0; return functions->fightTrainerAiWazaDamage; }
+AiWazaFunc wazaDataBiosGetFightTrainerAiWazaDamageFuncPtr(WazaDataRecord* data) { if (!data) return 0; u16 identifier; if (data == 0) { identifier = 0; } else { identifier = data->wazaFuncDataId; } WazaFunctionRecord* functions; if (identifier >= waza_func_data_number) functions = 0; else functions = &waza_func_data[identifier]; if (!functions) return 0; return functions->fightTrainerAiWazaDamage; }
 
-void* wazaDataBiosGetFightTrainerAiWazaHitFuncPtr(WazaDataRecord* data) { if (!data) return 0; u16 identifier; if (data == 0) { identifier = 0; } else { identifier = data->wazaFuncDataId; } WazaFunctionRecord* functions; if (identifier >= waza_func_data_number) functions = 0; else functions = &waza_func_data[identifier]; if (!functions) return 0; return functions->fightTrainerAiWazaHit; }
+AiWazaFunc wazaDataBiosGetFightTrainerAiWazaHitFuncPtr(WazaDataRecord* data) { if (!data) return 0; u16 identifier; if (data == 0) { identifier = 0; } else { identifier = data->wazaFuncDataId; } WazaFunctionRecord* functions; if (identifier >= waza_func_data_number) functions = 0; else functions = &waza_func_data[identifier]; if (!functions) return 0; return functions->fightTrainerAiWazaHit; }
 
-void* wazaDataBiosGetFightTrainerAiWazaValueFuncPtr(WazaDataRecord* data) { if (!data) return 0; u16 identifier; if (data == 0) { identifier = 0; } else { identifier = data->wazaFuncDataId; } WazaFunctionRecord* functions; if (identifier >= waza_func_data_number) functions = 0; else functions = &waza_func_data[identifier]; if (!functions) return 0; return functions->fightTrainerAiWazaValue; }
+AiWazaFunc wazaDataBiosGetFightTrainerAiWazaValueFuncPtr(WazaDataRecord* data) { if (!data) return 0; u16 identifier; if (data == 0) { identifier = 0; } else { identifier = data->wazaFuncDataId; } WazaFunctionRecord* functions; if (identifier >= waza_func_data_number) functions = 0; else functions = &waza_func_data[identifier]; if (!functions) return 0; return functions->fightTrainerAiWazaValue; }
 
 u16 wazaDataBiosGetWazaFuncDataId(WazaDataRecord* data) { if (data == 0) { return 0; } else { return data->wazaFuncDataId; } }
 
@@ -139,7 +139,10 @@ u8 wazaDataBiosGetPp(WazaDataRecord* data) { if (data == 0) { return 0; } else {
 
 u32 wazaDataBiosGetName(WazaDataRecord* data) { if (data == 0) { return 0; } else { return data->name; } }
 
-WazaDataRecord* wazaDataBiosGetPtr(u32 identifier) { u16 index = identifier; if (index >= *waza_data_number) return waza_data; return &waza_data[index]; }
+WazaDataRecord* wazaDataBiosGetPtr(u16 identifier) {
+    if (identifier >= *waza_data_number) return waza_data;
+    return &waza_data[identifier];
+}
 
 WazaFunctionRecord* wazaFuncDataBiosGetPtr(u16 identifier) { if (identifier >= waza_func_data_number) return 0; return &waza_func_data[identifier]; }
 }

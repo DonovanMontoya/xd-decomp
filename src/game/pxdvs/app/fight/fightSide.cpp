@@ -1,16 +1,18 @@
 #pragma force_active on
+#include <game/pxdvs/app/fight/fightTrainerIrekae.hpp>
 #include <global.h>
+#include <game/pxdvs/app/fight/fightPokemonEntry.hpp>
+#include <game/pxdvs/app/joutai/joutai.hpp>
 extern "C" {
-u16 joutaiDataBiosGetStatus(u32);
-s32 joutaiGetUserFightTargetId(void*,u32);
-s32 joutaiGetNowKaisuuJoutaiDataId(void*,u32);
-s32 joutaiGetKaisuuJoutaiDataId(void*,u32);
-s32 joutaiGetCountAsJoutaiDataId(void*,u32);
-void joutaiSetNowKaisuuJoutaiDataId(void*,u32,s32);
-void joutaiWriteJoutaiDataId(void*,u32,s32);
-s32 joutaiCheckWriteJoutaiDataId(void*,u32);
-s32 joutaiIsJoutaiDataId(void*,u32);
-void joutaiInitJoutaiDataId(void*,u32);
+u16 joutaiDataBiosGetStatus(u16);
+s32 joutaiGetNowKaisuuJoutaiDataId(void*, u16);
+s32 joutaiGetKaisuuJoutaiDataId(void*, u16);
+s32 joutaiGetCountAsJoutaiDataId(void*, u16);
+void joutaiSetNowKaisuuJoutaiDataId(void*, u16, u8);
+void joutaiWriteJoutaiDataId(void*, u16, u16);
+s32 joutaiCheckWriteJoutaiDataId(void*, u16);
+u8 joutaiIsJoutaiDataId(void*, u16);
+void joutaiInitJoutaiDataId(void*, u16);
 void* fightSide_GetFightTrainerPtr(void*,u16);
 u8 fightTrainerCheckValid(void*);
 u8 fightTrainerCheckDoFight(void*);
@@ -22,7 +24,6 @@ void* fightSide_GetJoutaiPtr(void*,u32);
 void joutaiInitAry(void*,u16);
 void fightTrainerInitAry(void*,u16);
 void fightSideInit(void*);
-s32 fightTrainerGetHikaeFightPokemonNum(void*,u32,u32);
 void* fightTrainerGetValidFightPokemonPtr(void*,u16);
 u8 fightPokemonCheckFightOut(void*);
 void* fightPokemonGetPokemonPtr(void*);
@@ -30,16 +31,14 @@ u16 pokemon_GetHp(void*);
 u16 pokemon_GetMaxHp(void*);
 s32 fightSideGetFightPokemonNum(void*,u16,u16,u8);
 #pragma dont_inline on
-s32 fightSideGetJoutaiUserFightTargetId(void* side,u32 id);
-void fightSideSetNowKaisuuJoutaiDataId(void* side,u32 id,s32 value);
-s32 fightSideGetNowKaisuuJoutaiDataId(void* side,u32 id);
-s32 fightSideGetKaisuuJoutaiDataId(void* side,u32 id);
-s32 fightSideGetCountAsJoutaiDataId(void* side,u32 id);
-void fightSideWriteJoutaiDataId(void* side,u32 id,s32 value);
-s32 fightSideCheckWriteJoutaiDataId(void* side,u32 id);
-s32 fightSideIsJoutaiDataId(void* side,u32 id);
-void fightSideInitJoutaiDataId(void* side,u32 id);
-s32 fightSideGetHikaeFightPokemonNum(void* side,u16 trainerCount,u32 maxPokemon,u32 mode);
+void fightSideSetNowKaisuuJoutaiDataId(void* side, u16 id, u8 value);
+s32 fightSideGetNowKaisuuJoutaiDataId(void* side, u16 id);
+s32 fightSideGetKaisuuJoutaiDataId(void* side, u16 id);
+s32 fightSideGetCountAsJoutaiDataId(void* side, u16 id);
+void fightSideWriteJoutaiDataId(void* side, u16 id, u16 value);
+s32 fightSideCheckWriteJoutaiDataId(void* side, u16 id);
+u8 fightSideIsJoutaiDataId(void* side, u16 id);
+void fightSideInitJoutaiDataId(void* side, u16 id);
 s32 fightSideGetNokoriFightPokemonNum(void* side,u16 trainerCount,u16 pokemonCount);
 s32 fightSideGetFightPokemonNum(void* side,u16 trainerCount,u16 pokemonCount,u8 requireLive);
 u32 fightSideGetFightPokemonMaxHp(void* side,u16 trainerCount,u16 pokemonCount);
@@ -54,8 +53,7 @@ void fightSideInit(void* side);
 u16 fightSideDB_GetYrot(u16);
 u8 fightOutPokemonCheckFightOut(void*);
 void* fightTrainer_GetFightoutPokemonPtr(void*,u16);
-void* fightOutPokemon_GetMotoFightPokemonPtr(void*);
-s16 fightPokemon_GetEntryId(void*);
+FightPokemon* fightOutPokemon_GetMotoFightPokemonPtr(void*);
 void fightTrainer_SetEnemyPokemonRegist(void*,s16);
 void fightSideRegistFightSideEnemyPokemonFightAll(void* side,void* enemy,u32,u16 trainerCount,u16 pokemonCount);
 void fightSideGetFightTrainerGridParam(u16 side,u16 trainerCount,u16 trainer,u8* reversed,s8* offset);
@@ -95,25 +93,61 @@ void fightSideRegistFightSideEnemyPokemonFightAll(void* side,void* enemy,u32,u16
         }
     }
 }
-s32 fightSideGetJoutaiUserFightTargetId(void* side,u32 id){if(joutaiDataBiosGetStatus(id)!=6)return 0;return joutaiGetUserFightTargetId(side,id);}
-void fightSideSetNowKaisuuJoutaiDataId(void* side,u32 id,s32 value){if(joutaiDataBiosGetStatus(id)==6)joutaiSetNowKaisuuJoutaiDataId(side,id,value);}
-s32 fightSideGetNowKaisuuJoutaiDataId(void* side,u32 id){if(joutaiDataBiosGetStatus(id)!=6)return -1;return joutaiGetNowKaisuuJoutaiDataId(side,id);}
-s32 fightSideGetKaisuuJoutaiDataId(void* side,u32 id){if(joutaiDataBiosGetStatus(id)!=6)return -1;return joutaiGetKaisuuJoutaiDataId(side,id);}
-s32 fightSideGetCountAsJoutaiDataId(void* side,u32 id){if(joutaiDataBiosGetStatus(id)!=6)return -1;return joutaiGetCountAsJoutaiDataId(side,id);}
-void fightSideWriteJoutaiDataId(void* side,u32 id,s32 value){if(joutaiDataBiosGetStatus(id)==6)joutaiWriteJoutaiDataId(side,id,value);}
-s32 fightSideCheckWriteJoutaiDataId(void* side,u32 id){if(joutaiDataBiosGetStatus(id)!=6)return 0;return joutaiCheckWriteJoutaiDataId(side,id);}
-s32 fightSideIsJoutaiDataId(void* side,u32 id){if(joutaiDataBiosGetStatus(id)!=6)return 0;return joutaiIsJoutaiDataId(side,id);}
-void fightSideInitJoutaiDataId(void* side,u32 id){if(joutaiDataBiosGetStatus(id)==6)joutaiInitJoutaiDataId(side,id);}
-s32 fightSideGetHikaeFightPokemonNum(void* side,u16 trainerCount,u32 maxPokemon,u32 mode){
-    void* trainer;
+u16 fightSideGetJoutaiUserFightTargetId(FightSide* side, u16 condition) {
+    if (joutaiDataBiosGetStatus(condition) != 6) return 0;
+    return joutaiGetUserFightTargetId(side, condition);
+}
+
+void fightSideSetNowKaisuuJoutaiDataId(void* side, u16 id, u8 value) {
+    if (joutaiDataBiosGetStatus(id) == 6) joutaiSetNowKaisuuJoutaiDataId(side, id, value);
+}
+
+s32 fightSideGetNowKaisuuJoutaiDataId(void* side, u16 id) {
+    if (joutaiDataBiosGetStatus(id) != 6) return -1;
+    return joutaiGetNowKaisuuJoutaiDataId(side, id);
+}
+
+s32 fightSideGetKaisuuJoutaiDataId(void* side, u16 id) {
+    if (joutaiDataBiosGetStatus(id) != 6) return -1;
+    return joutaiGetKaisuuJoutaiDataId(side, id);
+}
+
+s32 fightSideGetCountAsJoutaiDataId(void* side, u16 id) {
+    if (joutaiDataBiosGetStatus(id) != 6) return -1;
+    return joutaiGetCountAsJoutaiDataId(side, id);
+}
+
+void fightSideWriteJoutaiDataId(void* side, u16 id, u16 value) {
+    if (joutaiDataBiosGetStatus(id) == 6) joutaiWriteJoutaiDataId(side, id, value);
+}
+
+s32 fightSideCheckWriteJoutaiDataId(void* side, u16 id) {
+    if (joutaiDataBiosGetStatus(id) != 6) return 0;
+    return joutaiCheckWriteJoutaiDataId(side, id);
+}
+
+u8 fightSideIsJoutaiDataId(void* side, u16 id) {
+    if (joutaiDataBiosGetStatus(id) != 6) return 0;
+    return joutaiIsJoutaiDataId(side, id);
+}
+
+void fightSideInitJoutaiDataId(void* side, u16 id) {
+    if (joutaiDataBiosGetStatus(id) == 6) joutaiInitJoutaiDataId(side, id);
+}
+
+u32 fightSideGetHikaeFightPokemonNum(FightSide* side, u16 trainerCount, u16 entryCount, u16 activeCount) {
+    FIGHT_TRAINER* trainer;
     u16 i;
-    s32 count=0;
-    for(i=0;i<trainerCount;i++){
-        trainer=fightSide_GetFightTrainerPtr(side,i);
-        if(fightTrainerCheckValid(trainer))count+=fightTrainerGetHikaeFightPokemonNum(trainer,maxPokemon,mode);
+    u32 count = 0;
+    for (i = 0; i < trainerCount; i++) {
+        trainer = static_cast<FIGHT_TRAINER*>(fightSide_GetFightTrainerPtr(side, i));
+        if (fightTrainerCheckValid(trainer)) {
+            count += fightTrainerGetHikaeFightPokemonNum(trainer, entryCount, activeCount);
+        }
     }
     return count;
 }
+
 s32 fightSideGetNokoriFightPokemonNum(void* side,u16 trainerCount,u16 pokemonCount){return fightSideGetFightPokemonNum(side,trainerCount,pokemonCount,1);}
 s32 fightSideGetFightPokemonNum(void* side,u16 trainerCount,u16 pokemonCount,u8 requireLive){
     void* trainer;

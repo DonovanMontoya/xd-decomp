@@ -1,6 +1,8 @@
 #ifndef APP_WAZA_SEQUENCE_PRIVATE_HPP
 #define APP_WAZA_SEQUENCE_PRIVATE_HPP
 #include <global.h>
+#include <game/pxdvs/GSAPI/GSmodel/GSmodel.hpp>
+
 class WazaSequence;
 struct _GScamera;
 class SequenceEntry {
@@ -41,7 +43,8 @@ public:
     u8 modelSize,animationCount,animationActive,pad53;
     u8 flags,flipped,isPokemon,rare;
     u8 pad58[0x3C];
-    u32 model,particleBank;
+    GSmodel* model;
+    GSparticleBank* particleBank;
     void DoDefaultAnimation(GSmodelAnimType,bool);
     void LinkWithWazaSequence(WazaSequence *);
     void DestroyParticles(bool,bool);
@@ -90,8 +93,6 @@ extern "C" {
 u8 wazaSequenceSysIsValidWaza(WazaSequence *);
 s32 wazaSequenceSysGetResID();
 GSgfxLayer *GSgfxLayerGetLayerList();
-void GSmodelLinkToGSparticleBank(u32,u32);
-void GSmodelSetRenderLayer(u32,u32,s32 *);
 void GSresFreeResource(u32,u32);
 void battleCameraStartWaza(WazaSequence *);
 void battleGridHideModelsExcept(ModelSequence *);

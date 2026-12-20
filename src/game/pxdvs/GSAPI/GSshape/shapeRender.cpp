@@ -312,6 +312,7 @@ void GsShapeRender::Update(f32 time,s16 id) {
         key->visible=first->visible!=0;
         if(!first->visible) continue;
         if(id>=0 && id<256 && object->drawBuffers[id]) {
+            int j;
             u32 offset=0;
             u16 count=primitive->vertexCount;
             if(currentBuffer) offset=count*(primitive->textureCount*8+16);
@@ -319,15 +320,28 @@ void GsShapeRender::Update(f32 time,s16 id) {
             object->vertexArrays[0]=vertices;
             u8* colors=vertices+count*12;
             object->vertexArrays[1]=colors;
-            for(int j=0;j<4;j++) {
-                if(j<primitive->textureCount) { int stride=j*8+4; object->vertexArrays[j+2]=colors+count*stride; }
+            for(j=0;j<4;j++) {
+                if (j < primitive->textureCount) {
+                    int stride = (u16)(j * 8 + 4);
+                    object->vertexArrays[j + 2] = colors + count * stride;
+                }
             }
         } else {
             object->vertexArrays[0]=0; object->vertexArrays[1]=0; object->vertexArrays[2]=0;
             object->vertexArrays[3]=0; object->vertexArrays[4]=0; object->vertexArrays[5]=0;
         }
-        int vertexDeform; if(channel->channelFlags[9]==1 && channel->channelFlags[10]==1) vertexDeform=1; else vertexDeform=0;
-        int vertexTwist; if(channel->channelFlags[5]==1 && channel->channelFlags[6]==1) vertexTwist=1; else vertexTwist=0;
+        int textureDeform;
+        int textureTwist;
+        u8 texture;
+        s32 mappingIndex;
+        GsShapeTextureMapping* mapping;
+        bool twistTexture;
+        bool deformTexture;
+        int vertexTwist;
+        u32 textureIndex;
+        int vertexDeform;
+        if(channel->channelFlags[9]==1 && channel->channelFlags[10]==1) vertexDeform=1; else vertexDeform=0;
+        if(channel->channelFlags[5]==1 && channel->channelFlags[6]==1) vertexTwist=1; else vertexTwist=0;
         if(vertexDeform==1 || vertexTwist==1 || channel->channelFlags[2]==1 || channel->channelFlags[4]==1) {
             if(vertexDeform==1) {
                 key->GetDeformParameterU(deformU,first,second,t);
@@ -340,14 +354,15 @@ void GsShapeRender::Update(f32 time,s16 id) {
             if(channel->channelFlags[2]==1) key->GetShapeRadius(&radiusU,&radiusV,first,second,t);
             if(channel->channelFlags[4]==1) key->GetShapeShowAngle(&angleU,&angleV,first,second,t);
             if(vertexTwist==1) key->GetTwistParameter(twist,first,second,t);
-            object->DeformVertexCoord(vertexDeform!=0,deformU,deformV,channel->channelFlags[2]!=0,radiusU,radiusV,
-                channel->channelFlags[4]!=0,angleU,angleV,vertexTwist!=0,twist);
+            object->DeformVertexCoord(vertexDeform,deformU,deformV,channel->channelFlags[2],radiusU,radiusV,
+                channel->channelFlags[4],angleU,angleV,vertexTwist,twist);
         }
         key->GetShapeMatrix(&key->shapeMatrix,&key->transformMatrix,primitive,animation->transformCount,animation->transformOrder,first,second,t);
-        int textureDeform; if(channel->channelFlags[9]==1 && channel->channelFlags[10]==0) textureDeform=1; else textureDeform=0;
-        int textureTwist; if(channel->channelFlags[5]==1 && channel->channelFlags[6]==0) textureTwist=1; else textureTwist=0;
-        bool deformTexture=textureDeform!=0,twistTexture=textureTwist!=0;
-        for(u8 texture=0;texture<primitive->textureCount;texture++) {
+        if(channel->channelFlags[9]==1 && channel->channelFlags[10]==0) textureDeform=1; else textureDeform=0;
+        if(channel->channelFlags[5]==1 && channel->channelFlags[6]==0) textureTwist=1; else textureTwist=0;
+        twistTexture=textureTwist!=0;
+        deformTexture=textureDeform!=0;
+        for(texture=0;(mappingIndex=texture)<primitive->textureCount;texture++) {
             if((textureDeform==1 || textureTwist==1) && (!refractTexture || texture!=0)) {
                 if(textureDeform) {
                     key->GetDeformParameterU(deformU,first,second,t);
@@ -362,46 +377,48 @@ void GsShapeRender::Update(f32 time,s16 id) {
                 offset.u*=scale.u; offset.v*=scale.v;
                 object->WaveTextureCoord(texture,offset.u,offset.v,&key->shapeMatrix,false);
             }
-            u32 textureIndex=texture;
-            GsShapeTextureMapping* mapping=object->entry->textures[textureIndex];
-            if(primitive->shapeType==8 && texture==0) memcpy(&key->textureMatrices[textureIndex],&mtxIdent,sizeof(GSmtx));
-            else if(channel->channelFlags[12+textureIndex]==1) {
-                f32 offsetU,offsetV,scaleU,scaleV;
+            mapping=object->entry->textures[mappingIndex];
+            if(primitive->shapeType==8 && texture==0) memcpy(&key->textureMatrices[texture],&mtxIdent,sizeof(GSmtx));
+            else {
+                textureIndex=texture;
                 if(channel->channelFlags[12+textureIndex]==1) {
-                    GsShapePair offset=key->GetTextureOffset(first,second,t,texture);
-                    offsetU=offset.u; offsetV=offset.v;
-                    GsShapePair scale=key->GetTextureScale(first,second,t,texture);
-                    scaleU=scale.u; scaleV=scale.v;
-                }
-                if(first->textureSwapAxes[texture]) {
-                    if(!mapping->scaleBeforeOffset) {
+                    f32 offsetU,offsetV,scaleU,scaleV;
+                    if(channel->channelFlags[12+textureIndex]==1) {
+                        GsShapePair offset=key->GetTextureOffset(first,second,t,textureIndex);
+                        offsetU=offset.u; offsetV=offset.v;
+                        GsShapePair scale=key->GetTextureScale(first,second,t,textureIndex);
+                        scaleU=scale.u; scaleV=scale.v;
+                    }
+                    if(first->textureSwapAxes[textureIndex]) {
+                        if(!mapping->scaleBeforeOffset) {
+                            GSmtx* matrix=&key->textureMatrices[textureIndex];
+                            matrix->matrix[0][0]=0.0f; matrix->matrix[0][1]=1.0f; matrix->matrix[0][2]=0.0f; matrix->matrix[0][3]=0.0f;
+                            matrix->matrix[1][0]=1.0f; matrix->matrix[1][1]=0.0f; matrix->matrix[1][2]=0.0f; matrix->matrix[1][3]=0.0f;
+                            matrix->matrix[2][0]=0.0f; matrix->matrix[2][1]=0.0f; matrix->matrix[2][2]=1.0f; matrix->matrix[2][3]=0.0f;
+                            PSMTXTransApply(matrix->matrix,matrix->matrix,-offsetU,-offsetV,0.0f);
+                            PSMTXScaleApply(matrix->matrix,matrix->matrix,scaleU,scaleV,0.0f);
+                        } else {
+                            GSmtx* matrix=&key->textureMatrices[textureIndex];
+                            matrix->matrix[0][0]=0.0f; matrix->matrix[0][1]=1.0f; matrix->matrix[0][2]=0.0f; matrix->matrix[0][3]=0.0f;
+                            matrix->matrix[1][0]=1.0f; matrix->matrix[1][1]=0.0f; matrix->matrix[1][2]=0.0f; matrix->matrix[1][3]=0.0f;
+                            matrix->matrix[2][0]=0.0f; matrix->matrix[2][1]=0.0f; matrix->matrix[2][2]=1.0f; matrix->matrix[2][3]=0.0f;
+                            PSMTXScaleApply(matrix->matrix,matrix->matrix,scaleU,scaleV,0.0f);
+                            PSMTXTransApply(matrix->matrix,matrix->matrix,-offsetU,-offsetV,0.0f);
+                        }
+                    } else if(!mapping->scaleBeforeOffset) {
                         GSmtx* matrix=&key->textureMatrices[textureIndex];
-                        matrix->matrix[0][0]=0.0f; matrix->matrix[0][1]=1.0f; matrix->matrix[0][2]=0.0f; matrix->matrix[0][3]=0.0f;
-                        matrix->matrix[1][0]=1.0f; matrix->matrix[1][1]=0.0f; matrix->matrix[1][2]=0.0f; matrix->matrix[1][3]=0.0f;
-                        matrix->matrix[2][0]=0.0f; matrix->matrix[2][1]=0.0f; matrix->matrix[2][2]=1.0f; matrix->matrix[2][3]=0.0f;
-                        PSMTXTransApply(matrix->matrix,matrix->matrix,-offsetU,-offsetV,0.0f);
+                        PSMTXTrans(matrix->matrix,-offsetU,-offsetV,0.0f);
                         PSMTXScaleApply(matrix->matrix,matrix->matrix,scaleU,scaleV,0.0f);
                     } else {
-                    GSmtx* matrix=&key->textureMatrices[textureIndex];
-                        matrix->matrix[0][0]=0.0f; matrix->matrix[0][1]=1.0f; matrix->matrix[0][2]=0.0f; matrix->matrix[0][3]=0.0f;
-                        matrix->matrix[1][0]=1.0f; matrix->matrix[1][1]=0.0f; matrix->matrix[1][2]=0.0f; matrix->matrix[1][3]=0.0f;
-                        matrix->matrix[2][0]=0.0f; matrix->matrix[2][1]=0.0f; matrix->matrix[2][2]=1.0f; matrix->matrix[2][3]=0.0f;
-                        PSMTXScaleApply(matrix->matrix,matrix->matrix,scaleU,scaleV,0.0f);
+                        GSmtx* matrix=&key->textureMatrices[textureIndex];
+                        PSMTXScale(matrix->matrix,scaleU,scaleV,0.0f);
                         PSMTXTransApply(matrix->matrix,matrix->matrix,-offsetU,-offsetV,0.0f);
                     }
-                } else if(!mapping->scaleBeforeOffset) {
-                    GSmtx* matrix=&key->textureMatrices[textureIndex];
-                    PSMTXTrans(matrix->matrix,-offsetU,-offsetV,0.0f);
-                    PSMTXScaleApply(matrix->matrix,matrix->matrix,scaleU,scaleV,0.0f);
                 } else {
                     GSmtx* matrix=&key->textureMatrices[textureIndex];
-                    PSMTXScale(matrix->matrix,scaleU,scaleV,0.0f);
-                    PSMTXTransApply(matrix->matrix,matrix->matrix,-offsetU,-offsetV,0.0f);
+                    PSMTXScale(matrix->matrix,mapping->maxU-mapping->minU,mapping->maxV-mapping->minV,0.0f);
+                    PSMTXTransApply(matrix->matrix,matrix->matrix,mapping->minU,mapping->minV,0.0f);
                 }
-            } else {
-                GSmtx* matrix=&key->textureMatrices[textureIndex];
-                PSMTXScale(matrix->matrix,mapping->maxU-mapping->minU,mapping->maxV-mapping->minV,0.0f);
-                PSMTXTransApply(matrix->matrix,matrix->matrix,mapping->minU,mapping->minV,0.0f);
             }
         }
         if(primitive->colorMode==0) {

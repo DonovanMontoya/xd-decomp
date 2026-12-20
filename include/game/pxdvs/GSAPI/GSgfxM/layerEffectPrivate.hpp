@@ -1,5 +1,6 @@
 #ifndef GAME_LAYER_EFFECT_PRIVATE_HPP
 #define GAME_LAYER_EFFECT_PRIVATE_HPP
+#include <game/pxdvs/GSAPI/GSgfxM/GSgfxColAu8.hpp>
 #include <global.h>
 #include <dolphin/gx.h>
 #include <dolphin/mtx.h>
@@ -159,7 +160,7 @@ public:
     LayerMatrixStack* matrixStack;
     GStexture* frameBufferTexture;
     u8 reserved19A8[0xC];
-    GXColor savedClearColor;
+    GSgfxColAu8 savedClearColor;
     s8 distortionExponent;
     u8 reserved19B9[0x3];
     f32 distortionMatrix[2][3];
@@ -175,8 +176,4 @@ public:
 };
 typedef char LayerEffectPassOffset[offsetof(GSgfxLayer,pass)==0x1994?1:-1];
 typedef char LayerEffectColorOffset[offsetof(GSgfxLayer,savedClearColor)==0x19B4?1:-1];
-extern "C" {
-void GSgfxVideoGetClearColor(GXColor*);
-void GSgfxVideoSetClearColor(GXColor*);
-}
 #endif

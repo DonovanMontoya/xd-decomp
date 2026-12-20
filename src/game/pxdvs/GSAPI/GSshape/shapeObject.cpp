@@ -42,61 +42,80 @@ void GsShapeObject::SetVertexColorSpecify(const tagGScol4ub& value,bool) {
         }
     }
 }
-static inline void writeScaledVertexColor(tagGScol4ub* out, u8 red, u8 green, u8 blue, u8 opacity, f32 alpha) {
+static inline void writeScaledVertexColor(tagGScol4ub*& out, u16 red, u32 green, u16 blue, u16 opacity, f32 alpha) {
     out->r = red * ((opacity / 255.0f) * alpha);
     out->g = green * ((opacity / 255.0f) * alpha);
     out->b = blue * ((opacity / 255.0f) * alpha);
-    out->a = opacity;
+    (out++)->a = opacity;
 }
 
-void GsShapeObject::SetVertexColorAlpha(int mode,int shape,f32 alpha,bool) {
-    void* array=vertexArrays[1];
-    if(!array) return;
+void GsShapeObject::SetVertexColorAlpha(int mode, int shape, f32 alpha, bool) {
+    void* array = vertexArrays[1];
+    if (!array) return;
     int column;
     int row;
     int columns;
     int rows;
     const tagGScol4ub* colors;
     tagGScol4ub* out;
-    columns=entry->segmentsU+1;
-    rows=entry->segmentsV+1;
-    colors=entry->colors;
-    out=(tagGScol4ub*)array;
-    if(mode==0) {
-        if(shape!=5) {
-            u8 value=255.0f*alpha;
-            for(row=0;row<rows;row++) {
-                for(column=0;column<columns;column++) {
-                    out->r=colors->r; out->g=colors->g; out->b=colors->b; out->a=value;
-                    colors++; out++;
+    columns = entry->segmentsU + 1;
+    rows = entry->segmentsV + 1;
+    colors = entry->colors;
+    out = (tagGScol4ub*)array;
+    if (mode == 0) {
+        if (shape != 5) {
+            u8 value = 255.0f * alpha;
+            for (row = 0; row < rows; row++) {
+                for (column = 0; column < columns; column++) {
+                    out->r = colors->r;
+                    out->g = colors->g;
+                    out->b = colors->b;
+                    out->a = value;
+                    colors++;
+                    out++;
                 }
             }
             return;
         }
-        for(row=0;row<rows;row++) {
-            for(column=0;column<columns;column++) {
-                out->r=colors->r*alpha; out->g=colors->g*alpha; out->b=colors->b*alpha; out->a=255;
-                colors++; out++;
+        for (row = 0; row < rows; row++) {
+            for (column = 0; column < columns; column++) {
+                const tagGScol4ub& src = *colors++;
+                tagGScol4ub& dst = *out++;
+                u8 red = src.r;
+                dst.r = red * alpha;
+                u8 green = src.g;
+                dst.g = green * alpha;
+                u8 blue = src.b;
+                dst.b = blue * alpha;
+                dst.a = 255;
             }
         }
         return;
     }
-    if(shape!=5) {
-        for(row=0;row<rows;row++) {
-            for(column=0;column<columns;column++) {
-                out->r=colors->r; out->g=colors->g; out->b=colors->b; out->a=colors->a*alpha;
-                colors++; out++;
+    if (shape != 5) {
+        for (row = 0; row < rows; row++) {
+            for (column = 0; column < columns; column++) {
+                const tagGScol4ub& src = *colors++;
+                tagGScol4ub& dst = *out++;
+                dst.r = src.r;
+                dst.g = src.g;
+                dst.b = src.b;
+                dst.a = src.a * alpha;
             }
         }
         return;
     }
-    for(row=0;row<rows;row++) {
-        for(column=0;column<columns;column++) {
-            writeScaledVertexColor(out, colors->r, colors->g, colors->b, colors->a, alpha);
-            colors++; out++;
+    for (row = 0; row < rows; row++) {
+        for (column = 0; column < columns; column++) {
+            const tagGScol4ub& src = *colors++;
+            u32 green = (u8)src.g;
+            u32 blue = src.b;
+            u32 opacity = src.a;
+            writeScaledVertexColor(out, (u8)src.r, green, blue, opacity, alpha);
         }
     }
 }
+
 void GsShapeObject::SetVertexColorGradation(u8 axis,const tagGScol4ub* colors,int shape,f32 alpha,bool) {
     int column;
     int columns;
@@ -602,6 +621,8 @@ bool GsShapeObject::WaveTextureCoord(u32 texture, f32 offsetU, f32 offsetV, cons
     else if (offsetU < 0.0f) offsetU -= (f32)((int)offsetU - 1);
     if (offsetV > 1.0f) offsetV -= (f32)(int)offsetV;
     else if (offsetV < 0.0f) offsetV -= (f32)((int)offsetV - 1);
+    // The unused result is deleted during register colouring, so MWCC schedules this block a second time.
+    __fabs(offsetU);
     shiftU = (int)(offsetU * (f32)segmentsU) % segmentsU;
     shiftV = (int)(offsetV * (f32)segmentsV) % segmentsV;
     f32 fractionU = (f32)segmentsU * (offsetU - (f32)shiftU / (f32)segmentsU);

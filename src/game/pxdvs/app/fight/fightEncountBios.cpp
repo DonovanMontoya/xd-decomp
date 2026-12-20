@@ -1,14 +1,11 @@
 #include <game/pxdvs/app/fight/fightEncountBiosLayout.hpp>
+#include <game/pxdvs/app/fight/fightType.hpp>
 #pragma dont_inline on
 extern "C" {
 extern FightEncountRecord* fight_encount_data;
 extern u32* fight_encount_data_number;
 extern FightEncountWipeRecord fight_encount_wipe_data[];
 extern u32 fight_encount_wipe_data_number;
-extern u32* fight_type_data_number;
-extern FightTypeRecord* fightTypeDataBiosGetPtr(u32);
-extern u8 fightTypeDataBiosGetFightoutPokemonNum(void*);
-extern u8 fightTypeDataBiosGetEntryPokemonNum(void*);
 extern FightDeckRecord* deckDataVirtual_GetPtr__FUs(u16);
 FightTrainerInfoRecord* fightEncountDataBiosGetFightTrainerInfoPtr(FightEncountRecord*,u8);
 extern u8 GScharLenCpy(void*, const void*, u32);
@@ -44,7 +41,18 @@ u16 fightEncountDataBiosGetFightFloorDataId(FightEncountRecord* p) { if(p==0){re
 u8 fightEncountDataBiosGetEntry(FightEncountRecord* p) { if(p==0){return 0;}else{return p->entry;} }
 u8 fightEncountDataBiosGetPokemon(FightEncountRecord* p) { if(!p)return 0; if(!p->diskId)return p->pokemon; FightDeckRecord* deck=deckDataVirtual_GetPtr__FUs(p->diskId); if(deck==0)return 0;else return deck->pokemonCount; }
 u8 fightEncountDataBiosGetTrainer(FightEncountRecord* p) { if(p==0){return 0;}else{return p->trainer;} }
-u8 fightEncountDataBiosGetFightType(FightEncountRecord* p) { if(!p)return 0; FightTypeRecord* t; for(u8 i=0;i<*fight_type_data_number;++i){ t=fightTypeDataBiosGetPtr(i); if(p->trainer==t->trainerCount && p->pokemon==fightTypeDataBiosGetFightoutPokemonNum(t) && p->entry==fightTypeDataBiosGetEntryPokemonNum(t))return i; } return 3; }
+u8 fightEncountDataBiosGetFightType(FightEncountRecord* p) {
+    if (!p) return 0;
+    const FightTypeData* type;
+    for (u8 i = 0; i < *fight_type_data_number; ++i) {
+        type = fightTypeDataBiosGetPtr(i);
+        if (p->trainer == type->trainerMode && p->pokemon == fightTypeDataBiosGetFightoutPokemonNum(type) &&
+            p->entry == fightTypeDataBiosGetEntryPokemonNum(type)) {
+            return i;
+        }
+    }
+    return 3;
+}
 u32 fightEncountDataBiosGetFightKind(FightEncountRecord* p) { if(p==0){return 0;}else{return p->kind;} }
 FightEncountRecord* fightEncountDataBiosGetPtr(u16 i) { if(i>=*fight_encount_data_number)return 0; return &fight_encount_data[i]; }
 }

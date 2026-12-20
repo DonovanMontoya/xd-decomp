@@ -1,13 +1,12 @@
 #ifndef PCBOX_PRIVATE_H
 #define PCBOX_PRIVATE_H
 
+#include <game/pxdvs/GSAPI/GSmsg/GSchar.hpp>
 #include <game/pxdvs/app/pcbox/pcbox.hpp>
 
 extern "C" {
 void* savedataGetStatus(u32, u32);
 void msgctrlSetValue(u32, s32);
-void GSmsgMakeGScharStr(void*, u32, u32);
-void GScharCpy(void*, const u16*);
 u8 itemCheckValid(ITEM*);
 u32 itemDataBiosGetPtr(u16);
 u32 itemGetStatus(void*, u32, u32, u32);

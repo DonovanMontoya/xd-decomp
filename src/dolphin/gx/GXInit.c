@@ -28,16 +28,10 @@ static GXFifoObj FifoObj;
 static GXData gxData;
 GXData* const __GXData = &gxData;
 
-// these are supposed to be in-function static, but it messed up sbss order
-u32 resetFuncRegistered;
-u32 calledOnce;
-OSTime time;
-u32 peCount;
-
-void* __memReg;
-void* __peReg;
-void* __cpReg;
-void* __piReg;
+void* __piReg = NULL;
+void* __cpReg = NULL;
+void* __peReg = NULL;
+void* __memReg = NULL;
 
 #if DEBUG
 GXBool __GXinBegin;
@@ -129,8 +123,9 @@ static GXTexRegion*__GXDefaultTexRegionCallback(const GXTexObj* t_obj, GXTexMapI
 static GXTlutRegion* __GXDefaultTlutRegionCallback(u32 idx) {
     if (idx >= 20) {
         return NULL;
+    } else {
+        return &__GXData->TlutRegions[idx];
     }
-    return &__GXData->TlutRegions[idx];
 }
 
 #if DEBUG
@@ -142,6 +137,9 @@ static void __GXDefaultVerifyCallback(GXWarningLevel level, u32 id, const char* 
 static int __GXShutdown(BOOL final) {
     u32 reg;
     u32 peCountNew;
+    static u32 peCount;
+    static OSTime time;
+    static u32 calledOnce;
     OSTime timeNew;
 
     if (!final) {
@@ -224,10 +222,16 @@ void __GXInitRevisionBits(void) {
         SOME_SET_REG_MACRO(reg1, 1, 3, 1);
         SOME_SET_REG_MACRO(reg1, 1, 4, 1);
         SOME_SET_REG_MACRO(reg1, 1, 5, 1);
-        GX_WRITE_XF_REG(0, reg1);
+        GX_WRITE_U8(GX_LOAD_XF_REG);
+        GX_WRITE_U32(0x1000);
+        GX_WRITE_U32(reg1);
+        VERIF_XF_REG(0, reg1);
 
         SOME_SET_REG_MACRO(reg2, 1, 0, 1);
-        GX_WRITE_XF_REG(0x12, reg2);
+        GX_WRITE_U8(GX_LOAD_XF_REG);
+        GX_WRITE_U32(0x1012);
+        GX_WRITE_U32(reg2);
+        VERIF_XF_REG(0x12, reg2);
 #if DEBUG
         __gxVerif->xfRegsDirty[0] = 0;
 #endif
@@ -240,7 +244,9 @@ void __GXInitRevisionBits(void) {
         SOME_SET_REG_MACRO(reg, 1, 2, 1);
         SOME_SET_REG_MACRO(reg, 1, 3, 1);
         SOME_SET_REG_MACRO(reg, 8, 24, 0x58);
-        GX_WRITE_RAS_REG(reg);
+        GX_WRITE_U8(GX_LOAD_BP_REG);
+        GX_WRITE_U32(reg);
+        VERIF_RAS_REG(reg);
     }
 }
 
@@ -248,6 +254,7 @@ GXFifoObj* GXInit(void* base, u32 size) {
     u32 i;
     u32 reg;
     u32 freqBase;
+    static u32 resetFuncRegistered;
 
     OSRegisterVersion(__GXVersion);
 

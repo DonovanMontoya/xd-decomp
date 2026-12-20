@@ -4,17 +4,16 @@
 #include <game/pxdvs/app/gamedata/gamedata.hpp>
 #include <game/pxdvs/app/people/people.hpp>
 #include <game/pxdvs/app/pokemon/pokemon.hpp>
+#include <game/pxdvs/app/pokemon/pokemonCreate.hpp>
 #include <game/pxdvs/app/pokemon/pokemonBios.hpp>
 
 extern "C" {
 ITEM* heroItemGetItemKindToItemAryPtr(Hero*,u8,u16*,u16*,u8*,u8*);
 ITEM* heroItemGetItemDataIdToItemAryPtr(Hero*,u16,u16*,u16*,u8*,u8*);
-u32 gamedataGetStatus(u32,u32);
-void pokemonCreate(Pokemon*,u16,u8,u32);
+u32 gamedataGetStatus(void*,u16);
 void pokemonWazaCreate(Pokemon*,u16,u16);
-u32 pokemonCreateRndFit(Pokemon*,s32,s32,s32,u32);
 void pokemonSetDarkPokemonStatus(Pokemon*,u16);
-void memoDataSet(u32,Pokemon*);
+void memoDataSet(Memo*,void*);
 s16 heroGetPokemon(Hero*,Pokemon*,bool);
 }
 
@@ -155,7 +154,7 @@ u8 Hero::getHeroStyle() const { return heroStyle; }
  */
 s16 Hero::pokemonGet(HeroPokemonGetParam* param, bool sendToBox) {
     Pokemon pokemon;
-    pokemonCreate(&pokemon,param->pokemonDataID,param->catchLevel,gamedataGetStatus(0,1));
+    pokemonCreate(&pokemon,param->pokemonDataID,param->catchLevel,(void*)gamedataGetStatus(0,1));
     pokemon.setFriendLevel(param->friendLevel);
     pokemon.setCatchFloorId(param->catchFloorID);
     pokemon.setCatchLevel(param->catchLevel);

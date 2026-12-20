@@ -1,20 +1,9 @@
 #ifndef GAME_FIGHT_WAZA_HPP
 #define GAME_FIGHT_WAZA_HPP
 
-#include <dolphin/types.h>
+#include <game/pxdvs/app/fight/fightWazaAccess.hpp>
+#include <game/pxdvs/app/joutai/joutai.hpp>
 #include <libc/stddef.h>
-
-struct FightJoutai {
-    u16 dataId;
-    u16 userFightTargetId;
-    u8 kaisuu;
-    u8 nowKaisuu;
-    u8 count;
-    u8 reserved07;
-    u32 buff;
-    u16 idBuff;
-};
-typedef char FightJoutaiSize[sizeof(FightJoutai) == 0x10 ? 1 : -1];
 
 struct FightWaza {
     s8 wazaBanme;
@@ -47,6 +36,9 @@ typedef char FightWazaRecord_kaisuuOffset[offsetof(FightWaza, kaisuu) == 0xa8 ? 
 typedef char FightWazaRecord_autoMakeFlagOffset[offsetof(FightWaza, autoMakeFlag) == 0xa9 ? 1 : -1];
 
 extern "C" void fightWazaBiosCopy(FightWaza* dst, const FightWaza* src);
-extern "C" s8 fightWaza_GetWazaBanme(FightWaza* data);
+
+extern "C" void fightWazaDoEffect(void* sequence, u16 move, u32 slot, bool wait);
+extern "C" void fightOutPokemonLoadWazaEffect(FightOutPokemon* poke, u16 move, u32 slot, u8 variation);
+extern "C" void fightOutPokemonWazaEffect(FightOutPokemon* poke, u16 move, u32 slot, bool wait, s32 menuId);
 
 #endif

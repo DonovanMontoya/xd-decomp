@@ -1,3 +1,4 @@
+#include <game/pxdvs/GSAPI/GSgfxM/video.hpp>
 #include <game/pxdvs/GSAPI/GSparticle/peBankPrivate.hpp>
 #include <dolphin/os/OSFastCast.h>
 #include <game/maximum/GSAPI/baselib/animation.h>
@@ -115,7 +116,6 @@ static inline _particleData* _peBankData(_gpdHeader* header) {
 
 extern "C" {
 void GSboundCreate(void*, void*);
-u8 GSgfxVideoGetVsyncRate();
 u32 GSmemGetSize(void*);
 extern ParticleBankState* g_particleBanks;
 }

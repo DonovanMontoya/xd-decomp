@@ -1,3 +1,4 @@
+#include <game/pxdvs/GSAPI/GSgfxM/video.hpp>
 #pragma dollar_identifiers on
 #include <game/menuShopLayout.hpp>
 #include <game/pxdvs/app/item/item.h>
@@ -79,8 +80,6 @@ void heroSetStatus(s32, s32, s32);
 void winMsgOpenWithSE(s32, s32, s32, s32, u8);
 void winMsgClose(s32);
 s8 menuSubOpenYesNo(u8, s16, s16, s32);
-f32 GSgfxVideoGetLastRenderTime(void);
-u8 GSgfxVideoGetVsyncRate(void);
 void GSthreadSwitch(void);
 void heroDecPokecoupon(s32, s32);
 void pcboxAddItem(s32, u16, u16);
@@ -720,86 +719,85 @@ s32 menuShopDrawRollUp(ShopWindow *win, ShopSprite *spr) {
     return 0;
 }
 
+#pragma push
+#pragma opt_lifetimes off
 s32 menuShopDrawListText(ShopWindow *win, ShopSprite *spr) {
     ShopMenuArg *arg;
-    s32 start;
-    int limit;
-    int scroll;
+    int count;
+    int row;
+    int priceX;
+    int idx;
+    int last;
+    s32 scroll;
+    s32 y;
+    int first;
+    u16 itemId;
+    u32 msg;
+    u32 priceWidth;
     ShopItemInfo *view;
     ShopItemInfo *info;
-    s32 idx;
-    s32 nb;
-    int i;
-    int x;
-    s32 rowY;
-    u32 w;
-    u32 secondWidth;
-    u16 item;
-    u32 msg;
     arg = (ShopMenuArg *)win->arg;
-    start = 0;
-    limit = 10;
+    first = 0;
+    last = 10;
     scroll = 0;
     view = menuItemBiosGetPtr(win->menu, 0x66);
     info = menuItemBiosGetPtr(win->menu, spr->id);
     spriteSetScissor(win->layer, view->x - info->x, view->y - info->y, view->width, view->height);
-    nb = getNbItem__FP13SHOP_MENU_ARG(arg);
+    count = getNbItem__FP13SHOP_MENU_ARG(arg);
     idx = win->first;
     msgctrlSetValue(0x50, 99999);
-    w = GSmsgGetRect(0x434E) >> 16;
-    secondWidth=GSmsgGetRect(0x42AF) >> 16;
-    x = (spr->width - w) - secondWidth;
+    priceWidth = GSmsgGetRect(0x434E) >> 16;
+    priceX = spr->width - priceWidth - (GSmsgGetRect(0x42AF) >> 16);
     if (*arg->curPos != 0.0f && *arg->isScroll != 0) {
         if (*arg->curPos < 0.0f) {
             idx--;
-            start = -1;
+            first = -1;
         } else {
-            limit = 11;
+            last = 11;
         }
         scroll = (int)*arg->curPos;
     }
-    i = start;
-    for (; i < limit && idx < nb; i++, idx++) {
+    for (row = first; row < last && idx < count; row++, idx++) {
         if (idx >= 0) {
-            rowY = i*30 - scroll;
-            item = getItem__FP13SHOP_MENU_ARGi(arg, idx);
-            msg = getItemNameMsg__FUs(item);
+            y = row * 30 - scroll;
+            itemId = getItem__FP13SHOP_MENU_ARGi(arg, idx);
+            msg = getItemNameMsg__FUs(itemId);
             if (msg != 0) {
-                GSmsgPrint2(win->layer, 0, rowY, -1, msg);
+                GSmsgPrint2(win->layer, 0, y, -1, msg);
             }
             if (arg->mode == 0 || arg->mode == 1 || arg->mode == 5 || arg->mode == 6) {
-                if (_getIsBattleDiskSellOut__Fi(i) != 0) {
-                    GSmsgPrint2(win->layer, x, rowY, -1, 0xC5EB);
+                if (_getIsBattleDiskSellOut__Fi(row)) {
+                    GSmsgPrint2(win->layer, priceX, y, -1, 0xC5EB);
                 } else {
                     s32 price;
-                    GSmsgPrint2(win->layer, x, rowY, -1, 0x42AF);
-                    price = getItemPrice__FUs(item);
+                    GSmsgPrint2(win->layer, priceX, y, -1, 0x42AF);
+                    price = getItemPrice__FUs(itemId);
                     msgctrlSetValue(0x50, price);
-                    GSmsgPrint2(win->layer, spr->width - (GSmsgGetRect(0x434E) >> 16), rowY, -1, 0x434E);
+                    GSmsgPrint2(win->layer, spr->width - (GSmsgGetRect(0x434E) >> 16), y, -1, 0x434E);
                 }
             } else {
-                msgctrlSetValue(0x50, getItemCouponPoint__FUs(item));
-                GSmsgPrint2(win->layer, spr->width - (GSmsgGetRect(0x4359) >> 16), rowY, -1, 0x4359);
+                msgctrlSetValue(0x50, getItemCouponPoint__FUs(itemId));
+                GSmsgPrint2(win->layer, spr->width - (GSmsgGetRect(0x4359) >> 16), y, -1, 0x4359);
             }
         }
     }
-    if (i < limit) {
-        s32 text;
-        rowY = i * 30 - scroll;
+    if (row < last) {
+        s32 finalY = row * 30 - scroll;
         if ((arg->flags & 1) != 0) {
-            text = 0x3ABE;
+            msg = 0x3ABE;
         } else {
-            text = 0x3AAE;
+            msg = 0x3AAE;
         }
         if (arg->mode == 1) {
-            text = 0x3C3F;
+            msg = 0x3C3F;
         }
-        GSmsgPrint2(win->layer, 0, rowY, -1, text);
+        GSmsgPrint2(win->layer, 0, finalY, -1, msg);
     }
     spriteClearScissor(win->layer);
     spriteSetEnv(win->layer);
     return 0;
 }
+#pragma pop
 
 s32 menuShopDrawBallCursor(ShopWindow *win, ShopSprite *spr) {
     ShopMenuArg *arg;

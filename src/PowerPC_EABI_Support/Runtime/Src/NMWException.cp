@@ -1,6 +1,10 @@
 #include "NMWException.h"
 #include "MWCPlusLib.h"
 
+#define ARRAY_HEADER_SIZE 16
+
+// GXXE01 retains only the four array helpers and their exception records.
+#ifndef VERSION_GXXE01
 typedef void (*unexpected_handler)();
 unexpected_handler set_unexpected(unexpected_handler handler);
 void unexpected();
@@ -8,8 +12,6 @@ void unexpected();
 typedef void (*terminate_handler)();
 terminate_handler set_terminate(terminate_handler handler);
 void terminate();
-
-#define ARRAY_HEADER_SIZE 16
 
 extern "C" {
 extern void abort();
@@ -122,6 +124,7 @@ extern char __throw_catch_compare(const char* throwtype, const char* catchtype, 
 
 	return false;
 }
+#endif
 
 class __partial_array_destructor {
 private:
@@ -184,6 +187,7 @@ extern void __construct_array(void* ptr, ConstructorDestructor ctor, Constructor
 	}
 }
 
+#ifndef VERSION_GXXE01
 extern void __destroy_arr(void* block, ConstructorDestructor* dtor, size_t size, size_t n) {
 	char* p;
 
@@ -192,6 +196,7 @@ extern void __destroy_arr(void* block, ConstructorDestructor* dtor, size_t size,
 		DTORCALL_COMPLETE(dtor, p);
 	}
 }
+#endif
 
 extern void __destroy_new_array(void* block, ConstructorDestructor dtor) {
 	if (block) {
@@ -213,6 +218,8 @@ extern void __destroy_new_array(void* block, ConstructorDestructor dtor) {
 	}
 }
 
+#ifndef VERSION_GXXE01
 void __destroy_new_array2(void) {}
 
 void __destroy_new_array3(void) {}
+#endif

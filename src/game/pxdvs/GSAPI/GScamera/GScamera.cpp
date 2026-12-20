@@ -1,3 +1,4 @@
+#include <game/pxdvs/GSAPI/GSgfxM/video.hpp>
 #include <game/pxdvs/GSAPI/GScamera/GScamera.hpp>
 #include <game/maximum/GSAPI/baselib/class.h>
 #include <libc/string.h>
@@ -21,8 +22,6 @@ void HSD_CObjSetFar(HSD_CObj*, f32);
 void HSD_CObjRemoveAnim(HSD_CObj*);
 void HSD_CObjAddAnim(HSD_CObj*, void*);
 HSD_CObj* HSD_CObjLoadDesc(GScameraDesc*);
-u8 GSgfxVideoGetVsyncRate();
-void GSgfxVideoGetEFBSize(u16*, u16*);
 void* GSmemAlloc(u32);
 void __assert(const char*, u32, const char*);
 void GSmtx44Perspective(Mtx44, f32, f32, f32, f32);

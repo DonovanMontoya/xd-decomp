@@ -944,8 +944,7 @@ void HSD_RObjSetConstraintObj(HSD_RObj* robj, void* o)
             ROBJ_U(robj).jobj = (HSD_JObj*)o;
             HSD_JObjRefThis((HSD_JObj*)o);
         } else {
-            OSReport("constraint only support jobj target.\n");
-            HSD_ASSERT(1309, 0);
+            HSD_Panic("robj.c", 1309, "constraint only support jobj target.\n");
         }
     }
 }

@@ -8,9 +8,10 @@ struct FightSideDataBiosRecord {
     u32 trainerStatusMenuDataId[2];
     u32 fightoutPokemonStatusMenuDataId[2];
 };
+typedef u8 FightTrainerStorage[0x3744];
 struct FightSideBiosObject {
     u8 reserved00[0x64];
-    u8 fightTrainer[2][0x3744];
+    FightTrainerStorage fightTrainer[2];
     u8 makibisiCheckFlag;
 };
 typedef char FightLayoutAssert_yrot[(offsetof(FightSideDataBiosRecord, yrot)==0) ? 1 : -1];

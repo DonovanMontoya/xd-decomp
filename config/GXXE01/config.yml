@@ -182,3 +182,33 @@ add_relocations:
 - {source: .text:0x80228BF8, type: sda21, target: ServerWork}
 - {source: .text:0x802370F4, type: sda21, target: ServerWork}
 - {source: .text:0x80237274, type: sda21, target: ServerWork}
+
+# Word-aligned ServerWork operands in the packed battle move commands.
+- {source: .data:0x8041426C, type: abs, target: ServerWork, addend: 3}
+- {source: .data:0x80414444, type: abs, target: ServerWork, addend: 5}
+- {source: .data:0x804144F4, type: abs, target: ServerWork, addend: 5}
+- {source: .data:0x80414B24, type: abs, target: ServerWork, addend: 3}
+- {source: .data:0x80414D5C, type: abs, target: ServerWork, addend: 3}
+- {source: .data:0x80414DFC, type: abs, target: ServerWork, addend: 5}
+- {source: .data:0x80415700, type: abs, target: ServerWork, addend: 3}
+- {source: .data:0x80415758, type: abs, target: ServerWork, addend: 3}
+- {source: .data:0x804157FC, type: abs, target: ServerWork, addend: 3}
+- {source: .data:0x804158A0, type: abs, target: ServerWork, addend: 5}
+- {source: .data:0x80415A80, type: abs, target: ServerWork, addend: 3}
+- {source: .data:0x80415C2C, type: abs, target: ServerWork, addend: 5}
+- {source: .data:0x80415CF8, type: abs, target: ServerWork, addend: 3}
+- {source: .data:0x80415D28, type: abs, target: ServerWork, addend: 6}
+- {source: .data:0x80415DF8, type: abs, target: ServerWork, addend: 5}
+- {source: .data:0x80415E74, type: abs, target: ServerWork, addend: 3}
+- {source: .data:0x804160D8, type: abs, target: ServerWork, addend: 5}
+- {source: .data:0x8041644C, type: abs, target: ServerWork, addend: 3}
+- {source: .data:0x804165CC, type: abs, target: ServerWork, addend: 3}
+- {source: .data:0x804166DC, type: abs, target: ServerWork, addend: 5}
+- {source: .data:0x80416754, type: abs, target: ServerWork, addend: 5}
+- {source: .data:0x80416BA8, type: abs, target: ServerWork}
+- {source: .data:0x80416E28, type: abs, target: ServerWork, addend: 5}
+- {source: .data:0x804171FC, type: abs, target: ServerWork, addend: 5}
+- {source: .data:0x80417468, type: abs, target: ServerWork, addend: 5}
+- {source: .data:0x804175E4, type: abs, target: ServerWork, addend: 5}
+- {source: .data:0x804178CC, type: abs, target: ServerWork, addend: 5}
+- {source: .data:0x80417EA4, type: abs, target: ServerWork, addend: 5}

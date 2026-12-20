@@ -65,13 +65,11 @@ u32 fightTrainerKindDataBiosGetPrefixName(void*);
 s32 pokecoloGetCountryCode();
 s32 pokecoloGetLanguage();
 u32 fightFloorGetStatus(u32, u32, u32, u32);
-void* fightTargetGetPtrAsNowFightType(u32, FightOutPokemon*);
 FightTrainer* fightFloorGetFightOutPokemonPtrToFightTrainerPtr(u32, FightOutPokemon*);
 FightTrainer* fightSideGetValidFightTrainerPtr(void*, u16);
 u8 fightTrainerCheckDoFight(FightTrainer*);
 u16* fightTrainerGetNamePtr(FightTrainer*);
 u8 fightFloorIsNowEncountTuusinTaisen(u32);
-u8 fightTargetIsHostSide(FightOutPokemon*, u32);
 u16* fightOutPokemonGetNicknamePtr(FightOutPokemon*);
 void msgctrlSetValue(s32, u32);
 }

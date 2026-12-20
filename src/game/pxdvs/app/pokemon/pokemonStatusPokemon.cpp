@@ -5,7 +5,7 @@
 
 extern "C" bool pokemonCheckValid(const Pokemon*);
 extern "C" u8 pokemonGetSex(const Pokemon*);
-extern "C" const char16* pokemonDB_GetName(u16);
+extern "C" u32 pokemonDB_GetName(u16);
 
 extern u32* legendPokemonData_number;
 extern u16* legendPokemonData;
@@ -49,7 +49,7 @@ bool Pokemon::isHatena() const {
     if (pokemonId == 0) {
         return true;
     }
-    if (pokemonDB_GetName(pokemonId) == nullptr) {
+    if (pokemonDB_GetName(pokemonId) == 0) {
         return true;
     }
     return static_cast<u8>(pokemonId >= *pokemon_data_number);
@@ -149,7 +149,7 @@ u8 Pokemon::getSex() const {
 }
 
 bool Pokemon::isTokuseiFlag() const {
-    PokemonData* data = static_cast<PokemonData*>(getPokemonDataPtr());
+    PokemonData* data = getPokemonDataPtr();
     if (pokemonDataBiosGetTokuseiDataId(data, 1) == 0) {
         return false;
     }
@@ -730,7 +730,7 @@ PokemonWaza* Pokemon::getPokemonWaza(u16 wazaNum) {
     return nullptr;
 }
 
-void* Pokemon::getPokemonDataPtr() const {
+PokemonData* Pokemon::getPokemonDataPtr() const {
     u32 num = getPokemonDataId();
     u32 maxNum = *pokemon_data_number;
     if (num >= maxNum) {

@@ -2,6 +2,7 @@
 #define HERO_PRIVATE_H
 
 #include <global.h>
+#include <game/pxdvs/GSAPI/GSmsg/GSchar.hpp>
 #define POKEMON_HPP_NO_PROTOTYPES
 #include <game/pxdvs/app/pokemon/pokemon.hpp>
 #include <game/pxdvs/app/hero/hero.hpp>
@@ -9,6 +10,7 @@
 enum FloorStateMode { FloorStateModeNone };
 enum FloorEnterMode { FloorEnterModeNone };
 
+class PCBOX;
 struct GSthread;
 
 struct FloorModuleInterface {
@@ -29,10 +31,8 @@ extern "C" {
 void FloorModuleInterface_clear(FloorModuleInterface*);
 u32 floorRegisterModule(u8, u32, FloorModuleInterface*);
 void GSlogWrite(const char*, ...);
-s32 GScharCmp(const void*, const void*);
 u32 HSD_Rand();
-void* GSmsgGetGSchar(u32);
-void* savedataGetStatus(void*, u32);
+u32 savedataGetStatus(void*, u16);
 
 void* heroBiosGetNamePtr(Hero*);
 u32 heroBiosGetRnd(Hero*);
@@ -79,17 +79,17 @@ void heroBiosSetHomePlace(Hero*, u8);
 
 u8 pokemonCheckValid(void*);
 void pokemonBiosGetDp(void*);
-s32 pokemonGetStatus(void*, u32, u32, u32);
+void pokemonSetCatchStatus(Pokemon*, u32, u8, u16, u8, u32, u16*);
+u32 pokemonGetStatus(Pokemon*, u32, u16, u16);
 void pokemonCheckSetMonohiroi(void*);
 void pokemonInitAry(void*, u32);
-void pokemonBiosCopy(void*, void*);
-void pokemonSetCatchStatus(void*, u32, u32, u32, u32, u32, void*);
+void pokemonBiosCopy(Pokemon*, const Pokemon*);
 u32 itemGetStatus(void*, u16, u32, u32);
 s32 itemCheckAddItemDataIdAry(void*, u16, u16, u16, u8);
 s32 itemDecItemDataIdAry(void*, u16, u16, s32, s32, u16, u8);
 s32 itemAddItemDataIdAry(void*, u16, u16, s32, s32, u16, u8, u8);
 s32 itemSearchItemDataIdAry(void*, u16, u16, u32, u16);
-s32 pcboxAddPokemon(void*, void*, s8);
+s32 pcboxAddPokemon(PCBOX*, Pokemon*, s8);
 void heroMoveDismissMember(u32);
 u8 heroMoveIsSmoothFloorLink();
 void peopleChangeFollower(u32);

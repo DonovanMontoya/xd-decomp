@@ -1,6 +1,7 @@
+#include <game/pxdvs/GSAPI/GSgfxM/video.hpp>
 #include <dolphin/types.h>
 #include <libc/string.h>
-#include <dolphin/gx.h>
+#include <game/pxdvs/GSAPI/GSgfxM/gamecube_private.hpp>
 #include <game/pxdvs/GSAPI/GSgfxM/resetPrivate.hpp>
 
 template <int Count>
@@ -36,15 +37,6 @@ static u32 _perfDisplayList;
 static u32 _perfDListSize;
 static u8 _perfFullStarted;
 static s16 _perfDListToken;
-extern "C" inline GXColor GSgfxPerfColorToGSgfxCol(u32 packed)
-{
-    static GXColor c;
-    c.b = packed & 0xff;
-    c.g = (packed >> 8) & 0xff;
-    c.r = (packed >> 16) & 0xff;
-    c.a = 255;
-    return c;
-}
 
 extern "C" {
 void GSprimSetRenderLayer__FP10GSgfxLayer(GSgfxLayer *);
@@ -57,9 +49,6 @@ void GSprimDraw2DQuadWH(GXColor, f32, f32, f32, f32);
 void GSprimDraw2DHLine(GXColor, f32, f32, f32);
 void GSprimDraw2DVLine(GXColor, f32, f32, f32);
 void GSprimWriteStr(f32, f32, const char *, ...);
-s32 GSgfxVideoGetLockFrameRate(void);
-f32 GSgfxVideoGetLastRenderTime(void);
-u8 GSgfxVideoGetVsyncRate(void);
 extern const f32 __float_epsilon[];
 void GSgfxGPUGetBPTick__FPlPl(s32 *, s32 *);
 void FlushState__10GSgfxLayerFv(GSgfxLayer *);

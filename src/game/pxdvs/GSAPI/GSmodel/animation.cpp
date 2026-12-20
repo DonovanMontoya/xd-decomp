@@ -1,9 +1,9 @@
+#include <game/pxdvs/GSAPI/GSgfxM/video.hpp>
 #pragma force_active on
 // Deferred code generation emits these definitions in reverse order.
 #include <game/pxdvs/GSAPI/GSmodel/GSmodel.hpp>
 extern "C" {
 extern GSmodel* _modelTopPtr;
-u8 GSgfxVideoGetVsyncRate();
 u32 GSgfxPerfbarCPUEntry(u32);
 void HSD_JObjReqAnimAllByFlags(HSD_JObj*, u32, f32);
 void GSpartAnimWalkTree(HSD_AnimJoint*, void (*)(HSD_AnimJoint*, void**, s32), void**);
@@ -25,9 +25,6 @@ void HSD_JObjSetupMatrixSub(HSD_JObj*);
 }
 extern "C" void HSD_JObjSetMtxDirtySub(HSD_JObj*);
 
-extern "C" {
-
-}
 
 extern "C" {
 void HSD_JObjAddAnimAll(HSD_JObj*, HSD_AnimJoint*, HSD_MatAnimJoint*, HSD_ShapeAnimJoint*);
@@ -72,7 +69,6 @@ HSD_JObj* modelGetRenderJObj__FP8_GSmodel(GSmodel*);
 }
 
 extern "C" double fmod(double, double);
-extern "C" f32 GSgfxVideoGetLastRenderTime();
 extern "C" void modelCalculateBlendModel__FP8_GSmodelf(GSmodel*, f32);
 #define MODEL_CALC_RATE(rate, FRAME, END, REQUESTED, TYPE) \
     u8 at60 = modelProcessAt60fps__FP8_GSmodel(m); \

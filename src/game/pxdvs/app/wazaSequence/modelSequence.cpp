@@ -1,3 +1,4 @@
+#include <game/pxdvs/GSAPI/GSgfxM/video.hpp>
 #include <game/pxdvs/app/wazaSequence/modelSequence.hpp>
 #include <dolphin/os/OSFastCast.h>
 
@@ -158,6 +159,10 @@ extern "C" void GSmodelGetFrameCount(_GSmodel*, f32*, f32*);
 
 static inline u16 modelFrameCount(f32 frames) {
     return __OSf32tou16(frames);
+}
+
+static inline u16 roundedModelFrameCount(const f32& frames) {
+    return __OSf32tou16(0.5f + frames);
 }
 
 extern "C" {
@@ -1440,6 +1445,8 @@ void* ModelSequence::GetPart(enumNullJointName name) {
     return 0;
 }
 
+#pragma push
+#pragma opt_dead_assignments off
 u8 ModelSequence::ModelMotionStart() {
     if (flags & 8) {
         return 0;
@@ -1475,25 +1482,26 @@ u8 ModelSequence::ModelMotionStart() {
             frames = 1.0f;
         }
         u16 half = count >> 1;
-        u16 t = half;
+        u16 remaining = half;
         if (half != 0) {
-            t = half - 1;
+            remaining = half - 1;
         }
-        talkCount = t / modelFrameCount(frames);
-        u16 rem = t % modelFrameCount(0.5f + frames);
-        if (rem == 0 && talkCount != 0) {
-            u16 roundedFrames = modelFrameCount(0.5f + frames);
+        talkCount = remaining / modelFrameCount(frames);
+        remaining %= roundedModelFrameCount(frames);
+        if (remaining == 0 && talkCount != 0) {
+            u16 roundedFrames = roundedModelFrameCount(frames);
             talkCount--;
-            rem = roundedFrames;
+            remaining = roundedFrames;
         }
         field5D = 1;
-        u16 remainderFrames = rem;
+        u16 remainderFrames = remaining;
         GSmodelSetAnimFrame(model, frames - __OSu16tof32(&remainderFrames));
         GSmodelStartAnimation(model);
     }
     return 1;
 }
 
+#pragma pop
 f32 ModelSequence::GetModelScale(bool fixed) const {
     f32 scale = SizeScaleOf(this);
     if (!fixed) {

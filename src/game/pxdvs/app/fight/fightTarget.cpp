@@ -1,28 +1,9 @@
 #pragma force_active on
 #include <global.h>
-static void* _fightTargetGetTargetPtrToFightSidePtr(void*,u16);
+#include <game/pxdvs/app/fight/fightType.hpp>
+#include <game/pxdvs/app/fight/fightTarget.hpp>
+static void* _fightTargetGetTargetPtrToFightSidePtr(void*, u16);
 
-
-extern "C" {
-extern u8 fight_target_data[];
-extern u32 fight_target_data_number;
-
-u8 fightTargetDataBiosGetRelativeFlag(void* data);
-
-u32 fightTargetDataBiosGetBuff(void* data);
-
-u8 fightTargetDataBiosGetStatusKid(u8* data);
-
-void* fightTargetDataBiosGetPtr(u16 id);
-
-void* fightTargetGetPtr(u16,void*,u16);
-u8 fightFloor_GetFightType(void*);
-s32 fightTargetIsHostSide(void *target,u16 type);
-void* fightTargetGetRelativeHostSideFightTargetIdToTragetPtr(u16 id,u16 type);
-u16 fightTargetGetTragetPtrToRelativeFightTargetId(void *base,void *target,u16 type);
-u16 fightTargetGetTragetPtrToRelativeHostSideFightTargetId(void *target,u16 type);
-void* fightTargetGetPtrAsNowFightType(u16 id,void *base);
-}
 extern "C" {
 void* fightFloorGetNowPtr();
 void* fightFloorGetStatus(void*,u32,u32,u32);
@@ -30,10 +11,6 @@ void* fightFloor_GetFightSidePtr(void*,u16);
 void* fightSide_GetFightTrainerPtr(void*,u16);
 void* fightTrainer_GetFightPokemonPtr(void*,u16);
 void* fightTrainer_GetFightoutPokemonPtr(void*,u16);
-void* fightTypeDataBiosGetPtr(u16);
-u8 fightTypeDataBiosGetTrainerNum(void*);
-u8 fightTypeDataBiosGetFightoutPokemonNum(void*);
-u8 fightTypeDataBiosGetEntryPokemonNum(void*);
 void* fightFloor_GetAttackPokemonPtr(void*);
 void* fightFloor_GetDefensePokemonPtr(void*);
 void* fightFloor_GetEscapePokemonPtr(void*);
@@ -47,47 +24,68 @@ void* fightFloor_GetAppointTrainerPtr(void*);
 void* fightFloor_GetAppointWazaPtr(void*);
 void* fightFloor_GetAppointSidePtr(void*);
 void* fightFloor_GetAppointItemPtr(void*);
-void* fightTargetGetPtr(u16 id,void* base,u16 type);
-}
-static void* _fightTargetGetTargetPtrToFightSidePtr(void* target,u16 type);
 
-extern "C" {
-s32 fightTargetIsHostSide(void *target,u16 type) {
- void *host=fightTargetGetPtr(4,0,type);
- if(host==0){return 0;}else{
- void *side=fightTargetGetPtr(2,target,type);
- if(side==0){return 0;}else{return side==host?1:0;}}
+bool fightTargetIsHostSide(void* target, u16 type) {
+    void* host = fightTargetGetPtr(4, 0, type);
+    if (host == 0) return false;
+    void* side = fightTargetGetPtr(2, target, type);
+    if (side == 0) return false;
+    return side == host ? true : false;
 }
-void* fightTargetGetRelativeHostSideFightTargetIdToTragetPtr(u16 id,u16 type) {
- void *host=fightTargetGetPtr(4,0,type); if(!host)return 0;
- void *result=fightTargetGetPtr(id,host,type); if(!result)result=0; return result;
+
+void* fightTargetGetRelativeHostSideFightTargetIdToTragetPtr(u16 id, u16 type) {
+    void* host = fightTargetGetPtr(4, 0, type);
+    if (!host) return 0;
+    void* result = fightTargetGetPtr(id, host, type);
+    if (!result) result = 0;
+    return result;
 }
-u16 fightTargetGetTragetPtrToRelativeHostSideFightTargetId(void *target,u16 type) {
- void *host=fightTargetGetPtr(4,0,type);
- if(host==0){return 0;}else{return fightTargetGetTragetPtrToRelativeFightTargetId(host,target,type);}
+
+u16 fightTargetGetTragetPtrToRelativeHostSideFightTargetId(void* target, u16 type) {
+    void* host = fightTargetGetPtr(4, 0, type);
+    if (host == 0) {
+        return 0;
+    } else {
+        return fightTargetGetTragetPtrToRelativeFightTargetId(host, target, type);
+    }
 }
-u16 fightTargetGetTragetPtrToRelativeFightTargetId(void *base,void *target,u16 type) {
- for(u16 i=0;i<fight_target_data_number;i++) {
-  if(i!=0) {void *data=fightTargetDataBiosGetPtr(i); if(data && fightTargetDataBiosGetRelativeFlag(data)!=0 && fightTargetGetPtr(i,base,type)==target) return i;}
- }return 0;
+
+u16 fightTargetGetTragetPtrToRelativeFightTargetId(void* base, void* target, u16 type) {
+    for (u16 i = 0; i < fight_target_data_number; i++) {
+        if (i != 0) {
+            FightTargetData* data = fightTargetDataBiosGetPtr(i);
+            if (data && fightTargetDataBiosGetRelativeFlag(data) && fightTargetGetPtr(i, base, type) == target) {
+                return i;
+            }
+        }
+    }
+    return 0;
 }
-u8 fightTargetDataBiosGetRelativeFlag(void* data) {
+
+u8 fightTargetDataBiosGetRelativeFlag(const FightTargetData* data) {
     if (data == 0) return 0;
-    return *((u8*)data + 1);
+    return data->relativeFlag;
 }
-u32 fightTargetDataBiosGetBuff(void* data) {
+
+u32 fightTargetDataBiosGetBuff(const FightTargetData* data) {
     if (data == 0) return 0;
-    return *(u32*)((u8*)data + 4);
+    return data->buff;
 }
-u8 fightTargetDataBiosGetStatusKid(u8* data) {
+
+u8 fightTargetDataBiosGetStatusKid(const FightTargetData* data) {
     if (data == 0) return 0;
-    return *data;
+    return data->statusKind;
 }
-void* fightTargetDataBiosGetPtr(u16 id) {
+
+FightTargetData* fightTargetDataBiosGetPtr(u16 id) {
     if (id >= fight_target_data_number) return 0;
-    return fight_target_data + id * 8;
+    return &fight_target_data[id];
 }
-void* fightTargetGetPtrAsNowFightType(u16 id,void *base) {return fightTargetGetPtr(id,base,fightFloor_GetFightType(0));}
+
+void* fightTargetGetPtrAsNowFightType(u16 id, void* base) {
+    return fightTargetGetPtr(id, base, fightFloor_GetFightType(0));
+}
+
 void* fightTargetGetPtr(u16 id,void* base,u16 type){
     u16 trainerIndex;
     u16 sideIndex;
@@ -117,7 +115,7 @@ void* fightTargetGetPtr(u16 id,void* base,u16 type){
     case 28:return fightFloor_GetAppointSidePtr(floor);
     case 29:return fightFloor_GetAppointItemPtr(floor);
     }
-    void* typeData=fightTypeDataBiosGetPtr(type);
+    const FightTypeData* typeData = fightTypeDataBiosGetPtr(type);
     if(!typeData)return 0;
     if(base){original=base;base=_fightTargetGetTargetPtrToFightSidePtr(base,type);if(!base)return 0;}
     trainerCount=0;
@@ -163,7 +161,7 @@ void* fightTargetGetPtr(u16 id,void* base,u16 type){
 }
 static void* _fightTargetGetTargetPtrToFightSidePtr(void* target,u16 type){
     void* floor=fightFloorGetStatus(0,0,0,0);
-    void* data=fightTypeDataBiosGetPtr(type);
+    const FightTypeData* data = fightTypeDataBiosGetPtr(type);
     if(!data)return 0;
     u8 trainers=fightTypeDataBiosGetTrainerNum(data);
     u8 active=fightTypeDataBiosGetFightoutPokemonNum(data);
@@ -181,7 +179,5 @@ static void* _fightTargetGetTargetPtrToFightSidePtr(void* target,u16 type){
         }
     }
     return 0;
-}
-extern "C" {
 }
 #pragma force_active reset

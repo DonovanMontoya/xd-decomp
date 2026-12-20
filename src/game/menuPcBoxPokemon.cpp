@@ -1,3 +1,4 @@
+#include <game/pxdvs/GSAPI/GSgfxM/video.hpp>
 #define POKEMON_HPP_NO_PROTOTYPES
 #include <game/pxdvs/app/hero/hero.hpp>
 #include <game/pxdvs/GSAPI/GSmsg/GSchar.hpp>
@@ -57,7 +58,6 @@ s32 GSfsysGetStatus(u32);
 void GSfsysFree(u32);
 void GSresFreeGroup(u32);
 void GSthreadSwitch();
-u8 GSgfxVideoGetVsyncRate();
 void menuNameEntryCall(s32, s32);
 s32 menuPokemonStatusOpenFromPcBox(Pokemon *, Pokemon *(*)(Pokemon *, MENU_POKEMON_CB_TYPE, long), long);
 }

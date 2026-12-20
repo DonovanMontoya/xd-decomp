@@ -1,3 +1,4 @@
+#include <game/pxdvs/GSAPI/GSgfxM/video.hpp>
 #pragma defer_codegen on
 #include <game/pxdvs/GSAPI/GSinput/GSinput.hpp>
 #include <dolphin/os.h>
@@ -54,8 +55,6 @@ static s32 _padLastVsync;
 static u8 _inputInitRead;
 typedef char InputDeviceSizeCheck[sizeof(InputDevice) == 0x7c ? 1 : -1];
 extern "C" {
-f32 GSgfxVideoGetLastRenderTime();
-u8 GSgfxVideoGetVsyncRate();
 static InputDevice* _inputFindDevice(s32);
 static void _inputCheckConnect();
 static void _inputPadCallback();

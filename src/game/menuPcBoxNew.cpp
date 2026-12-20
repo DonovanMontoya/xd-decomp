@@ -1,6 +1,7 @@
 #include <game/menuPcBoxNewPrivate.hpp>
+#include <game/pxdvs/app/pokemon/pokemonCreate.hpp>
 #include <libc/string.h>
-extern "C" {void *memcardMemAllocForSavedata();void *memcardMemFreeForSavedata(void*);void *savedataGetStatus(void*,s32);s32 gamedataGetStatus(void*,s32);void pokemonCreate(Pokemon*,u16,u32,s32);void winSeqSetMenu(s32,s32);s32 windowGetValue(s32);void winSpriteSetDisp(tagSPRITE_WORK*,bool);}
+extern "C" {void *memcardMemAllocForSavedata();void *memcardMemFreeForSavedata(void*);void *savedataGetStatus(void*,s32);s32 gamedataGetStatus(void*,s32);void winSeqSetMenu(s32,s32);s32 windowGetValue(s32);void winSpriteSetDisp(tagSPRITE_WORK*,bool);}
 void menuPocketSetDarkPokemon(Pokemon&,f32,u16);
 void menuPtSpriteWorkSetMenuItem(tagWINDOW_WORK*,tagSPRITE_WORK*,u32);
 enum MENU_PCBOX_DOUGU_HIKIDASHI_MODE { PCBOX_WITHDRAW_0 };
@@ -85,7 +86,7 @@ void CmenuPcBox::tutorialPokemonSetup() {
     PCBOX::getPointer()->init();
     CReliveHall::getPointer()->init();
     for (u32 i = 0; i < 18; i++) {
-        pokemonCreate(&p, _pokemonTbl[i], 25, gamedataGetStatus(0, 1));
+        pokemonCreate(&p, _pokemonTbl[i], 25, (void*)gamedataGetStatus(0, 1));
         if (i < 2) {
             menuPocketSetDarkPokemon(p, 0.5f, _darkPokemonTbl[i]);
         }

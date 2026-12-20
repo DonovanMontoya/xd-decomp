@@ -1,5 +1,10 @@
 #pragma force_active on
+#include <game/pxdvs/app/waza/wazaDB.hpp>
+#include <game/pxdvs/app/fight/fightType.hpp>
+#include <game/pxdvs/app/fight/fightWazaAccess.hpp>
 #include <game/menuFightAction.hpp>
+#include <game/pxdvs/app/fight/fightTrainerIrekae.hpp>
+#include <game/pxdvs/app/fight/fightTarget.hpp>
 #include <dolphin/types.h>
 
 struct FIGHT_FLOOR;
@@ -10,8 +15,7 @@ struct FightKindData;
 struct FightOutPokemon;
 struct FightPokemon;
 struct FightSide;
-struct FightTrainer;
-struct FightTypeData;
+typedef FIGHT_TRAINER FightTrainer;
 struct FightWaza;
 struct Joutai;
 struct TrainerInventoryItem;
@@ -131,13 +135,6 @@ u32 fightFloorGetBgmSndDataId(FIGHT_FLOOR*);
 u32 fightEncountGetEnvSndDataId(u32);
 u32 fightFloorGetNowTenkouDataId(FIGHT_FLOOR*, u8);
 u32 fightEncountDataBiosGetFightType(FightEncountData*);
-u8 fightFloor_GetFightType(FIGHT_FLOOR*);
-FightTypeData* fightTypeDataBiosGetPtr(u8);
-u32 fightTypeDataBiosGetName(FightTypeData*);
-u32 fightTypeDataBiosGetTrainerNum(FightTypeData*);
-u32 fightTypeDataBiosGetEntryPokemonNum(FightTypeData*);
-u32 fightTypeDataBiosGetFightoutPokemonNum(FightTypeData*);
-u32 fightTypeGetFightSideFightOutPokemonMax(u8);
 u32 fightEncountDataBiosGetFightKind(FightEncountData*);
 u32 fightFloor_GetFightKind(FIGHT_FLOOR*);
 FightKindData* fightKindDataBiosGetPtr(u8);
@@ -170,11 +167,11 @@ u32 fightKindDataBiosGetRegulationFlag(FightKindData*);
 FightSide* fightFloorBiosGetFightSidePtr(FIGHT_FLOOR*, u16);
 FightOutPokemon* fightFloorBiosGetAttackPokemonPtr(FIGHT_FLOOR*);
 u32 fightOutPokemonGetUseWazaDataId(FightOutPokemon*);
-u32 fightOutPokemonGetMotoWazaDataId(FightOutPokemon*);
+u16 fightOutPokemonGetMotoWazaDataId(FightOutPokemon*);
 u32 fightOutPokemon_GetDamageValue(FightOutPokemon*);
 u32 fightOutPokemon_GetCritical(FightOutPokemon*);
 u32 fightOutPokemon_GetJoutaiDataId(FightOutPokemon*, u16);
-u32 fightOutPokemon_GetIsHit(FightOutPokemon*);
+bool fightOutPokemon_GetIsHit(FightOutPokemon*);
 u32 fightOutPokemon_GetDamage(FightOutPokemon*);
 u32 fightOutPokemon_GetIryoku(FightOutPokemon*);
 u32 fightOutPokemon_GetTargetId(FightOutPokemon*);
@@ -238,7 +235,6 @@ u32 fightEncountGetBgmSndDataId(u32);
 FightOutPokemon* fightFloor_GetDefensePokemonPtr(FIGHT_FLOOR*);
 Pokemon* fightOutPokemonGetPokemonPtr(FightOutPokemon*);
 FightTrainer* fightFloorGetGcHeroFightTrainerPtr(FIGHT_FLOOR*);
-u8 fightTargetIsHostSide(void*, u8);
 u16 fightFloorCheckFightOutPokemonPtrAryPokemonTokuseiDataId(FIGHT_FLOOR*, u16, u8, void*);
 u8 fightFloor_GetIsJoutaiDataId(FIGHT_FLOOR*, u16);
 
@@ -275,18 +271,17 @@ extern "C" {
 }
 
 extern "C" {
-struct PokemonTokuseiData;
+struct PokemonTokuseiDataBios;
 u8 fightOutPokemonCheckValid(FightOutPokemon*);
-u32 fightOutPokemonGetTokuseiDataId(FightOutPokemon*);
+u16 fightOutPokemonGetTokuseiDataId(FightOutPokemon*);
 u16 fightOutPokemonGetSoubiItemDataId(FightOutPokemon*);
-PokemonTokuseiData* pokemonTokuseiDataBiosGetPtr(u32);
-u32 pokemonTokuseiDataBiosGetName(PokemonTokuseiData*);
+PokemonTokuseiDataBios* pokemonTokuseiDataBiosGetPtr(u16);
+u32 pokemonTokuseiDataBiosGetName(PokemonTokuseiDataBios*);
 u32 GSmsgGetGSchar(u32);
 void fightMsgctrlSetValue(u32, u32);
 u32 itemDB_GetName(u16);
 void pokemonSetStatus(void*,u16,u16,u16,u32);
-u32 fightTargetGetTragetPtrToRelativeHostSideFightTargetId(void*,u8);
-void fightFloor_SetAttackPokemonFightWazaTargetId(FIGHT_FLOOR*,u32);
+void fightFloor_SetAttackPokemonFightWazaTargetId(FIGHT_FLOOR*, u16);
 void fightFloor_SetDefensePokemonPtr(FIGHT_FLOOR*,void*);
 void fightFloorBiosSetAttackPokemonPtr(FIGHT_FLOOR*, void*);
 void fightFloorBiosSetDefensePokemonPtr(FIGHT_FLOOR*, void*);
@@ -340,9 +335,6 @@ u8 fightFloorSetFightResultId(FIGHT_FLOOR*, u16);
 // Iteration callbacks receive the battle type as a halfword and an opaque context.
 typedef u8 (*FightFloorCallback)(void*, u16, void*);
 extern "C" {
-u8 fightFloor_GetFightTypeTrainerNum(FIGHT_FLOOR*);
-u8 fightFloor_GetFightTypeFightoutPokemonNum(FIGHT_FLOOR*);
-u32 fightFloor_GetFightTypeEntryPokemonNum(FIGHT_FLOOR*);
 FightOutPokemon* fightFloor_GetFightOutPokemonPtrAry(FIGHT_FLOOR*, u16);
 FightTrainer* fightSideGetValidFightTrainerPtr(FightSide*, u16);
 FightOutPokemon* fightTrainerGetValidFightOutPokemonPtr(FightTrainer*, u16);
@@ -353,7 +345,6 @@ u8 fightPokemonCheckFightOut(FightPokemon*);
 u8 fightOutPokemonCheckFightOut(FightOutPokemon*);
 void fightFloorLoopValidFightTrainer(FIGHT_FLOOR*, FightFloorCallback, void*, u8);
 u8 fightFloorLoopValidFightOutPokemon(FIGHT_FLOOR*, FightFloorCallback, void*, u8);
-void* fightTargetGetPtr(u16, void*, u16);
 void fightOutPokemonCreateFightPokemonEnemyAryEnemySideAll(FightOutPokemon*, FightSide*);
 void fightOutPokemonSetMeetEnemyFightPokemonEnemySideAll(FightOutPokemon*, FightSide*);
 void fightSideRegistFightSideEnemyPokemonFightAll(FightSide*, FightTrainer*, u16, u16, u16);
@@ -375,7 +366,6 @@ struct FightFloorAbilitySearch {
 };
 extern "C" {
 u8 fightOutPokemonIsJoutaiDataId(FightOutPokemon*,u16);
-void* fightTargetGetPtrAsNowFightType(u16,void*);
 }
 
 extern "C" {
@@ -408,7 +398,7 @@ void fightSetFightResultId(u16);
 u8 fightTrainerIsGcHero(FightTrainer*);
 FightTrainer* fightSide_GetFightTrainerPtr(FightSide*,u16);
 FightOutPokemon* fightTrainer_GetFightoutPokemonPtr(FightTrainer*,u16);
-void fightOutPokemon_SetUsedItemDataId(FightOutPokemon*,u16);
+void fightOutPokemon_SetUsedItemDataId(FightOutPokemon*,u32);
 
 }
 
@@ -425,7 +415,6 @@ struct FightFloorSealedMoveSearch {
 };
 extern "C" {
 FightWaza* fightOutPokemon_GetFightWazaPtr(FightOutPokemon*);
-void fightWazaInitJoutai(FightWaza*);
 u8 fightOutPokemonIsAlly(FightOutPokemon*,FightOutPokemon*);
 s8 pokemonSearchWazaDataId(Pokemon*,u16);
 }
@@ -465,7 +454,6 @@ extern "C" {
 }
 
 extern "C" {
-FightPokemon* fightTrainerSearchIrekaeFightPokemon(FightTrainer*, u16*);
 u8 fightOutPokemonIsZokuseiDataId(FightOutPokemon*, u16);
 u32 fightOutPokemonGetFightActionPri(FightOutPokemon*);
 u8 fightFloorCmpfightOutPokemonNimbleness(FIGHT_FLOOR*, FightOutPokemon*, FightOutPokemon*, u8);
@@ -487,8 +475,7 @@ Hero* fightFloorGetFightOutPokemonPtrToHeroPtr(FIGHT_FLOOR*, FightOutPokemon*);
 u32 fightFloor_GetFightKindDoBadgeCheckFlag(FIGHT_FLOOR*);
 u32 fightFloor_GetFirstAttackRnd(FIGHT_FLOOR*);
 u32 fightOutPokemonGetNowNimbleness(FightOutPokemon*, u32, u32, u32, Hero*);
-u32 fightOutPokemonGetCmpNimblenessWazaDataId(FightOutPokemon*);
-u32 wazaDB_GetPri(u32);
+u16 fightOutPokemonGetCmpNimblenessWazaDataId(FightOutPokemon*);
 
 }
 
@@ -560,12 +547,11 @@ extern "C" { u32 fightFloorGetBgmSndDataId(FIGHT_FLOOR* floor); }
 extern "C" { void fightFloorSetShadow(); }
 extern "C" { u8 fightFloorGetFightTrainerFightOutPokemonIsFightActionAttackWazaOut(FIGHT_FLOOR* floor, void* target, u8 ally, u8 fightOutOnly, u32 move, u32 mode); }
 extern "C" { u16 fightFloorGetFightTrainerFightPokemonPtrAry(FIGHT_FLOOR* floor, void* target, FightPokemon** output, u8 ally, u8 fightOutOnly); }
-extern "C" { u32 fightFloorGetFightTrainerFightOutPokemonPtrAry(FIGHT_FLOOR* floor, void* target, FightOutPokemon** output, u8 ally, u8 fightOutOnly); }
+extern "C" { u16 fightFloorGetFightTrainerFightOutPokemonPtrAry(FIGHT_FLOOR* floor, void* target, FightOutPokemon** output, u8 ally, u8 fightOutOnly); }
 extern "C" { u32 fightFloorGetFightOutPokemonPtrAry(FIGHT_FLOOR* floor, bool fightOutOnly, u8 relation, FightOutPokemon* target, FightOutPokemon** output); }
 extern "C" { u8 fightFloorIsGcHeroWin(FIGHT_FLOOR* floor, u16 result); }
 extern "C" { u8 fightFloorIsGcHeroHostSide(FIGHT_FLOOR* floor); }
 extern "C" { u8 fightFloorCheckHuuinWazaFightOutPokemon(FIGHT_FLOOR* floor, FightOutPokemon* target, u16 move); }
-extern "C" { u8 fightFloorCheckFightActionFightOutPokemonIrekaeSelect(FIGHT_FLOOR* floor, FightOutPokemon* pokemon, FightOutPokemon** blocker); }
 extern "C" { u8 fightFloorIsLastActionFightOutPokemon(FIGHT_FLOOR* floor); }
 extern "C" { void fightFloorReplaceFightOutPokemonAttackToDefense(FIGHT_FLOOR* floor); }
 extern "C" { u32 fightFloorGetFightOutBanmeToValidFightOutPokemon(FIGHT_FLOOR* floor, u16 index); }
@@ -673,7 +659,7 @@ void fightFloorSetTimeOutAllFightResult(FIGHT_FLOOR* floor) {
         return;
     }
     trainerNum = fightFloor_GetFightTypeTrainerNum(floor);
-    entryNum = ((u8(*)(FIGHT_FLOOR*))fightFloor_GetFightTypeEntryPokemonNum)(floor);
+    entryNum = fightFloor_GetFightTypeEntryPokemonNum(floor);
 
     side1 = (FightSide*)fightTargetGetPtrAsNowFightType(4, 0);
     nokori1 = ((u16(*)(FightSide*,u8,u8))fightSideGetNokoriFightPokemonNum)(side1, trainerNum, entryNum);
@@ -801,11 +787,11 @@ void fightFloorSetShadow() {}
 extern "C" {
 u8 fightFloorGetFightTrainerFightOutPokemonIsFightActionAttackWazaOut(FIGHT_FLOOR* floor, void* target, u8 ally, u8 fightOutOnly, u32 move, u32 mode) {
     FightOutPokemon* output[8];
-    u32 count;
+    u16 count;
     FightOutPokemon** array;
     count = fightFloorGetFightTrainerFightOutPokemonPtrAry(floor, target, output, ally, fightOutOnly);
     array = output;
-    for (u16 i = 0; i < static_cast<u16>(count); i++) {
+    for (u16 i = 0; i < count; i++) {
         if (fightOutPokemonIsFightActionAttackWazaOut(array[i], move, mode) == 1) return 1;
     }
     return 0;
@@ -819,7 +805,7 @@ u16 fightFloorGetFightTrainerFightPokemonPtrAry(FIGHT_FLOOR* floor, void* target
     search.ally = ally;
     search.count = 0;
     search.output = output;
-    search.pokemonCount = static_cast<u8>(fightFloor_GetFightTypeEntryPokemonNum(nullptr));
+    search.pokemonCount = fightFloor_GetFightTypeEntryPokemonNum(nullptr);
     search.fightOutOnly = fightOutOnly;
     fightFloorLoopValidFightTrainer(floor, _fightFloorGetFightTrainerFightPokemonPtrArySub, &search, 0);
     return search.count;
@@ -859,7 +845,7 @@ static u8 _fightFloorGetFightTrainerFightPokemonPtrArySub(void* object, u16 type
 }
 #pragma pop
 extern "C" {
-u32 fightFloorGetFightTrainerFightOutPokemonPtrAry(FIGHT_FLOOR* floor, void* target, FightOutPokemon** output, u8 ally, u8 fightOutOnly) {
+u16 fightFloorGetFightTrainerFightOutPokemonPtrAry(FIGHT_FLOOR* floor, void* target, FightOutPokemon** output, u8 ally, u8 fightOutOnly) {
     _fightFloorInitFightOutPokemonPtrAry(output);
     FightFloorTrainerOutPokemonSearch search;
     search.target = target;
@@ -868,7 +854,7 @@ u32 fightFloorGetFightTrainerFightOutPokemonPtrAry(FIGHT_FLOOR* floor, void* tar
     search.ally = ally;
     search.fightOutOnly = fightOutOnly;
     fightFloorLoopValidFightOutPokemon(floor, _fightFloorGetFightTrainerFightOutPokemonPtrArySub, &search, 0);
-    return static_cast<u16>(search.count);
+    return search.count;
 }
 }
 extern "C++" {
@@ -953,7 +939,7 @@ u8 fightFloorCheckFightActionFightOutPokemonIrekaeSelect(FIGHT_FLOOR* floor, Fig
     shadow = fightFloorGetFightOutPokemonPtrAryPokemonTokuseiDataIdFirst(floor, 0x17, 0, 2, pokemon);
     arena = fightFloorGetFightOutPokemonPtrAryPokemonTokuseiDataIdFirst(floor, 0x47, 0, 2, pokemon);
     magnet = fightFloorGetFightOutPokemonPtrAryPokemonTokuseiDataIdFirst(floor, 0x2a, 0, 0, pokemon);
-    if (fightOutPokemonIsZokuseiDataId(pokemon, 2) == 1 || static_cast<u16>(fightOutPokemonGetTokuseiDataId(pokemon)) == 0x1a) airborne = 1;
+    if (fightOutPokemonIsZokuseiDataId(pokemon, 2) == 1 || fightOutPokemonGetTokuseiDataId(pokemon) == 0x1a) airborne = 1;
     if (fightOutPokemonIsZokuseiDataId(pokemon, 8) == 1) steel = 1;
     if (fightOutPokemonIsJoutaiDataId(pokemon, 0x16) == 1 || fightOutPokemonIsJoutaiDataId(pokemon, 0xe) == 1 || fightOutPokemonIsJoutaiDataId(pokemon, 0x25) == 1) return 1;
     if (shadow != nullptr) {
@@ -1443,7 +1429,7 @@ static u8 _fightFloorGetFightOutPokemonPtrAryPokemonTokuseiDataIdFirstSub(void* 
     } else if (search->relation == 1 || search->relation == 2) {
         if (side != ownSide) return 1;
     } else return 1;
-    u32 ability = static_cast<u16>(fightOutPokemonGetTokuseiDataId(pokemon));
+    u32 ability = fightOutPokemonGetTokuseiDataId(pokemon);
     if (static_cast<u16>(search->ability) == ability) {
         search->countOrPokemon = reinterpret_cast<u32>(pokemon);
         return 0;
@@ -1480,7 +1466,7 @@ static u8 _fightFloorCheckFightOutPokemonPtrAryPokemonTokuseiDataIdSub(void* obj
     } else if (search->relation == 1 || search->relation == 2) {
         if (side != ownSide) return 1;
     } else return 1;
-    u32 ability = static_cast<u16>(fightOutPokemonGetTokuseiDataId(pokemon));
+    u32 ability = fightOutPokemonGetTokuseiDataId(pokemon);
     if (static_cast<u16>(search->ability) == ability) search->countOrPokemon++;
     return 1;
 }
@@ -1654,11 +1640,11 @@ u8 fightFloorCmpfightOutPokemonNimbleness(FIGHT_FLOOR* floor, FightOutPokemon* f
     u32 badge;
     u32 firstSpeed;
     u32 random;
-    u32 firstMove;
-    u32 secondMove;
+    u16 firstMove;
+    u16 secondMove;
     u32 secondSpeed;
-    u32 firstPri;
-    u32 secondPri;
+    s8 firstPri;
+    s8 secondPri;
     if (first == nullptr || second == nullptr) return 1;
     weather = fightFloorGetNowTenkouDataId(floor, 1);
     badge = fightFloor_GetFightKindDoBadgeCheckFlag(floor);
@@ -1674,9 +1660,9 @@ u8 fightFloorCmpfightOutPokemonNimbleness(FIGHT_FLOOR* floor, FightOutPokemon* f
     }
     firstPri = wazaDB_GetPri(firstMove);
     secondPri = wazaDB_GetPri(secondMove);
-    if (static_cast<s8>(firstPri) != 0 || static_cast<s8>(secondPri) != 0) {
-        if (static_cast<s8>(firstPri) > static_cast<s8>(secondPri)) return 1;
-        if (static_cast<s8>(firstPri) < static_cast<s8>(secondPri)) return 0;
+    if (firstPri != 0 || secondPri != 0) {
+        if (firstPri > secondPri) return 1;
+        if (firstPri < secondPri) return 0;
     }
     if (firstSpeed > secondSpeed) return 1;
     if (firstSpeed < secondSpeed) return 0;
@@ -1985,11 +1971,11 @@ u32 fightFloorGetStatus(FIGHT_FLOOR* floor, u16 dataId, u16 property, u16 index)
     case FLOOR_STATUS_FIGHT_ENCOUNT_ENV_SND_DATA_ID: return fightEncountGetEnvSndDataId(fightFloor_GetEncountDataId(static_cast<FIGHT_FLOOR*>(object)));
     case FLOOR_STATUS_NOW_TENKOU_DATA_ID: return static_cast<u8>(fightFloorGetNowTenkouDataId(static_cast<FIGHT_FLOOR*>(object), static_cast<u16>(index) != 0));
     case FLOOR_STATUS_FIGHT_ENCOUNT_DATA_FIGHT_TYPE: return static_cast<u8>(fightEncountDataBiosGetFightType(fightEncountDataBiosGetPtr(fightFloor_GetEncountDataId(static_cast<FIGHT_FLOOR*>(object)))));
-    case FLOOR_STATUS_FIGHT_TYPE_DATA_NAME: return fightTypeDataBiosGetName(fightTypeDataBiosGetPtr(static_cast<u8>(fightFloor_GetFightType(static_cast<FIGHT_FLOOR*>(object)))));
-    case FLOOR_STATUS_FIGHT_TYPE_DATA_TRAINER_NUM: return static_cast<u8>(fightTypeDataBiosGetTrainerNum(fightTypeDataBiosGetPtr(static_cast<u8>(fightFloor_GetFightType(static_cast<FIGHT_FLOOR*>(object))))));
-    case FLOOR_STATUS_FIGHT_TYPE_DATA_ENTRY_POKEMON_NUM: return static_cast<u8>(fightTypeDataBiosGetEntryPokemonNum(fightTypeDataBiosGetPtr(static_cast<u8>(fightFloor_GetFightType(static_cast<FIGHT_FLOOR*>(object))))));
-    case FLOOR_STATUS_FIGHT_TYPE_DATA_FIGHTOUT_POKEMON_NUM: return static_cast<u8>(fightTypeDataBiosGetFightoutPokemonNum(fightTypeDataBiosGetPtr(static_cast<u8>(fightFloor_GetFightType(static_cast<FIGHT_FLOOR*>(object))))));
-    case FLOOR_STATUS_FIGHT_TYPE_FIGHT_SIDE_FIGHT_OUT_POKEMON_MAX: return static_cast<u16>(fightTypeGetFightSideFightOutPokemonMax(static_cast<u8>(fightFloor_GetFightType(static_cast<FIGHT_FLOOR*>(object)))));
+    case FLOOR_STATUS_FIGHT_TYPE_DATA_NAME: return fightTypeDataBiosGetName(fightTypeDataBiosGetPtr(fightFloor_GetFightType(static_cast<FIGHT_FLOOR*>(object))));
+    case FLOOR_STATUS_FIGHT_TYPE_DATA_TRAINER_NUM: return fightTypeDataBiosGetTrainerNum(fightTypeDataBiosGetPtr(fightFloor_GetFightType(static_cast<FIGHT_FLOOR*>(object))));
+    case FLOOR_STATUS_FIGHT_TYPE_DATA_ENTRY_POKEMON_NUM: return fightTypeDataBiosGetEntryPokemonNum(fightTypeDataBiosGetPtr(fightFloor_GetFightType(static_cast<FIGHT_FLOOR*>(object))));
+    case FLOOR_STATUS_FIGHT_TYPE_DATA_FIGHTOUT_POKEMON_NUM: return fightTypeDataBiosGetFightoutPokemonNum(fightTypeDataBiosGetPtr(fightFloor_GetFightType(static_cast<FIGHT_FLOOR*>(object))));
+    case FLOOR_STATUS_FIGHT_TYPE_FIGHT_SIDE_FIGHT_OUT_POKEMON_MAX: return fightTypeGetFightSideFightOutPokemonMax(fightFloor_GetFightType(static_cast<FIGHT_FLOOR*>(object)));
     case FLOOR_STATUS_FIGHT_ENCOUNT_DATA_FIGHT_KIND: return static_cast<u8>(fightEncountDataBiosGetFightKind(fightEncountDataBiosGetPtr(fightFloor_GetEncountDataId(static_cast<FIGHT_FLOOR*>(object)))));
     case FLOOR_STATUS_FIGHT_KIND_DATA_NAME: return fightKindDataBiosGetName(fightKindDataBiosGetPtr(static_cast<u8>(fightFloor_GetFightKind(static_cast<FIGHT_FLOOR*>(object)))));
     case FLOOR_STATUS_FIGHT_KIND_DATA_BACK_SAVE_DATA_FLAG: return static_cast<u8>(fightKindDataBiosGetBackSaveDataFlag(fightKindDataBiosGetPtr(static_cast<u8>(fightFloor_GetFightKind(static_cast<FIGHT_FLOOR*>(object))))));
@@ -2020,7 +2006,7 @@ u32 fightFloorGetStatus(FIGHT_FLOOR* floor, u16 dataId, u16 property, u16 index)
     case FLOOR_STATUS_FIGHT_SIDE_PTR: return reinterpret_cast<u32>(fightFloorBiosGetFightSidePtr(static_cast<FIGHT_FLOOR*>(object), index));
     case FLOOR_STATUS_ATTACK_POKEMON_PTR: return reinterpret_cast<u32>(fightFloorBiosGetAttackPokemonPtr(static_cast<FIGHT_FLOOR*>(object)));
     case FLOOR_STATUS_FIGHT_OUT_POKEMON_USE_WAZA_DATA_ID: return static_cast<u16>(fightOutPokemonGetUseWazaDataId(fightFloorBiosGetAttackPokemonPtr(static_cast<FIGHT_FLOOR*>(object))));
-    case FLOOR_STATUS_FIGHT_OUT_POKEMON_MOTO_WAZA_DATA_ID: return static_cast<u16>(fightOutPokemonGetMotoWazaDataId(fightFloorBiosGetAttackPokemonPtr(static_cast<FIGHT_FLOOR*>(object))));
+    case FLOOR_STATUS_FIGHT_OUT_POKEMON_MOTO_WAZA_DATA_ID: return fightOutPokemonGetMotoWazaDataId(fightFloorBiosGetAttackPokemonPtr(static_cast<FIGHT_FLOOR*>(object)));
     case FLOOR_STATUS_FIGHT_OUT_POKEMON__DAMAGE_VALUE: return static_cast<u8>(fightOutPokemon_GetDamageValue(fightFloorBiosGetAttackPokemonPtr(static_cast<FIGHT_FLOOR*>(object))));
     case FLOOR_STATUS_FIGHT_OUT_POKEMON__CRITICAL: return static_cast<u8>(fightOutPokemon_GetCritical(fightFloorBiosGetAttackPokemonPtr(static_cast<FIGHT_FLOOR*>(object))));
     case FLOOR_STATUS_FIGHT_OUT_POKEMON__JOUTAI_DATA_ID: return static_cast<u8>(fightOutPokemon_GetJoutaiDataId(fightFloorBiosGetAttackPokemonPtr(static_cast<FIGHT_FLOOR*>(object)), index));

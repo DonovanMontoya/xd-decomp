@@ -1,8 +1,9 @@
 #ifndef FIGHT_TRAINER_AI_PRIVATE_HPP
 #define FIGHT_TRAINER_AI_PRIVATE_HPP
 #include <dolphin/types.h>
+#include <game/pxdvs/app/fight/fightTrainerAiWaza.h>
+struct FIGHT_FLOOR;
 struct FIGHT_TRAINER;struct FightOutPokemon;struct Pokemon;struct FightPokemon;struct Hero;
-typedef u8 (*AiDirectHitFunction)(FIGHT_TRAINER*,FightOutPokemon*,u16,FightOutPokemon*);
 struct AiWordPair {u32 data[2];};
 struct AiWordBlock20 {u32 data[8];};
 struct AiWordBlock200 {u32 data[128];};
@@ -12,19 +13,16 @@ struct AiFightPokemonRecord {
 };
 typedef char AiFightPokemonRecordSize[sizeof(AiFightPokemonRecord)==0x300?1:-1];
 extern "C" {
-u8 fightFloor_GetFightTypeTrainerNum(void*);u8 fightFloor_GetFightTypeEntryPokemonNum(void*);u8 fightFloor_GetFightTypeFightoutPokemonNum(void*);
-void fightSideGetHikaeFightPokemonNum(void*,u32,u32,u32);u8 pokemon_GetLevel(Pokemon*);
-u8 fightTrainerAiWazaDoWazaHitFunc(FIGHT_TRAINER*,FightOutPokemon*,u16,FightOutPokemon*);
-AiDirectHitFunction wazaDB_GetFightTrainerAiWazaHitFuncPtr(u16);
+
+u8 pokemon_GetLevel(Pokemon*);
 u8 fightTrainerAiDB_GetStrokeValue(u32);
-FightOutPokemon *fightTargetGetPtr(u8,FightOutPokemon*,u8);
 void *memcpy(void*,const void*,u32);
 u8 fightTrainerAiDB_GetPokemonDataOrderAceBossFlag(s32);u8 fightTrainerAiDB_GetPokemonDataOrderOutFlag(s32);u8 fightTrainerAiDB_GetPokemonSelectRandomFlag(s32);
 FightPokemon *fightTrainer_GetFightPokemonPtr(FIGHT_TRAINER*,u8);void fightPokemonCreate(FIGHT_TRAINER*,FightPokemon*,Pokemon*,s32);
-s32 fightFloorGetFightPokemonEntryCntInc(void*);void *getDeckTrainerObj__11DeckTrainerFUl(u32);u16 getComboID__11DeckTrainerCFUc(void*,u8);
+s32 fightFloorGetFightPokemonEntryCntInc(void*);
 u8 fightTrainerAi_SelComboPartner(Pokemon**,Pokemon**,u8,FIGHT_TRAINER*);
-Pokemon *heroGetStatus(Hero*,u16,u16);u8 pokemonCheckValid(Pokemon*);u8 pokemonCheckFightOut(Pokemon*);
-s32 _fightTrainerAiSortFirstSelectPokemonArySubSelect__FP13FIGHT_TRAINERP4HeroPP7PokemonUsUcPP7Pokemon(FIGHT_TRAINER*,Hero*,Pokemon**,u16,u8,Pokemon**);
+u8 pokemonCheckValid(Pokemon*);u8 pokemonCheckFightOut(Pokemon*);
+u16 _fightTrainerAiSortFirstSelectPokemonArySubSelect__FP13FIGHT_TRAINERP4HeroPP7PokemonUsUcPP7Pokemon(FIGHT_TRAINER*,Hero*,Pokemon**,u16,u8,Pokemon**);
 }
 inline AiFightPokemonRecord& AiFightPokemonRecord::operator=(const AiFightPokemonRecord &src) {
     AiFightPokemonRecord &dst = *this;

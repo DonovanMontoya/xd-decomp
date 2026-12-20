@@ -1,4 +1,5 @@
 #include <global.h>
+#include <game/pxdvs/app/tikei/tikeiBios.hpp>
 #pragma force_active on
 struct TikeiRecord {u8 type;u8 reserved;u16 effect,move;u8 reserved6[6];};
 extern "C" {extern TikeiRecord tikei_data[];extern u32 tikei_data_number;}

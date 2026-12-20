@@ -1,3 +1,4 @@
+#include <game/pxdvs/GSAPI/GSgfxM/video.hpp>
 void cameraResetOffsets(bool resetFov);
 #pragma defer_codegen off
 #include <game/pxdvs/app/camera/camera.hpp>
@@ -16,8 +17,6 @@ extern u32* floordata_number;
 void GSthreadSwitch();
 void* GSthreadGetCurrentThread();
 void GSlogWrite(const char*, ...);
-u8 GSgfxVideoGetVsyncRate();
-s32 GSgfxVideoGetLockFrameRate();
 u8 floorFieldCameraDataExist();
 void floorFieldCameraEnable();
 void floorFieldCameraBlend(f32);
@@ -209,7 +208,6 @@ s8 GSinputGetLeftStickYData(s32, s32);
 s8 GSinputGetLeftStickXData(s32, s32);
 s32 GSinputButtonsChanged(s32);
 u32 GSinputButtonsPressed(s32);
-f32 GSgfxVideoGetLastRenderTime();
 f32 timeGetLastFrameSec();
 u8 dbgMenuIsOpen();
 u8 floorFieldCameraGetEnabled();

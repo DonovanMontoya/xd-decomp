@@ -1,3 +1,4 @@
+#include <game/pxdvs/GSAPI/GSgfxM/video.hpp>
 #include <global.h>
 #include <libc/string.h>
 struct GappJob {
@@ -12,8 +13,7 @@ extern "C" {
 s32 OSDisableInterrupts(); void OSRestoreInterrupts(s32);
 void* GSmemAlloc(u32);
 void OSSetIdleFunction(void(*)(),u32,void*,u32);
-void GSgfxVideoSetVSyncCallback(void(*)());
-void gappBackgroundCallback(); void gappVSyncCallback();
+void gappBackgroundCallback(); void gappVSyncCallback(u32);
 void GSgappSetName(u32 handle,const char* name) {
     if(name) { GappJob* job=&_gappStructList[handle-1]; memcpy(job->name,name,31); job->name[31]=0; }
 }
@@ -114,7 +114,7 @@ void gappBackgroundCallback() {
         OSRestoreInterrupts(interrupts);
     }
 }
-void gappVSyncCallback() {
+void gappVSyncCallback(u32) {
     GappJob* next;
     GappJob* job=_gappListTop;
     while(job) {

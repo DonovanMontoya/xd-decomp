@@ -1,3 +1,4 @@
+#include <game/pxdvs/GSAPI/GSgfxM/video.hpp>
 #pragma defer_codegen on
 #include <game/maximum/GSAPI/particle/particle.h>
 
@@ -77,11 +78,9 @@ void particleEngineUpdate(f32);
 void psDispBeginFrame(void);
 void psInterpretParticles(int);
 f32 peBankGetLife(peBankX *);
-u8 GSgfxVideoGetVsyncRate(void);
 void * GSmemAlloc(u32);
 peBankX * peBankCreate(void *);
 void peBankStart(peBankX *);
-u32 GSgfxVideoGetVsyncCount(void);
 void GSparticleDetachGeneratorFromGSpart(_GSparticleGen *, u8);
 void GScameraLoadProjection(void *, void *);
 void GScameraLoadActiveCameraMatrix(s32);
@@ -511,9 +510,6 @@ static inline bool _bankIdInUse(u8 id) {
 }
 }
 
-extern "C" {
-
-}
 
 extern "C" {
 static inline u8 _findBankId(void) {

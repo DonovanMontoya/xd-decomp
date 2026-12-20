@@ -1,22 +1,4 @@
-#include <dolphin/types.h>
-
-/* Six callbacks per move, selected by wazaBios/wazaDB and invoked by the fight code.
- * Individual declarations retain the parameter widths of their reconstructed definitions. */
-typedef struct FIGHT_TRAINER FIGHT_TRAINER;
-typedef struct FightOutPokemon FightOutPokemon;
-typedef struct FightPokemon FightPokemon;
-typedef s32 (*AiWazaFunction)(FIGHT_TRAINER*, FightOutPokemon*, u16, FightOutPokemon*);
-typedef s32 (*AiWazaPokemonFunction)(FIGHT_TRAINER*, FightOutPokemon*, u16, FightPokemon*);
-typedef void (*WazaWzxTypeFunction)(u16, FightOutPokemon*, FightOutPokemon*, u16, u32);
-typedef u32 (*WazaWzxVariationFunction)(u16, FightOutPokemon*);
-typedef struct WazaFunctionRecord {
-    AiWazaFunction fightTrainerAiWazaValue;
-    AiWazaFunction fightTrainerAiWazaHit;
-    AiWazaFunction fightTrainerAiWazaDamage;
-    AiWazaPokemonFunction fightTrainerAiWazaDamageFightPokemon;
-    WazaWzxTypeFunction fightWazaWzxType;
-    WazaWzxVariationFunction fightWazaWzxVariation;
-} WazaFunctionRecord;
+#include <game/pxdvs/app/waza/wazaFuncData.h>
 
 extern s32 fightTrainerAiWazaDamage000(FIGHT_TRAINER *arg0, FightOutPokemon *arg1, u16 arg2, FightOutPokemon *arg3);
 extern s32 fightTrainerAiWazaDamage001(FIGHT_TRAINER *arg0, FightOutPokemon *arg1, u16 arg2, FightOutPokemon *arg3);
@@ -175,7 +157,7 @@ extern s32 fightTrainerAiWazaDamage169(FIGHT_TRAINER *arg0, FightOutPokemon *arg
 extern s32 fightTrainerAiWazaDamage170(FIGHT_TRAINER *arg0, FightOutPokemon *arg1, u16 arg2, FightOutPokemon *arg3);
 extern s32 fightTrainerAiWazaDamage171(FIGHT_TRAINER *arg0, FightOutPokemon *arg1, u16 arg2, FightOutPokemon *arg3);
 extern s32 fightTrainerAiWazaDamage172(FIGHT_TRAINER *arg0, FightOutPokemon *arg1, u16 arg2, FightOutPokemon *arg3);
-extern s32 fightTrainerAiWazaDamage173(FIGHT_TRAINER *arg0, FightOutPokemon *arg1, u32 arg2, FightOutPokemon *arg3);
+extern s32 fightTrainerAiWazaDamage173(FIGHT_TRAINER *arg0, FightOutPokemon *arg1, u16 arg2, FightOutPokemon *arg3);
 extern s32 fightTrainerAiWazaDamage174(FIGHT_TRAINER *arg0, FightOutPokemon *arg1, u16 arg2, FightOutPokemon *arg3);
 extern s32 fightTrainerAiWazaDamage175(FIGHT_TRAINER *arg0, FightOutPokemon *arg1, u16 arg2, FightOutPokemon *arg3);
 extern s32 fightTrainerAiWazaDamage176(FIGHT_TRAINER *arg0, FightOutPokemon *arg1, u16 arg2, FightOutPokemon *arg3);
@@ -377,7 +359,7 @@ extern s32 fightTrainerAiWazaDamageFightPokemon169(FIGHT_TRAINER *arg0, FightOut
 extern s32 fightTrainerAiWazaDamageFightPokemon170(FIGHT_TRAINER* trainer, FightOutPokemon* attacker, u16 move, FightPokemon* defender);
 extern s32 fightTrainerAiWazaDamageFightPokemon171(FIGHT_TRAINER* trainer, FightOutPokemon* attacker, u16 move, FightPokemon* defender);
 extern s32 fightTrainerAiWazaDamageFightPokemon172(FIGHT_TRAINER* trainer, FightOutPokemon* attacker, u16 move, FightPokemon* defender);
-extern s32 fightTrainerAiWazaDamageFightPokemon173(FIGHT_TRAINER *arg0, FightOutPokemon *arg1, u32 arg2, FightPokemon *arg3);
+extern s32 fightTrainerAiWazaDamageFightPokemon173(FIGHT_TRAINER *arg0, FightOutPokemon *arg1, u16 arg2, FightPokemon *arg3);
 extern s32 fightTrainerAiWazaDamageFightPokemon174(FIGHT_TRAINER* trainer, FightOutPokemon* attacker, u16 move, FightPokemon* defender);
 extern s32 fightTrainerAiWazaDamageFightPokemon175(FIGHT_TRAINER* trainer, FightOutPokemon* attacker, u16 move, FightPokemon* defender);
 extern s32 fightTrainerAiWazaDamageFightPokemon176(FIGHT_TRAINER* trainer, FightOutPokemon* attacker, u16 move, FightPokemon* defender);
@@ -581,7 +563,7 @@ extern s32 fightTrainerAiWazaHit169(FIGHT_TRAINER *arg0, FightOutPokemon *arg1, 
 extern s32 fightTrainerAiWazaHit170(FIGHT_TRAINER *arg0, FightOutPokemon *arg1, u16 arg2, FightOutPokemon *arg3);
 extern s32 fightTrainerAiWazaHit171(FIGHT_TRAINER *arg0, FightOutPokemon *arg1, u16 arg2, FightOutPokemon *arg3);
 extern s32 fightTrainerAiWazaHit172(FIGHT_TRAINER *arg0, FightOutPokemon *arg1, u16 arg2, FightOutPokemon *arg3);
-extern s32 fightTrainerAiWazaHit173(FIGHT_TRAINER *arg0, FightOutPokemon *arg1, u32 arg2, FightOutPokemon *arg3);
+extern s32 fightTrainerAiWazaHit173(FIGHT_TRAINER *arg0, FightOutPokemon *arg1, u16 arg2, FightOutPokemon *arg3);
 extern s32 fightTrainerAiWazaHit174(FIGHT_TRAINER *arg0, FightOutPokemon *arg1, u16 arg2, FightOutPokemon *arg3);
 extern s32 fightTrainerAiWazaHit175(FIGHT_TRAINER *arg0, FightOutPokemon *arg1, u16 arg2, FightOutPokemon *arg3);
 extern s32 fightTrainerAiWazaHit176(FIGHT_TRAINER *arg0, FightOutPokemon *arg1, u16 arg2, FightOutPokemon *arg3);
@@ -775,43 +757,6 @@ extern s32 fightTrainerAiWazaValueYokodori(FIGHT_TRAINER *arg0, FightOutPokemon 
 extern s32 fightTrainerAiWazaValueYumekui(FIGHT_TRAINER *arg0, FightOutPokemon *arg1, u16 arg2, FightOutPokemon *arg3);
 extern s32 fightTrainerAiWazaValueZennouryokuappu(FIGHT_TRAINER *arg0, FightOutPokemon *arg1, u16 arg2, FightOutPokemon *arg3);
 extern s32 fightTrainerAiWazaValuetorikku(FIGHT_TRAINER *arg0, FightOutPokemon *arg1, u16 arg2, FightOutPokemon *arg3);
-extern void fightWazaWzxTypeFuncAllAlly(u16 waza, FightOutPokemon* atk, FightOutPokemon* def, u16 mode, u32 var);
-extern void fightWazaWzxTypeFuncAllEnemy(u16 waza, FightOutPokemon* atk, FightOutPokemon* def, u16 mode, u32 var);
-extern void fightWazaWzxTypeFuncAtt(u16 waza, FightOutPokemon* atk, FightOutPokemon* def, u16 mode, u32 var);
-extern void fightWazaWzxTypeFuncAttDef(u16 waza, FightOutPokemon* atk, FightOutPokemon* def, u16 mode, u32 var);
-extern void fightWazaWzxTypeFuncAttDefSpc(u16 waza, FightOutPokemon* atk, FightOutPokemon* def, u16 mode, u32 var);
-extern void fightWazaWzxTypeFuncHensin(u16 waza, FightOutPokemon* poke, FightOutPokemon* def, u16 mode, u32 var);
-extern void fightWazaWzxTypeFuncHuuin(u16 waza, FightOutPokemon* user, FightOutPokemon* a, u16 mode, u8 flag);
-extern void fightWazaWzxTypeFuncItamiwake(u16 waza, FightOutPokemon* atk, FightOutPokemon* def, u16 mode, u32 var);
-extern void fightWazaWzxTypeFuncKawarawari(u16 waza, FightOutPokemon* atk, FightOutPokemon* def, u16 mode, u32 var);
-extern void fightWazaWzxTypeFuncMagiccort(u16 waza, FightOutPokemon* atk, FightOutPokemon* def, u16 mode, u32 var);
-extern void fightWazaWzxTypeFuncMigawari(u16 waza, FightOutPokemon* poke, FightOutPokemon* def, u16 mode, u32 var);
-extern void fightWazaWzxTypeFuncNegaigoto(u16 waza, FightOutPokemon* atk, FightOutPokemon* def, u16 mode, u32 var);
-extern void fightWazaWzxTypeFuncNormal(u16 waza, FightOutPokemon* atk, FightOutPokemon* def, u16 mode, u32 var);
-extern void fightWazaWzxTypeFuncNormal2(u16 waza, FightOutPokemon* atk, FightOutPokemon* def, u16 mode, u32 var);
-extern void fightWazaWzxTypeFuncNull(u16, FightOutPokemon*, FightOutPokemon*, u16, u8);
-extern void fightWazaWzxTypeFuncSpc(u16 waza, FightOutPokemon* atk, FightOutPokemon* def, u16 mode, u32 var);
-extern void fightWazaWzxTypeFuncTame(u16 waza, FightOutPokemon* atk, FightOutPokemon* def, u16 mode, u32 var);
-extern void fightWazaWzxTypeFuncTedasuke(u16 waza, FightOutPokemon* atk, FightOutPokemon* def, u16 mode, u32 var);
-extern void fightWazaWzxTypeFuncVampire(u16 waza, FightOutPokemon* atk, FightOutPokemon* def, u16 mode, u32 var);
-extern u32 fightWazaWzxVariationFuncHakidasu(u16, FightOutPokemon*);
-extern u32 fightWazaWzxVariationFuncIceball(u16, FightOutPokemon* poke);
-extern u32 fightWazaWzxVariationFuncKawarawari(u16, FightOutPokemon*);
-extern u32 fightWazaWzxVariationFuncKetaguri(u16, FightOutPokemon* poke);
-extern u32 fightWazaWzxVariationFuncKorogaru(u16, FightOutPokemon* poke);
-extern u32 fightWazaWzxVariationFuncMagnitude(u16, FightOutPokemon* poke);
-extern u32 fightWazaWzxVariationFuncNomikomu(u16, FightOutPokemon*);
-extern u32 fightWazaWzxVariationFuncNormal(u16, FightOutPokemon*);
-extern u32 fightWazaWzxVariationFuncNull(u16, FightOutPokemon*);
-extern u32 fightWazaWzxVariationFuncOiuchi(u16, FightOutPokemon*);
-extern u32 fightWazaWzxVariationFuncOngaesi(u16, FightOutPokemon* poke);
-extern u32 fightWazaWzxVariationFuncPresent(u16, FightOutPokemon* poke);
-extern u32 fightWazaWzxVariationFuncRenzokugiri(u16, FightOutPokemon* poke);
-extern u32 fightWazaWzxVariationFuncTikyuunage(u16, FightOutPokemon* poke);
-extern u32 fightWazaWzxVariationFuncTripleKick(u16, FightOutPokemon* poke);
-extern u32 fightWazaWzxVariationFuncWeatherBall(u16, FightOutPokemon*);
-extern u32 fightWazaWzxVariationFuncWeatherHP(u16, FightOutPokemon*);
-extern u32 fightWazaWzxVariationFuncYatuatari(u16, FightOutPokemon* poke);
 
 WazaFunctionRecord waza_func_data[] = {
     {
@@ -819,7 +764,7 @@ WazaFunctionRecord waza_func_data[] = {
         fightTrainerAiWazaHitNull,
         fightTrainerAiWazaDamageNull,
         fightTrainerAiWazaDamageFightPokemonNull,
-        (WazaWzxTypeFunction)fightWazaWzxTypeFuncNull,
+        fightWazaWzxTypeFuncNull,
         fightWazaWzxVariationFuncNull,
     },
     {
@@ -1771,7 +1716,7 @@ WazaFunctionRecord waza_func_data[] = {
         fightTrainerAiWazaHit009,
         fightTrainerAiWazaDamage009,
         fightTrainerAiWazaDamageFightPokemon009,
-        (WazaWzxTypeFunction)fightWazaWzxTypeFuncNull,
+        fightWazaWzxTypeFuncNull,
         fightWazaWzxVariationFuncNull,
     },
     {
@@ -2952,10 +2897,10 @@ WazaFunctionRecord waza_func_data[] = {
     },
     {
         fightTrainerAiWazaValueSizennotikara,
-        (AiWazaFunction)fightTrainerAiWazaHit173,
-        (AiWazaFunction)fightTrainerAiWazaDamage173,
-        (AiWazaPokemonFunction)fightTrainerAiWazaDamageFightPokemon173,
-        (WazaWzxTypeFunction)fightWazaWzxTypeFuncNull,
+        fightTrainerAiWazaHit173,
+        fightTrainerAiWazaDamage173,
+        fightTrainerAiWazaDamageFightPokemon173,
+        fightWazaWzxTypeFuncNull,
         fightWazaWzxVariationFuncNull,
     },
     {
@@ -3107,7 +3052,7 @@ WazaFunctionRecord waza_func_data[] = {
         fightTrainerAiWazaHit192,
         fightTrainerAiWazaDamage192,
         fightTrainerAiWazaDamageFightPokemon192,
-        (WazaWzxTypeFunction)fightWazaWzxTypeFuncHuuin,
+        fightWazaWzxTypeFuncHuuin,
         fightWazaWzxVariationFuncNormal,
     },
     {
@@ -3659,7 +3604,7 @@ WazaFunctionRecord waza_func_data[] = {
         fightTrainerAiWazaHitNull,
         fightTrainerAiWazaDamageNull,
         fightTrainerAiWazaDamageFightPokemonNull,
-        (WazaWzxTypeFunction)fightWazaWzxTypeFuncNull,
+        fightWazaWzxTypeFuncNull,
         fightWazaWzxVariationFuncNull,
     },
     {
@@ -3811,7 +3756,7 @@ WazaFunctionRecord waza_func_data[] = {
         fightTrainerAiWazaHitNull,
         fightTrainerAiWazaDamageNull,
         fightTrainerAiWazaDamageFightPokemonNull,
-        (WazaWzxTypeFunction)fightWazaWzxTypeFuncNull,
+        fightWazaWzxTypeFuncNull,
         fightWazaWzxVariationFuncNull,
     },
 };

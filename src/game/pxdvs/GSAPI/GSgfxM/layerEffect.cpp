@@ -1,3 +1,4 @@
+#include <game/pxdvs/GSAPI/GSgfxM/video.hpp>
 #pragma defer_codegen on
 // Deferred code generation emits these definitions in reverse order.
 #pragma force_active on
@@ -11,15 +12,11 @@ s16 GSgfxLayer::distTexRefCount;
 #include <game/pxdvs/GSAPI/GSgfxM/copyFilter.hpp>
 #include <libc/string.h>
 struct CopyTex {s16 left,top;u16 width,height,destWidth;u16 reserved;s32 format,mode;u8 mipmap,clear;};
-struct RenderMode {u8 reserved[0x19];u8 aa;u8 samples[12][2];};
 static u8 _layerTexCopyDefaultFilter[7]={8,8,10,12,10,8,8};
 extern "C" {
 extern Mtx mtxIdent;
 void FlushState__10GSgfxLayerFv(GSgfxLayer*);
 GSgfxVF* GSgfxVFGetPredef(u32);
-void GSgfxVideoGetEFBSize(u16*,u16*);
-RenderMode* GSgfxVideoGetRenderMode__Fv();
-void GSgfxVideoResetViewport__Fb(bool);
 void GSgfx_GCWriteCopyTex(const CopyTex*,void*);
 void GSmtx44Ortho(Mtx44,f32,f32,f32,f32,f32,f32);
 void beginSurface__10GSgfxLayerFUs(GSgfxLayer*,u16);
@@ -41,7 +38,7 @@ void GSgfxLayer::PrepareFBCopy() {
 }
 
 void GSgfxLayer::PrepareDistortion() {
-    const GXColor black={0,0,0,0};
+    const GSgfxColAu8 black={0,0,0,0};
     if(!(flags&0x200) || frameBufferTexture!=fbTexPtr) {
         if(pass!=1) {
             pass=1;
@@ -49,16 +46,14 @@ void GSgfxLayer::PrepareDistortion() {
         }
         copyState[0]=2;copyState[1]=2;copyState[2]=2;copyState[3]=3;
         copyDirty|=1;dirty|=0x20;savedCopyDirty|=1;savedDirty|=0x20;
-        GXColor color=savedClearColor;
+        GSgfxColAu8 color=savedClearColor;
         GSgfxVideoGetClearColor(&color);
-        GXColor clear=black;
-        GSgfxVideoSetClearColor(&clear);
+        GSgfxVideoSetClearColor(black);
         EffectTextureCopy(fbTexPtr,false,0,true,true,false);
     }
 }
 
 void GSgfxLayer::EffectDistortion() {
-    GXColor color;
     Mtx44 projection;
     LayerMatrixFrame *temp_r3;
     LayerMatrixStack *temp_r30;
@@ -75,7 +70,7 @@ void GSgfxLayer::EffectDistortion() {
         this->currentPass = &this->passes[this->pass];
     }
     EffectTextureCopy(distTexPtr, true, 0, false, false, false);
-    GSgfxVideoResetViewport__Fb(1U);
+    GSgfxVideoResetViewport(1U);
     this->copyState[0] = 0;
     this->copyState[1] = 1;
     this->copyState[2] = 2;
@@ -282,9 +277,8 @@ void GSgfxLayer::EffectDistortion() {
     this->unk17A0 |= 1;
     this->savedDirty |= 8;
     FlushState__10GSgfxLayerFv(this);
-    *(u32*)&color = *(u32*)&this->savedClearColor;
-    GSgfxVideoSetClearColor(&color);
-    GSgfxVideoResetViewport__Fb(0U);
+    GSgfxVideoSetClearColor(savedClearColor);
+    GSgfxVideoResetViewport(0U);
 }
 
 void GSgfxLayer::EffectScreenClear(bool arg1, bool arg2, bool arg3) {
@@ -414,14 +408,14 @@ void GSgfxLayer::EffectTextureCopy(GStexture *arg1, bool arg2, u8 *arg3, bool ar
     CopyTex copy;
     u16 width,height;
     bool clear;
-    RenderMode *renderMode;
+    GSgfxRenderMode *renderMode;
     u8 savedColorUpdate,savedAlphaUpdate,savedDepthBeforeTexture,savedDepthEnable;
     s32 savedDepthCompare;
 
     switch(arg1->format) {
     case 0x40: case 0x41: case 0x42: case 0x43: case 0x44: case 0x45:
     case 0x90: case 0xA0: case 0xA1: case 0xA2: case 0xA3:
-        renderMode = GSgfxVideoGetRenderMode__Fv();
+        renderMode = GSgfxVideoGetRenderMode();
         GSgfxVideoGetEFBSize(&width, &height);
         width=arg1->width<width?arg1->width:width;
         height=arg1->height<height?arg1->height:height;

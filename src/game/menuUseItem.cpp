@@ -1,9 +1,12 @@
+#include <game/pxdvs/GSAPI/GSgfxM/video.hpp>
 #pragma defer_codegen on
 #define POKEMON_HPP_NO_PROTOTYPES
+#include <game/pxdvs/GSAPI/GSmsg/GSchar.hpp>
 #include <game/pxdvs/app/fade/fade.hpp>
 #include <game/pxdvs/app/pokemon/pokemon.hpp>
 #include <game/pxdvs/app/hero/hero.hpp>
 #include <game/menuSubLayout.hpp>
+#include <game/menuPokemon.hpp>
 
 #pragma force_active on
 
@@ -54,8 +57,6 @@ struct ItemParam {
 
 extern "C" {
 u32 GSflagGet(s32);
-f32 GSgfxVideoGetLastRenderTime(void);
-s32 GSmsgGetGSchar(u32);
 void GSsndPlayNow(u32);
 void GSthreadSwitch(void);
 void fadeCheck(s32);
@@ -66,7 +67,6 @@ void menuOffScreenSetPriority(s32);
 void menuPocket2AddItemScript(u32, s32);
 void getLogMsgBattleDummy(void);
 void menuPocket2ClosePokemonMenu(s32);
-s32 menuPocket2OpenPokemonMenu(u32, s32);
 void fightEncountDataBiosDummy(void);
 void menuPocket2GetTemochiPokemon(s32, Pokemon**, u32*);
 s32 menuPocket2GetCurrentTemochiPokemonSlotID(void);
@@ -92,7 +92,6 @@ void menuPocket2GetHero(Hero**, s32*);
 void* fightFloorGetNowPtr(void);
 u32 fightFloor_GetFightKind(void*);
 u8 fightTrainerIsSelectedItemBall(s32);
-void GSmsgMakeGScharStr(unsigned short*, s32, s32);
 s32 pokemonGetStatus(Pokemon*, s32, s32, s32);
 u8 itemDataBiosGetItemEffectParam(void*);
 void* itemParamGetPtr(u8);
@@ -1076,8 +1075,8 @@ s32 menuUseItemEventMirraboradar(u32 item, s32* out) {
         }
     }
     if (msg != 1) {
-        s32 chr = GSmsgGetGSchar(msg);
-        msgctrlSetValue(0x4D, chr);
+        u16* chr = GSmsgGetGSchar(msg);
+        msgctrlSetValue(0x4D, reinterpret_cast<s32>(chr));
         dispMsg(0x3C1F);
     }
     return 2;

@@ -1,6 +1,6 @@
 #include "graphics_round1.h"
 enum GSscratchNotify { ScratchOut, ScratchIn };
-struct _GSgfxInitParms { u8 halt; u8 pad1[3]; u8 buffers; u8 pad5; u16 height; s32 mode; u32 a,b,c; };
+struct _GSgfxInitParms { u8 halt; u8 pad1[3]; u8 buffers; u8 pad5; u16 height; GSgfxVideoMode mode; u32 a,b,c; };
 ABI_SIZE(_GSgfxInitParms,0x18); ABI_OFF(_GSgfxInitParms,buffers,4); ABI_OFF(_GSgfxInitParms,a,0xc);
 class GSgfxLayer;
 extern "C" {
@@ -16,10 +16,10 @@ extern "C" void GSgfxRelocToScratch() {
     GCGraphicsState *state = (GCGraphicsState*)GSscratchAlloc(12,_gfxScratchNotify__F15GSscratchNotifyPvUc);
     memcpy(state,gsgfxState,sizeof(GCGraphicsState)); gsgfxState=state;
 }
-extern "C" void GSgfxShutdown__Fv() { GSgfxVideoShutdown__Fv(); GSgfxGPUShutdown__Fv(); }
+extern "C" void GSgfxShutdown__Fv() { GSgfxVideoShutdown(); GSgfxGPUShutdown__Fv(); }
 extern "C" void GSgfxInit__FP15_GSgfxInitParms(_GSgfxInitParms *p) {
     gsgfxState=&_gfxMemoryState; memset(&_gfxMemoryState,0,sizeof(GCGraphicsState));
-    GSgfx_GCFirstInit(); GSgfx_GCInitState(); GSgfxVideoInit__FUcUs14GSgfxVideoMode(p->buffers,p->height,p->mode); GSgfxGPUInit__Fv(); GSgfxVideoSecondInit__Fv();
+    GSgfx_GCFirstInit(); GSgfx_GCInitState(); GSgfxVideoInit(p->buffers, p->height, p->mode); GSgfxGPUInit__Fv(); GSgfxVideoSecondInit();
     if(p->halt==1) GSgfxHaltInit__Fv();
     GSmathInit(); GSgfxRenderInit__Fv(); GSgfxVFInit__Fv(); GSgfxLayerInit__Fv(); GSgfxTokenInit__Fv(); GSgfxPerfbarInit__FUc(4); GSgfxBackFBInit__Fv(); GSgfxResetInit__Fv(); HSD_Init();
     void *layer=operator new(0x1a14); if(layer) __ct__10GSgfxLayerF12GSgfxLayerIDPcUlUlUl14GSgfxLayerType(layer,2,"main",p->a,p->b,p->c,0);

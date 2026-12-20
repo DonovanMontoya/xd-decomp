@@ -1,3 +1,4 @@
+#include <game/pxdvs/GSAPI/GSgfxM/video.hpp>
 #include <game/pxdvs/app/gamedata/gamedatasaveBiosLayout.hpp>
 #pragma defer_codegen on
 // MWCC emits deferred definitions in reverse order; retain the order below.
@@ -68,7 +69,7 @@ u32 pokecoloGetPlayTimeValue();
 s32 pokecoloGetCountryCode();
 s32 pokecoloGetRomVersion();
 void pokecoloInitRomVersion();
-f64 pokecoloGetFrameTime();
+f32 pokecoloGetFrameTime();
 void pokecoloCheckDiskTray();
 }
 static void _countPlayTime();
@@ -141,7 +142,6 @@ void GSgfxPerfbarSetRenderMode(s32);
 void GSthreadInit(u32);
 u32 OSGetProgressiveMode();
 u32 OSGetResetCode();
-void GSgfxVideoSetMode(u32,u32,u32,u32,u32);
 void pauseInit();
 void GStextureInit(u32);
 void GSmodelInit();
@@ -200,8 +200,6 @@ void GSvtrInit();
 void GSlensFlareInit();
 void GSmovieInit();
 void menuInit(u32);
-void GSgfxVideoSetLockFrameRate(u32);
-void GSgfxVideoSetLockFrameActive(u32);
 void *GSgappCreate(u32,u32,u32,void (*)(unsigned long,unsigned long));
 void GSgappSetName(void *,const char *);
 void GSgappSetPauseLevel(void *,u32);
@@ -339,7 +337,7 @@ void pokecoloMain() {
         s32 reset=(OSGetResetCode()&0x80000000)?1:0;
         if(reset==1)progressive=1;
     }
-    if(progressive!=0)GSgfxVideoSetMode(0,1,0,0,1);
+    if(progressive!=0)GSgfxVideoSetMode(VideoNtsc, VideoFullFrame, false, VideoFilterNone, true);
     pauseInit();GStextureInit(16);GSmodelInit();GSpartInit(8);GSmaterialInit();
     GScameraInit(32);GSlightInit(32);shapeInit(32);GSparticleInit(32);GSinputInit();
     for(s32 i=1;i<=4;++i) {
@@ -351,7 +349,7 @@ void pokecoloMain() {
     GSmsgFontOpen(resident_fnt);GSmsgFontOpen(common_fnt);GSmsgOpen(common_tbl);
     GSmsgFontOpen(system_error_fnt);GSmsgOpen(system_error_tbl);GSmsgFontOpen(debug_menu_fnt);GSmsgOpen(lbl_8038FBE0);
     GSdvdSetErrorMsg(0x65,0x66,0x67,0x68,0x69);GSvtrInit();GSlensFlareInit();GSmovieInit();menuInit(24);
-    GSgfxVideoSetLockFrameRate(0);GSgfxVideoSetLockFrameActive(1);
+    GSgfxVideoSetLockFrameRate(0);GSgfxVideoSetLockFrameActive(true);
     pokecoloGappRenderHandle=GSgappCreate(1,255,0,_mainRender);GSgappSetName(pokecoloGappRenderHandle,"Render");
     pokecoloGappPadReadHandle=GSgappCreate(1,0,0,_mainPadRead);GSgappSetName(pokecoloGappPadReadHandle,"PADRead");
     pokecoloGappGBAReadHandle=GSgappCreate(1,1,0,_mainGBARead);GSgappSetName(pokecoloGappGBAReadHandle,"GBARead");
@@ -384,7 +382,7 @@ void pokecoloCheckDiskTray() {
     }
 }
 
-f64 pokecoloGetFrameTime() {return ((f32)_frameTime/1000.0f)/1000.0f;}
+f32 pokecoloGetFrameTime() {return ((f32)_frameTime/1000.0f)/1000.0f;}
 
 s32 pokecoloGetRomVersion() {return _RomVer;}
 

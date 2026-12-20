@@ -97,7 +97,7 @@ extern "C" u32 pokemon_GetExp(Pokemon*);
 extern "C" u32 pokemon_GetCatchTrainerRnd(Pokemon*);
 extern "C" u32 pokemon_GetRnd(Pokemon*);
 extern "C" u32 pokemon_GetPokemonDataId(Pokemon*);
-extern "C" u32 pokemonDB_GetTokuseiDataId(u32, u16);
+extern "C" u8 pokemonDB_GetTokuseiDataId(u32, u16);
 extern "C" u8 pokemonDB_GetGrowDataId(u32);
 extern "C" {
 u32 pokemonDB_GetPkxDataId(u32);

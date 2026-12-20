@@ -1,3 +1,4 @@
+#include <game/pxdvs/GSAPI/GSgfxM/video.hpp>
 #include "layer_private.h"
 #include <game/pxdvs/GSAPI/GSgfxM/vfPrivate.hpp>
 #include <dolphin/os/OSFastCast.h>
@@ -279,8 +280,6 @@ void GSgfx_GCWriteFog(u32 type, f32 start, f32 end, f32 nearPlane, f32 farPlane)
 void GSgfx_GCWriteTevIndBumpST(s32 stage, s32 indirectStage, s32 matrix);
 void GSgfx_GCWriteTevIndTile(u32 stage, u8 indirectStage, u16 sizeS, u16 sizeT, u16 spaceS, u16 spaceT,
                              u32 format, s32 matrix, u32 bias, u32 alpha);
-void* GSgfxVideoGetViewport();
-void GSgfxVideoSetViewport__Fffffb(float,float,float,float,bool);
 __declspec(weak) void GSgfx_GCSetFogRangeAdj(u8 arg0, u16 arg1, u8 *arg2);
 __declspec(weak) void GSgfx_GCSetAlphaCompare(s32 arg0, u8 arg1, s32 arg2, s32 arg3, u8 arg4);
 __declspec(weak) void GSgfx_GCSetBlendMode(s32 arg0, s32 arg1, s32 arg2, s32 arg3);
@@ -315,9 +314,15 @@ ABI_OFF(LayerTevRegularColorRegisters, ra, 0x2A4);
 ABI_OFF(LayerTevRegularColorRegisters, bg, 0x2B4);
 
 inline void GSgfx_GCWriteCullMode(GXCullMode mode) {
-    static u8 cm2hw[] = {0, 2, 1, 3};
-    LAYER_STATE_FIELD(GCGenModeRegister, gsgfxState, 0x30).cullMode = cm2hw[mode];
+    LAYER_STATE_FIELD(GCGenModeRegister, gsgfxState, 0x30).cullMode = GCCullMode(mode);
     gsgfxState->dirty |= 1;
+}
+
+static inline void setLayerCullMode(GXCullMode cullMode) {
+    if (LAYER_STATE_FIELD(GXCullMode, gsgfxState, 0x43C) != cullMode) {
+        GSgfx_GCWriteCullMode(cullMode);
+        LAYER_STATE_FIELD(GXCullMode, gsgfxState, 0x43C) = cullMode;
+    }
 }
 
 struct LayerTextureOffsets { u8 line, point; };
@@ -346,7 +351,7 @@ static inline void setLayerPointSize(u8 size, s32 offset) {
     }
 }
 
-static inline void setLayerDepthMode(u8 enabled, s32 compare, u8 update) {
+static inline void setLayerDepthMode(u32 enabled, s32 compare, u8 update) {
     if (LAYER_STATE_FIELD(u8, gsgfxState, 0xBE4) != enabled ||
         LAYER_STATE_FIELD(s32, gsgfxState, 0xBE8) != compare ||
         LAYER_STATE_FIELD(u8, gsgfxState, 0xBEC) != update) {
@@ -379,28 +384,32 @@ struct LayerKonstSelectorCache {
 ABI_OFF(LayerKonstSelectorCache, color, 0xA24);
 ABI_OFF(LayerKonstSelectorCache, alpha, 0xA64);
 
+struct LayerKonstRegister { s32 index; };
+
 static inline void setLayerKonstColorSelector(u32 stage, s32 selector) {
     if (reinterpret_cast<LayerKonstSelectorCache*>(gsgfxState)->color[stage] != selector) {
-        s32 reg = static_cast<s32>(stage) >> 1;
+        LayerKonstRegister bp;
+        bp.index = static_cast<s32>(stage) >> 1;
         if (stage & 1) {
-            LAYER_TEV_KSEL_STATE->ksel[reg].fields.kcsel1 = selector;
+            LAYER_TEV_KSEL_STATE->ksel[bp.index].fields.kcsel1 = selector;
         } else {
-            LAYER_TEV_KSEL_STATE->ksel[reg].fields.kcsel0 = selector;
+            LAYER_TEV_KSEL_STATE->ksel[bp.index].fields.kcsel0 = selector;
         }
-        gsgfxState->dirtyGroups[5] |= 1U << reg;
+        gsgfxState->dirtyGroups[5] |= 1U << bp.index;
         reinterpret_cast<LayerKonstSelectorCache*>(gsgfxState)->color[stage] = selector;
     }
 }
 
 static inline void setLayerKonstAlphaSelector(u32 stage, s32 selector) {
     if (reinterpret_cast<LayerKonstSelectorCache*>(gsgfxState)->alpha[stage] != selector) {
-        s32 reg = static_cast<s32>(stage) >> 1;
+        LayerKonstRegister bp;
+        bp.index = static_cast<s32>(stage) >> 1;
         if (stage & 1) {
-            LAYER_TEV_KSEL_STATE->ksel[reg].fields.kasel1 = selector;
+            LAYER_TEV_KSEL_STATE->ksel[bp.index].fields.kasel1 = selector;
         } else {
-            LAYER_TEV_KSEL_STATE->ksel[reg].fields.kasel0 = selector;
+            LAYER_TEV_KSEL_STATE->ksel[bp.index].fields.kasel0 = selector;
         }
-        gsgfxState->dirtyGroups[5] |= 1U << reg;
+        gsgfxState->dirtyGroups[5] |= 1U << bp.index;
         reinterpret_cast<LayerKonstSelectorCache*>(gsgfxState)->alpha[stage] = selector;
     }
 }
@@ -416,12 +425,13 @@ static inline void setLayerTevSwapMode(u32 stage, s32 raster, s32 texture) {
 }
 
 static inline void setLayerTexCoordGen(s32 coord, s32 type, s32 source, u32 matrix, u8 normalize, u32 postMatrix) {
-    if (gsgfxState->textureGenerators[coord].type != type ||
-        static_cast<s32>(gsgfxState->textureGenerators[coord].source) != source ||
-        static_cast<u32>(gsgfxState->textureGenerators[coord].matrix) != matrix ||
-        gsgfxState->textureGenerators[coord].normalize != normalize ||
-        static_cast<u32>(gsgfxState->textureGenerators[coord].postMatrix) != postMatrix) {
-        GSgfx_GCWriteTexCoordGen(coord, type, source, matrix, normalize, postMatrix);
+    u32 index = coord;
+    if (gsgfxState->textureGenerators[index].type != type ||
+        static_cast<s32>(gsgfxState->textureGenerators[index].source) != source ||
+        static_cast<u32>(gsgfxState->textureGenerators[index].matrix) != matrix ||
+        gsgfxState->textureGenerators[index].normalize != normalize ||
+        static_cast<u32>(gsgfxState->textureGenerators[index].postMatrix) != postMatrix) {
+        GSgfx_GCWriteTexCoordGen((s32)coord, type, source, matrix, normalize, postMatrix);
     }
 }
 
@@ -435,7 +445,8 @@ static inline void setLayerFog(s32 type, f32 start, f32 end, f32 nearPlane, f32 
     }
 }
 
-static inline void setLayerTevColor(s32 id, GXColor color) {
+static inline void setLayerTevColor(u32 id, const GXColor& input) {
+    GXColor color = input;
     reinterpret_cast<LayerTevRegularColorRegisters*>(gsgfxState)->ra[id].low = color.r;
     reinterpret_cast<LayerTevRegularColorRegisters*>(gsgfxState)->ra[id].high = color.a;
     reinterpret_cast<LayerTevRegularColorRegisters*>(gsgfxState)->bg[id].low = color.b;
@@ -443,7 +454,7 @@ static inline void setLayerTevColor(s32 id, GXColor color) {
     LAYER_STATE_FIELD(u32, gsgfxState, 0x24) |= 1 << id;
 }
 
-static inline void setLayerTevColorS10(s32 id, GXColorS10 color) {
+static inline void setLayerTevColorS10(u32 id, GXColorS10 color) {
     reinterpret_cast<LayerTevRegularColorRegisters*>(gsgfxState)->ra[id].low = color.r & 0x7FF;
     reinterpret_cast<LayerTevRegularColorRegisters*>(gsgfxState)->ra[id].high = color.a & 0x7FF;
     reinterpret_cast<LayerTevRegularColorRegisters*>(gsgfxState)->bg[id].low = color.b & 0x7FF;
@@ -554,18 +565,17 @@ struct LayerTevOrderArgCache { u8 reserved[0x4cc]; LayerTevOrderArgs stage[16]; 
 #define LAYER_TEV_ORDER_CACHE (reinterpret_cast<LayerTevOrderArgCache*>(gsgfxState))
 #define LAYER_TEV_ORDER_ARGS (reinterpret_cast<LayerTevOrderArgs*>(reinterpret_cast<u8*>(gsgfxState) + 0x4cc))
 inline void GSgfx_GCWriteTevOrder(s32 stage, s32 coord, s32 map, s32 color) {
-    static u8 c2r[16] = {0, 1, 0, 1, 0, 1, 7, 5, 6, 0, 0, 0, 0, 0, 0, 7};
     s32 reg = stage >> 1;
     if (stage & 1) {
         LAYER_TEV_ORDER->order[reg].texture1 = map & 7;
         LAYER_TEV_ORDER->order[reg].coordinate1 = coord & 7;
         LAYER_TEV_ORDER->order[reg].enabled1 = map != 255 && !(map & 0x100);
-        LAYER_TEV_ORDER->order[reg].channel1 = c2r[color & 15];
+        LAYER_TEV_ORDER->order[reg].channel1 = GCTevChannel(color);
     } else {
         LAYER_TEV_ORDER->order[reg].texture0 = map & 7;
         LAYER_TEV_ORDER->order[reg].coordinate0 = coord & 7;
         LAYER_TEV_ORDER->order[reg].enabled0 = map != 255 && !(map & 0x100);
-        LAYER_TEV_ORDER->order[reg].channel0 = c2r[color & 15];
+        LAYER_TEV_ORDER->order[reg].channel0 = GCTevChannel(color);
     }
     layerField<s32>(gsgfxState, 0x4) |= 1 << reg;
     if (coord != 255) layerField<s32>(gsgfxState, 0xC) |= 1 << coord;
@@ -1091,11 +1101,8 @@ void SetupGPUState__10GSgfxLayerFv(void *arg0) {
     u8 depthEnabled;
     s32 lightType;
     s32 pixelFlags;
-    s32 cullMode;
     s32 clipMode;
-    s32 attenuation;
     s32 fogType;
-    s32 lightMask;
     u8 textureCount;
     u8 colorUpdate;
     u8 alphaUpdate;
@@ -1107,10 +1114,7 @@ void SetupGPUState__10GSgfxLayerFv(void *arg0) {
     u8 indirectStageCount;
     u8 dstAlphaEnabled;
     u8 dstAlpha;
-    u8 lightIndex;
-    u8 **lights;
-    u8 *viewport;
-    u8 *light;
+    GSgfxViewport *viewport;
 
     LayerPassView* layer = static_cast<LayerPassView*>(arg0);
     u8* render;
@@ -1128,8 +1132,8 @@ void SetupGPUState__10GSgfxLayerFv(void *arg0) {
                 }
             }
             if (LAYER_STATE_FIELD(u32, pass, 0x8) != 0) {
-                u8* record = render;
-                for (s32 coord = 0; coord < reinterpret_cast<LayerRenderLights*>(render)->textureCount; ++coord, record += sizeof(LayerTexGen)) {
+                for (s32 coord = 0; coord < reinterpret_cast<LayerRenderLights*>(render)->textureCount; ++coord) {
+                    u8* record = render + coord * static_cast<s32>(sizeof(LayerTexGen));
                     if (LAYER_STATE_FIELD(u32, pass, 0x8) & (1 << coord)) {
                         LayerTexGen& gen = LAYER_STATE_FIELD(LayerTexGen, record, 4);
                         u8* bumpLight = LAYER_STATE_FIELD(u8*, record, 0x18);
@@ -1171,11 +1175,7 @@ void SetupGPUState__10GSgfxLayerFv(void *arg0) {
                 }
             }
             if (LAYER_STATE_FIELD(s32, pass, 0x10) & 2) {
-                cullMode = LAYER_STATE_FIELD(s32, render, 0x11C);
-                if (LAYER_STATE_FIELD(s32, gsgfxState, 0x43C) != cullMode) {
-                    GSgfx_GCWriteCullMode(static_cast<GXCullMode>(cullMode));
-                    LAYER_STATE_FIELD(s32, gsgfxState, 0x43C) = cullMode;
-                }
+                setLayerCullMode(LAYER_STATE_FIELD(GXCullMode, render, 0x11C));
             }
             if (LAYER_STATE_FIELD(s32, pass, 0x10) & 4) {
                 clipMode = LAYER_STATE_FIELD(s32, render, 0x120);
@@ -1189,7 +1189,7 @@ void SetupGPUState__10GSgfxLayerFv(void *arg0) {
                 GSgfx_GCSetScissor(LAYER_STATE_FIELD(u16, render, 0x100), LAYER_STATE_FIELD(u16, render, 0x102), LAYER_STATE_FIELD(u16, render, 0x104), LAYER_STATE_FIELD(u16, render, 0x106), 0, 0);
             }
             if (LAYER_STATE_FIELD(s32, pass, 0x10) & 0x10) {
-                GSgfxVideoSetViewport__Fffffb( LAYER_STATE_FIELD(float, render, 0x108), LAYER_STATE_FIELD(float, render, 0x10C), LAYER_STATE_FIELD(float, render, 0x110), LAYER_STATE_FIELD(float, render, 0x114), false);
+                GSgfxVideoSetViewport( LAYER_STATE_FIELD(float, render, 0x108), LAYER_STATE_FIELD(float, render, 0x10C), LAYER_STATE_FIELD(float, render, 0x110), LAYER_STATE_FIELD(float, render, 0x114), false);
             }
             LAYER_STATE_FIELD(s32, pass, 0x10) = 0;
         }
@@ -1207,6 +1207,11 @@ void SetupGPUState__10GSgfxLayerFv(void *arg0) {
                     u8* record = render + channel * 0x38;
                     if (LAYER_STATE_FIELD(s32, pass, 0x18) & (1 << channel)) {
                         if (LAYER_STATE_FIELD(u8, record, 0x14C) != 0) {
+                            u8* light;
+                            u8 lightIndex;
+                            u8** lights;
+                            s32 lightMask;
+                            s32 attenuation;
                             attenuation = LAYER_STATE_FIELD(s32, record, 0x160);
                             lights = reinterpret_cast<u8**>(record + 0x164);
                             lightMask = 0;
@@ -1252,7 +1257,7 @@ void SetupGPUState__10GSgfxLayerFv(void *arg0) {
         }
         if (LAYER_STATE_FIELD(s32, pass, 0x0) & 8) {
             if (LAYER_STATE_FIELD(s32, pass, 0x24) & 1) {
-                tevStageCount = LAYER_STATE_FIELD(u8, render, 0x23C);
+                tevStageCount = static_cast<u8>(LAYER_STATE_FIELD(u8, render, 0x23C));
                 if (LAYER_STATE_FIELD(u8, gsgfxState, 0x58C) != tevStageCount) {
                     LAYER_STATE_FIELD(LayerGenModeStages, gsgfxState, 0x32).stages = tevStageCount - 1;
                     gsgfxState->dirty |= 1;
@@ -1326,13 +1331,13 @@ void SetupGPUState__10GSgfxLayerFv(void *arg0) {
                             GSgfx_GCSetTevDirect(stage);
                             break;
                         case 1:
-                            GSgfx_GCSetTevIndirect(stage, LAYER_STATE_FIELD(u8, record, 0x7B4), LAYER_STATE_FIELD(s32, record, 0x7B8), LAYER_STATE_FIELD(s32, record, 0x7BC), LAYER_STATE_FIELD(s32, record, 0x7C0), LAYER_STATE_FIELD(s32, record, 0x7C4), LAYER_STATE_FIELD(s32, record, 0x7C8), LAYER_STATE_FIELD(u8, record, 0x7D0), (s32) LAYER_STATE_FIELD(u8, record, 0x7D1), LAYER_STATE_FIELD(s32, record, 0x7CC));
+                            GSgfx_GCSetTevIndirect(stage, (s32) LAYER_STATE_FIELD(u8, record, 0x7B4), LAYER_STATE_FIELD(s32, record, 0x7B8), LAYER_STATE_FIELD(s32, record, 0x7BC), LAYER_STATE_FIELD(s32, record, 0x7C0), LAYER_STATE_FIELD(s32, record, 0x7C4), LAYER_STATE_FIELD(s32, record, 0x7C8), (s32) LAYER_STATE_FIELD(u8, record, 0x7D0), (s32) LAYER_STATE_FIELD(u8, record, 0x7D1), LAYER_STATE_FIELD(s32, record, 0x7CC));
                             break;
                         case 2:
-                            GSgfx_GCSetTevIndWarp(stage, LAYER_STATE_FIELD(u8, record, 0x7B4), LAYER_STATE_FIELD(u8, record, 0x7B5), LAYER_STATE_FIELD(u8, record, 0x7B6), LAYER_STATE_FIELD(s32, record, 0x7B8));
+                            GSgfx_GCSetTevIndWarp(stage, (s32) LAYER_STATE_FIELD(u8, record, 0x7B4), (s32) LAYER_STATE_FIELD(u8, record, 0x7B5), (s32) LAYER_STATE_FIELD(u8, record, 0x7B6), LAYER_STATE_FIELD(s32, record, 0x7B8));
                             break;
                         case 3:
-                            GSgfx_GCWriteTevIndTile(stage, LAYER_STATE_FIELD(u8, record, 0x7B4), (u16) LAYER_STATE_FIELD(u16, record, 0x7B6), (u16) LAYER_STATE_FIELD(u16, record, 0x7B8), LAYER_STATE_FIELD(u16, record, 0x7BA), (u16) LAYER_STATE_FIELD(u16, record, 0x7BC), LAYER_STATE_FIELD(s32, record, 0x7C0), LAYER_STATE_FIELD(s32, record, 0x7C4), LAYER_STATE_FIELD(s32, record, 0x7C8), LAYER_STATE_FIELD(s32, record, 0x7CC));
+                            GSgfx_GCWriteTevIndTile(stage, (s32) LAYER_STATE_FIELD(u8, record, 0x7B4), (u16) LAYER_STATE_FIELD(u16, record, 0x7B6), (u16) LAYER_STATE_FIELD(u16, record, 0x7B8), (u16) LAYER_STATE_FIELD(u16, record, 0x7BA), (u16) LAYER_STATE_FIELD(u16, record, 0x7BC), LAYER_STATE_FIELD(s32, record, 0x7C0), LAYER_STATE_FIELD(s32, record, 0x7C4), LAYER_STATE_FIELD(s32, record, 0x7C8), LAYER_STATE_FIELD(s32, record, 0x7CC));
                             break;
                         case 4:
                             GSgfx_GCWriteTevIndBumpST(stage, LAYER_STATE_FIELD(u8, record, 0x7B4), LAYER_STATE_FIELD(s32, record, 0x7B8));
@@ -1506,7 +1511,7 @@ void SetupGPUState__10GSgfxLayerFv(void *arg0) {
             }
             if (LAYER_STATE_FIELD(s32, pass, 0x64) & 0x100) {
                 Mtx44 fogProjection = {0};
-                viewport = static_cast<u8*>(GSgfxVideoGetViewport());
+                viewport = GSgfxVideoGetViewport();
                 if (LAYER_STATE_FIELD(s32, render, 0xE4) == 0) {
                     fogProjection[0][0] = LAYER_STATE_FIELD(float, render, 0xE8);
                     fogProjection[0][2] = LAYER_STATE_FIELD(float, render, 0xEC);
@@ -1530,7 +1535,7 @@ void SetupGPUState__10GSgfxLayerFv(void *arg0) {
                     fogProjection[3][2] = -1.0f;
                     fogProjection[3][3] = 0.0f;
                 }
-                u16 fogWidth = __OSf32tou16(LAYER_STATE_FIELD(float, viewport, 8));
+                u16 fogWidth = __OSf32tou16(viewport->width);
                 GXInitFogAdjTable(reinterpret_cast<GXFogAdjTable*>(render + 0xA20), fogWidth, fogProjection);
             }
             if (LAYER_STATE_FIELD(s32, pass, 0x64) & 0x200) {

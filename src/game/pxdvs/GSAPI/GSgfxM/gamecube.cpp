@@ -1,3 +1,4 @@
+#include <game/pxdvs/GSAPI/GSgfxM/video.hpp>
 #pragma defer_codegen on
 // MWCC emits these definitions in reverse order.
 #include <game/pxdvs/GSAPI/GSgfxM/copyFilter.hpp>
@@ -64,8 +65,7 @@ struct GCTexCoordSizeFlags { u8 reserved:4, pointOffset:1, lineOffset:1, cylindr
 #define GC_WORD(offset) (*reinterpret_cast<u32 *>(reinterpret_cast<u8 *>(gsgfxState) + (offset)))
 
 inline void GSgfx_GCWriteCullMode(GXCullMode mode) {
-    static u8 cm2hw[] = {0, 2, 1, 3};
-    GC_REG(0x30, GCGenModeRegister).cullMode = cm2hw[mode];
+    GC_REG(0x30, GCGenModeRegister).cullMode = GCCullMode(mode);
     gsgfxState->dirty |= 1;
 }
 
@@ -219,18 +219,17 @@ inline void GSgfx_GCWriteMatColor(s32 chan, GCColor4 color) {
     GC_FIELD(u8, idx * 5 + 0x4c2) = 0;
 }
 inline void GSgfx_GCWriteTevOrder(s32 stage, s32 coord, s32 map, s32 color) {
-    static u8 c2r[16] = {0, 1, 0, 1, 0, 1, 7, 5, 6, 0, 0, 0, 0, 0, 0, 7};
     s32 reg = stage >> 1;
     if (stage & 1) {
         gsgfxState->tevOrder[reg].order.texture1 = map & 7;
         gsgfxState->tevOrder[reg].order.coordinate1 = coord & 7;
         gsgfxState->tevOrder[reg].order.enabled1 = map != 255 && !(map & 0x100);
-        gsgfxState->tevOrder[reg].order.channel1 = c2r[color & 15];
+        gsgfxState->tevOrder[reg].order.channel1 = GCTevChannel(color);
     } else {
         gsgfxState->tevOrder[reg].order.texture0 = map & 7;
         gsgfxState->tevOrder[reg].order.coordinate0 = coord & 7;
         gsgfxState->tevOrder[reg].order.enabled0 = map != 255 && !(map & 0x100);
-        gsgfxState->tevOrder[reg].order.channel0 = c2r[color & 15];
+        gsgfxState->tevOrder[reg].order.channel0 = GCTevChannel(color);
     }
     gsgfxState->dirtyGroups[0] |= 1 << reg;
     if (coord != 255) gsgfxState->dirtyGroups[2] |= 1 << coord;
@@ -254,8 +253,10 @@ inline void GSgfx_GCWriteTevColorIn(s32 stage, s32 a, s32 b, s32 c, s32 d) {
     GC_TEV_ENV->color[stage].fields.c = c;
     GC_TEV_ENV->color[stage].fields.d = d;
     gsgfxState->dirtyGroups[6] |= 1 << stage;
-    GC_FIELD(s32, (u32)stage * 16 + 0x590) = a; GC_FIELD(s32, (u32)stage * 16 + 0x594) = b;
-    GC_FIELD(s32, (u32)stage * 16 + 0x598) = c; GC_FIELD(s32, (u32)stage * 16 + 0x59c) = d;
+    gsgfxState->colorInputs[stage].a = a;
+    gsgfxState->colorInputs[stage].b = b;
+    gsgfxState->colorInputs[stage].c = c;
+    gsgfxState->colorInputs[stage].d = d;
 }
 inline void GSgfx_GCWriteTevAlphaIn(s32 stage, s32 a, s32 b, s32 c, s32 d) {
     GC_TEV_ENV->alpha[stage].fields.a = a;
@@ -263,8 +264,10 @@ inline void GSgfx_GCWriteTevAlphaIn(s32 stage, s32 a, s32 b, s32 c, s32 d) {
     GC_TEV_ENV->alpha[stage].fields.c = c;
     GC_TEV_ENV->alpha[stage].fields.d = d;
     gsgfxState->dirtyGroups[7] |= 1 << stage;
-    GC_FIELD(s32, (u32)stage * 16 + 0x690) = a; GC_FIELD(s32, (u32)stage * 16 + 0x694) = b;
-    GC_FIELD(s32, (u32)stage * 16 + 0x698) = c; GC_FIELD(s32, (u32)stage * 16 + 0x69c) = d;
+    gsgfxState->alphaInputs[stage].a = a;
+    gsgfxState->alphaInputs[stage].b = b;
+    gsgfxState->alphaInputs[stage].c = c;
+    gsgfxState->alphaInputs[stage].d = d;
 }
 inline void GSgfx_GCWriteTevColorOp(s32 stage, s32 operation, s32 bias, s32 scale, u8 clamp, s32 output) {
     GC_TEV_ENV->color[stage].fields.bias = bias;
@@ -273,9 +276,11 @@ inline void GSgfx_GCWriteTevColorOp(s32 stage, s32 operation, s32 bias, s32 scal
     GC_TEV_ENV->color[stage].fields.shift = scale;
     GC_TEV_ENV->color[stage].fields.dest = output;
     gsgfxState->dirtyGroups[6] |= 1 << stage;
-    GC_FIELD(s32, (u32)stage * 20 + 0x790) = operation; GC_FIELD(s32, (u32)stage * 20 + 0x794) = bias;
-    GC_FIELD(s32, (u32)stage * 20 + 0x798) = scale; GC_FIELD(u8, (u32)stage * 20 + 0x79c) = clamp;
-    GC_FIELD(s32, (u32)stage * 20 + 0x7a0) = output;
+    gsgfxState->colorOperations[stage].operation = operation;
+    gsgfxState->colorOperations[stage].bias = bias;
+    gsgfxState->colorOperations[stage].scale = scale;
+    gsgfxState->colorOperations[stage].clamp = clamp;
+    gsgfxState->colorOperations[stage].output = output;
 }
 inline void GSgfx_GCWriteTevAlphaOp(s32 stage, s32 operation, s32 bias, s32 scale, u8 clamp, s32 output) {
     GC_TEV_ENV->alpha[stage].fields.bias = bias;
@@ -284,9 +289,11 @@ inline void GSgfx_GCWriteTevAlphaOp(s32 stage, s32 operation, s32 bias, s32 scal
     GC_TEV_ENV->alpha[stage].fields.shift = scale;
     GC_TEV_ENV->alpha[stage].fields.dest = output;
     gsgfxState->dirtyGroups[7] |= 1 << stage;
-    GC_FIELD(s32, (u32)stage * 20 + 0x8d0) = operation; GC_FIELD(s32, (u32)stage * 20 + 0x8d4) = bias;
-    GC_FIELD(s32, (u32)stage * 20 + 0x8d8) = scale; GC_FIELD(u8, (u32)stage * 20 + 0x8dc) = clamp;
-    GC_FIELD(s32, (u32)stage * 20 + 0x8e0) = output;
+    gsgfxState->alphaOperations[stage].operation = operation;
+    gsgfxState->alphaOperations[stage].bias = bias;
+    gsgfxState->alphaOperations[stage].scale = scale;
+    gsgfxState->alphaOperations[stage].clamp = clamp;
+    gsgfxState->alphaOperations[stage].output = output;
 }
 union GCTevColorRegister {
     u32 value;
@@ -380,7 +387,6 @@ static inline void GCFlushCP(u8 address, u32 value) {
     GCWriteByte(8); GCWriteByte(address); GCWriteWord(value);
 }
 
-extern void GSgfxVideoGetEFBSize(u16 *width, u16 *height);
 
 void GSgfx_GCWriteFog(u32 type, f32 start, f32 end, f32 nearPlane, f32 farPlane);
 void GSgfx_GCWriteTexCoordGen(u32 coordinate, s32 type, u32 source, s32 matrix, u8 normalize, s32 postMatrix);
@@ -683,36 +689,46 @@ void GSgfx_GCReset(void) {
         GC_FIELD(u32, i * 5 + 0x4c3) = *(u32 *)&colorB;
         GSgfx_GCWriteMatColor(i + 4, colorB);
     }
-    for (i = 0; i < 16; ++i) {
+    // Keep the cache and register indices separate for MWCC strength reduction.
+    struct { u32 cache; u32 stage; } tev;
+    for (i = 0, tev.stage = 0; i < 16; ++tev.stage, ++i) {
         if ((s32)i < 8) {
-            GC_FIELD(s32, i * 12 + 0x4cc) = i;
-            GC_FIELD(s32, i * 12 + 0x4d0) = i;
-            GC_FIELD(s32, i * 12 + 0x4d4) = 4;
+            GC_FIELD(s32, tev.stage * 12 + 0x4cc) = i;
+            GC_FIELD(s32, tev.stage * 12 + 0x4d0) = i;
+            GC_FIELD(s32, tev.stage * 12 + 0x4d4) = 4;
             GSgfx_GCWriteTevOrder(i, i, i, 4);
         } else {
-            GC_FIELD(s32, i * 12 + 0x4cc) = 255;
-            GC_FIELD(s32, i * 12 + 0x4d0) = 255;
-            GC_FIELD(s32, i * 12 + 0x4d4) = 255;
+            GC_FIELD(s32, tev.stage * 12 + 0x4cc) = 255;
+            GC_FIELD(s32, tev.stage * 12 + 0x4d0) = 255;
+            GC_FIELD(s32, tev.stage * 12 + 0x4d4) = 255;
             GSgfx_GCWriteTevOrder(i, 255, 255, 255);
         }
     }
     GC_BYTE(0x58c) = 1; GC_REG(0x30, GCGenModeRegister).tevStages = 0;
     gsgfxState->dirty |= 1; GC_BYTE(0x58c) = 1;
-    for (i = 0; i < 16; ++i) {
-        GC_FIELD(s32, i * 16 + 0x590) = 15; GC_FIELD(s32, i * 16 + 0x594) = 10;
-        GC_FIELD(s32, i * 16 + 0x598) = 8; GC_FIELD(s32, i * 16 + 0x59c) = 15;
-        GSgfx_GCWriteTevColorIn(i, 15, 10, 8, 15);
-        GC_FIELD(s32, i * 16 + 0x690) = 7; GC_FIELD(s32, i * 16 + 0x694) = 5;
-        GC_FIELD(s32, i * 16 + 0x698) = 4; GC_FIELD(s32, i * 16 + 0x69c) = 7;
-        GSgfx_GCWriteTevAlphaIn(i, 7, 5, 4, 7);
-        GC_FIELD(s32, i * 20 + 0x790) = 0; GC_FIELD(s32, i * 20 + 0x794) = 0;
-        GC_FIELD(s32, i * 20 + 0x798) = 0; GC_FIELD(u8, i * 20 + 0x79c) = 1;
-        GC_FIELD(s32, i * 20 + 0x7a0) = 0;
-        GSgfx_GCWriteTevColorOp(i, 0, 0, 0, 1, 0);
-        GC_FIELD(s32, i * 20 + 0x8d0) = 0; GC_FIELD(s32, i * 20 + 0x8d4) = 0;
-        GC_FIELD(s32, i * 20 + 0x8d8) = 0; GC_FIELD(u8, i * 20 + 0x8dc) = 1;
-        GC_FIELD(s32, i * 20 + 0x8e0) = 0;
-        GSgfx_GCWriteTevAlphaOp(i, 0, 0, 0, 1, 0);
+    for (tev.cache = 0, tev.stage = 0; tev.stage < 16; ++tev.cache, ++tev.stage) {
+        gsgfxState->colorInputs[tev.cache].a = 15;
+        gsgfxState->colorInputs[tev.cache].b = 10;
+        gsgfxState->colorInputs[tev.cache].c = 8;
+        gsgfxState->colorInputs[tev.cache].d = 15;
+        GSgfx_GCWriteTevColorIn(tev.stage, 15, 10, 8, 15);
+        gsgfxState->alphaInputs[tev.cache].a = 7;
+        gsgfxState->alphaInputs[tev.cache].b = 5;
+        gsgfxState->alphaInputs[tev.cache].c = 4;
+        gsgfxState->alphaInputs[tev.cache].d = 7;
+        GSgfx_GCWriteTevAlphaIn(tev.stage, 7, 5, 4, 7);
+        gsgfxState->colorOperations[tev.cache].operation = 0;
+        gsgfxState->colorOperations[tev.cache].bias = 0;
+        gsgfxState->colorOperations[tev.cache].scale = 0;
+        gsgfxState->colorOperations[tev.cache].clamp = 1;
+        gsgfxState->colorOperations[tev.cache].output = 0;
+        GSgfx_GCWriteTevColorOp(tev.stage, 0, 0, 0, 1, 0);
+        gsgfxState->alphaOperations[tev.cache].operation = 0;
+        gsgfxState->alphaOperations[tev.cache].bias = 0;
+        gsgfxState->alphaOperations[tev.cache].scale = 0;
+        gsgfxState->alphaOperations[tev.cache].clamp = 1;
+        gsgfxState->alphaOperations[tev.cache].output = 0;
+        GSgfx_GCWriteTevAlphaOp(tev.stage, 0, 0, 0, 1, 0);
     }
     for (i = 0; i < 4; ++i) {
         GC_FIELD(u32, i * 5 + 0xa11) = *(u32 *)&colorA;
@@ -733,15 +749,15 @@ void GSgfx_GCReset(void) {
     }
     for (i = 0; i < 16; ++i) {
         gsgfxState->indirectMode[i] = 1;
-        gsgfxState->tevIndirect[i].indirect.stage = 0;
-        gsgfxState->tevIndirect[i].indirect.format = 0;
-        gsgfxState->tevIndirect[i].indirect.bias = 0;
-        gsgfxState->tevIndirect[i].indirect.alpha = 0;
-        gsgfxState->tevIndirect[i].indirect.matrix = 0;
-        gsgfxState->tevIndirect[i].indirect.wrapS = 0;
-        gsgfxState->tevIndirect[i].indirect.wrapT = 0;
-        gsgfxState->tevIndirect[i].indirect.originalLod = 0;
-        gsgfxState->tevIndirect[i].indirect.addPrevious = 0;
+        gsgfxState->tevIndirect[(s32)i].indirect.stage = 0;
+        gsgfxState->tevIndirect[(s32)i].indirect.format = 0;
+        gsgfxState->tevIndirect[(s32)i].indirect.bias = 0;
+        gsgfxState->tevIndirect[(s32)i].indirect.alpha = 0;
+        gsgfxState->tevIndirect[(s32)i].indirect.matrix = 0;
+        gsgfxState->tevIndirect[(s32)i].indirect.wrapS = 0;
+        gsgfxState->tevIndirect[(s32)i].indirect.wrapT = 0;
+        gsgfxState->tevIndirect[(s32)i].indirect.originalLod = 0;
+        gsgfxState->tevIndirect[(s32)i].indirect.addPrevious = 0;
         gsgfxState->dirtyGroups[10] |= 1 << i;
         gsgfxState->indirectMode[i] = 2; gsgfxState->indirectMode[i] = 1;
     }
@@ -763,18 +779,18 @@ void GSgfx_GCReset(void) {
     GC_REG(0x38, GCBlendModeRegister).destination = 5;
     GC_REG(0x38, GCBlendModeRegister).subtract = 0;
     GC_REG(0x38, GCBlendModeRegister).operation = 0;
-    GC_WORD(0x0) = (s32) (GC_WORD(0x0) | 4);
+    gsgfxState->dirty |= 4;
     GC_WORD(0xbb4) = 0;
     GC_WORD(0xbb8) = 4;
     GC_WORD(0xbbc) = 5;
     GC_WORD(0xbc0) = 0;
     GC_BYTE(0xbc4) = 1;
     GC_REG(0x38, GCBlendModeRegister).color = 1;
-    GC_WORD(0x0) = (s32) (GC_WORD(0x0) | 4);
+    gsgfxState->dirty |= 4;
     GC_BYTE(0xbc4) = 1;
     GC_BYTE(0xbc5) = 1;
     GC_REG(0x38, GCBlendModeRegister).alpha = 1;
-    GC_WORD(0x0) = (s32) (GC_WORD(0x0) | 4);
+    gsgfxState->dirty |= 4;
     GC_BYTE(0xbc5) = 1;
     GC_BYTE(0xbe4) = 1;
     GC_WORD(0xbe8) = 3;
@@ -782,23 +798,23 @@ void GSgfx_GCReset(void) {
     gsgfxState->bp30[1].copyDepth.test = 1;
     gsgfxState->bp30[1].copyDepth.function = 3;
     gsgfxState->bp30[1].copyDepth.update = 1;
-    GC_WORD(0x0) = (s32) (GC_WORD(0x0) | 2);
+    gsgfxState->dirty |= 2;
     GC_BYTE(0xbe4) = 1;
     GC_WORD(0xbe8) = 3;
     GC_BYTE(0xbec) = 1;
     GC_BYTE(0xbf0) = 1;
     gsgfxState->bp30[4].copyPixel.compare = 1;
-    GC_WORD(0x0) = (s32) (GC_WORD(0x0) | 0x10);
+    gsgfxState->dirty |= 0x10;
     GC_BYTE(0xbf0) = 1;
     GC_BYTE(0xbf1) = 1;
     GC_REG(0x38, GCBlendModeRegister).dither = 1;
-    GC_WORD(0x0) = (s32) (GC_WORD(0x0) | 4);
+    gsgfxState->dirty |= 4;
     GC_BYTE(0xbf1) = 1;
     GC_BYTE(0xbf2) = 0;
     GC_BYTE(0xbf3) = 0;
     GC_REG(0x3c, GCDstAlphaRegister).enable = 0;
     GC_REG(0x3c, GCDstAlphaRegister).alpha = 0;
-    GC_WORD(0x0) = (s32) (GC_WORD(0x0) | 8);
+    gsgfxState->dirty |= 8;
     GC_BYTE(0xbf2) = 0;
     GC_BYTE(0xbf3) = 0;
     GC_WORD(0xbc8) = 7;
@@ -811,7 +827,7 @@ void GSgfx_GCReset(void) {
     GC_REG(0x1f8, GCAlphaCompareRegister).comp0 = 7;
     GC_REG(0x1f8, GCAlphaCompareRegister).comp1 = 7;
     GC_REG(0x1f8, GCAlphaCompareRegister).op = 0;
-    GC_WORD(0x0) = (s32) (GC_WORD(0x0) | 0x100);
+    gsgfxState->dirty |= 0x100;
     GC_WORD(0xbc8) = 7;
     GC_BYTE(0xbd4) = 0;
     GC_WORD(0xbcc) = 0;
@@ -823,7 +839,7 @@ void GSgfx_GCReset(void) {
     gsgfxState->bp1F8[1].fields.payload = 0;
     GC_REG(0x200, GCZTextureRegister).format = 0;
     GC_REG(0x200, GCZTextureRegister).op = 0;
-    GC_WORD(0x0) = (s32) (GC_WORD(0x0) | 0x200);
+    gsgfxState->dirty |= 0x200;
     GC_WORD(0xbd8) = 0;
     GC_WORD(0xbdc) = 0x11;
     GC_WORD(0xbe0) = 0;
@@ -839,7 +855,7 @@ void GSgfx_GCReset(void) {
     GC_BYTE(0xc0d) = 0;
     GC_REG(0x2f8, GCFogRangeRegister).enable = 0;
     GC_REG(0x2f8, GCFogRangeRegister).center = 342;
-    GC_WORD(0x0) = (s32) (GC_WORD(0x0) | 0x40000);
+    gsgfxState->dirty |= 0x40000;
     GC_BYTE(0xc0d) = 0;
     GC_HALF(0xc0e) = 0;
     GSgfx_GCFlushState();
@@ -1984,16 +2000,16 @@ void GSgfx_GCWriteCopyDisp(GCCopyDisplayInfo* info, void* destination, u32 color
     GCBPRegister clearColor, clearDepth, blend, depth, pixel, scale, source, size, stride, address, control;
     if (info->clear == 1) {
         blend.value = 0;
-        pixel.value = 0;
-        pixel.copyPixel.pixelFormat = _gcGlobalRegState.pixelFormat;
-        blend.copyBlend.blend = 0;
-        pixel.copyPixel.depthFormat = _gcGlobalRegState.depthFormat;
-        blend.copyBlend.color = (u8)colorUpdate;
-        depth.value = 0;
         blend.fields.address = 0x41;
+        depth.value = 0;
         depth.fields.address = 0x40;
+        pixel.value = 0;
         pixel.fields.address = 0x43;
+        pixel.copyPixel.pixelFormat = _gcGlobalRegState.pixelFormat;
+        pixel.copyPixel.depthFormat = _gcGlobalRegState.depthFormat;
+        blend.copyBlend.blend = 0;
         pixel.copyPixel.compare = 0;
+        blend.copyBlend.color = (u8)colorUpdate;
         blend.copyBlend.alpha = (u8)alphaUpdate;
         if ((u8)depthUpdate == 1) {
             depth.copyDepth.test = 1;
@@ -2012,8 +2028,8 @@ void GSgfx_GCWriteCopyDisp(GCCopyDisplayInfo* info, void* destination, u32 color
     clearColor.bytes.payload[1] = info->color.rgba.a;
     clearColor.bytes.payload[2] = info->color.rgba.r;
     GCFlushRegister(&clearColor);
-    clearDepth.fields.address = 0x51;
     clearColor.fields.address = 0x50;
+    clearDepth.fields.address = 0x51;
     clearColor.bytes.payload[1] = info->color.rgba.g;
     clearColor.bytes.payload[2] = info->color.rgba.b;
     GCFlushRegister(&clearColor);
@@ -2032,17 +2048,17 @@ void GSgfx_GCWriteCopyDisp(GCCopyDisplayInfo* info, void* destination, u32 color
     address.fields.address = 0x4b;
     control.fields.address = 0x52;
     scale.copyScale.scale = (u32)(256.0f / info->scale);
+    source.copyRectangle.x = info->x;
+    source.copyRectangle.y = info->y;
     size.copyRectangle.x = (u16)(info->width - 1);
     size.copyRectangle.y = info->height - 1;
     stride.copyStride.stride = (s32)info->stride >> 4;
+    address.tlutSource.source = reinterpret_cast<u32>(destination) >> 5;
     control.copyControl.display = 1;
     control.copyControl.clamp = info->clamp;
-    source.copyRectangle.x = info->x;
     control.copyControl.gamma = (u16)info->gamma;
-    source.copyRectangle.y = info->y;
     control.copyControl.frameToField = (u8)info->frameToField;
     control.copyControl.clear = info->clear;
-    address.tlutSource.source = reinterpret_cast<u32>(destination) >> 5;
     GCFlushRegister(&scale);
     GCFlushRegister(&source);
     GCFlushRegister(&size);
@@ -2051,51 +2067,73 @@ void GSgfx_GCWriteCopyDisp(GCCopyDisplayInfo* info, void* destination, u32 color
     GCFlushRegister(&control);
 }
 
-u8 *GSgfx_GCWriteCopyFilterDirect(u8 *destination, u8 antialias, const u8 samples[12][2], u8 verticalFilter, const u8 filter[7]) {
-    if (antialias == 0) samples = _gcDefaultAASample;
-    if (verticalFilter == 0) filter = _gcDefaultVFilt;
+u8* GSgfx_GCWriteCopyFilterDirect(u8* destination, u8 antialias, u8 samples[12][2], u8 verticalFilter, u8 filter[7]) {
     GCAASampleRegister sample;
     GCCopyFilterRegister coefficients;
-    for (s32 i = 0; i < 4; ++i) {
-        const u8 (*group)[2] = samples + i * 3;
+    GCDisplayListBP command;
+    s32 offset, i;
+    GCDisplayListBP* next;
+
+    u8* positions = reinterpret_cast<u8*>(samples);
+    if (!antialias) positions = reinterpret_cast<u8*>(_gcDefaultAASample);
+    if (!verticalFilter) filter = _gcDefaultVFilt;
+
+    for (i = 0; i < 4; ++i) {
+        offset = i * 3;
+        offset *= 2;
         sample.fields.address = i + 1;
-        sample.fields.sample0 = group[0][0];
-        sample.fields.sample1 = group[0][1];
-        sample.fields.sample2 = group[1][0];
-        sample.fields.sample3 = group[1][0];
-        sample.fields.sample4 = group[2][0];
-        sample.fields.sample5 = group[2][0];
-        destination = GCAppendBP(destination, &sample);
+        sample.fields.sample0 = positions[offset];
+        sample.fields.sample1 = positions[offset + 1];
+        // The last two pairs use the same nibble for both coordinates.
+        sample.fields.sample2 = positions[offset + 2];
+        sample.fields.sample3 = positions[offset + 2];
+        sample.fields.sample4 = positions[offset + 4];
+        sample.fields.sample5 = positions[offset + 4];
+        command.opcode = GX_LOAD_BP_REG;
+        command.value = sample.value;
+        GCDisplayListBP* record = reinterpret_cast<GCDisplayListBP*>(destination);
+        *record = command;
+        next = record + 1;
+        destination = reinterpret_cast<u8*>(next);
     }
+
+    // Reserve both vertical filter commands before packing their coefficients.
+    destination = reinterpret_cast<u8*>(reinterpret_cast<GCDisplayListBP*>(destination) + 2);
     coefficients.fields.address = 0x53;
     coefficients.fields.coefficient0 = filter[0];
     coefficients.fields.coefficient1 = filter[1];
     coefficients.fields.coefficient2 = filter[2];
     coefficients.fields.coefficient3 = filter[3];
-    destination = GCAppendBP(destination, &coefficients);
+    command.value = coefficients.value;
+    next[0] = command;
+
     coefficients.fields.address = 0x54;
     coefficients.fields.coefficient0 = filter[4];
     coefficients.fields.coefficient1 = filter[5];
     coefficients.fields.coefficient2 = filter[6];
     coefficients.fields.coefficient3 = 0;
-    return GCAppendBP(destination, &coefficients);
+    command.value = coefficients.value;
+    next[1] = command;
+    return destination;
 }
 
+#pragma push
+#pragma opt_propagation off
 u8* GSgfx_GCWriteCopyDispDirect(u8* output, GCCopyDisplayInfo* info, void* destination, u32 colorUpdate, u32 alphaUpdate, u32 depthUpdate) {
     GCBPRegister clearColor, clearDepth, blend, depth, pixel, scale, source, size, stride, address, control;
     if (info->clear == 1) {
-        pixel.value = 0;
         blend.value = 0;
-        pixel.copyPixel.pixelFormat = _gcGlobalRegState.pixelFormat;
-        blend.copyBlend.blend = 0;
-        pixel.copyPixel.depthFormat = _gcGlobalRegState.depthFormat;
-        blend.copyBlend.color = colorUpdate;
-        depth.value = 0;
         blend.fields.address = 0x41;
+        depth.value = 0;
         depth.fields.address = 0x40;
+        pixel.value = 0;
         pixel.fields.address = 0x43;
+        pixel.copyPixel.pixelFormat = _gcGlobalRegState.pixelFormat;
+        pixel.copyPixel.depthFormat = _gcGlobalRegState.depthFormat;
+        blend.copyBlend.blend = 0;
         pixel.copyPixel.compare = 0;
-        blend.copyBlend.alpha = alphaUpdate;
+        blend.copyBlend.color = (u8)colorUpdate;
+        blend.copyBlend.alpha = (u8)alphaUpdate;
         if ((u8)depthUpdate == 1) {
             depth.copyDepth.test = 1;
             depth.copyDepth.function = 7;
@@ -2113,8 +2151,8 @@ u8* GSgfx_GCWriteCopyDispDirect(u8* output, GCCopyDisplayInfo* info, void* desti
     clearColor.bytes.payload[1] = info->color.rgba.a;
     clearColor.bytes.payload[2] = info->color.rgba.r;
     GCAppendBP(output, &clearColor);
-    clearDepth.fields.address = 0x51;
     clearColor.fields.address = 0x50;
+    clearDepth.fields.address = 0x51;
     clearColor.bytes.payload[1] = info->color.rgba.g;
     clearColor.bytes.payload[2] = info->color.rgba.b;
     GCAppendBP(output + 5, &clearColor);
@@ -2132,28 +2170,28 @@ u8* GSgfx_GCWriteCopyDispDirect(u8* output, GCCopyDisplayInfo* info, void* desti
     stride.fields.address = 0x4d;
     address.fields.address = 0x4b;
     control.fields.address = 0x52;
-    u16 scaleValue = (u32)(256.0f / info->scale);
+    scale.copyScale.scale = (u32)(256.0f / info->scale);
+    source.copyRectangle.x = info->x;
+    source.copyRectangle.y = info->y;
+    size.copyRectangle.x = (u16)(info->width - 1);
+    size.copyRectangle.y = info->height - 1;
+    stride.copyStride.stride = (s32)info->stride >> 4;
+    address.tlutSource.source = reinterpret_cast<u32>(destination) >> 5;
     control.copyControl.display = 1;
     control.copyControl.clamp = info->clamp;
     control.copyControl.gamma = (u16)info->gamma;
-    source.copyRectangle.x = info->x;
-    scale.copyScale.scale = scaleValue;
-    size.copyRectangle.x = info->width - 1;
     control.copyControl.frameToField = (u8)info->frameToField;
     control.copyControl.clear = info->clear;
-    source.copyRectangle.y = info->y;
-    size.copyRectangle.y = info->height - 1;
-    stride.copyStride.stride = (u16)((s32)info->stride >> 4);
-    address.tlutSource.source = reinterpret_cast<u32>(destination) >> 5;
     if (scale.copyScale.scale == 256) control.copyControl.scale = 0;
     else control.copyControl.scale = 1;
-    GCAppendBP(output + 15, &scale);
-    GCAppendBP(output + 20, &source);
-    GCAppendBP(output + 25, &size);
-    GCAppendBP(output + 30, &stride);
-    GCAppendBP(output + 35, &address);
-    GCAppendBP(output + 40, &control);
-    return output + 45;
+    output = GCAppendBP(output + 15, &scale);
+    output = GCAppendBP(output, &source);
+    output = GCAppendBP(output, &size);
+    output = GCAppendBP(output, &stride);
+    output = GCAppendBP(output, &address);
+    output = GCAppendBP(output, &control);
+    return output;
 }
+#pragma pop
 
 }

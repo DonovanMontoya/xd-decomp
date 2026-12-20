@@ -1,3 +1,4 @@
+#include <game/pxdvs/GSAPI/GSgfxM/video.hpp>
 #include <game/pxdvs/GSAPI/GSgfxM/resetPrivate.hpp>
 extern "C" {
 void GSmtx44Ortho(Mtx44,f32,f32,f32,f32,f32,f32);
@@ -5,8 +6,6 @@ void* GSgfxVFGetPredef(u32);
 void setRenderStateAndSelect__10GSgfxLayerFP7GSgfxVF(GSgfxLayer*,void*);
 void beginSurface__10GSgfxLayerFUs(GSgfxLayer*,u16);
 void endSurface__10GSgfxLayerFv(GSgfxLayer*);
-f32 GSgfxVideoGetLastRealRenderTime();
-u8 GSgfxVideoGetVsyncRate();
 }
 #include <global.h>
 static s32 _resetState;

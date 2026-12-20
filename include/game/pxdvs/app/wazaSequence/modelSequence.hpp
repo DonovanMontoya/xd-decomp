@@ -229,7 +229,6 @@ void GSparticleSetTornadoScaling(void*, s32, s32);
 void GSparticleAttachGeneratorToGSpart(void*, void*, s32, s32, s32, s32);
 void GSparticleSetGeneratorScale(void*, GSvec*, s32, s32);
 void GSpartFree(void*);
-u8 GSgfxVideoGetVsyncRate();
 void GSmodelSetVisibility(_GSmodel*, u8);
 void GSparticleSetBankVisibility(void*, u8);
 void GSparticleSetGeneratorVisibility(void*, u8);

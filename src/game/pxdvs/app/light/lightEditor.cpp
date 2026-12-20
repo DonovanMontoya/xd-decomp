@@ -1,3 +1,4 @@
+#include <game/pxdvs/GSAPI/GSgfxM/video.hpp>
 #include <game/pxdvs/app/light/lightEditorPrivate.hpp>
 
 struct LightVec { f32 x, y, z; };
@@ -32,7 +33,6 @@ void floorGetLightInfo(s32*, s32*);
 GSgfxLayer* GSgfxLayerFindByID(s32);
 void GSprint(s32, s32, s32, s32, const char*, ...);
 void GSlightSetPosition(GSlight*, LightVec*);
-f32 GSgfxVideoGetLastRenderTime();
 s32 peopleBiosGetMaxNum();
 void* peopleBiosGetWorkPtr(s32);
 u32 peopleBiosGetState(void*);

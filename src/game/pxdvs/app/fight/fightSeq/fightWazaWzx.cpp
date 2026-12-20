@@ -1,29 +1,24 @@
-#include <dolphin/types.h>
+#include <game/pxdvs/app/waza/wazaDB.hpp>
+#include <game/pxdvs/app/fight/fightType.hpp>
+#include <game/pxdvs/app/fight/fightWaza.hpp>
+#include <game/pxdvs/app/fight/fightWazaWzx.h>
+#include <game/pxdvs/app/fight/fightTarget.hpp>
 
 struct FightOutPokemon;
 struct FightWaza;
 struct Pokemon;
 struct FightPokemon;
-struct FightTargetData;
 
 extern "C" {
 extern u8* UserWork;
 u8 fight_seq_oiuchiflag;
 
 u8 fightFloorGetNowTenkouDataId(void*, u8);
-u32 fightFloor_GetFightType(void*);
 s16 fightOutPokemonGetCountAsJoutaiDataId(FightOutPokemon*, u16);
 FightWaza* fightOutPokemon_GetFightWazaPtr(FightOutPokemon*);
-u16 fightWaza_GetIryoku(FightWaza*);
-u16 fightWaza_GetTargetDataId(FightWaza*);
-s32 fightWaza_GetDamage(FightWaza*);
 u8 figthOutPokemonGetLevel(FightOutPokemon*);
-FightOutPokemon* fightTargetGetPtr(u8, FightOutPokemon*, u8);
-FightOutPokemon* fightTargetGetRelativeHostSideFightTargetIdToTragetPtr(u16, u8);
 u8 fightOutPokemonCheckFightOut(FightOutPokemon*);
 u8 fightOutPokemonIsJoutaiDataId(FightOutPokemon*, u16);
-void fightOutPokemonLoadWazaEffect(FightOutPokemon*, u16, u8, u32);
-u16 wazaDB_GetWazawzxdataId(u16);
 void* fightOutPokemon_GetSequencePtr(FightOutPokemon*);
 void* fightOutPokemonCreateSequence(FightOutPokemon*, u32, s32);
 void fightOutPokemonBiosCopy(void*, FightOutPokemon*);
@@ -35,9 +30,6 @@ FightPokemon* fightOutPokemon_GetMotoFightPokemonPtr(FightOutPokemon*);
 Pokemon* fightPokemonGetPokemonPtr(FightPokemon*);
 s8 pokemonCheckRare(Pokemon*);
 void fightSeqFightOutPokemonEffect(u8, FightOutPokemon*, u8, u8);
-void* fightTargetDataBiosGetPtr(u8);
-void* fightTargetDataBiosGetBuff(void*);
-void fightOutPokemonWazaEffect(FightOutPokemon*, u16, s32, bool, void*);
 }
 
 static void _fightWazaWxzfightOutPokemonWazaEffectSpe(FightOutPokemon*, u16, bool);
@@ -45,13 +37,12 @@ static void _fightWazaWxzfightOutPokemonWazaEffectDef(FightOutPokemon*, u16, boo
 static void _fightWazaWxzfightOutPokemonWazaEffectAtk(FightOutPokemon*, u16, bool);
 
 extern "C" {
-void fightWazaWzxTypeFuncNormal(u16, FightOutPokemon*, FightOutPokemon*, u16, u32);
 
-u32 fightWazaWzxVariationFuncOiuchi(u16, FightOutPokemon*) {
+u8 fightWazaWzxVariationFuncOiuchi(u16, FightOutPokemon*, FightOutPokemon*, u16) {
     return fight_seq_oiuchiflag == 1;
 }
 
-u32 fightWazaWzxVariationFuncWeatherBall(u16, FightOutPokemon*) {
+u8 fightWazaWzxVariationFuncWeatherBall(u16, FightOutPokemon*, FightOutPokemon*, u16) {
     switch (fightFloorGetNowTenkouDataId(0, 1)) {
     case 0: return 0;
     case 2: return 1;
@@ -63,7 +54,7 @@ u32 fightWazaWzxVariationFuncWeatherBall(u16, FightOutPokemon*) {
     return 0;
 }
 
-u32 fightWazaWzxVariationFuncIceball(u16, FightOutPokemon* poke) {
+u8 fightWazaWzxVariationFuncIceball(u16, FightOutPokemon* poke, FightOutPokemon*, u16) {
     switch (fightOutPokemonGetCountAsJoutaiDataId(poke, 0x2f)) {
     case 1: return 0;
     case 2: return 1;
@@ -74,7 +65,7 @@ u32 fightWazaWzxVariationFuncIceball(u16, FightOutPokemon* poke) {
     return 0;
 }
 
-u32 fightWazaWzxVariationFuncKawarawari(u16, FightOutPokemon*) {
+u8 fightWazaWzxVariationFuncKawarawari(u16, FightOutPokemon*, FightOutPokemon*, u16) {
     switch (UserWork[0x16002]) {
     case 0: return 3;
     case 1: return 2;
@@ -84,7 +75,7 @@ u32 fightWazaWzxVariationFuncKawarawari(u16, FightOutPokemon*) {
     return 0;
 }
 
-u32 fightWazaWzxVariationFuncNomikomu(u16, FightOutPokemon*) {
+u8 fightWazaWzxVariationFuncNomikomu(u16, FightOutPokemon*, FightOutPokemon*, u16) {
     switch (UserWork[0x16002]) {
     case 1:
     case 2: return 0;
@@ -93,7 +84,7 @@ u32 fightWazaWzxVariationFuncNomikomu(u16, FightOutPokemon*) {
     return 0;
 }
 
-u32 fightWazaWzxVariationFuncHakidasu(u16, FightOutPokemon*) {
+u8 fightWazaWzxVariationFuncHakidasu(u16, FightOutPokemon*, FightOutPokemon*, u16) {
     switch (UserWork[0x16002]) {
     case 1:
     case 2: return 0;
@@ -102,7 +93,7 @@ u32 fightWazaWzxVariationFuncHakidasu(u16, FightOutPokemon*) {
     return 0;
 }
 
-u32 fightWazaWzxVariationFuncWeatherHP(u16, FightOutPokemon*) {
+u8 fightWazaWzxVariationFuncWeatherHP(u16, FightOutPokemon*, FightOutPokemon*, u16) {
     switch (fightFloorGetNowTenkouDataId(0, 1)) {
     case 1: return 0;
     case 0: return 1;
@@ -114,7 +105,7 @@ u32 fightWazaWzxVariationFuncWeatherHP(u16, FightOutPokemon*) {
     return 0;
 }
 
-u32 fightWazaWzxVariationFuncMagnitude(u16, FightOutPokemon* poke) {
+u8 fightWazaWzxVariationFuncMagnitude(u16, FightOutPokemon* poke, FightOutPokemon*, u16) {
     switch (fightWaza_GetIryoku(fightOutPokemon_GetFightWazaPtr(poke))) {
     case 10:
     case 30: return 0;
@@ -127,14 +118,14 @@ u32 fightWazaWzxVariationFuncMagnitude(u16, FightOutPokemon* poke) {
     return 0;
 }
 
-u32 fightWazaWzxVariationFuncYatuatari(u16, FightOutPokemon* poke) {
+u8 fightWazaWzxVariationFuncYatuatari(u16, FightOutPokemon* poke, FightOutPokemon*, u16) {
     u16 power = fightWaza_GetIryoku(fightOutPokemon_GetFightWazaPtr(poke));
     if (power > 0x59) return 3;
     if (power >= 0x3e) return 2;
     return power >= 0x16;
 }
 
-u32 fightWazaWzxVariationFuncPresent(u16, FightOutPokemon* poke) {
+u8 fightWazaWzxVariationFuncPresent(u16, FightOutPokemon* poke, FightOutPokemon*, u16) {
     switch (fightWaza_GetIryoku(fightOutPokemon_GetFightWazaPtr(poke))) {
     case 40:
     case 80:
@@ -143,14 +134,15 @@ u32 fightWazaWzxVariationFuncPresent(u16, FightOutPokemon* poke) {
     return 1;
 }
 
-u32 fightWazaWzxVariationFuncOngaesi(u16, FightOutPokemon* poke) {
+u8 fightWazaWzxVariationFuncOngaesi(u16, FightOutPokemon* poke, FightOutPokemon*, u16) {
     u16 power = fightWaza_GetIryoku(fightOutPokemon_GetFightWazaPtr(poke));
     if (power <= 0x18) return 0;
     if (power <= 0x24) return 1;
-    return (power <= 0x50) ? 2 : 3;
+    if (power <= 0x50) return 2;
+    return 3;
 }
 
-u32 fightWazaWzxVariationFuncRenzokugiri(u16, FightOutPokemon* poke) {
+u8 fightWazaWzxVariationFuncRenzokugiri(u16, FightOutPokemon* poke, FightOutPokemon*, u16) {
     switch (fightOutPokemonGetCountAsJoutaiDataId(poke, 0x2e)) {
     case 1: return 0;
     case 2: return 1;
@@ -161,7 +153,7 @@ u32 fightWazaWzxVariationFuncRenzokugiri(u16, FightOutPokemon* poke) {
     return 0;
 }
 
-u32 fightWazaWzxVariationFuncKorogaru(u16, FightOutPokemon* poke) {
+u8 fightWazaWzxVariationFuncKorogaru(u16, FightOutPokemon* poke, FightOutPokemon*, u16) {
     switch (fightOutPokemonGetCountAsJoutaiDataId(poke, 0x2f)) {
     case 1: return 0;
     case 2: return 1;
@@ -172,7 +164,7 @@ u32 fightWazaWzxVariationFuncKorogaru(u16, FightOutPokemon* poke) {
     return 0;
 }
 
-u32 fightWazaWzxVariationFuncTripleKick(u16, FightOutPokemon* poke) {
+u8 fightWazaWzxVariationFuncTripleKick(u16, FightOutPokemon* poke, FightOutPokemon*, u16) {
     switch (fightWaza_GetIryoku(fightOutPokemon_GetFightWazaPtr(poke))) {
     case 10: return 0;
     case 20: return 1;
@@ -181,13 +173,14 @@ u32 fightWazaWzxVariationFuncTripleKick(u16, FightOutPokemon* poke) {
     return 0;
 }
 
-u32 fightWazaWzxVariationFuncTikyuunage(u16, FightOutPokemon* poke) {
+u8 fightWazaWzxVariationFuncTikyuunage(u16, FightOutPokemon* poke, FightOutPokemon*, u16) {
     u8 level = figthOutPokemonGetLevel(poke);
     if (level < 0x21) return 0;
-    return (level < 0x42) ? 1 : 2;
+    if (level < 0x42) return 1;
+    return 2;
 }
 
-u32 fightWazaWzxVariationFuncKetaguri(u16, FightOutPokemon* poke) {
+u8 fightWazaWzxVariationFuncKetaguri(u16, FightOutPokemon* poke, FightOutPokemon*, u16) {
     switch (fightWaza_GetIryoku(fightOutPokemon_GetFightWazaPtr(poke))) {
     case 20: return 0;
     case 40: return 1;
@@ -199,13 +192,13 @@ u32 fightWazaWzxVariationFuncKetaguri(u16, FightOutPokemon* poke) {
     return 0;
 }
 
-void fightWazaWzxTypeFuncHuuin(u16 waza, FightOutPokemon* user, FightOutPokemon* a, u16 mode, bool flag) {
-    u8 fightType = fightFloor_GetFightType(0);
-    a = fightTargetGetPtr(0xf, user, fightType);
-    FightOutPokemon* b = fightTargetGetPtr(0x10, user, fightType);
-    ((void(*)(FightOutPokemon*,u16,u32,bool))fightOutPokemonLoadWazaEffect)(user, waza, 1, flag);
-    ((void(*)(FightOutPokemon*,u16,u32,bool))fightOutPokemonLoadWazaEffect)(a, waza, 2, flag);
-    ((void(*)(FightOutPokemon*,u16,u32,bool))fightOutPokemonLoadWazaEffect)(b, waza, 2, flag);
+void fightWazaWzxTypeFuncHuuin(u16 waza, FightOutPokemon* user, FightOutPokemon* a, u16 mode, u8 flag) {
+    u16 fightType = fightFloor_GetFightType(0);
+    a = static_cast<FightOutPokemon*>(fightTargetGetPtr(0xf, user, fightType));
+    FightOutPokemon* b = static_cast<FightOutPokemon*>(fightTargetGetPtr(0x10, user, fightType));
+    fightOutPokemonLoadWazaEffect(user, waza, 1, flag);
+    fightOutPokemonLoadWazaEffect(a, waza, 2, flag);
+    fightOutPokemonLoadWazaEffect(b, waza, 2, flag);
     if (fightOutPokemonCheckFightOut(a) == 1 && fightOutPokemonCheckFightOut(b) == 1) {
         _fightWazaWxzfightOutPokemonWazaEffectAtk(user, waza, true);
         _fightWazaWxzfightOutPokemonWazaEffectDef(a, waza, true);
@@ -221,7 +214,7 @@ void fightWazaWzxTypeFuncHuuin(u16 waza, FightOutPokemon* user, FightOutPokemon*
     }
 }
 
-void fightWazaWzxTypeFuncMigawari(u16 waza, FightOutPokemon* poke, FightOutPokemon* def, u16 mode, u32 var) {
+void fightWazaWzxTypeFuncMigawari(u16 waza, FightOutPokemon* poke, FightOutPokemon* def, u16 mode, u8 var) {
     void* oldSeq;
     u32 weather = fightFloorGetNowTenkouDataId(0, 1);
     u8 copy[0x898];
@@ -240,7 +233,7 @@ void fightWazaWzxTypeFuncMigawari(u16 waza, FightOutPokemon* poke, FightOutPokem
     Sequence_Free(oldSeq);
 }
 
-void fightWazaWzxTypeFuncHensin(u16 waza, FightOutPokemon* poke, FightOutPokemon* def, u16 mode, u32 var) {
+void fightWazaWzxTypeFuncHensin(u16 waza, FightOutPokemon* poke, FightOutPokemon* def, u16 mode, u8 var) {
     void* oldSeq;
     u32 weather = fightFloorGetNowTenkouDataId(0, 1);
     u8 copy[0x898];
@@ -260,29 +253,29 @@ void fightWazaWzxTypeFuncHensin(u16 waza, FightOutPokemon* poke, FightOutPokemon
     Sequence_Free(oldSeq);
 }
 
-void fightWazaWzxTypeFuncKawarawari(u16 waza, FightOutPokemon* atk, FightOutPokemon* def, u16 mode, u32 var) {
+void fightWazaWzxTypeFuncKawarawari(u16 waza, FightOutPokemon* atk, FightOutPokemon* def, u16 mode, u8 var) {
     fightOutPokemonLoadWazaEffect(atk, waza, 1, 0);
     fightOutPokemonLoadWazaEffect(def, waza, 2, var);
     _fightWazaWxzfightOutPokemonWazaEffectAtk(atk, waza, true);
     _fightWazaWxzfightOutPokemonWazaEffectDef(def, waza, false);
 }
 
-void fightWazaWzxTypeFuncMagiccort(u16 waza, FightOutPokemon* atk, FightOutPokemon* def, u16 mode, u32 var) {
+void fightWazaWzxTypeFuncMagiccort(u16 waza, FightOutPokemon* atk, FightOutPokemon* def, u16 mode, u8 var) {
     fightOutPokemonLoadWazaEffect(atk, waza, 1, var);
     if (fightOutPokemonIsJoutaiDataId(def, 0x37) == 1) {
         _fightWazaWxzfightOutPokemonWazaEffectAtk(atk, waza, false);
     }
 }
 
-void fightWazaWzxTypeFuncNegaigoto(u16 waza, FightOutPokemon* atk, FightOutPokemon* def, u16 mode, u32 var) {
+void fightWazaWzxTypeFuncNegaigoto(u16 waza, FightOutPokemon* atk, FightOutPokemon* def, u16 mode, u8 var) {
     fightOutPokemonLoadWazaEffect(atk, waza, 1, var);
     _fightWazaWxzfightOutPokemonWazaEffectAtk(atk, waza, false);
 }
 
-void fightWazaWzxTypeFuncTedasuke(u16 waza, FightOutPokemon* atk, FightOutPokemon* def, u16 mode, u32 var) {
-    u8 type = fightFloor_GetFightType(0);
+void fightWazaWzxTypeFuncTedasuke(u16 waza, FightOutPokemon* atk, FightOutPokemon* def, u16 mode, u8 var) {
+    u16 type = fightFloor_GetFightType(0);
     fightTargetGetRelativeHostSideFightTargetIdToTragetPtr(fightWaza_GetTargetDataId(fightOutPokemon_GetFightWazaPtr(atk)), type);
-    FightOutPokemon* target = fightTargetGetPtr(0xe, atk, type);
+    FightOutPokemon* target = static_cast<FightOutPokemon*>(fightTargetGetPtr(0xe, atk, type));
     fightOutPokemonLoadWazaEffect(atk, waza, 1, var);
     fightOutPokemonLoadWazaEffect(target, waza, 3, var);
     _fightWazaWxzfightOutPokemonWazaEffectAtk(atk, waza, true);
@@ -291,14 +284,14 @@ void fightWazaWzxTypeFuncTedasuke(u16 waza, FightOutPokemon* atk, FightOutPokemo
     }
 }
 
-void fightWazaWzxTypeFuncAtt(u16 waza, FightOutPokemon* atk, FightOutPokemon* def, u16 mode, u32 var) {
+void fightWazaWzxTypeFuncAtt(u16 waza, FightOutPokemon* atk, FightOutPokemon* def, u16 mode, u8 var) {
     fightOutPokemonLoadWazaEffect(atk, waza, 1, var);
     if (mode == 0) {
         _fightWazaWxzfightOutPokemonWazaEffectAtk(atk, waza, false);
     }
 }
 
-void fightWazaWzxTypeFuncItamiwake(u16 waza, FightOutPokemon* atk, FightOutPokemon* def, u16 mode, u32 var) {
+void fightWazaWzxTypeFuncItamiwake(u16 waza, FightOutPokemon* atk, FightOutPokemon* def, u16 mode, u8 var) {
     if (mode == 0) {
         fightOutPokemonLoadWazaEffect(atk, waza, 1, var);
         fightOutPokemonLoadWazaEffect(def, waza, 2, var);
@@ -309,7 +302,7 @@ void fightWazaWzxTypeFuncItamiwake(u16 waza, FightOutPokemon* atk, FightOutPokem
     }
 }
 
-void fightWazaWzxTypeFuncAttDef(u16 waza, FightOutPokemon* atk, FightOutPokemon* def, u16 mode, u32 var) {
+void fightWazaWzxTypeFuncAttDef(u16 waza, FightOutPokemon* atk, FightOutPokemon* def, u16 mode, u8 var) {
     if (mode == 0) {
         fightOutPokemonLoadWazaEffect(atk, waza, 1, var);
         fightOutPokemonLoadWazaEffect(def, waza, 2, var);
@@ -320,9 +313,9 @@ void fightWazaWzxTypeFuncAttDef(u16 waza, FightOutPokemon* atk, FightOutPokemon*
     }
 }
 
-void fightWazaWzxTypeFuncAllAlly(u16 waza, FightOutPokemon* atk, FightOutPokemon* def, u16 mode, u32 var) {
-    u8 type = fightFloor_GetFightType(0);
-    FightOutPokemon* ally = fightTargetGetPtr(0xe, atk, type);
+void fightWazaWzxTypeFuncAllAlly(u16 waza, FightOutPokemon* atk, FightOutPokemon* def, u16 mode, u8 var) {
+    u16 type = fightFloor_GetFightType(0);
+    FightOutPokemon* ally = static_cast<FightOutPokemon*>(fightTargetGetPtr(0xe, atk, type));
     fightOutPokemonLoadWazaEffect(atk, waza, 3, var);
     fightOutPokemonLoadWazaEffect(ally, waza, 3, var);
     if (fightOutPokemonCheckFightOut(ally) == 1) {
@@ -333,9 +326,9 @@ void fightWazaWzxTypeFuncAllAlly(u16 waza, FightOutPokemon* atk, FightOutPokemon
     }
 }
 
-void fightWazaWzxTypeFuncAllEnemy(u16 waza, FightOutPokemon* atk, FightOutPokemon* def, u16 mode, u32 var) {
-    u8 type = fightFloor_GetFightType(0);
-    FightOutPokemon* other = fightTargetGetPtr(0x10, atk, type);
+void fightWazaWzxTypeFuncAllEnemy(u16 waza, FightOutPokemon* atk, FightOutPokemon* def, u16 mode, u8 var) {
+    u16 type = fightFloor_GetFightType(0);
+    FightOutPokemon* other = static_cast<FightOutPokemon*>(fightTargetGetPtr(0x10, atk, type));
     fightOutPokemonLoadWazaEffect(atk, waza, 1, var);
     fightOutPokemonLoadWazaEffect(def, waza, 2, var);
     fightOutPokemonLoadWazaEffect(other, waza, 2, var);
@@ -349,7 +342,7 @@ void fightWazaWzxTypeFuncAllEnemy(u16 waza, FightOutPokemon* atk, FightOutPokemo
     }
 }
 
-void fightWazaWzxTypeFuncAttDefSpc(u16 waza, FightOutPokemon* atk, FightOutPokemon* def, u16 mode, u32 var) {
+void fightWazaWzxTypeFuncAttDefSpc(u16 waza, FightOutPokemon* atk, FightOutPokemon* def, u16 mode, u8 var) {
     if (mode == 0) {
         fightOutPokemonLoadWazaEffect(atk, waza, 1, var);
         fightOutPokemonLoadWazaEffect(def, waza, 2, var);
@@ -362,7 +355,7 @@ void fightWazaWzxTypeFuncAttDefSpc(u16 waza, FightOutPokemon* atk, FightOutPokem
     }
 }
 
-void fightWazaWzxTypeFuncVampire(u16 waza, FightOutPokemon* atk, FightOutPokemon* def, u16 mode, u32 var) {
+void fightWazaWzxTypeFuncVampire(u16 waza, FightOutPokemon* atk, FightOutPokemon* def, u16 mode, u8 var) {
     s32 damage = fightWaza_GetDamage(fightOutPokemon_GetFightWazaPtr(atk));
     if (mode == 0) {
         fightOutPokemonLoadWazaEffect(atk, waza, 1, var);
@@ -380,12 +373,12 @@ void fightWazaWzxTypeFuncVampire(u16 waza, FightOutPokemon* atk, FightOutPokemon
     }
 }
 
-void fightWazaWzxTypeFuncSpc(u16 waza, FightOutPokemon* atk, FightOutPokemon* def, u16 mode, u32 var) {
+void fightWazaWzxTypeFuncSpc(u16 waza, FightOutPokemon* atk, FightOutPokemon* def, u16 mode, u8 var) {
     fightOutPokemonLoadWazaEffect(atk, waza, 3, var);
     _fightWazaWxzfightOutPokemonWazaEffectSpe(atk, waza, false);
 }
 
-void fightWazaWzxTypeFuncTame(u16 waza, FightOutPokemon* atk, FightOutPokemon* def, u16 mode, u32 var) {
+void fightWazaWzxTypeFuncTame(u16 waza, FightOutPokemon* atk, FightOutPokemon* def, u16 mode, u8 var) {
     if (UserWork[0x16002] != 1) {
         fightOutPokemonLoadWazaEffect(atk, waza, 3, var);
         _fightWazaWxzfightOutPokemonWazaEffectSpe(atk, waza, false);
@@ -394,7 +387,7 @@ void fightWazaWzxTypeFuncTame(u16 waza, FightOutPokemon* atk, FightOutPokemon* d
     }
 }
 
-void fightWazaWzxTypeFuncNormal2(u16 waza, FightOutPokemon* atk, FightOutPokemon* def, u16 mode, u32 var) {
+void fightWazaWzxTypeFuncNormal2(u16 waza, FightOutPokemon* atk, FightOutPokemon* def, u16 mode, u8 var) {
     if (mode == 0) {
         fightOutPokemonLoadWazaEffect(atk, waza, 1, 0);
         fightOutPokemonLoadWazaEffect(def, waza, 2, var);
@@ -406,7 +399,7 @@ void fightWazaWzxTypeFuncNormal2(u16 waza, FightOutPokemon* atk, FightOutPokemon
     }
 }
 
-void fightWazaWzxTypeFuncNormal(u16 waza, FightOutPokemon* atk, FightOutPokemon* def, u16 mode, u32 var) {
+void fightWazaWzxTypeFuncNormal(u16 waza, FightOutPokemon* atk, FightOutPokemon* def, u16 mode, u8 var) {
     if (mode == 0) {
         fightOutPokemonLoadWazaEffect(atk, waza, 1, var);
         fightOutPokemonLoadWazaEffect(def, waza, 2, var);
@@ -418,14 +411,14 @@ void fightWazaWzxTypeFuncNormal(u16 waza, FightOutPokemon* atk, FightOutPokemon*
     }
 }
 
-u32 fightWazaWzxVariationFuncNormal(u16, FightOutPokemon*) {
+u8 fightWazaWzxVariationFuncNormal(u16, FightOutPokemon*, FightOutPokemon*, u16) {
     return 0;
 }
 
 void fightWazaWzxTypeFuncNull(u16, FightOutPokemon*, FightOutPokemon*, u16, u8) {
 }
 
-u32 fightWazaWzxVariationFuncNull(u16, FightOutPokemon*) {
+u8 fightWazaWzxVariationFuncNull(u16, FightOutPokemon*, FightOutPokemon*, u16) {
     return 0;
 }
 }

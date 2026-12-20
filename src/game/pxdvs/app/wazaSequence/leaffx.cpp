@@ -1,3 +1,4 @@
+#include <game/pxdvs/GSAPI/GSgfxM/video.hpp>
 #include <game/pxdvs/app/wazaSequence/leaffxPrivate.hpp>
 void operator delete(void *);
 typedef f32 LeafMtx[3][4];
@@ -13,7 +14,6 @@ void GSmaterialSetAlpha(GSmaterial *, f32);
 void GSmemFree(void *);
 void *GSmemAllocClr(u32);
 void GSlogWrite(const char *, ...);
-u8 GSgfxVideoGetVsyncRate();
 u32 __cvt_fp2unsigned(f32);
 void GSbezierCalculateVector(GSvec *, leafData *, f32);
 void C_QUATSlerp(LeafQuat *, LeafQuat *, LeafQuat *, f32);

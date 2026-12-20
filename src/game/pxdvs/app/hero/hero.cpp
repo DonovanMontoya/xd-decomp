@@ -14,7 +14,6 @@ static void _heroExitFloor(unsigned int, FloorEnterMode);
 static void _heroEnterFloor(unsigned int, FloorEnterMode);
 
 extern "C" {
-u32 heroGetStatus(Hero*, u16, u16);
 void heroSetStatus(Hero*, u16, u32);
 void heroInit(Hero*);
 u32 heroCreateRnd();
@@ -80,11 +79,11 @@ s32 heroGetEmptySlot(Hero* hero) {
 
 s32 heroGetLivingPokemonCount(Hero* hero) {
     s32 i = 0;
-    void* p;
+    Pokemon* p;
     s32 count = 0;
     do {
-        p = heroBiosGetPokemonPtr(hero, i);
-        if (pokemonCheckValid(p) != 0 && pokemonGetStatus(p, 0, 0x7B, 0) == 0) {
+        p = (Pokemon*)heroBiosGetPokemonPtr(hero, i);
+        if (pokemonCheckValid(p) != 0 && (s32)pokemonGetStatus(p, 0, 0x7B, 0) == 0) {
             count++;
         }
         i++;
@@ -270,62 +269,60 @@ ITEM* heroItemGetItemKindToItemAryPtr(Hero* hero, u8 kind, u16* count, u16* max,
     return ary;
 }
 
-s32 heroIsMinePokemon(Hero* hero, void* pokemon) {
-    u32 rnd = (u32)heroGetStatus(hero, 2, 0);
-    void* name = (void*)heroGetStatus(hero, 1, 0);
+bool heroIsMinePokemon(Hero* hero, Pokemon* pokemon) {
+    u32 rnd = heroGetStatus(hero, 2, 0);
+    u16* name = (u16*)heroGetStatus(hero, 1, 0);
     u32 pokemonRnd = pokemonGetStatus(pokemon, 0, 0x75, 0);
-    void* pokemonName = (void*)pokemonGetStatus(pokemon, 0, 0x76, 0);
+    u16* pokemonName = (u16*)pokemonGetStatus(pokemon, 0, 0x76, 0);
     if (rnd != pokemonRnd) {
-        return 0;
+        return false;
     }
-    return (u32)__cntlzw(GScharCmp(name, pokemonName)) >> 5;
+    return GScharCmp(name, pokemonName) == 0;
 }
 
-s32 heroGetPokemon(Hero* hero, Pokemon* src, u8 useBox) {
-    u8 buf[0xC4];
+s32 heroGetPokemon(Hero* hero, Pokemon* src, bool useBox) {
+    Pokemon copy;
     if (src == 0) {
         return 6;
     }
-    pokemonBiosCopy(buf, src);
-    u32 slot = (u8)heroAddPokemon(hero, (Pokemon*)buf);
+    pokemonBiosCopy(&copy, src);
+    u32 slot = heroAddPokemon(hero, &copy);
     if (slot >= 6) {
         if (useBox == 0) {
             return -2;
         }
-        {
-            s32 hit = (u32)__cntlzw(1 - pcboxAddPokemon(0, buf, -1)) >> 5;
-            return hit - 2;
-        }
+        s32 hit = (u32)__cntlzw(1 - pcboxAddPokemon(0, &copy, -1)) >> 5;
+        return hit - 2;
     }
     return (s16)slot;
 }
 
-s32 heroCatchPokemon(Hero* hero, Pokemon* src, u32 a, void* b, u8 useBox) {
-    u8 buf[0xC4];
-    u8 ball;
-    u8 home;
+s16 heroCatchPokemon(Hero* hero, Pokemon* src, u32 floorId, u16 ballId, u8 useBox) {
+    Pokemon copy;
+    u8 level;
+    u8 sex;
     u32 rnd;
-    void* name;
+    u16* name;
     if (src == 0) {
         return 6;
     }
-    ball = pokemonGetStatus(src, 0, 0x7A, 0);
-    home = (u32)heroGetStatus(hero, 0xB, 0);
-    rnd = (u32)heroGetStatus(hero, 2, 0);
-    name = (void*)heroGetStatus(hero, 1, 0);
-    pokemonBiosCopy(buf, src);
-    pokemonSetCatchStatus(buf, a, ball, (u32)b, home, rnd, name);
-    u32 slot = (u8)heroAddPokemon(hero, (Pokemon*)buf);
+    level = pokemonGetStatus(src, 0, 0x7A, 0);
+    sex = heroGetStatus(hero, 0xB, 0);
+    rnd = heroGetStatus(hero, 2, 0);
+    name = (u16*)heroGetStatus(hero, 1, 0);
+    pokemonBiosCopy(&copy, src);
+    pokemonSetCatchStatus(&copy, floorId, level, ballId, sex, rnd, name);
+    u32 slot = heroAddPokemon(hero, &copy);
     if (slot >= 6) {
         if (useBox == 0) {
             return -2;
         }
-        {
-            s32 hit = (u32)__cntlzw(1 - pcboxAddPokemon(0, buf, -1)) >> 5;
-            return hit - 2;
+        if (pcboxAddPokemon(0, &copy, -1) == 1) {
+            return -1;
         }
+        return -2;
     }
-    return (s16)slot;
+    return slot;
 }
 
 u8 heroAddPokemon(Hero* hero, Pokemon* pokemon) {
@@ -345,14 +342,14 @@ u8 heroAddPokemon(Hero* hero, Pokemon* pokemon) {
     return 6;
 }
 
-u32 heroCheckValid(Hero* hero) {
+bool heroCheckValid(Hero* hero) {
     u16 empty = 0;
-    u32 type;
-    if (GScharCmp((void*)heroGetStatus(hero, 1, 0), &empty) == 0) {
-        return 0;
+    u32 sex;
+    if (GScharCmp((u16*)heroGetStatus(hero, 1, 0), &empty) == 0) {
+        return false;
     }
-    type = heroGetStatus(hero, 0xB, 0);
-    return (u32)(((2 - type) | (type - 2))) >> 31;
+    sex = heroGetStatus(hero, 0xB, 0);
+    return sex != 2;
 }
 
 void heroCreate(Hero* hero, const u16* name, u8 type) {
@@ -423,68 +420,62 @@ void heroSetStatus(Hero* hero, u16 id, u32 value) {
     if (id == 0 || id >= 0x1A) {
         return;
     }
-    if (hero == 0) {
-        hero = (Hero*)savedataGetStatus(0, 0);
-        if (hero == 0) {
-            return;
+    void* save;
+    if (hero || ((save = (void*)savedataGetStatus(0, 0)) &&
+                 (hero = (Hero*)savedataGetStatus(save, 2)))) {
+        switch (id) {
+        case 1:
+            heroBiosSetNamePtr(hero, (void*)value);
+            break;
+        case 2:
+            heroBiosSetRnd(hero, value);
+            break;
+        case 0xB:
+            heroBiosSetSexDataId(hero, value);
+            break;
+        case 0xC:
+            heroBiosSetPokedoru(hero, value);
+            break;
+        case 0xD:
+            heroBiosSetPokecoupon(hero, value);
+            break;
+        case 0xE:
+            heroBiosSetPokecouponAll(hero, value);
+            break;
+        case 0xF:
+            heroBiosSetBadge01Flag(hero, value);
+            break;
+        case 0x10:
+            heroBiosSetBadge02Flag(hero, value);
+            break;
+        case 0x11:
+            heroBiosSetBadge03Flag(hero, value);
+            break;
+        case 0x12:
+            heroBiosSetBadge04Flag(hero, value);
+            break;
+        case 0x13:
+            heroBiosSetBadge05Flag(hero, value);
+            break;
+        case 0x14:
+            heroBiosSetBadge06Flag(hero, value);
+            break;
+        case 0x15:
+            heroBiosSetBadge07Flag(hero, value);
+            break;
+        case 0x16:
+            heroBiosSetBadge08Flag(hero, value);
+            break;
+        case 0x17:
+            heroBiosSetHizukiNamePtr(hero, (void*)value);
+            break;
+        case 0x18:
+            heroBiosSetHizukiFlag(hero, value);
+            break;
+        case 0x19:
+            heroBiosSetHomePlace(hero, value);
+            break;
         }
-        hero = (Hero*)savedataGetStatus(hero, 2);
-        if (hero == 0) {
-            return;
-        }
-    }
-    switch (id) {
-    case 1:
-        heroBiosSetNamePtr(hero, (void*)value);
-        break;
-    case 2:
-        heroBiosSetRnd(hero, value);
-        break;
-    case 0xB:
-        heroBiosSetSexDataId(hero, value);
-        break;
-    case 0xC:
-        heroBiosSetPokedoru(hero, value);
-        break;
-    case 0xD:
-        heroBiosSetPokecoupon(hero, value);
-        break;
-    case 0xE:
-        heroBiosSetPokecouponAll(hero, value);
-        break;
-    case 0xF:
-        heroBiosSetBadge01Flag(hero, value);
-        break;
-    case 0x10:
-        heroBiosSetBadge02Flag(hero, value);
-        break;
-    case 0x11:
-        heroBiosSetBadge03Flag(hero, value);
-        break;
-    case 0x12:
-        heroBiosSetBadge04Flag(hero, value);
-        break;
-    case 0x13:
-        heroBiosSetBadge05Flag(hero, value);
-        break;
-    case 0x14:
-        heroBiosSetBadge06Flag(hero, value);
-        break;
-    case 0x15:
-        heroBiosSetBadge07Flag(hero, value);
-        break;
-    case 0x16:
-        heroBiosSetBadge08Flag(hero, value);
-        break;
-    case 0x17:
-        heroBiosSetHizukiNamePtr(hero, (void*)value);
-        break;
-    case 0x18:
-        heroBiosSetHizukiFlag(hero, value);
-        break;
-    case 0x19:
-        heroBiosSetHomePlace(hero, value);
-        break;
     }
 }
 

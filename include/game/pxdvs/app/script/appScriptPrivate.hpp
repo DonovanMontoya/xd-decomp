@@ -1,5 +1,6 @@
 #ifndef APPSCRIPT_PRIVATE_HPP
 #define APPSCRIPT_PRIVATE_HPP
+#include <game/pxdvs/app/waza/wazaDB.hpp>
 #include <game/pxdvs/app/fade/fade.hpp>
 #include <global.h>
 #include <game/pxdvs/GSAPI/GSScript/tiga.hpp>
@@ -231,13 +232,11 @@ u8 floorGetHumanColision(void);
 void peopleSetTresureSearchDistance(u16, f32);
 u8* GSmsgGetGSchar(s32);
 u32 floorTresureGetResID(u16);
-u8 wazaDB_GetHidenFlag(u16);
 f32 PSVECDistance(GSvec*, GSvec*);
 void GSresFreeResource(u32, u32);
 void scriptGlowStart(u8, u8, u8, u8, u8, f32);
 void scriptGlowEnd(void);
 void scriptSetLensFlare(u32, u8, f32, f32, f32);
-u8 GSgfxVideoGetVsyncRate(void);
 s32 pokecoloGetCountryCode(void);
 s32 pokecoloGetLanguage(void);
 s32 scriptModelOpen(s32);
@@ -298,7 +297,7 @@ u16 pokemonBiosGetHp(Pokemon*);
 s32 pokemonBiosGetDp(Pokemon*);
 u16 pokemonBiosGetPokemonDataId(Pokemon*);
 u16 pokemonBiosGetFriend(Pokemon*);
-void* pokemonDB_GetName(u16);
+u32 pokemonDB_GetName(u16);
 u16 pokemonBiosGetItemDataId(Pokemon*);
 s32 pokemonBiosGetCatchTrainerRnd(Pokemon*);
 s8 pokemonSetWazaStatus(Pokemon*, u16, u8);

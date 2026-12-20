@@ -52,7 +52,6 @@ f32 battleGridGetDistance(u8);
 f32 battleGridGetUnscaledDistance(u8);
 u16 battleGridGetNumPokemonsForTrainer(NullSequence *);
 s32 HSD_Rand();
-f32 GSgfxVideoGetLastRenderTime();
 f32 GSlerpGetLinearInterpolationFloat(f32, f32, f32);
 u16 GSmodelCenterNull(_GSmodel *);
 u8 GSmodelIsRootNullAdded(_GSmodel *);

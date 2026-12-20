@@ -1,3 +1,4 @@
+#include <game/pxdvs/GSAPI/GSgfxM/video.hpp>
 #include <game/pxdvs/app/floor/floorFieldCameraPrivate.hpp>
 
 namespace std {

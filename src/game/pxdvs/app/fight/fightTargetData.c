@@ -1,6 +1,4 @@
-#include <dolphin/types.h>
-
-typedef struct FightTargetData { u8 statusKind; u8 relativeFlag; u32 buff; } FightTargetData;
+#include <game/pxdvs/app/fight/fightTarget.hpp>
 
 FightTargetData fight_target_data[] = {
     {0, 0, 0},

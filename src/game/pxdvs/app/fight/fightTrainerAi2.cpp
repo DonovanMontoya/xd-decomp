@@ -1,10 +1,11 @@
+#include <game/pxdvs/app/waza/wazaDB.hpp>
+#include <game/maximum/GSAPI/baselib/random.h>
+#include <game/pxdvs/app/fight/fightTarget.hpp>
 #include <global.h>
 struct FIGHT_TRAINER;
 struct FightOutPokemon;
 struct FightSide;
 extern "C" {
-u16 HSD_Rand();
-u16 wazaDB_GetSeqId(u16);
 u8 fightFloorLoopValidFightOutPokemon(void*,s32(*)(FightOutPokemon*,u32,void*),void*,u8);
 u8 fightOutPokemonCheckFightOut(FightOutPokemon*);
 u8 fightTrainerIsAllyFightTargetPtr(FIGHT_TRAINER*,FightOutPokemon*,u32);
@@ -15,7 +16,6 @@ u16 fightTrainerDB_GetAiDataId(u16);
 u8 fightTrainerAiDB_GetZokuseiCheckFlag(u16);
 u8 fightTrainerAiDB_GetPokemonJoutaiFlag(u16);
 u8 fightSeqGetTextureZokuseiAry(FightOutPokemon*,u16*);
-FightSide* fightTargetGetPtrAsNowFightType(u8,FightOutPokemon*);
 u16 fightSeqCondChgActTypeToPokemonStatusId(u8);
 s8 fightSeqCondChgActParaIdToValue(u8);
 u32 pokemonGetStatus(void*,u32,u16,u16);
@@ -68,7 +68,7 @@ s32 fightTrainerAiCheckAbiCnt(FIGHT_TRAINER* trainer,FightOutPokemon* attacker,F
     u8 ignoreAbility=0;
     u8 ignoreGuard=0;
     if(flags&64)pokemon=attacker;else pokemon=defender;
-    FightSide* side=fightTargetGetPtrAsNowFightType(2,pokemon);
+    FightSide* side=(FightSide*)fightTargetGetPtrAsNowFightType(2,pokemon);
     u8 activeFlags=flags;
     u32 abilityFlags=activeFlags&0xBF;
     if(abilityFlags&128)ignoreAbility=1;

@@ -2,6 +2,8 @@
 #pragma force_active on
 /* Debug menu entries for the fight (battle) debug menu. */
 #include <global.h>
+#include <game/pxdvs/app/fight/fightTrainerIrekae.hpp>
+#include <game/pxdvs/app/fight/fightTarget.hpp>
 #include <game/pxdvs/app/deck/deck.h>
 
 typedef struct DbgFightWindow {
@@ -59,12 +61,12 @@ extern u8 fightSeqCheckYubiwohuruWazaDataId(u16);
 extern u8 fightSeqGetEffectAminFlag(void);
 extern void fightSeqSetEffectAminFlag(u8);
 extern void fightSetFightResultId(s32);
-extern u32 fightSideGetValidFightTrainerPtr(u32, s32);
-extern u32 fightTargetGetPtrAsNowFightType(s32, s32);
-extern u8 fightTrainerCheckCanIrekaeFightPokemon(u32, u32);
+struct FightTrainer;
+struct FightPokemon;
+extern void* fightSideGetValidFightTrainerPtr(void*, u16);
 extern u32 fightTrainerGetFightPokemonPtrToFightOutPokemonPtr(u32, u32);
-extern u32 fightTrainerGetStatus(u32, u16, s32, u8);
-extern u32 fightTrainerGetValidFightPokemonPtr(u32, s32);
+extern u32 fightTrainerGetStatus(struct FightTrainer*, u16, u16, u16);
+extern struct FightPokemon* fightTrainerGetValidFightPokemonPtr(struct FightTrainer*, u16);
 extern u8 figthPokemonGetLevel(u32);
 extern void menuCloseCustom(s32, s32, s32);
 extern void menuFaceGetID(u32);
@@ -122,9 +124,9 @@ static u16 _dbgmenu_fight_trainer_ai_addsub_data_id;
 static u16 _dbgmenu_fight_trainer_data_id;
 static u16 _yubiwohuru_waza_data_id;
 static u8 _soubikakouka_flag;
-static u32 _target_fight_pokemon_ptr;
-static u32 _target_fight_trainer_ptr;
-static u32 _target_fight_side_ptr;
+static struct FightPokemon* _target_fight_pokemon_ptr;
+static struct FightTrainer* _target_fight_trainer_ptr;
+static void* _target_fight_side_ptr;
 static u8 _tuikakouka_flag;
 static u8 _fight_trainer_ai_flow_disp_flag;
 static u8 _fight_debug_menu_open_flag;
@@ -159,7 +161,7 @@ u32 dbgMenuGetGsinputMsgId(s32 id);
 
 static void _dbgMenuFightStopSub(s32 result);
 static s32 _dbgMenuFightFightPokemonSelectSub(u32 pokemon);
-static s32 _dbgMenuFightFightTrainerSerihuTestSub(u16 id, u32 kind);
+static s32 _dbgMenuFightFightTrainerSerihuTestSub(u16 id, u8 kind);
 static void _dbgMenuFightGetFightTrainerAiAddsubValueDataIdSub(u32 id);
 static void _dbgMenuFightGetFightTrainerPokemonPartDataIdSub(u32 id);
 static void _dbgMenuFightGetWazaDataIdSub(u32 id);
@@ -183,8 +185,6 @@ void dbgMenuFightFightTrainerSerihuTestSyouri(void);
 
 void dbgMenuFightFightTrainerSerihuTestToujou(void);
 
-static s32 _dbgMenuFightFightTrainerSerihuTestSub(u16 id, u32 kind);
-
 s32 dbgMenuFightFightTrainerSerihuTest(void);
 
 u32 dbgMenuGetGsinputMsgId(s32 id);
@@ -201,7 +201,7 @@ static void _dbgMenuFightStopSub(s32 result);
 
 #define DBG_FIGHT_POKEMON_SELECT(n)                                                         \
     s32 dbgMenuFightFightPokemonSelect##n(void) {                                           \
-        u32 pokemon;                                                                        \
+        struct FightPokemon* pokemon;                                                       \
         if (fightIsFight() == 0) {                                                          \
             return -1;                                                                      \
         }                                                                                   \
@@ -210,7 +210,7 @@ static void _dbgMenuFightStopSub(s32 result);
         if (pokemon == 0) {                                                                 \
             return -1;                                                                      \
         }                                                                                   \
-        return _dbgMenuFightFightPokemonSelectSub(pokemon);                                 \
+        return _dbgMenuFightFightPokemonSelectSub((u32)pokemon);                            \
     }
 
 s32 dbgMenuFightFightPokemonSelect5(void);
@@ -1211,7 +1211,7 @@ s32 dbgMenuFightFightFloorEditTenkou(void) {
 }
 
 s32 dbgMenuFightFightSideSelectHost(void) {
-    u32 side;
+    void* side;
 
     if (fightIsFight() == 0) {
         return -1;
@@ -1225,7 +1225,7 @@ s32 dbgMenuFightFightSideSelectHost(void) {
 }
 
 s32 dbgMenuFightFightSideSelectHostEnemy(void) {
-    u32 side;
+    void* side;
 
     if (fightIsFight() == 0) {
         return -1;
@@ -1239,7 +1239,7 @@ s32 dbgMenuFightFightSideSelectHostEnemy(void) {
 }
 
 s32 dbgMenuFightFightTrainerSelect0(void) {
-    u32 trainer;
+    struct FightTrainer* trainer;
 
     if (fightIsFight() == 0) {
         return -1;
@@ -1253,7 +1253,7 @@ s32 dbgMenuFightFightTrainerSelect0(void) {
 }
 
 s32 dbgMenuFightFightTrainerSelect1(void) {
-    u32 trainer;
+    struct FightTrainer* trainer;
 
     if (fightIsFight() == 0) {
         return -1;
@@ -1358,7 +1358,7 @@ static s32 _dbgMenuFightFightPokemonSelectSub(u32 fightPokemon)
     trainer = fightFloorGetFightPokemonPtrToFightTrainerPtr(0, fightPokemon);
     if (trainer == 0) return -1;
     level = figthPokemonGetLevel(fightPokemon);
-    if (fightTrainerCheckCanIrekaeFightPokemon(trainer, fightPokemon) == 2) {
+    if (fightTrainerCheckCanIrekaeFightPokemon((FIGHT_TRAINER*)trainer, (FightPokemon*)fightPokemon) == 2) {
         outPokemon = fightTrainerGetFightPokemonPtrToFightOutPokemonPtr(trainer, fightPokemon);
         if (((u8 (*)(u32))fightOutPokemonIsUseHensinBuff)(outPokemon) == 1) return -1;
         if (outPokemon != 0) {
@@ -1560,7 +1560,7 @@ s32 dbgMenuFightFightTrainerSerihuTest(void) {
     return 1;
 }
 
-static s32 _dbgMenuFightFightTrainerSerihuTestSub(u16 id, u32 kind) {
+static s32 _dbgMenuFightFightTrainerSerihuTestSub(u16 id, u8 kind) {
     u32 msg = fightTrainerGetStatus(0, id, 8, kind);
     if (msg == 0) {
         return -1;

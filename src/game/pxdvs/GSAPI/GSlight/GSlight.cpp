@@ -1,3 +1,4 @@
+#include <game/pxdvs/GSAPI/GSgfxM/video.hpp>
 #pragma force_active on
 // Deferred code generation emits these definitions in reverse order.
 #include <game/pxdvs/GSAPI/GSlight/GSlight.hpp>
@@ -23,7 +24,6 @@ void HSD_LObjSetFlags(HSD_LObj*, u32);
 void HSD_LObjClearFlags(HSD_LObj*, u32);
 void HSD_LObjGetColor(HSD_LObj*, GXColor*);
 void HSD_LObjSetColor(HSD_LObj*, GXColor);
-u8 GSgfxVideoGetVsyncRate();
 void __assert(const char*, u32, const char*);
 void* GSmemAlloc(u32);
 HSD_LObj* HSD_LObjLoadDesc(void*);
@@ -34,9 +34,6 @@ static u32 _lightStructCount;
 static f32 _frameCount;
 typedef char GSlightSizeCheck[sizeof(GSlight) == 0x74 ? 1 : -1];
 
-extern "C" {
-
-}
 
 struct GSgfxRenderModule {
     void (*callbacks[6])(f32);

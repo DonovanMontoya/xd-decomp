@@ -1,3 +1,4 @@
+#include <game/pxdvs/GSAPI/GSgfxM/video.hpp>
 #include <game/pxdvs/GSAPI/GSparticle/peModelPrivate.hpp>
 #include <dolphin/gx.h>
 static u32 _primitive_instance_memory;

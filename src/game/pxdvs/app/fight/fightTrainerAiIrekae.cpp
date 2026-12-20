@@ -1,10 +1,12 @@
+#include <game/pxdvs/app/deck/deck_layout.hpp>
+#include <game/maximum/GSAPI/baselib/random.h>
 #include <game/pxdvs/app/fight/fightTrainerAiIrekaePrivate.hpp>
 extern "C" {
-u8 fightTrainerAiIrekae_SelComboPartner(void *trainer,void *candidate,void *partner) {
+u8 fightTrainerAiIrekae_SelComboPartner(FIGHT_TRAINER *trainer, FightPokemon *candidate, FightOutPokemon *partner) {
     void *pokemon=fightPokemonGetPokemonPtr(candidate);
-    void *deck=getDeckTrainerObj__11DeckTrainerFUl(fightTrainer_GetFightTrainerDataId(trainer));
+    const DeckTrainer *deck=DeckTrainer::getDeckTrainerObj(fightTrainer_GetFightTrainerDataId(trainer));
     for(u8 index=0;index<4;index++){
-        u16 combo=getComboID__11DeckTrainerCFUc(deck,index);
+        u16 combo=deck->getComboID(index);
         if(!combo)continue;
         FightComboId *entry=comboid+combo;
         u8 mode=entry->inverted;
@@ -27,7 +29,7 @@ u8 fightTrainerAiIrekae_SelComboPartner(void *trainer,void *candidate,void *part
     return 0;
 }
 
-s32 fightTrainerAiSelectFightActionIrekae(void *arg0, void *arg1, u16 arg2) {
+s32 fightTrainerAiSelectFightActionIrekae(FIGHT_TRAINER *arg0, FightOutPokemon *arg1, u16 arg2) {
     s16 temp_r3;
 
     fightTrainerDB_GetAiDataId(fightTrainer_GetFightTrainerDataId(arg0));
@@ -100,7 +102,7 @@ enum {
     ZOKUSEI_DATA_ID_STEEL = 8,
 };
 
-s16 fightTrainerAiSelectIrekaeDasuFightPokemon(void *trainer, u16 fightType, s32 selectType, void *pokemon)
+s16 fightTrainerAiSelectIrekaeDasuFightPokemon(FIGHT_TRAINER *trainer, u16 fightType, u8 selectType, FightOutPokemon *pokemon)
 {
     u16 aiDataId;
     u16 wazaDataId;
@@ -109,17 +111,17 @@ s16 fightTrainerAiSelectIrekaeDasuFightPokemon(void *trainer, u16 fightType, s32
     u8 partyIndex;
     u16 typeIndex;
     u8 j;
-    void *candidatePokemon;
-    void *other;
-    void *otherTrainer;
-    void *enemy;
-    void *selectedPokemon;
+    FightPokemon *candidatePokemon;
+    FightPokemon *other;
+    FIGHT_TRAINER *otherTrainer;
+    FightOutPokemon *enemy;
+    FightPokemon *selectedPokemon;
     u16 wazaDataIdAry[FIGHT_AI_WAZA_LIST_CAPACITY];
-    void *irekaePokemonAry[FIGHT_AI_IREKAE_CANDIDATE_COUNT];
+    FightPokemon *irekaePokemonAry[FIGHT_AI_IREKAE_CANDIDATE_COUNT];
     s32 valueAry[FIGHT_AI_IREKAE_CANDIDATE_COUNT];
-    void *enemies[FIGHT_OUT_POKEMON_COUNT];
-    void *allies[FIGHT_OUT_POKEMON_COUNT];
-    void *fightPokemonAry[FIGHT_AI_FIGHT_POKEMON_ROSTER_COUNT];
+    FightOutPokemon *enemies[FIGHT_OUT_POKEMON_COUNT];
+    FightOutPokemon *allies[FIGHT_OUT_POKEMON_COUNT];
+    FightPokemon *fightPokemonAry[FIGHT_AI_FIGHT_POKEMON_ROSTER_COUNT];
     FightOutSnapshot bios;
     u16 irekaeNum;
     u32 maxSubayasa;
@@ -155,8 +157,7 @@ s16 fightTrainerAiSelectIrekaeDasuFightPokemon(void *trainer, u16 fightType, s32
     fightFloorGetFightTrainerFightOutPokemonPtrAry(0, trainer, allies, 1, 1);
     if (irekaeNum == 0) return -1;
     if (fightTrainerAiDB_GetPokemonSelectRandomFlag(aiDataId) == 1) {
-        u16 randomValue = HSD_Rand();
-        u16 randomIndex = randomValue % irekaeNum;
+        u16 randomIndex = HSD_Rand() % irekaeNum;
         candidatePokemon = irekaePokemonAry[randomIndex];
         if (candidatePokemon != 0) {
             otherTrainer = fightFloorGetFightPokemonPtrToFightTrainerPtr(0, candidatePokemon);
@@ -203,7 +204,7 @@ s16 fightTrainerAiSelectIrekaeDasuFightPokemon(void *trainer, u16 fightType, s32
                 wazaDataId = wazaDataIdAry[k];
                 if (wazaDataId == WAZA_DATA_ID_NONE) continue;
                 if (wazaDataId == WAZA_SHADOW_SPECIAL) continue;
-                if (fightTrainerAiWazaDoWazaHitFunc(trainer, pokemon, wazaDataId, enemy) == 1) {
+                if ((u8)fightTrainerAiWazaDoWazaHitFunc(trainer, pokemon, wazaDataId, enemy) == 1) {
                     hitFlag = 1;
                     break;
                 }
@@ -328,8 +329,7 @@ s16 fightTrainerAiSelectIrekaeDasuFightPokemon(void *trainer, u16 fightType, s32
             }
         }
         if (dbgMenuFightGetFightTrainerAiLastValueReviseFlag() == 1) {
-            u16 randomValue = HSD_Rand();
-            valueAry[i] = fightTrainerAiAddValue(valueAry[i], randomValue % (lastValueRevise * 2 + 1) - lastValueRevise);
+            valueAry[i] = fightTrainerAiAddValue(valueAry[i], HSD_Rand() % (lastValueRevise * 2 + 1) - lastValueRevise);
         }
     }
     s32 selectedIndex = fightTrainerAiGetValueAryMaxBanme(valueAry, irekaeNum, 1);
@@ -340,10 +340,10 @@ s16 fightTrainerAiSelectIrekaeDasuFightPokemon(void *trainer, u16 fightType, s32
     return fightPokemon_GetEntryId(selectedPokemon);
 }
 
-s32 fightTrainerAiGetFightPokemonIrekaeModosuValue(void *trainer,void *pokemon,u16 target) {
-    void *enemies[8];
+s32 fightTrainerAiGetFightPokemonIrekaeModosuValue(FIGHT_TRAINER *trainer, FightOutPokemon *pokemon, u16 target) {
+    FightOutPokemon *enemies[8];
     u16 moves[8];
-    u16 i;u16 move;u16 j;void *enemy;
+    u16 i;u16 move;u16 j;FightOutPokemon *enemy;
     fightTrainerDB_GetAiDataId(fightTrainer_GetFightTrainerDataId(trainer));
     s32 value=0;
     fightFloorGetFightOutPokemonPtrToFightTrainerPtr(0,pokemon);
@@ -359,10 +359,10 @@ s32 fightTrainerAiGetFightPokemonIrekaeModosuValue(void *trainer,void *pokemon,u
             for(j=0;j<moveCount;j++){
                 move=moves[j];
                 if(move&&move!=0x176){
-                    u8 hit=fightTrainerAiWazaDoWazaHitFunc(trainer,pokemon,move,enemy);
-                    if(hit==1)canHit=1;
+                    s32 hit=fightTrainerAiWazaDoWazaHitFunc(trainer,pokemon,move,enemy);
+                    if((u8)hit==1)canHit=1;
                     if(fightTrainerAiIsFightOutPokemonJoutaiKie(trainer,enemy)==1)canHit=1;
-                    if(fightTrainerAiIsWazaTypeId(trainer,move,1)!=0&&(s32)hp<fightTrainerAiWazaDoWazaDamageFunc(trainer,pokemon,move,enemy,0)&&hit==1)knockout=1;
+                    if(fightTrainerAiIsWazaTypeId(trainer,move,1)!=0&&(s32)hp<fightTrainerAiWazaDoWazaDamageFunc(trainer,pokemon,move,enemy,0)&&(u8)hit==1)knockout=1;
                 }
             }
         }
@@ -389,7 +389,7 @@ s32 fightTrainerAiGetFightPokemonIrekaeModosuValue(void *trainer,void *pokemon,u
 
 u16 fightTrainerAiGetFightPokemonIrekaeDasuTokuseiAddsubDataId(void *trainer,void *pokemon) {
     u8 weather=fightTrainerAiGetFightFloorNowTenkouDataId(trainer,0,1);
-    void *enemies[8];
+    FightOutPokemon *enemies[8];
     u16 abilities[10]={1,2,35,36,45,50,53,54,59,70};
     u16 count=fightFloorGetFightTrainerFightOutPokemonPtrAry(0,trainer,enemies,0,1);
     if(fightTrainerAiIsFightPokemonTokuseiDataId(trainer,pokemon,22)==1){

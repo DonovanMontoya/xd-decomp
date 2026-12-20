@@ -1,5 +1,6 @@
 #ifndef ITEM_USE_2_POKEMON_PRIVATE_HPP
 #define ITEM_USE_2_POKEMON_PRIVATE_HPP
+#include <game/pxdvs/app/waza/wazaDB.hpp>
 #include <global.h>
 typedef struct { s32 key; s16 a; s16 b; } LogEntry;
 typedef struct { LogEntry e[32]; } ITEMUSE2POKEMON_LOG1;
@@ -22,7 +23,6 @@ void* fightPokemonGetPokemonPtr(void*);
 void fightSeqCheckSetMotoPokemonToHensinBuff(void*,u16);
 u8 fightSideCheckWriteJoutaiDataId(void*,u16);
 void fightSideWriteJoutaiDataId(void*,u16,u16);
-void* fightTargetGetPtrAsNowFightType(u16,void*);
 void* fightTrainerCheckFightPokemonFightOut(void*,void*);
 u8 itemDataBiosGetItemEffectParam(void*);
 u16 itemDataBiosGetItemSoubiDataId(void*);
@@ -99,7 +99,6 @@ u8 pokemonWazaCheckValid(void*, u16);
 u8 pokemonWazaGetMaxPP(void*, u16);
 u16 pokemon_GetPoolFriend(void*);
 u8 wazaCheckDarkWaza(u16);
-u8 wazaDB_GetPp(u16);
 s16 itemUse2Pokemon(ITEMUSE2POKEMON_LOG1*,void*,void*,u16,u8);
 s16 itemUse2PokemonSimulation(ITEMUSE2POKEMON_LOG1*,void*,void*,u16,u8);
 static s16 friendXUp__FP7PokemonP12FightPokemonScUsUs(void*,void*,s8,u16,u16);

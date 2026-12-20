@@ -1,4 +1,5 @@
 #include <game/pxdvs/app/toolentry/toolentryPrivate.hpp>
+#include <game/pxdvs/app/pokemon/pokemonCreate.hpp>
 
 static void* _toolentryAlloc(unsigned long);
 static void _toolentryFree(void*);
@@ -357,8 +358,8 @@ void toolentryCreateDebugPokemon() {
     _toolentryDebugPokemon = _toolentryAlloc(_toolentryDebugPokemonNum * 0xC4);
     p = (Pokemon*)_toolentryDebugPokemon;
     for (i = 0; i < _toolentryDebugPokemonNum; i++) {
-        pokemonCreate(p, i + 1, 10, gamedataGetStatus(0, 1));
-        s32 chr = GSmsgGetGSchar(i + 1);
+        pokemonCreate(p, i + 1, 10, (void*)gamedataGetStatus(0, 1));
+        u16* chr = GSmsgGetGSchar(i + 1);
         pokemonSetCatchStatus(p, 0, 8, 1, 0, 0, chr);
         pokemonAllKaihuku(p);
         p++;

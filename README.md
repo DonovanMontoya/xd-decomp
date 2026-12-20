@@ -1,7 +1,7 @@
 # Pokémon XD: Gale of Darkness Decompilation
 
 <!-- progress:start -->
-![US code matched: 95.90%](https://img.shields.io/static/v1?label=US%20code%20matched&message=95.90%25&color=blue) ![US data matched: 73.90%](https://img.shields.io/static/v1?label=US%20data%20matched&message=73.90%25&color=blue)
+![US code matched: 100.00%](https://img.shields.io/static/v1?label=US%20code%20matched&message=100.00%25&color=blue) ![US data matched: 99.19%](https://img.shields.io/static/v1?label=US%20data%20matched&message=99.19%25&color=blue)
 <!-- progress:end -->
 
 A matching decompilation of **Pokémon XD: Gale of Darkness** for the Nintendo GameCube.
@@ -26,6 +26,21 @@ python3 tools/update_readme_progress.py build/GXXE01/report.json
 ```
 
 Commit the updated README with the corresponding source changes. Full builds require private inputs, so CI only checks the configuration; see [docs/github_actions.md](docs/github_actions.md).
+
+The [optional packed command check](docs/packed_commands.md) compares the two US battle command streams with unaligned pointer relocations in a separate report. It leaves the standard build and badges unchanged.
+
+### Check the US build from source
+
+The standard build links extracted objects for incomplete units. To test every reconstructed unit together, run these commands after configuring the US build.
+
+```sh
+ninja source_dol
+python3 tools/check_source_dol.py --allow-partial
+```
+
+The optional target builds `build/GXXE01/source.dol` and refreshes the objdiff report. It uses the same link order and private asset inputs as `main.dol`. If any unit lacks source, the target is unavailable.
+
+The checker lists differing bytes and instructions per function. With `--allow-partial`, only differences inside functions marked incomplete by objdiff are allowed. Omit the flag to require a byte-for-byte retail match.
 
 ## Supported Versions
 

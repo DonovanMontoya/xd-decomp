@@ -2,8 +2,8 @@
 #include <game/pxdvs/app/waza/wazaStatusAPI.hpp>
 #pragma dont_inline on
 extern "C" {
-u8 wazaCheckDarkWaza(u32 identifier) {
-    switch ((u16)identifier) {
+u8 wazaCheckDarkWaza(u16 identifier) {
+    switch (identifier) {
     case 0x164:
     case 0x165:
     case 0x166:
@@ -47,10 +47,11 @@ s32 wazaGetWazaTypeIdName(u8 type) {
     return message;
 }
 
-s32 wazaIsWazaTypeId(u32 identifier, u8 type) {
+s32 wazaIsWazaTypeId(u16 identifier, u8 type) {
     u8 index;
 
-    if (((u16)identifier == 0) && ((u16)identifier == 0x163) && ((u16)identifier == 0x176)) {
+    // Retail checks all three IDs in sequence even though they are mutually exclusive.
+    if ((identifier == 0) && (identifier == 0x163) && (identifier == 0x176)) {
         return 0;
     }
     if (type == 0) {
@@ -62,14 +63,14 @@ s32 wazaIsWazaTypeId(u32 identifier, u8 type) {
     return 0;
 }
 
-u8 wazaGetMaxPP(u32 identifier, u8 ppUps) {
+u8 wazaGetMaxPP(u16 identifier, u8 ppUps) {
     u8 basePP;
 
     basePP = wazaDB_GetPp(identifier);
     return (u8) (basePP + ((ppUps * (basePP * 0x14)) / 100));
 }
 
-void wazaSetStatus(void *target, u32 identifier, u16 status, u16 element, u32 value) {
+void wazaSetStatus(void *target, u16 identifier, u16 status, u16 element, u32 value) {
     WazaDataRecord *data;
 
     data = (WazaDataRecord*)target;
@@ -169,19 +170,19 @@ block_7:
                 wazaDataBiosSetRiskFlag(data, (u8) value);
                 return;
             case 28:
-                wazaDataBiosSetFightTrainerAiWazaValueFuncPtr(data, (void *) value);
+                wazaDataBiosSetFightTrainerAiWazaValueFuncPtr(data, (AiWazaFunc)value);
                 return;
             case 29:
-                wazaDataBiosSetFightTrainerAiWazaHitFuncPtr(data, (void *) value);
+                wazaDataBiosSetFightTrainerAiWazaHitFuncPtr(data, (AiWazaFunc)value);
                 return;
             case 30:
-                wazaDataBiosSetFightTrainerAiWazaDamageFuncPtr(data, (void *) value);
+                wazaDataBiosSetFightTrainerAiWazaDamageFuncPtr(data, (AiWazaFunc)value);
                 return;
             case 32:
-                wazaDataBiosSetFightWazaWzxTypeFuncPtr(data, (void *) value);
+                wazaDataBiosSetFightWazaWzxTypeFuncPtr(data, reinterpret_cast<WazaWzxTypeFunction*>(value));
                 return;
             case 33:
-                wazaDataBiosSetFightWazaWzxVariationFuncPtr(data, (void *) value);
+                wazaDataBiosSetFightWazaWzxVariationFuncPtr(data, reinterpret_cast<WazaWzxVariationFunction*>(value));
                 return;
             case 31:
                 wazaDataBiosSetWazawzxdataId(data, value);
@@ -230,7 +231,7 @@ block_7:
     }
 }
 
-u32 wazaGetStatus(void *target, u32 identifier, u16 status, u16 element) {
+u32 wazaGetStatus(void *target, u16 identifier, u16 status, u16 element) {
     WazaDataRecord *data;
 
     data = (WazaDataRecord*)target;
@@ -343,10 +344,14 @@ block_8:
         return (u32) fightWazaBiosGetKaisuu((FightWazaRecord *) data);
     case 0x32:
         return (u32) fightWazaBiosGetAutoMakeFlag((FightWazaRecord *) data);
-    case 0x33:
-        return (u32) wazaDB_GetZokuseiDataId(fightWaza_GetMotoWazaDataId((FightWazaRecord *) data));
-    case 0x34:
-        return (u32) wazaDB_GetZokuseiDataId(fightWaza_GetUseWazaDataId((FightWazaRecord *) data));
+    case 0x33: {
+        u32 moveId = fightWaza_GetMotoWazaDataId((FightWazaRecord *) data);
+        return (u32) wazaDB_GetZokuseiDataId(moveId);
+    }
+    case 0x34: {
+        u32 moveId = fightWaza_GetUseWazaDataId((FightWazaRecord *) data);
+        return (u32) wazaDB_GetZokuseiDataId(moveId);
+    }
     default:
         return 0U;
     }

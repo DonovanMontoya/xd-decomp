@@ -13,28 +13,6 @@ extern u8 pokemonWazaCheckValid(Pokemon*,u16);
 extern WazaData* wazaDataBiosGetPtr(u16);
 extern u8 wazaDataBiosGetPp(WazaData*);
 
-void fightWaza_SetHitDamage(FightWaza*,s32);
-void fightWaza_SetTargetDataId(FightWaza*,u16);
-void fightWaza_SetIryoku(FightWaza*,u16);
-void fightWaza_SetDamage(FightWaza*,s32);
-void fightWaza_SetCritical(FightWaza*,u8);
-void fightWaza_SetDamageValue(FightWaza*,u8);
-void fightWaza_SetMotoWazaDataId(FightWaza*,u16);
-void fightWaza_SetUseWazaDataId(FightWaza*,u16);
-s32 fightWaza_GetHitDamage(FightWaza*);
-u16 fightWaza_GetTargetDataId(FightWaza*);
-u16 fightWaza_GetIryoku(FightWaza*);
-s32 fightWaza_GetDamage(FightWaza*);
-u8 fightWazaIsHit(FightWaza*);
-u8 fightWaza_GetCritical(FightWaza*);
-u8 fightWaza_GetDamageValue(FightWaza*);
-u16 fightWaza_GetMotoWazaDataId(FightWaza*);
-u16 fightWaza_GetUseWazaDataId(FightWaza*);
-u8 fightWazaIsJoutaiDataId(FightWaza*,u16);
-u8 fightWazaCheckWriteJoutaiDataId(FightWaza*,u16);
-void fightWazaInitJoutaiDataId(FightWaza*,u16);
-void fightWazaInitJoutai(FightWaza*);
-void fightWazaWriteJoutaiDataId(FightWaza*,u16,u32);
 
 void fightOutPokemon_SetFixAiDef(FightOutPokemon* poke, u8 value) {
     if (poke != nullptr) poke->fixAiDef = value;
@@ -194,7 +172,7 @@ void fightOutPokemon_SetZokuseiDataId(FightOutPokemon* poke,u8 index,u16 value) 
     poke->zokuseiDataId[index] = value;
 }
 
-void fightOutPokemon_SetMeetEnemyFightPokemonEntryId(FightOutPokemon* poke,u8 index,s16 value) {
+void fightOutPokemon_SetMeetEnemyFightPokemonEntryId(FightOutPokemon* poke, u8 index, s16 value) {
     if (poke == nullptr) return;
     if (index >= 12) return;
     poke->meetEnemyFightPokemonEntryId[index] = value;
@@ -208,8 +186,8 @@ void fightOutPokemon_SetStockItemDataId(FightOutPokemon* poke, u16 value) {
     if (poke != nullptr) poke->stockItemDataId = value;
 }
 
-void fightOutPokemon_SetUsedItemDataId(FightOutPokemon* poke, u16 value) {
-    if (poke != nullptr) poke->usedItemDataId = value;
+void fightOutPokemon_SetUsedItemDataId(FightOutPokemon* poke, u32 value) {
+    if (poke != nullptr) poke->usedItemDataId = static_cast<u16>(value);
 }
 
 void fightOutPokemon_SetNamakeFlag(FightOutPokemon* poke, u8 value) {
@@ -916,7 +894,7 @@ FightOutPokemonEnemy* fightOutPokemon_GetFightOutPokemonEnemyPtr(FightOutPokemon
     return &poke->enemy[index];
 }
 
-int fightOutPokemon_GetIrekaeTargetEntryId(FightOutPokemon* poke) {
+s16 fightOutPokemon_GetIrekaeTargetEntryId(FightOutPokemon* poke) {
     if (poke == nullptr) return -1;
     return poke->irekaeTargetEntryId;
 }
@@ -1047,7 +1025,7 @@ FightActionBuff* fightOutPokemon_GetFightActionBuffPtr(FightOutPokemon* poke) {
     return &poke->fightActionBuff;
 }
 
-int fightOutPokemon_GetMeetEnemyFightPokemonEntryId(FightOutPokemon* poke,u8 index) {
+s16 fightOutPokemon_GetMeetEnemyFightPokemonEntryId(FightOutPokemon* poke, u8 index) {
     if (poke == nullptr) return -1;
     if (index >= 12) return -1;
     return poke->meetEnemyFightPokemonEntryId[index];
@@ -1197,7 +1175,7 @@ s32 fightOutPokemon_GetDamage(FightOutPokemon* poke) {
     return fightWaza_GetDamage(waza);
 }
 
-u8 fightOutPokemon_GetIsHit(FightOutPokemon* poke) {
+bool fightOutPokemon_GetIsHit(FightOutPokemon* poke) {
     if (poke == nullptr) return 0;
     FightWaza* waza = fightOutPokemon_GetFightWazaPtr(poke);
     return fightWazaIsHit(waza);
@@ -1280,7 +1258,7 @@ u8 fightPokemon_GetCatchEntryFlag(FightPokemon* poke) {
     return poke->state.catchEntryFlag;
 }
 
-int fightPokemon_GetEntryId(FightPokemon* poke) {
+s16 fightPokemon_GetEntryId(FightPokemon* poke) {
     if (poke == nullptr) return -1;
     return poke->state.entryId;
 }
@@ -1640,7 +1618,7 @@ u8 pokemonDB_GetGetWazaLevel(u32 id,u16 index) {
     return record->level;
 }
 
-u32 pokemonDB_GetTokuseiDataId(u32 id,u16 index) {
+u8 pokemonDB_GetTokuseiDataId(u32 id,u16 index) {
     PokemonData* data = pokemonDataBiosGetPtr(id);
     if (data == nullptr) return 0;
     if (index >= 2) return 0;
@@ -1727,10 +1705,10 @@ u16 pokemonDB_GetBasisMaxHp(u32 id) {
     return status->maxHp;
 }
 
-const char16* pokemonDB_GetName(u32 id) {
+u32 pokemonDB_GetName(u32 id) {
     PokemonData* data = pokemonDataBiosGetPtr(id);
-    if (data == nullptr) return nullptr;
-    return reinterpret_cast<const char16*>(data->nameMsgId);
+    if (data == nullptr) return 0;
+    return data->nameMsgId;
 }
 
 }

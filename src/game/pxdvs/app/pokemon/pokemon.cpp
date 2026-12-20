@@ -1,6 +1,7 @@
 #pragma defer_codegen on
 #include <game/menuWazaStatus.hpp>
 #include <game/pxdvs/app/pokemon/pokemon.hpp>
+#include <game/pxdvs/app/pokemon/pokemonCreate.hpp>
 #include <game/pxdvs/app/pokemon/pokemonStatusDispatch.hpp>
 #include <game/pxdvs/app/pokemon/pokemonPrivate.hpp>
 #include <game/menuPokemonStatus.hpp>
@@ -25,7 +26,7 @@ struct PokemonEffortEntry {
 };
 
 extern "C" {
-void pokemonGetEffortFromPokemon(Pokemon* poke, u16 itemEffect, u8 doubleFlag, u32 species);
+void pokemonGetEffortFromPokemon(Pokemon* poke, u32 itemEffect, u8 doubleFlag, u32 species);
 }
 
 
@@ -158,13 +159,9 @@ u8 pokemonWazaGetMaxPP(Pokemon* poke, u16 index);
 
 u8 pokemonWazaGetZokusei(Pokemon* poke, u16 index);
 
-void pokemonSetCatchStatus(Pokemon* poke, u32 floorId, u8 level, u32 ballId, u8 sex, u32 trainerRnd, u16* trainerName);
-
 bool pokemonCheckValid(Pokemon* poke);
 
-u32 pokemonGetTokuseiDataId(Pokemon* poke);
-
-u32 pokemonCreateRnd();
+u16 pokemonGetTokuseiDataId(Pokemon* poke);
 
 bool pokemonCheckCanGetFriend(Pokemon* poke, u16 kind);
 
@@ -187,10 +184,6 @@ s32 pokemonSetWazaStatus(Pokemon* poke, u16 wazaId, u8 force);
 void pokemonInit(u32 address);
 
 void pokemonGetMezamerupower(Pokemon* poke, u16* power, u16* type);
-
-void pokemonCreate(Pokemon* poke, u16 id, u8 level, void* attest);
-
-u32 pokemonCreateRndFit(Pokemon* poke, s8 sex, s8 seikaku, s8 rare, u32 trainerRnd);
 
 void pokemonGetFriendFormPokemonFriendFilterId(Pokemon* poke, u16 itemKind, u16 filterId);
 
@@ -1226,7 +1219,7 @@ void pokemonSetTokuseiFlag(Pokemon* param_1, u32 param_2)
 }
 
 extern "C" {
-u32 pokemonGetTokuseiDataId(Pokemon* poke)
+u16 pokemonGetTokuseiDataId(Pokemon* poke)
 {
     u32 id;
     if (poke == 0) return 0;
@@ -1338,7 +1331,7 @@ bool pokemonCheckValid(Pokemon* poke)
 }
 
 extern "C" {
-void pokemonSetCatchStatus(Pokemon* poke, u32 floorId, u8 level, u32 ballId, u8 sex, u32 trainerRnd, u16* trainerName)
+void pokemonSetCatchStatus(Pokemon* poke, u32 floorId, u8 level, u16 ballId, u8 sex, u32 trainerRnd, u16* trainerName)
 {
     if (poke) {
         pokemon_SetCatchFloorId(poke, floorId);
@@ -1711,7 +1704,7 @@ u32 pokemonGetLevelToExp(Pokemon* poke, u8 level)
 }
 
 extern "C" {
-void pokemonGetEffortFromPokemon(Pokemon* poke, u16 itemEffect, u8 doubleFlag, u32 species)
+void pokemonGetEffortFromPokemon(Pokemon* poke, u32 itemEffect, u8 doubleFlag, u32 species)
 {
     PokemonEffortEntry table[6] = {{0x8D, 0x0A, 0}, {0x8E, 0x0B, 0}, {0x8F, 0x0C, 0}, {0x90, 0x0D, 0}, {0x91, 0x0E, 0}, {0x92, 0x0F, 0}};
     u16 gain;
@@ -1736,7 +1729,7 @@ void pokemonGetEffortFromPokemon(Pokemon* poke, u16 itemEffect, u8 doubleFlag, u
             if (total >= 0x1FE) break;
             entry2 = &table[j];
             gain = m * (u16)pokemonGetStatus(0, species, entry2->giveProperty, 0);
-            if (itemEffect == 0x18) gain = gain << 1;
+            if ((u16)itemEffect == 0x18) gain = gain << 1;
             if (total + gain > 0x1FE) gain -= total + gain - 0x1FE;
             if (gain + entry2->value > 0xFF) gain -= gain + entry2->value - 0xFF;
             total += gain;

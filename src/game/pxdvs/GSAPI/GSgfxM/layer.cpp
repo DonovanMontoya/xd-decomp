@@ -54,7 +54,7 @@ void SetTextureCopy__10GSgfxLayerFP9GStexturebPUc(void*,void*,bool,u8*);
 }
 
 #pragma inline_max_size(800)
-static void updateLayerFifoUsage(u8* f) {
+static inline void updateLayerFifoUsage(u8* f) {
     u8* write;
     u8* base;
     u32 used;
@@ -71,7 +71,7 @@ static void updateLayerFifoUsage(u8* f) {
                 GSlogWrite("fifo wrap check flag failure!\n");
                 GSlogWrite("ptr  =%08X, size =%08X\n",layerField<u8*>(f,0),layerField<u32>(f,4));
                 GSlogWrite("start=%08X, write=%08X\n",layerField<u8*>(f,0x88),write);
-                GSlogWrite("reg  =%08X\n",*(volatile u32*)0xcc003014);
+                GSlogWrite("reg  =%08X\n",*(u32*)0xcc003014);
                 ++layerField<u16>(f,0xac);
             }
             used+=(layerField<u16>(f,0xac)-1)*layerField<u32>(f,4);
@@ -103,7 +103,7 @@ static inline u8 sdkFifoIsFull(u8* f) {
     }
     return full;
 }
-static void updateMarkedLayerFifoUsage(u8* f) {
+static inline void updateMarkedLayerFifoUsage(u8* f) {
     u32 used;
     u8* write;
     u8* base;
@@ -120,7 +120,7 @@ static void updateMarkedLayerFifoUsage(u8* f) {
                 GSlogWrite("fifo wrap check flag failure!\n");
                 GSlogWrite("ptr  =%08X, size =%08X\n",layerField<u8*>(f,0),layerField<u32>(f,4));
                 GSlogWrite("start=%08X, write=%08X\n",layerField<u8*>(f,0x88),write);
-                GSlogWrite("reg  =%08X\n",*(volatile u32*)0xcc003014);
+                GSlogWrite("reg  =%08X\n",*(u32*)0xcc003014);
                 ++layerField<u16>(f,0xac);
             }
             used+=(layerField<u16>(f,0xac)-1)*layerField<u32>(f,4);
@@ -130,11 +130,11 @@ static void updateMarkedLayerFifoUsage(u8* f) {
     if (layerField<u32>(f,0xb4)>layerField<u32>(f,0xb8)) layerField<u32>(f,0xb8)=layerField<u32>(f,0xb4);
     if (layerField<u32>(f,0xb4)>=layerField<u32>(f,4)) layerField<u16>(f,0xae)=1;
 }
-static void updateMarkedLayerFifo(void* fifo,u32& wrapped) {
+static inline void updateMarkedLayerFifo(void* fifo,u32& wrapped) {
     u8* f=static_cast<u8*>(fifo);
     GXFifoObj* sdkFifo=reinterpret_cast<GXFifoObj*>(f+8);
     GXSaveCPUFifo(sdkFifo);
-    volatile u32 status=*(volatile u32*)0xcc003014;
+    volatile u32 status=*(u32*)0xcc003014;
     wrapped=(status>>26)&1;
     if (wrapped==1) { GXSetCPUFifo(sdk(GSgfxGPUGetImmediateFifo__Fv())); GXSetCPUFifo(sdkFifo); }
     if (wrapped==1) ++layerField<u16>(f,0xac);
@@ -145,24 +145,39 @@ static void updateMarkedLayerFifo(void* fifo,u32& wrapped) {
     }
     GSgfxRenderWaitExit__FP19GSgfxRenderWaitData(&wait);
 }
-static inline void updateLayerFifo(void* fifo) {
-    BlendRecord* record = static_cast<BlendRecord*>(fifo);
-    volatile u32 status;
-    GSgfx_GCFifoObj* object = &record->fifoObject;
-    u32 wrapped;
-    u32 used;
-    u32 start;
-    u32 write;
-    GSgfxRenderWaitData wait;
 
+static inline void waitLayerFifo(void* record) {
+    GSgfxRenderWaitData wait;
+    GXResetWriteGatherPipe();
+    GSgfxRenderWaitInit__FP19GSgfxRenderWaitData(&wait);
+    while (fifoIsFull((u8*)record) == 1) {
+        GSgfxRenderWaitTick__FP19GSgfxRenderWaitData(&wait);
+    }
+    GSgfxRenderWaitExit__FP19GSgfxRenderWaitData(&wait);
+}
+
+static inline void saveLayerFifo(BlendRecord* record, GSgfx_GCFifoObj* object, u32& wrapped) {
+    volatile u32 status;
     GXSaveCPUFifo(sdk(object));
-    status = *(volatile u32*)0xcc003014;
+    status = *(u32*)0xcc003014;
     wrapped = (status >> 26) & 1;
     if (wrapped == 1) {
         GXSetCPUFifo(sdk(GSgfxGPUGetImmediateFifo__Fv()));
         GXSetCPUFifo(sdk(object));
     }
     if (wrapped == 1) ++record->wrapCount;
+}
+
+static inline void updateLayerFifo(void* fifo) {
+    BlendRecord* record = static_cast<BlendRecord*>(fifo);
+    GSgfx_GCFifoObj* object = &record->fifoObject;
+    u32 wrapped;
+    u32 used;
+    u32 start;
+    u32 write;
+
+    saveLayerFifo(record, object, wrapped);
+
     start = (u32)record->start;
     if (!start) {
         used = 0;
@@ -178,23 +193,29 @@ static inline void updateLayerFifo(void* fifo) {
                 GSlogWrite("fifo wrap check flag failure!\n");
                 GSlogWrite("ptr  =%08X, size =%08X\n", record->buffer, record->size);
                 GSlogWrite("start=%08X, write=%08X\n", record->start, write);
-                GSlogWrite("reg  =%08X\n", *(volatile u32*)0xcc003014);
+                GSlogWrite("reg  =%08X\n", *(u32*)0xcc003014);
                 ++record->wrapCount;
             }
             used += (record->wrapCount - 1) * record->size;
         }
     }
-    layerField<u32>(record, 0xb4) = used;
-    if (layerField<u32>(record, 0xb4) > layerField<u32>(record, 0xb8)) {
-        layerField<u32>(record, 0xb8) = layerField<u32>(record, 0xb4);
+    record->frameUsage = used;
+    if (record->frameUsage > record->peakUsage) {
+        record->peakUsage = record->frameUsage;
     }
-    if (layerField<u32>(record, 0xb4) >= record->size) record->overflow = 1;
-    GXResetWriteGatherPipe();
-    GSgfxRenderWaitInit__FP19GSgfxRenderWaitData(&wait);
-    while (fifoIsFull((u8*)record) == 1) {
-        GSgfxRenderWaitTick__FP19GSgfxRenderWaitData(&wait);
-    }
-    GSgfxRenderWaitExit__FP19GSgfxRenderWaitData(&wait);
+    if (record->frameUsage >= record->size) record->overflow = 1;
+    waitLayerFifo(fifo);
+}
+
+// MWCC allocates the FIFO write pointer and byte count differently on submission.
+static inline void updateRenderFifo(void* fifo) {
+    BlendRecord* record = static_cast<BlendRecord*>(fifo);
+    u32 wrapped;
+    GSgfx_GCFifoObj* object = &record->fifoObject;
+
+    saveLayerFifo(record, object, wrapped);
+    updateMarkedLayerFifoUsage(static_cast<u8*>(fifo));
+    waitLayerFifo(fifo);
 }
 
 static inline void findLayerByID(s32 id, LayerNode*& result) {
@@ -241,8 +262,8 @@ GSgfxLayer::GSgfxLayer(GSgfxLayerID layerID, char* layerName, u32 opaqueSize, u3
     id = layerID;
     flags = 7;
     layerField<u8>(this, 0x19b3) = 1;
-    layerField<s32>(this, 0x2c) = 0;
-    SetLayerType__10GSgfxLayerF14GSgfxLayerType(this, type);
+    layerType = GSgfxLayerType_Default;
+    SetLayerType(type);
     layerField<s32>(this, 0x1994) = 2;
 
     u32 count = strlen(layerName) + 1;
@@ -285,7 +306,7 @@ GSgfxLayer::~GSgfxLayer() {
         clearLayerPassRedirect(&state->blendRecords[0]);
     if (state->blendRecords[1].buffer && layerField<u8>(&state->blendRecords[1], 0x94))
         clearLayerPassRedirect(&state->blendRecords[1]);
-    SetLayerType__10GSgfxLayerF14GSgfxLayerType(this, 0);
+    SetLayerType(GSgfxLayerType_Default);
     SetTextureCopy__10GSgfxLayerFP9GStexturebPUc(this, 0, false, 0);
     if (_layerBottom == this) {
         _layerBottom = next;
@@ -318,112 +339,118 @@ GSgfxLayer::~GSgfxLayer() {
 extern "C" {
 
 void CreateFifo__10GSgfxLayerF14GSgfxLayerPassUl(void* layer,s32 pass,u32 bytes) {
-    u8* fifo=static_cast<u8*>(layer)+0x1818+pass*0xbc;
-    layerField<void*>(fifo,0)=0; layerField<u32>(fifo,4)=0; memset(fifo+8,0,0x80);
-    s32 id=layerField<s32>(layer,0x28);
-    if (id<8) layerField<u32>(fifo,0x90)=_layerPerfColor[id];
-    else layerField<u32>(fifo,0x90)=_layerPerfUserColor;
-    layerField<u16>(fifo,0xac)=0; layerField<u16>(fifo,0xae)=0;
-    layerField<u32>(fifo,0xb0)=0; layerField<u32>(fifo,0xb4)=0; layerField<u32>(fifo,0xb8)=0;
-    layerField<void*>(fifo,0x88)=0; layerField<void*>(fifo,0x8c)=0;
-    layerField<u8>(fifo,0x94)=0; layerField<s32>(fifo,0x98)=-1;
-    layerField<s32>(fifo,0x9c)=2; layerField<s32>(fifo,0xa0)=0;
-    layerField<void*>(fifo,0xa4)=0; layerField<void*>(fifo,0xa8)=0;
+    BlendRecord* fifo = &static_cast<GraphicsLayerState*>(layer)->blendRecords[pass];
+    fifo->buffer = 0;
+    fifo->size = 0;
+    memset(&fifo->fifoObject, 0, sizeof(fifo->fifoObject));
+    s32 id = static_cast<LayerNode*>(layer)->id;
+    if (id < 8) fifo->perfColor = _layerPerfColor[id];
+    else fifo->perfColor = _layerPerfUserColor;
+    fifo->wrapCount = 0;
+    fifo->overflow = 0;
+    fifo->usage = 0;
+    fifo->frameUsage = 0;
+    fifo->peakUsage = 0;
+    fifo->start = 0;
+    fifo->end = 0;
+    fifo->redirected = 0;
+    fifo->targetID = -1;
+    fifo->targetPass = 2;
+    fifo->redirectOrder = 0;
+    fifo->before = 0;
+    fifo->after = 0;
     if (bytes) {
-        layerField<u32>(fifo,4)=(bytes+31)&~31u;
-        layerField<void*>(fifo,0)=GSmemAlloc(layerField<u32>(fifo,4));
-        DCFlushRange(layerField<void*>(fifo,0),layerField<u32>(fifo,4));
-        GSgfxGPUInitFifoBase__FP15GSgfx_GCFifoObjPvUl(reinterpret_cast<GSgfx_GCFifoObj*>(fifo+8),layerField<void*>(fifo,0),layerField<u32>(fifo,4));
-        GXInitFifoPtrs(reinterpret_cast<GXFifoObj*>(fifo+8),layerField<void*>(fifo,0),layerField<void*>(fifo,0));
-        if (gsgfx_gpu_mode==0) { gsgfx_layer_activeFifo=fifo; GSgfxGPUEnterBufferedMode__FP15GSgfx_GCFifoObj(fifo+8); }
+        fifo->size = (bytes + 31) & ~31u;
+        fifo->buffer = GSmemAlloc(fifo->size);
+        DCFlushRange(fifo->buffer, fifo->size);
+        GSgfxGPUInitFifoBase__FP15GSgfx_GCFifoObjPvUl(&fifo->fifoObject, fifo->buffer, fifo->size);
+        GXInitFifoPtrs(reinterpret_cast<GXFifoObj*>(&fifo->fifoObject), fifo->buffer, fifo->buffer);
+        if (gsgfx_gpu_mode == 0) {
+            gsgfx_layer_activeFifo = fifo;
+            GSgfxGPUEnterBufferedMode__FP15GSgfx_GCFifoObj(&fifo->fifoObject);
+        }
     }
 }
 
-void SetLayerType__10GSgfxLayerF14GSgfxLayerType(void *arg0, s32 arg1) {
-    s32 temp_r0;
-    u16 temp_r3;
-    u16 temp_r3_2;
-    u16 temp_r3_4;
-    u16 temp_r3_5;
-    u16 temp_r3_7;
-    void* temp_r3_3;
-    void* temp_r3_6;
-    u8 var_r31;
-    u8 var_r30;
-    u8 var_r3;
-    u8 var_r4;
+}
 
-    var_r31 = 0;
-    var_r30 = 0;
-    var_r4 = 0;
-    temp_r0 = layerField<u32>(arg0, 0x2C);
-    var_r3 = 0;
-    if (arg1 != temp_r0) {
-        switch (temp_r0) {                          /* switch 1; irregular */
-        case 1:                                     /* switch 1 */
-            var_r31 = 1;
-            var_r3 = 1;
+void GSgfxLayer::SetLayerType(GSgfxLayerType type) {
+    s32 previousType;
+    u8 hadDistortion, needsDistortion, hadFrameBuffer, needsFrameBuffer;
+
+    hadDistortion = 0;
+    needsDistortion = 0;
+    needsFrameBuffer = 0;
+    previousType = layerType;
+    hadFrameBuffer = 0;
+
+    if (type != previousType) {
+        switch (previousType) {
+        case GSgfxLayerType_Distortion:
+            hadDistortion = 1;
+            hadFrameBuffer = 1;
             break;
-        case 4:                                     /* switch 1 */
-            var_r3 = 1;
-            break;
-        }
-        switch (arg1) {                             /* switch 2; irregular */
-        case 1:                                     /* switch 2 */
-            var_r30 = 1;
-            layerField<float>(arg0, 0x19BC) = 0.0f;
-            var_r4 = 1;
-            layerField<float>(arg0, 0x19C0) = 0.5f;
-            layerField<float>(arg0, 0x19C4) = 0.0f;
-            layerField<float>(arg0, 0x19C8) = 0.0f;
-            layerField<float>(arg0, 0x19CC) = 0.5f;
-            layerField<float>(arg0, 0x19D0) = 0.0f;
-            layerField<u8>(arg0, 0x19B8) = 0;
-            break;
-        case 4:                                     /* switch 2 */
-            var_r4 = 1;
+        case GSgfxLayerType_FBCopy:
+            hadFrameBuffer = 1;
             break;
         }
-        if ((var_r3 != 0) && (var_r4 == 0)) {
+        switch (type) {
+        case GSgfxLayerType_Distortion:
+            needsDistortion = 1;
+            distortionMatrix[0][0] = 0.0f;
+            needsFrameBuffer = 1;
+            distortionMatrix[0][1] = 0.5f;
+            distortionMatrix[0][2] = 0.0f;
+            distortionMatrix[1][0] = 0.0f;
+            distortionMatrix[1][1] = 0.5f;
+            distortionMatrix[1][2] = 0.0f;
+            distortionExponent = 0;
+            break;
+        case GSgfxLayerType_FBCopy:
+            needsFrameBuffer = 1;
+            break;
+        }
+        if ((hadFrameBuffer != 0) && (needsFrameBuffer == 0)) {
             if (--fbTexRefCount__10GSgfxLayer == 0) {
                 GStextureFree(fbTexPtr__10GSgfxLayer);
                 fbTexPtr__10GSgfxLayer = 0;
             }
-            goto block_22;
-        }
-        if ((var_r3 == 0) && (var_r4 != 0)) {
+        } else if ((hadFrameBuffer == 0) && (needsFrameBuffer != 0)) {
             if (++fbTexRefCount__10GSgfxLayer == 1) {
-                temp_r3_3 = GStextureCreate(0, 0, 0x45, 0, 0);
-                fbTexPtr__10GSgfxLayer = temp_r3_3;
-                if (temp_r3_3 == 0) {
-                    layerField<u32>(arg0, 0x2C) = 0;
+                void* frameBuffer = GStextureCreate(0, 0, 0x45, 0, 0);
+                fbTexPtr__10GSgfxLayer = frameBuffer;
+                if (frameBuffer == 0) {
+                    layerType = GSgfxLayerType_Default;
                     fbTexRefCount__10GSgfxLayer = 0;
                     return;
                 }
             }
         }
-block_22:
-        if ((var_r31 != 0) && (var_r30 == 0)) {
+        if ((hadDistortion != 0) && (needsDistortion == 0)) {
             if (--distTexRefCount__10GSgfxLayer == 0) {
                 GStextureFree(distTexPtr__10GSgfxLayer);
                 distTexPtr__10GSgfxLayer = 0;
             }
-            goto block_32;
-        }
-        if ((var_r31 == 0) && (var_r30 != 0) && (++distTexRefCount__10GSgfxLayer == 1) && (temp_r3_6 = GStextureCreate(0, 0, 0xA3, 0, 0), distTexPtr__10GSgfxLayer = temp_r3_6, ((temp_r3_6 == 0) != 0))) {
-            layerField<u32>(arg0, 0x2C) = 0;
-            distTexRefCount__10GSgfxLayer = 0;
-            if (--fbTexRefCount__10GSgfxLayer == 0) {
-                GStextureFree(fbTexPtr__10GSgfxLayer);
-                fbTexPtr__10GSgfxLayer = 0;
+        } else if ((hadDistortion == 0) && (needsDistortion != 0)) {
+            if (++distTexRefCount__10GSgfxLayer == 1) {
+                void* distortion = GStextureCreate(0, 0, 0xA3, 0, 0);
+                distTexPtr__10GSgfxLayer = distortion;
+                if (distortion == 0) {
+                    layerType = GSgfxLayerType_Default;
+                    distTexRefCount__10GSgfxLayer = 0;
+                    if (--fbTexRefCount__10GSgfxLayer == 0) {
+                        GStextureFree(fbTexPtr__10GSgfxLayer);
+                        fbTexPtr__10GSgfxLayer = 0;
+                    }
+                    return;
+                }
             }
-        } else {
-block_32:
-            layerField<u32>(arg0, 0x2C) = arg1;
         }
+        layerType = type;
     }
 }
 
+extern "C" {
 void* GetFBTexture__10GSgfxLayerFv() { return fbTexPtr__10GSgfxLayer; }
 
 void SetPriority__10GSgfxLayerF16GSgfxLayerOffsetP10GSgfxLayer(void* object,s32 offset,void* relative) {
@@ -528,22 +555,22 @@ void SetTextureCopy__10GSgfxLayerFP9GStexturebPUc(void* layer,void* texture,bool
     else { layerField<u32>(layer,0x19a8)=2; memcpy(&layerField<u8>(layer,0x19ac),params,7); }
 }
 
-void* GetTextureCopy__10GSgfxLayerFv(void *arg0) {
-    if (layerField<u32>(arg0, 0x4) & 0x200) {
-        return layerField<void*>(arg0, 0x19A4);
+}
+
+void* GSgfxLayer::GetTextureCopy() {
+    if (flags & 0x200) {
+        return layerField<void*>(this, 0x19A4);
     }
     return 0;
 }
 
-void GetFifoSize__10GSgfxLayerFPUlPUl(void *arg0, s32 *arg1, s32 *arg2) {
-    if (arg1 != NULL) {
-        *arg1 = layerField<u32>(arg0, 0x181C);
-    }
-    if (arg2 != NULL) {
-        *arg2 = layerField<u32>(arg0, 0x18D8);
-    }
+void GSgfxLayer::GetFifoSize(u32* opaque, u32* xluc) {
+    GraphicsLayerState* state = reinterpret_cast<GraphicsLayerState*>(this);
+    if (opaque) *opaque = state->blendRecords[0].size;
+    if (xluc) *xluc = state->blendRecords[1].size;
 }
 
+extern "C" {
 #pragma scheduling off
 void GSgfxLayerInit__Fv() {
     _layerIDTable[0]=0; _layerIDTable[1]=0; _layerIDTable[2]=0; _layerIDTable[3]=0;
@@ -604,14 +631,15 @@ void MarkAndInvalidate__10GSgfxLayerFv(void* layer) {
     layerField<u16>(layer,0x18c4)=0; layerField<u16>(layer,0x18c6)=0;
     layerField<u16>(layer,0x1980)=0; layerField<u16>(layer,0x1982)=0;
     InvalidateState__10GSgfxLayerFv(layer);
-    u8 value=layerField<s32>(layer,0x2c)!=1 ? layerField<u8>(layer,0x16a7)!=0 : 0;
-    layerField<u8>(layer,0x16a7)=value;
-    layerField<u32>(layer,0x170c)|=0x40; layerField<u32>(layer,0x17c4)|=0x40;
+    GraphicsLayerState* state = static_cast<GraphicsLayerState*>(layer);
+    u8 value = static_cast<LayerNode*>(layer)->layerType != GSgfxLayerType_Distortion ? state->fogEnabled != 0 : 0;
+    state->fogEnabled = value;
+    state->pixelDirty|=0x40; state->savedPixelDirty|=0x40;
     if (value) {
-        layerField<u32>(layer,0x170c)|=0x200; layerField<u32>(layer,0x17c4)|=0x200;
-        if (layerField<u8>(layer,0x16a6)) { layerField<u32>(layer,0x170c)|=0x100; layerField<u32>(layer,0x17c4)|=0x100; }
+        state->pixelDirty|=0x200; state->savedPixelDirty|=0x200;
+        if (state->fogRangeEnabled) { state->pixelDirty|=0x100; state->savedPixelDirty|=0x100; }
     }
-    layerField<u32>(layer,0x16a8)|=0x40; layerField<u32>(layer,0x1760)|=0x40;
+    state->dirty|=0x40; state->savedDirty|=0x40;
 }
 
 void SetupFifo__10GSgfxLayerFv(void* object) {
@@ -697,10 +725,10 @@ void Prerender__10GSgfxLayerFv(void* layer) {
     getNextClearFlags(layer, &color, &alpha, &depth);
     if (layerField<void*>(layer,0x18d4)) selectLayerPass(static_cast<GraphicsLayerState*>(layer),1);
     else selectLayerPass(static_cast<GraphicsLayerState*>(layer),0);
-    if (layerField<u32>(layer,4)&1) switch (layerField<s32>(layer,0x2c)) {
-    case 1: EffectDistortion__10GSgfxLayerFv(layer); break;
-    case 0: break;
-    case 4: break;
+    if (static_cast<LayerNode*>(layer)->flags & 1) switch (static_cast<LayerNode*>(layer)->layerType) {
+    case GSgfxLayerType_Distortion: EffectDistortion__10GSgfxLayerFv(layer); break;
+    case GSgfxLayerType_Default: break;
+    case GSgfxLayerType_FBCopy: break;
     }
     if (layerField<u32>(layer,4)&0x200) switch (layerField<s32>(layer,0x19a8)) {
     case 0: EffectTextureCopy__10GSgfxLayerFP9GStexturebPUcbbb(layer,layerField<void*>(layer,0x19a4),0,0,color,alpha,depth); return;
@@ -721,10 +749,12 @@ static inline bool isEmptyFifoBlock(const u32* words, u32 bytes) {
     return combined == 0;
 }
 
+#pragma push
+#pragma opt_unroll_loops off
 void SendFifoToRenderer__10GSgfxLayerFP15_gsgfxLayerFifo(void* layer,void* object) {
     u8* fifo=static_cast<u8*>(object);
     if (layerField<void*>(fifo,0)) {
-        if (reinterpret_cast<GXFifoObj*>(fifo+8)==GXGetCPUFifo()) updateLayerFifo(fifo);
+        if (reinterpret_cast<GXFifoObj*>(fifo+8)==GXGetCPUFifo()) updateRenderFifo(fifo);
         layerField<void*>(fifo,0x8c)=layerField<void*>(fifo,0x20);
     }
     u32* begin = layerField<u32*>(fifo, 0x88);
@@ -752,6 +782,7 @@ void SendFifoToRenderer__10GSgfxLayerFP15_gsgfxLayerFifo(void* layer,void* objec
     }
     GSgfxRenderAddToFifoList__FP15GSgfx_GCFifoObjPvPvUlPFPv_vPv(fifo+8,start,layerField<void*>(fifo,0x8c),layerField<u32>(fifo,0x90),0,0);
 }
+#pragma pop
 
 #pragma auto_inline off
 void BuildRenderListPass__10GSgfxLayerF14GSgfxLayerPass(void* layer,s32 pass) {
@@ -765,18 +796,18 @@ void BuildRenderList__10GSgfxLayerFv(void* layer) {
     BuildRenderListPass__10GSgfxLayerF14GSgfxLayerPass(layer,0);
     BuildRenderListPass__10GSgfxLayerF14GSgfxLayerPass(layer,1);
 }
-#pragma auto_inline reset
 
 void PrepareNextFrame__10GSgfxLayerFv(void* layer) {
     MarkAndInvalidate__10GSgfxLayerFv(layer);
-    switch (layerField<s32>(layer,0x2c)) {
-    case 1: PrepareDistortion__10GSgfxLayerFv(layer); break;
-    case 4: PrepareFBCopy__10GSgfxLayerFv(layer); break;
-    case 0: break;
+    switch (static_cast<LayerNode*>(layer)->layerType) {
+    case GSgfxLayerType_Distortion: PrepareDistortion__10GSgfxLayerFv(layer); break;
+    case GSgfxLayerType_FBCopy: PrepareFBCopy__10GSgfxLayerFv(layer); break;
+    case GSgfxLayerType_Default: break;
     }
     layerField<void*>(layer,0x19dc)=0; layerField<void*>(layer,0x19ec)=0;
     layerField<void*>(layer,0x19fc)=0; layerField<void*>(layer,0x1a0c)=0;
 }
+#pragma auto_inline reset
 
 LayerNode* GSgfxLayerPrerender__Fv() {
     // No value is assigned for an empty list in the original implementation.
@@ -812,8 +843,8 @@ u8 GSgfxLayerGetStatsRenderMode() { return _layerRenderStats; }
 
 }
 
+void GSprimSetRenderLayer(GSgfxLayer*);
 extern "C" {
-void GSprimSetRenderLayer__FP10GSgfxLayer(void*);
 void GSprimSetQuadVertexOrder(s32);
 void GSprimSetLineWidth(float);
 void GSprimSetTextSize(float,float);
@@ -826,29 +857,19 @@ void GSprimWriteChar(float,float,char);
 void GSmtx44Ortho(Mtx44,float,float,float,float,float,float);
 }
 extern Mtx mtxIdent;
-extern "C" inline GXColor GSgfxPerfColorToGSgfxCol(u32 packed)
-{
-    static GXColor c;
-    c.b = packed & 0xff;
-    c.g = (packed >> 8) & 0xff;
-    c.r = (packed >> 16) & 0xff;
-    c.a = 255;
-    return c;
-}
 struct LayerStatsRedirect { char marker; u8 pad[3]; LayerNode* target; s32 pass,order; };
 ABI_SIZE(LayerStatsRedirect,0x10);
-// Direct offset views keep this large overlay below the compiler's inline budget.
-#define STATS_FIELD(type, base, offset) (*reinterpret_cast<type*>(reinterpret_cast<u8*>(base)+(offset)))
 static inline void GetPassVisibility(LayerNode* layer, bool* opaque, bool* xluc) {
-    if (opaque) *opaque=(STATS_FIELD(u32,layer,4)>>1)&1;
-    if (xluc) *xluc=(STATS_FIELD(u32,layer,4)>>2)&1;
+    if (opaque) *opaque=(layer->flags>>1)&1;
+    if (xluc) *xluc=(layer->flags>>2)&1;
 }
 static inline void GetWantClearFlags(LayerNode* layer, bool* color, bool* alpha, bool* depth) {
-    if (color) *color=(STATS_FIELD(u32,layer,4)>>6)&1;
-    if (alpha) *alpha=(STATS_FIELD(u32,layer,4)>>7)&1;
-    if (depth) *depth=(STATS_FIELD(u32,layer,4)>>8)&1;
+    if (color) *color=(layer->flags>>6)&1;
+    if (alpha) *alpha=(layer->flags>>7)&1;
+    if (depth) *depth=(layer->flags>>8)&1;
 }
 static inline void GetClearFlags(LayerNode* layer, bool* color, bool* alpha, bool* depth) {
+    u32 flags;
     bool d,a,c;
     LayerNode* next=layer->next;
     if (!next) {
@@ -856,46 +877,65 @@ static inline void GetClearFlags(LayerNode* layer, bool* color, bool* alpha, boo
     } else {
         bool nc,na,nd;
         GetWantClearFlags(next,&nc,&na,&nd);
-        u32 flags=STATS_FIELD(u32,layer,4);
-        c=static_cast<u8>((flags&8) || nc);
-        a=static_cast<u8>((flags&0x10) || na);
-        d=static_cast<u8>((flags&0x20) || nd);
+        flags=layer->flags;
+        c=static_cast<u8>((flags&8) || nc)!=0;
+        a=static_cast<u8>((flags&0x10) || na)!=0;
+        d=static_cast<u8>((flags&0x20) || nd)!=0;
     }
     if (color) *color=c;
     if (alpha) *alpha=a;
     if (depth) *depth=d;
 }
 static inline void GetFifoUsage(LayerNode* layer, u32* opaque, u32* xluc) {
-    if (opaque) { if (STATS_FIELD(void*,layer,0x1818)) *opaque=STATS_FIELD(u32,layer,0x18C8); else *opaque=0; }
-    if (xluc) { if (STATS_FIELD(void*,layer,0x18D4)) *xluc=STATS_FIELD(u32,layer,0x1984); else *xluc=0; }
+    BlendRecord* fifo = reinterpret_cast<GraphicsLayerState*>(layer)->blendRecords;
+    if (opaque) {
+        if (fifo[0].buffer) *opaque = fifo[0].usage;
+        else *opaque = 0;
+    }
+    if (xluc) {
+        if (fifo[1].buffer) *xluc = fifo[1].usage;
+        else *xluc = 0;
+    }
 }
 static inline void GetFifoPeak(LayerNode* layer, u32* opaque, u32* xluc) {
-    if (opaque) { if (STATS_FIELD(void*,layer,0x1818)) *opaque=STATS_FIELD(u32,layer,0x18D0); else *opaque=0; }
-    if (xluc) { if (STATS_FIELD(void*,layer,0x18D4)) *xluc=STATS_FIELD(u32,layer,0x198C); else *xluc=0; }
+    BlendRecord* fifo = reinterpret_cast<GraphicsLayerState*>(layer)->blendRecords;
+    if (opaque) {
+        if (fifo[0].buffer) *opaque = fifo[0].peakUsage;
+        else *opaque = 0;
+    }
+    if (xluc) {
+        if (fifo[1].buffer) *xluc = fifo[1].peakUsage;
+        else *xluc = 0;
+    }
 }
 static inline bool GetPassRedirect(LayerNode* layer, s32 pass, LayerNode** target, s32* targetPass, s32* order) {
-    u8* fifo=reinterpret_cast<u8*>(layer)+0x1818+pass*0xBC;
-    if (!STATS_FIELD(void*,fifo,0)) return false;
-    if (!STATS_FIELD(u8,fifo,0x94)) return false;
+    BlendRecord* fifo = &reinterpret_cast<GraphicsLayerState*>(layer)->blendRecords[pass];
+    if (!fifo->buffer) return false;
+    if (!fifo->redirected) return false;
     if (target) {
-        s32 id=STATS_FIELD(s32,fifo,0x98);
+        s32 id = fifo->targetID;
         LayerNode* found;
-        if (id==-1) found=0;
-        else if (id<16) found=_layerIDTable[id];
-        *target=found;
+        if (id == -1) found = 0;
+        else if (id < 16) found = _layerIDTable[id];
+        *target = found;
     }
-    if (targetPass) *targetPass=STATS_FIELD(s32,fifo,0x9C);
-    if (order) *order=STATS_FIELD(s32,fifo,0xA0);
+    if (targetPass) *targetPass = fifo->targetPass;
+    if (order) *order = fifo->redirectOrder;
     return true;
 }
-static inline bool IsLayerVisible(LayerNode* layer) { return STATS_FIELD(u32,layer,4)&1; }
-extern "C" void GSgfxLayerRenderStats__FP10GSgfxLayer(void* layer) {
+static inline bool IsLayerVisible(LayerNode* layer) { return layer->flags&1; }
+void GSgfxLayerRenderStats(GSgfxLayer* layer) {
+    struct {
+        LayerNode* next;
+        LayerNode* target;
+    } nodes;
     LayerStatsRedirect redirects[4]={
         {'#',{0,0,0},0,2,0}, {'$',{0,0,0},0,2,0},
         {'=',{0,0,0},0,2,0}, {'+',{0,0,0},0,2,0}
     };
     const GXColor background={32,32,32,192};
     volatile u32 usedOpaque,usedXluc,peakOpaque,peakXluc;
+    u32 used;
     u32 sizeOpaque,sizeXluc;
     const GXColor inactive={96,96,96,255};
     const GXColor empty={160,160,160,255};
@@ -904,30 +944,30 @@ extern "C" void GSgfxLayerRenderStats__FP10GSgfxLayer(void* layer) {
     const GXColor red={224,64,64,255};
     if (!_layerRenderStats) return;
     s32 redirectCount=0;
-    GSprimSetRenderLayer__FP10GSgfxLayer(layer);
+    GSprimSetRenderLayer(layer);
     GSprimSetQuadVertexOrder(0);
     GSprimSetLineWidth(1.0f);
     GSprimSetTextSize(10.0f,10.0f);
     GSprimSetTextWidth(1.0f);
-    GraphicsLayerState* state=static_cast<GraphicsLayerState*>(layer);
+    GraphicsLayerState* state=reinterpret_cast<GraphicsLayerState*>(layer);
     state->blendMode=1; state->blendSource=4; state->blendDestination=5; state->logicOperation=5;
     state->pixelDirty|=1; state->dirty|=0x40; state->savedPixelDirty|=1; state->savedDirty|=0x40;
     Mtx44 projection;
     GSmtx44Ortho(projection,0.0f,480.0f,0.0f,640.0f,0.0f,-30000.0f);
-    STATS_FIELD(s32,layer,0xD54)=1;
-    STATS_FIELD(float,layer,0xD58)=projection[0][0];
-    STATS_FIELD(float,layer,0xD5C)=projection[0][3];
-    STATS_FIELD(float,layer,0xD60)=projection[1][1];
-    STATS_FIELD(float,layer,0xD64)=projection[1][3];
-    STATS_FIELD(float,layer,0xD68)=projection[2][2];
-    STATS_FIELD(float,layer,0xD6C)=projection[2][3];
+    state->projectionType = GX_ORTHOGRAPHIC;
+    state->projectionScaleX = projection[0][0];
+    state->projectionOffsetX = projection[0][3];
+    state->projectionScaleY = projection[1][1];
+    state->projectionOffsetY = projection[1][3];
+    state->projectionScaleZ = projection[2][2];
+    state->projectionOffsetZ = projection[2][3];
     GSgfxMatrixStack* matrixStack=state->matrixStack;
     memcpy(matrixStack->current->matrix,mtxIdent,sizeof(Mtx));
     matrixStack->current->flags|=1;
-    STATS_FIELD(float,layer,0x1684)=0.0f;
-    STATS_FIELD(float,layer,0x1688)=30000.0f;
-    if (STATS_FIELD(u8,layer,0x16A7)) {
-        if (STATS_FIELD(u8,layer,0x16A6)) { state->pixelDirty|=0x100; state->savedPixelDirty|=0x100; }
+    state->fogNear = 0.0f;
+    state->fogFar = 30000.0f;
+    if (state->fogEnabled) {
+        if (state->fogRangeEnabled) { state->pixelDirty|=0x100; state->savedPixelDirty|=0x100; }
         state->pixelDirty|=0x40; state->dirty|=0x40; state->savedPixelDirty|=0x40; state->savedDirty|=0x40;
     }
     state->lineDirty|=0x20; state->dirty|=1; state->savedLineDirty|=0x20; state->savedDirty|=1;
@@ -939,7 +979,8 @@ extern "C" void GSgfxLayerRenderStats__FP10GSgfxLayer(void* layer) {
     state->alphaCompare1=7; state->alphaReference1=0; state->alphaDisabled=1;
     state->pixelDirty|=0x10; state->dirty|=0x40; state->savedPixelDirty|=0x10; state->savedDirty|=0x40;
     state->cullMode=0; state->cullDirty|=2; state->dirty|=2; state->savedCullDirty|=2; state->savedDirty|=2;
-    STATS_FIELD(s32,layer,0xD90)=1; state->cullDirty|=4; state->dirty|=2; state->savedCullDirty|=4; state->savedDirty|=2;
+    state->clipMode = GX_CLIP_DISABLE; state->cullDirty|=4; state->dirty|=2; state->savedCullDirty|=4; state->savedDirty|=2;
+    s32 id;
     s32 count=0;
     for (LayerNode* p=_layerBottom;p;p=p->next) ++count;
     GSprimDraw2DQuadWH(10.0f,22.0f,620.0f,12.0f*count+28.0f,background);
@@ -952,10 +993,9 @@ extern "C" void GSgfxLayerRenderStats__FP10GSgfxLayer(void* layer) {
     s32 row=0;
     float y;
     char name[32];
-    LayerNode* next;
-    for (LayerNode* p=_layerBottom;p;p=next,++row) {
-        s32 id=p->id;
-        next=p->next;
+    for (LayerNode* p=_layerBottom;p;p=nodes.next,++row) {
+        id=p->id;
+        nodes.next=p->next;
         y=12.0f*row+47.0f;
         u32 packed=id<8 ? _layerPerfColor[id] : _layerPerfUserColor;
         GSprimDraw2DQuadWH(20.0f,y-1.0f,50.0f,12.0f,GSgfxPerfColorToGSgfxCol(packed));
@@ -970,23 +1010,23 @@ extern "C" void GSgfxLayerRenderStats__FP10GSgfxLayer(void* layer) {
         GSprimWriteStr(85.0f,y,"%s",name);
         GSprimSetTextSize(10.0f,10.0f);
         char status[5];
-        status[0]=GetTextureCopy__10GSgfxLayerFv(p) ? 'O':'X';
+        status[0]=static_cast<GSgfxLayer*>(p)->GetTextureCopy() ? 'O':'X';
         bool clearColor,clearAlpha,clearDepth;
         GetClearFlags(p,&clearColor,&clearAlpha,&clearDepth);
         if (clearColor==true) status[1]='O'; else status[1]='X';
         if (clearAlpha==true) status[2]='O'; else status[2]='X';
         if (clearDepth==true) status[3]='O'; else status[3]='X';
-        if (next && IsLayerVisible(next)==true) {
-            switch (STATS_FIELD(s32,next,0x2C)) {
-            case 1: status[1]='+'; status[2]='+';
-            case 4: status[0]='+'; break;
+        if (nodes.next && IsLayerVisible(nodes.next)==true) {
+            switch (nodes.next->layerType) {
+            case GSgfxLayerType_Distortion: status[1]='+'; status[2]='+';
+            case GSgfxLayerType_FBCopy: status[0]='+'; break;
             }
         }
         status[4]=0;
         GSprimWriteStr(245.0f,y,status);
         GetFifoUsage(p,(u32*)&usedOpaque,(u32*)&usedXluc);
         GetFifoPeak(p,(u32*)&peakOpaque,(u32*)&peakXluc);
-        GetFifoSize__10GSgfxLayerFPUlPUl(p,(s32*)&sizeOpaque,(s32*)&sizeXluc);
+        static_cast<GSgfxLayer*>(p)->GetFifoSize(&sizeOpaque, &sizeXluc);
         float x=295.0f;
         if (GetPassRedirect(p,0,&redirects[redirectCount].target,&redirects[redirectCount].pass,&redirects[redirectCount].order)==true) {
             GSprimSetTextColor(red);
@@ -997,7 +1037,7 @@ extern "C" void GSgfxLayerRenderStats__FP10GSgfxLayer(void* layer) {
         if (sizeOpaque) {
             if (opaqueVisible==false) GSprimSetTextColor(inactive);
             else if (!usedOpaque) GSprimSetTextColor(empty);
-            u32 used=usedOpaque;
+            used=usedOpaque;
             if (used) GSprimWriteStr(x,y,"%.1f/%dK (%dK)",used/1024.0f,static_cast<u32>(sizeOpaque/1024.0f),static_cast<u32>(peakOpaque/1024.0f+0.5f));
             else GSprimWriteStr(x,y,"---/%dK (%dK)",static_cast<u32>(sizeOpaque/1024.0f),static_cast<u32>(peakOpaque/1024.0f+0.5f));
         }
@@ -1011,7 +1051,7 @@ extern "C" void GSgfxLayerRenderStats__FP10GSgfxLayer(void* layer) {
         if (sizeXluc) {
             if (xlucVisible==false) GSprimSetTextColor(inactive);
             else if (!usedXluc) GSprimSetTextColor(empty);
-            u32 used=usedXluc;
+            used=usedXluc;
             if (used) GSprimWriteStr(x,y,"%.1f/%dK (%dK)",used/1024.0f,static_cast<u32>(sizeXluc/1024.0f),static_cast<u32>(peakXluc/1024.0f+0.5f));
             else GSprimWriteStr(x,y,"---/%dK (%dK)",static_cast<u32>(sizeXluc/1024.0f),static_cast<u32>(peakXluc/1024.0f+0.5f));
         }
@@ -1022,13 +1062,12 @@ extern "C" void GSgfxLayerRenderStats__FP10GSgfxLayer(void* layer) {
         for (s32 i=0;i<redirectCount;i++,y+=12.0f) {
             GSprimSetTextColor(red); GSprimWriteChar(40.0f,y,redirects[i].marker);
             GSprimSetTextColor(white);
-            LayerNode* target=redirects[i].target;
-            if ((s32)((u8)strlen(target->name)+1)<=19) memcpy(name,target->name,(u8)strlen(target->name)+1);
-            else { memcpy(name,target->name,18); name[18]=0; }
+            nodes.target=redirects[i].target;
+            if ((s32)((u8)strlen(nodes.target->name)+1)<=19) memcpy(name,nodes.target->name,(u8)strlen(nodes.target->name)+1);
+            else { memcpy(name,nodes.target->name,18); name[18]=0; }
             const char* pass=redirects[i].pass==0?"opaque":"xluc";
             const char* order=redirects[i].order==1?"before":"after";
             GSprimWriteStr(60.0f,y,"redirected %s: %s %s pass",order,name,pass);
         }
     }
 }
-#undef STATS_FIELD

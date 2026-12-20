@@ -83,9 +83,10 @@ public:
     void setWazaNew(u8, bool);
 };
 
+struct PokemonData;
 struct Pokemon {
     u8 reserved[0xC4];
-    void *getPokemonDataPtr() const;
+    PokemonData *getPokemonDataPtr() const;
     bool isDarkPokemon() const;
     DarkPokemon *getDarkPokemon();
 };

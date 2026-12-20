@@ -1,18 +1,17 @@
 #pragma force_active on
 /* Debug menu entries for editing the hero (money, coupons, party Pokemon). */
 #include <global.h>
+#include <game/pxdvs/app/hero/heroParty.hpp>
 
-typedef struct Pokemon {
+struct Pokemon {
     u8 data[0xC4];
-} Pokemon;
+};
 
 void pokemonInit(Pokemon*);
 s32 dbgMenuPokemonEditSub(Pokemon*, s32, s32, s32, s32, s32);
 u8 fightIsFight(void);
-void heroAddPokecoupon(s32, s32);
-void heroAddPokedoru(s32, s32);
-void heroCatchPokemon(s32, Pokemon*, s32, s32, s32);
-Pokemon* heroGetStatus(s32, s32, s32);
+void heroAddPokecoupon(Hero*, s32);
+void heroAddPokedoru(Hero*, s32);
 void menuDbgItemCreate(void);
 s32 menuOpen(s32, s32);
 
@@ -65,8 +64,8 @@ s32 dbgMenuHeroPokemonAdd(void) {
         if (fightIsFight() == 1) {                                   \
             return -1;                                               \
         }                                                            \
-        pokemon = heroGetStatus(0, 3, n);                            \
-        if (pokemon == 0) {                                       \
+        pokemon = (Pokemon*)heroGetStatus(0, 3, n);                  \
+        if (pokemon == 0) {                                          \
             return -1;                                               \
         }                                                            \
         return dbgMenuPokemonEditSub(pokemon, 0, 0, 0, 0, 0);        \

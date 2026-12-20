@@ -1,4 +1,7 @@
 #include <game/gbaBattleCommand.hpp>
+#include <game/pxdvs/app/fight/fightType.hpp>
+#include <game/pxdvs/app/fight/fightTrainerIrekae.hpp>
+#include <game/pxdvs/app/fight/fightTarget.hpp>
 
 #pragma force_active on
 
@@ -7,7 +10,6 @@ struct FIGHT_FLOOR;
 struct FightFloor;
 struct FightOutPokemon;
 struct FightPokemon;
-struct FightTypeData;
 struct GamedataAttest;
 struct Pokemon;
 
@@ -27,9 +29,6 @@ struct FightOutPokemon {
     u8 _draft[1];
 };
 struct FightPokemon {
-    u8 _draft[1];
-};
-struct FightTypeData {
     u8 _draft[1];
 };
 struct GamedataAttest {
@@ -57,7 +56,6 @@ long PKJB_SendWazaText(long ch, u8* data);
 u32 SIProbe(s32 chan);
 u8 exribbonGetNo(u32 index);
 FightFloor* fightFloorBiosGetFightFloorPtr(void);
-u8 fightFloorCheckFightActionFightOutPokemonIrekaeSelect(FIGHT_FLOOR* floor, FightOutPokemon* pokemon, FightOutPokemon** out);
 u32 fightFloorGetStatus(FIGHT_FLOOR* floor, u16 dataId, u16 status, u16 arg);
 u8 fightFloorIsUseFightTimerCommand(FIGHT_FLOOR* floor);
 u16 fightGetFightResultId(void);
@@ -71,16 +69,10 @@ u8 fightOutPokemonIsJoutaiDataId(FightOutPokemon* fop, u16 id);
 Pokemon* fightPokemonGetPokemonPtr(FightPokemon* fp);
 u16 fightPokemonGetSoubiItemDataId(FightPokemon* fp);
 s32 fightSeqSelectDefensePokemonPtr(FightOutPokemon*, u16, u16, void*, s32, s32, s32);
-void* fightTargetGetPtr(u16 slotType, void* ptr, u16 type);
 bool fightTimerCommandIsOver(void);
 u8 fightTrainerBiosGetControllerId(FIGHT_TRAINER* trainer);
-u8 fightTrainerCheckCanIrekaeFightPokemon(FIGHT_TRAINER* trainer, FightPokemon* fp);
 FightOutPokemon* fightTrainerGetValidFightOutPokemonPtr(FIGHT_TRAINER* trainer, u16 index);
 FightPokemon* fightTrainerGetValidFightPokemonPtr(FIGHT_TRAINER* trainer, u16 index);
-u8 fightTypeDataBiosGetEntryPokemonNum(FightTypeData* data);
-u8 fightTypeDataBiosGetFightoutPokemonNum(FightTypeData* data);
-FightTypeData* fightTypeDataBiosGetPtr(u16 id);
-u8 fightTypeDataBiosGetTrainerNum(FightTypeData* data);
 u8 gamedataAttestBiosGetLangareaId(GamedataAttest* attest);
 s32 gbaCommandChangePokemon(s32 p0, s32 p1, u32 p2, s32 p3);
 void gbaCommandChangePokemonEnd(s32 p0);

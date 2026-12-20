@@ -1,3 +1,4 @@
+#include <game/pxdvs/GSAPI/GSgfxM/video.hpp>
 #include <game/pxdvs/app/script/scriptPrivate.hpp>
 
 extern "C" u8 scriptPeopleInsideCheck(GSvec*, GSvec*, f32, GSvec*);
@@ -1033,7 +1034,7 @@ s16 scriptCatchPokemon(u8 kind) {
                 dark->setRnd(pokemon->getRnd());
                 s32 i;
                 for (i = 0; i < 6; ++i) {
-                    darkPokemonBiosSetStatusRnd(param.shadowPokemonDataID, i, pokemonGetStatus(pokemon, 0, rnd_status_id[i], 0));
+                    darkPokemonBiosSetStatusRnd(param.shadowPokemonDataID, (u8)i, pokemonGetStatus(pokemon, 0, rnd_status_id[i], 0));
                 }
             }
         }

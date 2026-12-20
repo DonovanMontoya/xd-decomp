@@ -1,3 +1,6 @@
+#include <game/pxdvs/GSAPI/GSgfxM/video.hpp>
+#include <game/pxdvs/app/fight/fightType.hpp>
+#include <game/pxdvs/app/fight/fightTarget.hpp>
 #pragma defer_codegen on
 #include <game/menuFightStatus.hpp>
 #include "game/pxdvs/app/fight/fightMenuPrivate.hpp"
@@ -53,7 +56,7 @@ extern "C" u32 fightMenuGetFightTrainerPtrToStatusMenuId(FIGHT_TRAINER* t, u16 i
     u16 side;
     u16 rel;
     s32 buf;
-    void* p = fightTargetGetPtr(2, (FightOutPokemon*)t, idx);
+    void* p = fightTargetGetPtr(2, t, idx);
     if (p == 0) {
         return 0;
     }
@@ -194,13 +197,13 @@ extern "C" void fightMenuFightOutPokemonCloseStatusMenuAnotherMine(u32 cur, Figh
 static FightOutPokemon* _fightMenuFightTrainerGcHeroOpenMenuSubWazaSelectDefensePokemon(FightOutPokemon* attacker,u16,u16 type) {
     FightMenuTargetData data;
     for(;;) {
-        FightOutPokemon* target=fightTargetGetPtr(15,attacker,type);
+        FightOutPokemon* target = static_cast<FightOutPokemon*>(fightTargetGetPtr(15, attacker, type));
         data.targets[0].menu=fightOutPokemonCheckFightOut(target)==1?fightMenuGetFightOutPokemonPtrToStatusMenuId(target,type,false):0;
         data.targets[0].nickname=fightOutPokemonGetNicknamePtr(target);
-        target=fightTargetGetPtr(16,attacker,type);
+        target = static_cast<FightOutPokemon*>(fightTargetGetPtr(16, attacker, type));
         data.targets[1].menu=fightOutPokemonCheckFightOut(target)==1?fightMenuGetFightOutPokemonPtrToStatusMenuId(target,type,false):0;
         data.targets[1].nickname=fightOutPokemonGetNicknamePtr(target);
-        target=fightTargetGetPtr(14,attacker,type);
+        target = static_cast<FightOutPokemon*>(fightTargetGetPtr(14, attacker, type));
         data.targets[2].menu=fightOutPokemonCheckFightOut(target)==1?fightMenuGetFightOutPokemonPtrToStatusMenuId(target,type,false):0;
         data.targets[2].nickname=fightOutPokemonGetNicknamePtr(target);
         data.targets[3].menu=0;data.count=3;
@@ -208,10 +211,15 @@ static FightOutPokemon* _fightMenuFightTrainerGcHeroOpenMenuSubWazaSelectDefense
         s32 selected=menuFightOpenTarget(&data,0,1);
         _fightMenuGcHeroDefenseFlag=1;
         if(selected<0){menuFightCloseTarget(1);return 0;}
-        if(selected==0)target=fightTargetGetPtr(15,attacker,type);
-        else if(selected==1)target=fightTargetGetPtr(16,attacker,type);
-        else if(selected==2)target=fightTargetGetPtr(14,attacker,type);
-        else continue;
+        if (selected == 0) {
+            target = static_cast<FightOutPokemon*>(fightTargetGetPtr(15, attacker, type));
+        } else if (selected == 1) {
+            target = static_cast<FightOutPokemon*>(fightTargetGetPtr(16, attacker, type));
+        } else if (selected == 2) {
+            target = static_cast<FightOutPokemon*>(fightTargetGetPtr(14, attacker, type));
+        } else {
+            continue;
+        }
         if(fightOutPokemonCheckFightOut(target)!=0){menuFightCloseTarget(1);return target;}
     }
 }
@@ -277,19 +285,23 @@ static u8 _fightMenuFightTrainerGcHeroOpenMenuSubWaza(FIGHT_TRAINER* trainer,Fig
 static FightOutPokemon* _fightMenuFightTrainerGcHeroOpenMenuSubBallSelectTargetPokemon(FightOutPokemon* attacker,u16,u16 type) {
     FightMenuTargetData data;
     for(;;) {
-        FightOutPokemon* target=fightTargetGetPtr(15,attacker,type);
+        FightOutPokemon* target = static_cast<FightOutPokemon*>(fightTargetGetPtr(15, attacker, type));
         data.targets[0].menu=fightOutPokemonCheckFightOut(target)==1?fightMenuGetFightOutPokemonPtrToStatusMenuId(target,type,false):0;
         data.targets[0].nickname=fightOutPokemonGetNicknamePtr(target);
-        target=fightTargetGetPtr(16,attacker,type);
+        target = static_cast<FightOutPokemon*>(fightTargetGetPtr(16, attacker, type));
         data.targets[1].menu=fightOutPokemonCheckFightOut(target)==1?fightMenuGetFightOutPokemonPtrToStatusMenuId(target,type,false):0;
         data.targets[1].nickname=fightOutPokemonGetNicknamePtr(target);
         data.targets[2].menu=0;data.targets[3].menu=0;data.count=2;
         data.online=fightFloorIsNowEncountTuusinTaisen(0);data.attacker=attacker;
         s32 selected=menuFightOpenTarget(&data,0,1);
         if(selected<0){menuFightCloseTarget(1);return 0;}
-        if(selected==0)target=fightTargetGetPtr(15,attacker,type);
-        else if(selected==1)target=fightTargetGetPtr(16,attacker,type);
-        else continue;
+        if (selected == 0) {
+            target = static_cast<FightOutPokemon*>(fightTargetGetPtr(15, attacker, type));
+        } else if (selected == 1) {
+            target = static_cast<FightOutPokemon*>(fightTargetGetPtr(16, attacker, type));
+        } else {
+            continue;
+        }
         if(fightOutPokemonCheckFightOut(target)!=0){
             if(pokemonIsDarkPokemon(fightOutPokemonGetPokemonPtr(target))==0&&fightFloor_GetFightKind(0)!=12&&fightFloor_GetFightKind(0)!=13){fightMenuOpenMsg(0x5001);fightMenuCloseMsg();continue;}
             menuFightCloseTarget(1);return target;
@@ -619,7 +631,7 @@ extern "C" s32 fightMenuFightTrainerGcHeroOpenMenu(FIGHT_TRAINER* trainer, u16 t
     return 1;
 }
 
-extern "C" s16 fightMenuFightTrainerAgbHeroSelectIrekaeFightPokemon(FIGHT_TRAINER* t, u16 type, s32 arg2, FightOutPokemon* poke) {
+extern "C" s16 fightMenuFightTrainerAgbHeroSelectIrekaeFightPokemon(FIGHT_TRAINER* t, u16 type, u8 selectType, FightOutPokemon* poke) {
     s16 ret;
     s32 act;
     u16 i;
@@ -634,7 +646,7 @@ extern "C" s16 fightMenuFightTrainerAgbHeroSelectIrekaeFightPokemon(FIGHT_TRAINE
         }
     }
     if (i >= n) {
-        return fightTrainerAiSelectIrekaeDasuFightPokemon(t, type, arg2, (u32)poke);
+        return fightTrainerAiSelectIrekaeDasuFightPokemon(t, type, selectType, poke);
     }
     if (fightGetFightResultId() == 1) {
         goto retm2;

@@ -498,11 +498,22 @@ u16 DeckPokemon::getPokemonID() const {
     return pokemonId;
 }
 
-u8 getComboActive__11DeckTrainerCFUc(void *p, u8 i) { if (p == 0) return 0; if (i >= 4) return 0; return bytes(p)[0x34 + i]; return 0; }
+u8 DeckTrainer::getComboActive(u8 index) const {
+    if (this == 0) return 0;
+    if (index >= 4) return 0;
+    return comboActive[index];
+}
 
-u16 getComboID__11DeckTrainerCFUc(DeckTrainer *p, u8 i) { if (p == 0) return 0; if (i >= 4) return 0; return p->comboID[i]; }
+u16 DeckTrainer::getComboID(u8 index) const {
+    if (this == 0) return 0;
+    if (index >= 4) return 0;
+    return comboID[index];
+}
 
-DECK_GET_U16(getFixedActionID__11DeckTrainerCFv, 0x2A)
+u16 DeckTrainer::getFixedActionID() const {
+    if (this == 0) return 0;
+    return fixedActionID;
+}
 
 DECK_SET_U16(setAIID__11DeckTrainerFUs, 0x28)
 

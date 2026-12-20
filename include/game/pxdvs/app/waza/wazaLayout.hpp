@@ -1,6 +1,7 @@
 #ifndef WAZA_LAYOUT_HPP
 #define WAZA_LAYOUT_HPP
 #include <dolphin/types.h>
+#include <game/pxdvs/app/waza/wazaFuncData.h>
 #include <libc/stddef.h>
 #include <game/pxdvs/app/fight/fightWaza.hpp>
 struct WazaDataRecord {
@@ -87,26 +88,15 @@ typedef char TypeRecordSize[sizeof(TypeRecord) == 0x30 ? 1 : -1];
 typedef char TypeRecord_nameOffset[offsetof(TypeRecord, name) == 0x8 ? 1 : -1];
 typedef char TypeRecord_matchupOffset[offsetof(TypeRecord, matchup) == 0xC ? 1 : -1];
 typedef FightWaza FightWazaRecord;
-struct WazaFunctionRecord {
-    void* fightTrainerAiWazaValue;
-    void* fightTrainerAiWazaHit;
-    void* fightTrainerAiWazaDamage;
-    void* fightTrainerAiWazaDamageFightPokemon;
-    void* fightWazaWzxType;
-    void* fightWazaWzxVariation;
-};
-typedef char WazaFunctionRecordSize[sizeof(WazaFunctionRecord) == 0x18 ? 1 : -1];
 extern "C" {
 extern WazaDataRecord* waza_data;
 extern u32* waza_data_number;
-extern WazaFunctionRecord waza_func_data[];
 extern TypeRecord* zokusei_data;
 extern u32* zokusei_data_number;
-extern u32 waza_func_data_number;
-WazaDataRecord* wazaDataBiosGetPtr(u32);
+WazaDataRecord* wazaDataBiosGetPtr(u16);
 WazaFunctionRecord* wazaFuncDataBiosGetPtr(u16);
 u16 wazaDataBiosGetWazaFuncDataId(WazaDataRecord*);
-u8 wazaCheckDarkWaza(u32);
+u8 wazaCheckDarkWaza(u16);
 u8 zokuseiBiosGetWazaKind(u16);
 }
 #endif

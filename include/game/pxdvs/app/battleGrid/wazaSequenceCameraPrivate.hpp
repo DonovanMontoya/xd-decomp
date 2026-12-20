@@ -48,7 +48,6 @@ extern "C" {
 f32 HSD_Randf();
 f64 atan2(f64, f64);
 f64 __frsqrte(f64);
-u8 GSgfxVideoGetVsyncRate();
 void PSVECAdd(GSvec *, GSvec *, GSvec *);
 void PSVECScale(GSvec *, GSvec *, f32);
 void PSVECSubtract(GSvec *, GSvec *, GSvec *);

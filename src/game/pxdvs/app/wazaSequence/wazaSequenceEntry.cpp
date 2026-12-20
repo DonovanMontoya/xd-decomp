@@ -1,3 +1,4 @@
+#include <game/pxdvs/GSAPI/GSgfxM/video.hpp>
 #include <game/pxdvs/app/wazaSequence/wazaSequenceEntryPrivate.hpp>
 #include <dolphin/os/OSFastCast.h>
 
@@ -26,7 +27,6 @@ void loadModel(void *, u32, s32, s32);
 void GSresIsUniqueID(u32, s32, s32);
 void *GSresGetResource(u32, s32);
 void GSmodelGetFrameCount(u32, f32 *, f32 *);
-u8 GSgfxVideoGetVsyncRate();
 void HSD_ArchiveParse(void *, void *, u32);
 u8 GSmodelIsAnimating(u32);
 bool GSmodelHasAnimationEnded(u32);

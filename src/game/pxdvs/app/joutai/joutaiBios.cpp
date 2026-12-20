@@ -1,5 +1,5 @@
 #include <game/pxdvs/app/joutai/joutaiDataLayout.hpp>
-#include <game/pxdvs/app/pokemon/pokemonFightRecords.hpp>
+#include <game/pxdvs/app/joutai/joutai.hpp>
 #pragma dont_inline on
 extern "C" {
 u8 joutaiDataBiosGetKaisuuDataId(u16 identifier) { JoutaiDataRecord* data = joutaiDataBiosGetDataPtr(identifier); if (data == 0) { return 0; } else { return data->kaisuuDataId; } }

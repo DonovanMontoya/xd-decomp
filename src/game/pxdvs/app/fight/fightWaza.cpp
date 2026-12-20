@@ -1,47 +1,18 @@
+#include <game/pxdvs/app/waza/wazaDB.hpp>
 #include <game/pxdvs/app/fight/fightPokemon.hpp>
+#include <game/pxdvs/app/fight/fightWazaWzx.h>
 #include <game/pxdvs/app/fight/fightPokemonConditions.hpp>
 
 struct WazaSequence;
-struct FightTarget;
-typedef u32 (*FightWazaVariationFunc)(u32, FightOutPokemon*, FightTarget*, u32);
-typedef void (*FightWazaTypeFunc)(u32, FightOutPokemon*, FightTarget*, u32, u32);
 
 extern "C" {
-u32 wazaDB_GetWazawzxdataId(u32);
 WazaSequence* Sequence_GetWaza(void*, u16, u32);
 void WazaSequence_Start(WazaSequence*, u32);
 u8 WazaSequence_IsActive(WazaSequence*);
 void WazaSequence_Free(WazaSequence*);
 void GSthreadSwitch();
-FightWazaTypeFunc wazaDB_GetFightWazaWzxTypeFuncPtr(u32);
-FightWazaVariationFunc wazaDB_GetFightWazaWzxVariationFuncPtr(u32);
-void fightWazaWzxTypeFuncNull(u32, FightOutPokemon*, FightTarget*, u32, u32);
-u32 fightWazaWzxVariationFuncNull(u32, FightOutPokemon*, FightTarget*, u32);
-u32 wazaDB_GetIryoku(u32);
-u32 wazaDB_GetZokuseiDataId(u32);
-void fightWaza_SetWazaBanme(FightWaza*, s8);
-void fightWaza_SetTargetDataId(FightWaza*, u16);
-void fightWaza_SetMotoWazaDataId(FightWaza*, u32);
-void fightWaza_SetUseWazaDataId(FightWaza*, u32);
-void fightWaza_SetAutoMakeFlag(FightWaza*, u8);
-void fightWaza_SetIryoku(FightWaza*, u16);
-void fightWaza_SetZokusei(FightWaza*, u8);
-void fightWaza_SetDamage(FightWaza*, u32);
-void fightWaza_SetHitDamage(FightWaza*, u32);
-void fightWaza_SetKaisuu(FightWaza*, u32);
-void fightWaza_SetCritical(FightWaza*, u32);
-void fightWaza_SetDamageValue(FightWaza*, u32);
-u32 fightWaza_GetMotoWazaDataId(FightWaza*);
-u32 fightWaza_GetUseWazaDataId(FightWaza*);
-u32 fightWaza_GetTargetDataId(FightWaza*);
-FightJoutai* fightWaza_GetJoutaiPtr(FightWaza*, u32);
-u8 fightWazaIsJoutaiDataId(FightWaza*, u16);
-void fightWazaWriteJoutaiDataId(FightWaza*, u16, u16);
-void fightWazaInitLoop(FightWaza*);
-void fightWazaInitJoutai(FightWaza*);
-void fightWazaSetUseWazaStatus(FightWaza*, u32);
 
-void fightWazaDoEffect(void* sequence, u32 move, u32 slot, u8 wait) {
+void fightWazaDoEffect(void* sequence, u16 move, u32 slot, bool wait) {
     u32 effect = wazaDB_GetWazawzxdataId(move);
     WazaSequence* animation = Sequence_GetWaza(sequence, static_cast<u16>(effect), slot);
     if (animation != nullptr) {
@@ -53,13 +24,13 @@ void fightWazaDoEffect(void* sequence, u32 move, u32 slot, u8 wait) {
     }
 }
 
-void fightWazaDoEffectFunc(u32 move, FightOutPokemon* attacker, FightTarget* defender, u32 phase) {
-    FightWazaTypeFunc type = wazaDB_GetFightWazaWzxTypeFuncPtr(move);
+void fightWazaDoEffectFunc(u16 move, FightOutPokemon* attacker, FightOutPokemon* defender, u16 mode) {
+    WazaWzxTypeFunction* type = wazaDB_GetFightWazaWzxTypeFuncPtr(move);
     if (type == nullptr) type = fightWazaWzxTypeFuncNull;
-    FightWazaVariationFunc variation = wazaDB_GetFightWazaWzxVariationFuncPtr(move);
+    WazaWzxVariationFunction* variation = wazaDB_GetFightWazaWzxVariationFuncPtr(move);
     if (variation == nullptr) variation = fightWazaWzxVariationFuncNull;
-    u32 value = variation(move, attacker, defender, phase);
-    type(move, attacker, defender, phase, value);
+    u8 value = variation(move, attacker, defender, mode);
+    type(move, attacker, defender, mode, value);
 }
 
 u8 fightWazaIsMix(FightWaza* move) {
@@ -102,7 +73,7 @@ void fightWazaInitJoutaiDataId(FightWaza* move, u16 condition) {
     if (joutaiDataBiosGetStatus(condition) == 0x2a) joutaiInitJoutaiDataId(move, condition);
 }
 
-void fightWazaCreate(FightWaza* move, s8 slot, u32 id, u16 target, u8 automatic) {
+void fightWazaCreate(FightWaza* move, s8 slot, u16 id, u16 target, u8 automatic) {
     if (move != nullptr) {
         fightWazaInit(move);
         fightWaza_SetWazaBanme(move, slot);
@@ -113,19 +84,19 @@ void fightWazaCreate(FightWaza* move, s8 slot, u32 id, u16 target, u8 automatic)
     }
 }
 
-void fightWazaSetUseWazaStatus(FightWaza* move, u32 id) {
+void fightWazaSetUseWazaStatus(FightWaza* move, u16 id) {
     fightWaza_SetUseWazaDataId(move, id);
     fightWaza_SetIryoku(move, static_cast<u16>(wazaDB_GetIryoku(id)));
-    fightWaza_SetZokusei(move, static_cast<u8>(wazaDB_GetZokuseiDataId(id)));
+    fightWaza_SetZokusei(move, wazaDB_GetZokuseiDataId(id));
 }
 
 bool fightWazaCheckValid(FightWaza* move) {
     if (move == nullptr) return 0;
-    if (static_cast<u16>(fightWaza_GetMotoWazaDataId(move)) == 0) return 0;
-    if (static_cast<u16>(fightWaza_GetMotoWazaDataId(move)) == 0x163) return 0;
-    if (static_cast<u16>(fightWaza_GetUseWazaDataId(move)) == 0) return 0;
-    if (static_cast<u16>(fightWaza_GetUseWazaDataId(move)) == 0x163) return 0;
-    return static_cast<u16>(fightWaza_GetTargetDataId(move)) != 0;
+    if (fightWaza_GetMotoWazaDataId(move) == 0) return 0;
+    if (fightWaza_GetMotoWazaDataId(move) == 0x163) return 0;
+    if (fightWaza_GetUseWazaDataId(move) == 0) return 0;
+    if (fightWaza_GetUseWazaDataId(move) == 0x163) return 0;
+    return fightWaza_GetTargetDataId(move) != 0;
 }
 
 void fightWazaInit(FightWaza* move) {

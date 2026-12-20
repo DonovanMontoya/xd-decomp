@@ -16,7 +16,6 @@ void heroMoveInitEvent();void heroMoveTermEvent();
 void heroMoveAddAutoEvent(s32,s32,s32,s32,s32);
 u8 heroMoveSetNeckMode(s32,s32);void heroMoveSetSmoothFloorLink(u8);void heroMoveSlowStop();
 s32 heroGetFollower();
-u8 heroIsMinePokemon(Hero *,Pokemon *);
 void heroSetFollower(u32,u32,s32);void heroSetFollowerWithID(u8,u8);
 void peopleChangeFollower(s32);void recoveryEventCommon(s32);void recoveryPokemon();
 void recoveryEventPC(u32,u32,u32,s32 *,s32 *);

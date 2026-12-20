@@ -5,7 +5,7 @@
 
 s32 pokecoloGetCountryCode(void);
 u32 GSmsgGetRect(s32);
-u16 *GSmsgGetGSchar(s32);
+u16 *GSmsgGetGSchar(u32);
 void GSmsgPrint2(s32,s32,s32,u32,s32);
 void msgctrlSetValue(s32, const void *);
 void GSsndPlay(s32,s32,s32); void GSsndStop(s32,s32,s32);
@@ -36,7 +36,7 @@ s32 pokemonDataBiosGetPtr(u16); u32 pokemonDataBiosGetZokuseiDataId(s32,s32);
 void windowDrawSprite(s16,s16,MenuSubWindow *,u16,s32,s32);
 u16 pokemonGetTokuseiDataId(MenuSubPokemon *); void *pokemonTokuseiDataBiosGetPtr(u16); s32 pokemonTokuseiDataBiosGetName(void *);
 u16 pokemonBiosGetHp(MenuSubPokemon *); u8 pokemonBiosGetTamagoFlag(MenuSubPokemon *);
-u16 pokemon_GetPokemonDataId(MenuSubPokemon *); s32 pokemonDB_GetName(u16);
+u32 pokemon_GetPokemonDataId(MenuSubPokemon *); u32 pokemonDB_GetName(u32);
 u8 menuSubGetPokemonSexForFightDisp(MenuSubPokemon *); u8 menuSubGetPokemonSexForDisp(MenuSubPokemon *);
 u16 *pokemonBiosGetNicknamePtr(MenuSubPokemon *);
 void _menuCB_PokemonStatusDispAfterJob__FUl(u32 arg0);
@@ -2099,14 +2099,14 @@ void menuCBPokemonLevel(MenuSubWindow *arg0, u32 arg1, u32 arg2, s32 arg3) {
 
 void menuCBPokemonNameOrg(MenuSubWindow *arg0, u32 arg1, u32 arg2, s32 arg3) {
     MenuSubPokemon *temp_r3;
-    s32 var_r30;
+    u32 nameMsgId;
 
     temp_r3 = menuCBPokemonPtrGet__FUlUl(arg1, arg2);
-    var_r30 = 1;
+    nameMsgId = 1;
     if ((temp_r3 != NULL) && (pokemonCheckValid(temp_r3) != 0)) {
-        var_r30 = pokemonDB_GetName(pokemon_GetPokemonDataId(temp_r3));
+        nameMsgId = pokemonDB_GetName(pokemon_GetPokemonDataId(temp_r3));
     }
-    msgctrlSetValue(0x37, GSmsgGetGSchar(var_r30));
+    msgctrlSetValue(0x37, GSmsgGetGSchar(nameMsgId));
     switch (arg3) {
     case 0:
         GSmsgPrint2(arg0->unk1C, 0, 0, arg0->unk93 | ~0xFF, 0x4279);

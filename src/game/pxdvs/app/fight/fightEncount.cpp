@@ -1,3 +1,4 @@
+#include <game/pxdvs/app/hero/heroParty.hpp>
 #include <game/pxdvs/app/fade/fade.hpp>
 #include <global.h>
 #include <game/pxdvs/app/fight/fightEncountBiosLayout.hpp>
@@ -33,7 +34,6 @@ typedef char FightEncountSizeCheck[sizeof(FIGHT_ENCOUNT) == 0x1c ? 1 : -1];
 extern "C" u32 getBattleResumeFloorID__4HeroCFv(const Hero *);
 extern "C" {
 FIGHT_ENCOUNT _fightEncount;
-u32 heroGetStatus(Hero*, u16, u16);
 void heroDecPokedoru(void *, s32);
 void recoveryPokemon();
 u16 fightGetFightEncountDataId();

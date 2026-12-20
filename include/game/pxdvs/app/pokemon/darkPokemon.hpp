@@ -108,7 +108,14 @@ typedef char DarkPokemon_darkPoint_check[(offsetof(DarkPokemon, darkPoint) == 0x
 typedef char DarkPokemon_trainerName_check[(offsetof(DarkPokemon, trainerName) == 0x28) ? 1 : -1];
 typedef char DarkPokemon_darkPokemonID_check[(offsetof(DarkPokemon, darkPokemonID) == 0x3E) ? 1 : -1];
 typedef char DarkPokemon_walkCount_check[(offsetof(DarkPokemon, walkCount) == 0x44) ? 1 : -1];
-extern "C" DarkPokemon* darkPokemonGetDarkPokemon(u32);
-extern "C" u8 darkPokemonBiosGetReliveFlag(u16);
-extern "C" u16 darkPokemonBiosGetDarkPoint(u16);
+extern "C" {
+DarkPokemon* darkPokemonGetDarkPokemon(u32);
+u8 darkPokemonBiosGetFightFlag(u16 id);
+s8 darkPokemonBiosGetStatusRnd(u16 id, s32 index);
+void darkPokemonBiosSetStatusRnd(u16 id, s32 index, s8 value);
+u32 darkPokemonBiosGetRnd(u16 id);
+void darkPokemonBiosSetRnd(u16 id, u32 rnd);
+u8 darkPokemonBiosGetReliveFlag(u16);
+u16 darkPokemonBiosGetDarkPoint(u16);
+}
 #endif

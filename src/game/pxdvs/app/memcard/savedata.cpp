@@ -1,4 +1,5 @@
 #include <global.h>
+#include <game/pxdvs/app/pokemon/pokemonCreate.hpp>
 #include <game/pxdvs/app/memcard/savedataBiosLayout.hpp>
 #include <game/menuCBRule.hpp>
 #include <game/pxdvs/app/hero/hero.hpp>
@@ -51,7 +52,6 @@ u32 heroBiosGetRnd(Hero*);
 char16* heroBiosGetNamePtr(Hero*);
 void heroSetStatus(Hero*,s32,s32);
 void heroItemAddItemDataId(Hero*,u16,u16,s32);
-u32 pokemonCreateRndFit(Pokemon*,u8,u8,u8,u32);
 void pokemon_SetRnd(Pokemon*,u32);
 void pokemonBiosSetTokuseiFlag(Pokemon*,u8);
 void pokemonResetBasisStatus(Pokemon*);
@@ -73,7 +73,8 @@ struct StartingPokemon {
     u8 level,reserved;
     u16 species,shadow,friendship,moves[4];
     u32 floor,experience;
-    u8 sex,nature,ability,reserved1B;
+    s8 sex,nature;
+    u8 ability,reserved1B;
 };
 typedef char StartingPokemonSize[sizeof(StartingPokemon)==0x1C?1:-1];
 

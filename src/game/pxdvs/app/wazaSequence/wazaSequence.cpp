@@ -1,6 +1,11 @@
 #include <game/pxdvs/app/wazaSequence/wazaSequencePrivate.hpp>
 #include <dolphin/os/OSFastCast.h>
 
+struct WazaModelState {
+    ModelSequence* model;
+    GSmodel* handle;
+};
+
 struct WazaRenderLayer {
     s32 id;
 };
@@ -40,7 +45,7 @@ static inline void ApplyStopInline(WazaSequence *w) {
         if (g_LastStartedWaza == w) g_LastStartedWaza = 0;
         ModelSequence *model = AsModel(w->sequence);
         if (model != 0) {
-            u32 handle = model->model;
+            GSmodel* handle = model->model;
             if (w->flags & 0x08000000) GSmodelLinkToGSparticleBank(handle,model->particleBank);
             if (model->isPokemon == 0) model->DoDefaultAnimation(ANIM_TYPE_1,false);
             if ((w->flags & 2) && g_EnableModelLayerChange != 0) {
@@ -169,48 +174,62 @@ void WazaSequence::SetRenderCamera(_GScamera *camera) {
     }
 }
 
+#pragma push
+#pragma opt_propagation off
 void WazaSequence::Start(bool camera) {
+    WazaModelState state;
+
     if (active != 0) ApplyStop();
     wazaSequenceSysApplyStop();
-    SequenceEntry *entry=entries;
-    ModelSequence *model=AsModel(sequence);
-    if (model != 0) {
-        u32 handle=model->model;
-        model->LinkWithWazaSequence(this);
-        if (model->isPokemon != 0 && kind == 2) wazaSequenceSysResetAnimationExcept(model);
-        if (flags & 0x80000000) model->DestroyParticles(!(flags & 0x8000),false);
-        if (flags & 0x08000000) GSmodelLinkToGSparticleBank(handle,0);
-        model->ModelMotionStart();
+    SequenceEntry* entry = entries;
+    state.model = AsModel(sequence);
+    if (state.model != 0) {
+        state.handle = state.model->model;
+        state.model->LinkWithWazaSequence(this);
+        if (state.model->isPokemon != 0 && kind == 2) wazaSequenceSysResetAnimationExcept(state.model);
+        if (flags & 0x80000000) state.model->DestroyParticles(!(flags & 0x8000), false);
+        if (flags & 0x08000000) GSmodelLinkToGSparticleBank(state.handle, 0);
+        state.model->ModelMotionStart();
         if ((flags & 2) && g_EnableModelLayerChange != 0) {
             WazaRenderLayer layer = wazaAnimationLayer;
-            GSmodelSetRenderLayer(handle, 1, &layer.id);
+            GSmodelSetRenderLayer(state.handle, 1, &layer.id);
         }
         if (camera) battleCameraStartWaza(this);
-        if (flags & 0x04000000) battleGridHideModelsExcept(model);
+        if (flags & 0x04000000) battleGridHideModelsExcept(state.model);
     }
-    active=1;
-    for (;entry!=0;entry=entry->next) entry->state=0;
-    ResetDistortion(0.5f*distortion);
-    time=wazaTimeOrigin.time;
-    ended=0;
-    g_LastStartedWaza=Update(wazaTimeOrigin.time)?this:0;
+    active = 1;
+    for (; entry != 0; entry = entry->next) entry->state = 0;
+
+    f32 scale = 0.5f * distortion;
+    distmtx[1][1] = scale;
+    distmtx[0][1] = scale;
+    for (GSgfxLayer* layer = GSgfxLayerGetLayerList(); layer != 0; layer = layer->next) {
+        if (layer->kind == 1) layer->SetDistortionParams(distmtx, 0);
+    }
+
+    time = wazaTimeOrigin.time;
+    ended = 0;
+    g_LastStartedWaza = Update(wazaTimeOrigin.time) ? this : 0;
 }
+#pragma pop
 
 void WazaSequence::ApplyStop() {
+    WazaModelState state;
+
     stopped = 0;
     if (active != 0) {
         if (g_LastStartedWaza == this) g_LastStartedWaza = 0;
-        ModelSequence *model = AsModel(sequence);
-        if (model != 0) {
-            u32 handle = model->model;
-            if (flags & 0x08000000) GSmodelLinkToGSparticleBank(handle,model->particleBank);
-            if (model->isPokemon == 0) model->DoDefaultAnimation(ANIM_TYPE_1,false);
+        state.model = AsModel(sequence);
+        if (state.model != 0) {
+            state.handle = state.model->model;
+            if (flags & 0x08000000) GSmodelLinkToGSparticleBank(state.handle, state.model->particleBank);
+            if (state.model->isPokemon == 0) state.model->DoDefaultAnimation(ANIM_TYPE_1, false);
             if ((flags & 2) && g_EnableModelLayerChange != 0) {
                 WazaRenderLayer layer = defaultModelLayer;
-                GSmodelSetRenderLayer(handle, 1, &layer.id);
+                GSmodelSetRenderLayer(state.handle, 1, &layer.id);
             }
         }
-        for (SequenceEntry *entry=entries;entry!=0;entry=entry->next) entry->Stop(true);
+        for (SequenceEntry* entry = entries; entry != 0; entry = entry->next) entry->Stop(true);
         ResetDistortion(0.5f);
         active = 0;
         ended = 0;

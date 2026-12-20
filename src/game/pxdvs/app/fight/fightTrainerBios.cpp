@@ -1,3 +1,4 @@
+#include <game/pxdvs/app/deck/deck_layout.hpp>
 #include <global.h>
 struct EnemyStoredMoves { u8 reserved[4]; s16 ids[5]; };
 struct EnemyExpectedMoves { u8 reserved[12]; s16 ids[9]; };
@@ -9,7 +10,6 @@ extern u32* fight_trainer_ai_value_addsub_data_number;
 extern s32 fight_trainer_pokemon_part_data;
 extern u32* fight_trainer_pokemon_part_data_number;
 extern void* getDeckTrainerAIObj__13DeckTrainerAIFUl(u32);
-extern void* getDeckTrainerObj__11DeckTrainerFUl(u32);
 #pragma push
 #pragma peephole off
 s32 fightTrainerKindDataBiosGetBgmSndId(void* p) { if (p == 0) { return 0; } else { return *(s32*)((u8*)p+8); } }
@@ -48,7 +48,7 @@ void* fightTrainerDataBiosGetPtr(u16 id) {
     case 5001: case 5003: case 5005: id = 2; break;
     case 5002: case 5004: case 5006: id = 3; break;
     }
-    return getDeckTrainerObj__11DeckTrainerFUl(id);
+    return DeckTrainer::getDeckTrainerObj(id);
 }
 #pragma push
 #pragma peephole off

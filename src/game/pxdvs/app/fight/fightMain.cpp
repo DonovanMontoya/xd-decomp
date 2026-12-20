@@ -1,3 +1,5 @@
+#include <game/pxdvs/GSAPI/GSgfxM/video.hpp>
+#include <game/pxdvs/app/fight/fightType.hpp>
 #include <game/pxdvs/app/fade/fade.hpp>
 #include <global.h>
 #include <game/pxdvs/app/fight/fightAction.hpp>
@@ -8,10 +10,10 @@ static u16 _fight_reg_wzx_generic_data_id_ary[] = {87,0,158,0,38,0,39,0,40,0,41,
 static u16 _fight_reg_wzx_generic_data_id_ary_num=42;
 extern "C" {
 u16 fightGetFightEncountDataId(); u32 fightEncountGetEnvSndDataId(u16 encounter);u32 fightEncountGetBgmSndDataId(u16 encounter); void soundOpenPlayEnv(u32,s32,s32);void soundOpenPlay(u32,s32,s32);
-s32 wazaSequenceSysGetWazaGroupID(u16,s32);u8 GSfsysPreReadKeepCache(s32);s32 GSfsysGetStatus(s32);void GSthreadSwitch();f32 GSgfxVideoGetLastRenderTime();
+s32 wazaSequenceSysGetWazaGroupID(u16,s32);u8 GSfsysPreReadKeepCache(s32);s32 GSfsysGetStatus(s32);void GSthreadSwitch();
 s32 battleCameraIsSimple();void battleCameraDoSimple();void battleCameraDoFull();void battleCameraStop();void battleCameraStartRandom(s32);
 s32 dbgMenuGetEnable();void dbgMenuSetEnable(s32);u8 dbgMenuFightGetFightDebugMenuOpenFlag();void dbgMenuMain(s32);void menuGetKeyInfo(u16*,s32);u32 dbgMenuFightGetMsgSpeedToFrame(u32);
-u8 fightFloor_GetFightType(void*);u8 fightFloor_GetFightTypeTrainerNum(void*);u8 fightFloor_GetFightTypeFightoutPokemonNum(void*);void *fightFloorGetValidFightSidePtr(void*,u16);void *fightSideGetValidFightTrainerPtr(void*,u16);void *fightTrainer_GetSequencePtr(void*);void *fightTrainerGetValidFightOutPokemonPtr(void*,u16);void *fightOutPokemon_GetSequencePtr(void*);void Sequence_SetVisibility(void*,s32);void battleGridStoreModelVisibilityFlags();
+void *fightFloorGetValidFightSidePtr(void*,u16);void *fightSideGetValidFightTrainerPtr(void*,u16);void *fightTrainer_GetSequencePtr(void*);void *fightTrainerGetValidFightOutPokemonPtr(void*,u16);void *fightOutPokemon_GetSequencePtr(void*);void Sequence_SetVisibility(void*,s32);void battleGridStoreModelVisibilityFlags();
 static void _fightMainWaitFrameSub__FUl(u32);
 void fightMainWaitFrame(u32);
 

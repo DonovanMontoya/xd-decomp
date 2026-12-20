@@ -1,6 +1,7 @@
 #ifndef GAME_MENUPOKEMON_LAYOUT_HPP
 #define GAME_MENUPOKEMON_LAYOUT_HPP
 #include <game/menuPokemonStatus.hpp>
+#include <game/menuPokemon.hpp>
 
 struct Pokemon;
 struct Hero;
@@ -25,8 +26,8 @@ struct MENU_POKEMON_WORK {
     u8 unk18;
     u8 unk19;
     u8 reserved1A[2];
-    void *unk1C;
-    s32 unk20;
+    FightOutPokemon *outPokemon;
+    s32 result;
     u8 unk24;
     u8 reserved25[3];
 };
